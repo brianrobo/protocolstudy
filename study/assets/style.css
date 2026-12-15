@@ -1,0 +1,142 @@
+/* LTE 학습 노트 — 공통 스타일 */
+:root {
+  --bg: #fbfaf7;
+  --paper: #ffffff;
+  --ink: #1f2328;
+  --muted: #5f6670;
+  --line: #e4e1da;
+  --book: #2f6fb3;      --book-bg: #eef4fb;
+  --analogy: #c27a12;   --analogy-bg: #fdf5e7;
+  --ref: #2e8b57;       --ref-bg: #edf7f1;
+  --spec: #7a4bb5;      --spec-bg: #f4effb;
+  --key: #c0392b;
+  --code-bg: #f1efe9;   --hover: #efece5;   --th-bg: #f3f1ec;   --quote-line: #c9b6e6;
+  --ok: #1e7a45;        --ok-bg: #dff3e6;
+  --diff-bg: #fde8e4;
+  --new: #2f5fb3;       --new-bg: #e8f0fd;
+  --radius: 12px;
+  --mono: "Cascadia Code", Consolas, "D2Coding", monospace;
+  color-scheme: light;
+}
+/* dark mode — data-theme is set by assets/theme.js (system default + toggle button) */
+:root[data-theme="dark"] {
+  --bg: #16181d;
+  --paper: #1f2228;
+  --ink: #e4e4e0;
+  --muted: #9aa1ab;
+  --line: #343841;
+  --book: #72aaeb;      --book-bg: #1b2636;
+  --analogy: #e3a54c;   --analogy-bg: #2a2318;
+  --ref: #5fc48d;       --ref-bg: #172a20;
+  --spec: #b48ff0;      --spec-bg: #241e31;
+  --key: #ff7b6c;
+  --code-bg: #2b2e36;   --hover: #2a2d35;   --th-bg: #272a32;   --quote-line: #5d4b80;
+  --ok: #6fd49a;        --ok-bg: #1c3326;
+  --diff-bg: #3b2220;
+  --new: #8fb6f5;       --new-bg: #1d2a40;
+  color-scheme: dark;
+}
+/* 삽화(SVG)는 색이 그림에 박혀 있으므로, 다크 모드에서도 밝은 '종이' 위에 그대로 보여 줍니다 */
+:root[data-theme="dark"] figure.illu { background: #ebe8e1; border-color: #4a4e57; }
+:root[data-theme="dark"] figure.illu figcaption { color: #4b5059; }
+:root[data-theme="dark"] pre.asn { background: #111015; border: 1px solid var(--line); }
+
+.theme-toggle {
+  position: fixed; top: 12px; right: 16px; z-index: 50;
+  font: 600 13px/1 "Malgun Gothic", system-ui, sans-serif; color: var(--ink);
+  background: var(--paper); border: 1px solid var(--line); border-radius: 99px;
+  padding: 8px 13px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.12);
+}
+.theme-toggle:hover { background: var(--hover); }
+/* 웹에서 본 책 PDF 링크 (theme.js가 href를 지움) */
+a.local-only { color: inherit; text-decoration: underline dotted; cursor: help; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  font-size: 16.5px; line-height: 1.75; word-break: keep-all;
+}
+a { color: var(--book); }
+code, .mono { font-family: var(--mono); font-size: .9em; }
+code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+
+/* layout */
+.layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); max-width: 1280px; margin: 0 auto; }
+nav.toc {
+  position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto;
+  padding: 28px 18px; border-right: 1px solid var(--line); font-size: 14px; line-height: 1.5;
+}
+nav.toc .home { display: block; font-weight: 700; margin-bottom: 14px; text-decoration: none; }
+nav.toc ol { list-style: none; padding: 0; margin: 0; }
+nav.toc li a { display: block; padding: 5px 8px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+nav.toc li a:hover { background: var(--hover); }
+nav.toc li.sub a { padding-left: 22px; color: var(--muted); font-size: 13px; }
+main { padding: 36px 48px 120px; max-width: 920px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  nav.toc { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 80px; }
+}
+
+/* header */
+.chapter-head { border-bottom: 2px solid var(--ink); padding-bottom: 18px; margin-bottom: 28px; }
+.chapter-head .kicker { color: var(--muted); font-size: 14px; letter-spacing: .04em; }
+.chapter-head h1 { font-size: 34px; line-height: 1.3; margin: 6px 0 10px; }
+.chapter-head p { margin: 0; color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; font-size: 13px; }
+.legend span { padding: 3px 10px; border-radius: 99px; font-weight: 600; }
+
+h2 { font-size: 26px; margin: 64px 0 8px; padding-top: 12px; scroll-margin-top: 12px; }
+h2 .num { color: var(--muted); font-weight: 500; margin-right: 6px; }
+h3 { font-size: 19px; margin: 30px 0 8px; }
+h4 { font-size: 16px; margin: 20px 0 6px; }
+
+/* the four study blocks */
+.block { border-radius: var(--radius); padding: 18px 22px; margin: 18px 0; border-left: 5px solid; }
+.block > .tag { font-size: 13px; font-weight: 700; letter-spacing: .03em; margin-bottom: 6px; display: block; }
+.block.book    { background: var(--book-bg);    border-color: var(--book); }    .block.book > .tag    { color: var(--book); }
+.block.analogy { background: var(--analogy-bg); border-color: var(--analogy); } .block.analogy > .tag { color: var(--analogy); }
+.block.ref     { background: var(--ref-bg);     border-color: var(--ref); }     .block.ref > .tag     { color: var(--ref); }
+.block.spec    { background: var(--spec-bg);    border-color: var(--spec); }    .block.spec > .tag    { color: var(--spec); }
+.legend .l-book { background: var(--book-bg); color: var(--book); }
+.legend .l-analogy { background: var(--analogy-bg); color: var(--analogy); }
+.legend .l-ref { background: var(--ref-bg); color: var(--ref); }
+.legend .l-spec { background: var(--spec-bg); color: var(--spec); }
+.block p:first-of-type { margin-top: 0; }
+.block p:last-child, .block ul:last-child { margin-bottom: 0; }
+
+.src { font-size: 13px; color: var(--muted); }
+.src a { color: inherit; }
+
+figure.illu { margin: 16px 0; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+figure.illu svg { width: 100%; height: auto; display: block; }
+figure.illu figcaption { font-size: 13.5px; color: var(--muted); margin-top: 8px; text-align: center; }
+
+blockquote.spec-quote {
+  margin: 12px 0; padding: 10px 14px; background: var(--paper); border: 1px dashed var(--quote-line); border-radius: 8px;
+  font-family: Georgia, "Times New Roman", serif; font-size: 15px; line-height: 1.6;
+}
+blockquote.spec-quote .cite { display: block; font-family: inherit; font-size: 12.5px; color: var(--spec); margin-top: 6px; font-style: normal; }
+pre.asn {
+  background: #1e1b26; color: #e8e3f3; padding: 12px 14px; border-radius: 8px; overflow-x: auto;
+  font-family: var(--mono); font-size: 13px; line-height: 1.55;
+}
+pre.asn .k { color: #c7a6ff; } pre.asn .c { color: #8e88a0; } pre.asn .h { background: #4b3a73; border-radius: 3px; }
+
+.check { display: inline-block; font-weight: 700; padding: 0 7px; border-radius: 5px; font-size: 13px; }
+.check.ok { background: var(--ok-bg); color: var(--ok); }
+.check.diff { background: var(--diff-bg); color: var(--key); }
+.check.new { background: var(--new-bg); color: var(--new); }
+
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; margin: 10px 0; background: var(--paper); }
+th, td { border: 1px solid var(--line); padding: 7px 9px; text-align: left; vertical-align: top; }
+th { background: var(--th-bg); font-weight: 700; }
+td.c, th.c { text-align: center; }
+
+.key { background: var(--paper); border: 2px solid var(--ink); border-radius: var(--radius); padding: 16px 22px; margin: 22px 0; }
+.key b.t { display: block; margin-bottom: 4px; }
+details.quiz { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; margin: 10px 0; }
+details.quiz summary { cursor: pointer; font-weight: 600; }
+details.quiz[open] summary { margin-bottom: 8px; }
+.pager { display: flex; justify-content: space-between; margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line); }

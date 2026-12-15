@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LTE / LTE-Advanced 무선 프로토콜 학습 노트</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/theme.js"></script>
+<style>
+  main { max-width: 1000px; margin: 0 auto; }
+  .chapters { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin: 14px 0; }
+  .ch { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; text-decoration: none; color: var(--ink); display: block; }
+  .ch .n { font-size: 13px; color: var(--muted); }
+  .ch .t { font-weight: 700; font-size: 17px; margin: 2px 0 6px; }
+  .ch .s { font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .ch.ready { border: 2px solid var(--book); }
+  .ch.ready .badge { background: var(--book); color: var(--paper); }
+  .badge { float: right; font-size: 12px; padding: 1px 8px; border-radius: 99px; background: var(--th-bg); color: var(--muted); }
+  a.ch.ready:hover { background: var(--book-bg); }
+  .part { font-size: 14px; color: var(--muted); margin: 26px 0 0; font-weight: 700; letter-spacing: .04em; }
+</style>
+</head>
+<body>
+<main>
+  <header class="chapter-head">
+    <div class="kicker">STUDY NOTES · Radio Protocols for LTE and LTE-Advanced</div>
+    <h1>LTE / LTE-Advanced 무선 프로토콜 학습 노트</h1>
+    <p>책의 목차를 따라가며 <b>개념을 이해</b>하는 것이 목표입니다. 각 절은 네 단계로 공부합니다.</p>
+    <div class="legend">
+      <span class="l-book">📖 ① 책 내용 설명</span>
+      <span class="l-analogy">🏠 ② 일상 비유 + 삽화</span>
+      <span class="l-ref">📚 ③ 다른 책의 연관 내용</span>
+      <span class="l-spec">📜 ④ 3GPP spec 원문 확인</span>
+    </div>
+  </header>
+
+  <div class="part">PART 1 · 기본 구조와 계층별 프로토콜</div>
+  <div class="chapters">
+    <a class="ch ready" href="ch01-introduction.html"><span class="badge">작성됨</span><div class="n">Chapter 1 · p.1</div><div class="t">Introduction</div><div class="s">3GPP · 2G→4G 진화 · 요구사항 · EPC/E-UTRAN 구조 · Bearer와 QoS · 프로토콜 스택 · UE Category</div></a>
+    <a class="ch ready" href="ch02-idle-mode.html"><span class="badge">작성됨</span><div class="n">Chapter 2 · p.27</div><div class="t">Idle Mode Procedure</div><div class="s">PLMN 선택 · Cell 선택/재선택 · 위치 등록 · Access 확인 · Paging 수신</div></a>
+    <div class="ch"><span class="badge">예정</span><div class="n">Chapter 3 · p.47</div><div class="t">Radio Resource Control (RRC)</div><div class="s">System Information · 연결 설정 · Security · Reconfiguration · Handover · Measurement · 재설정 · Inter-RAT</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">Chapter 4 · p.87</div><div class="t">PDCP</div><div class="s">Header 압축 · 무결성/암호화 · SDU 폐기 · Handover 시 동작 · PDU 포맷</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">Chapter 5 · p.101</div><div class="t">Radio Link Control (RLC)</div><div class="s">TM/UM/AM · 분할/재조립 · 재정렬 · ARQ · Window · PDU 포맷</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">Chapter 6 · p.119</div><div class="t">Medium Access Control (MAC)</div><div class="s">채널 매핑 · Scheduling · BSR/SR/PHR · LCP · DRX · HARQ · Random Access · TA</div></div>
+  </div>
+
+  <div class="part">PART 2 · LTE / LTE-Advanced 신기능</div>
+  <div class="chapters">
+    <div class="ch"><span class="badge">예정</span><div class="n">Chapter 7 · p.153</div><div class="t">신기능 개요</div><div class="s">VoLTE · HeNB · PWS · MBMS · CA · Relay · MDT · eICIC · MTC</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">Chapter 8 · p.160</div><div class="t">Voice over LTE (VoLTE)</div><div class="s">IMS VoIP · SRVCC · CSFB · ROHC · TTI Bundling · SPS</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">Chapter 9 · p.185</div><div class="t">Home eNB (HeNB)</div><div class="s">CSG · Access mode · CSG 셀 이동성 · Hybrid cell</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">Chapter 10 · p.205</div><div class="t">Public Warning System (PWS)</div><div class="s">ETWS/CMAS · 경보 메시지 전달 · Paging 통지</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">Chapter 11 · p.217</div><div class="t">MBMS</div><div class="s">MBSFN · MCCH/MTCH · 세션 절차 · Counting · Service continuity</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">Chapter 12 · p.241</div><div class="t">Carrier Aggregation (CA)</div><div class="s">PCell/SCell · Cross-carrier scheduling · SCell 활성화 · CA용 MAC 확장</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">Chapter 13 · p.264</div><div class="t">Relay</div><div class="s">Relay Node 구조 · Un 인터페이스 · RN 시작 절차</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">Chapter 14 · p.277</div><div class="t">Minimization of Drive Test (MDT)</div><div class="s">Logged MDT · Immediate MDT</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">Chapter 15 · p.293</div><div class="t">eICIC</div><div class="s">HetNet 간섭 · ABS · CRE</div></div>
+  </div>
+
+  <h2>📚 참고 자료</h2>
+  <h3>책 (작업 폴더)</h3>
+  <table>
+    <tr><th>역할</th><th>책</th><th>쓰임</th></tr>
+    <tr><td>메인</td><td><a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf">Radio Protocols for LTE and LTE-Advanced</a> (Yi 외, 2012)</td><td>목차와 개념 설명의 기준</td></tr>
+    <tr><td>참고 A</td><td><a href="../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf">LTE Signaling, Troubleshooting and Performance Measurement</a></td><td>실제 메시지 흐름, 로그, 트러블슈팅</td></tr>
+    <tr><td>참고 B</td><td><a href="../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf">Design, Deployment and Performance of 4G-LTE Networks</a></td><td>망 설계, 파라미터, 최적화 실무</td></tr>
+    <tr><td>참고 C</td><td><a href="../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf">Introduction to Mobile Network Engineering</a></td><td>GSM, 3G, LTE, 5G로 이어지는 흐름</td></tr>
+  </table>
+
+  <h3>3GPP Spec (ETSI PDF · <code>specs/</code> 폴더)</h3>
+  <table>
+    <tr><th>세대</th><th>NAS (단말 ↔ 코어망)</th><th>AS (단말 ↔ 기지국, RRC/RR)</th></tr>
+    <tr><td><b>5G</b></td>
+      <td><a href="../specs/5G/ts_124501v190800p.pdf">TS 24.501</a> v19.8.0 (5GMM / 5GSM)</td>
+      <td><a href="../specs/5G/ts_138331v190400p.pdf">TS 38.331</a> v19.4.0 (NR RRC)</td></tr>
+    <tr><td><b>4G</b></td>
+      <td><a href="../specs/4G/ts_124301v101500p.pdf">TS 24.301</a> v10.15.0 <span class="src">(책 기준 Rel-10)</span><br><a href="../specs/4G/ts_124301v190800p.pdf">TS 24.301</a> v19.8.0 <span class="src">(최신)</span></td>
+      <td><a href="../specs/4G/ts_136331v102200p.pdf">TS 36.331</a> v10.22.0 <span class="src">(책 기준 Rel-10)</span><br><a href="../specs/4G/ts_136331v190400p.pdf">TS 36.331</a> v19.4.0 <span class="src">(최신)</span></td></tr>
+    <tr><td><b>3G</b></td>
+      <td rowspan="2"><a href="../specs/2G_3G_common/ts_124008v190500p.pdf">TS 24.008</a> v19.5.0<br><span class="src">MM / CC / GMM / SM. 2G와 3G가 함께 쓰는 NAS로, GSM 04.08에서 이어졌습니다.</span></td>
+      <td><a href="../specs/3G/ts_125331v190001p.pdf">TS 25.331</a> v19.0.1 (UMTS RRC)</td></tr>
+    <tr><td><b>2G</b></td>
+      <td><a href="../specs/2G/ts_144018v190000p.pdf">TS 44.018</a> v19.0.0 (GSM RR)</td></tr>
+  </table>
+  <h3>Idle 모드 spec (2장에서 추가)</h3>
+  <table>
+    <tr><th>세대</th><th>NAS (PLMN 선택)</th><th>AS (Idle 절차)</th></tr>
+    <tr><td><b>공통</b></td><td><a href="../specs/4G/ts_123122v100500p.pdf">TS 23.122</a> v10.5.0 (Rel-10) · <a href="../specs/all_generations/ts_123122v190700p.pdf">v19.7.0</a></td><td>—</td></tr>
+    <tr><td><b>5G</b></td><td>↑</td><td><a href="../specs/5G/ts_138304v190300p.pdf">TS 38.304</a> v19.3.0</td></tr>
+    <tr><td><b>4G</b></td><td>↑</td><td><a href="../specs/4G/ts_136304v100900p.pdf">TS 36.304</a> v10.9.0 · <a href="../specs/4G/ts_136304v190300p.pdf">v19.3.0</a></td></tr>
+    <tr><td><b>3G</b></td><td>↑</td><td><a href="../specs/3G/ts_125304v190100p.pdf">TS 25.304</a> v19.1.0</td></tr>
+    <tr><td><b>2G</b></td><td>↑</td><td><a href="../specs/2G/ts_143022v190100p.pdf">TS 43.022</a> v19.1.0</td></tr>
+  </table>
+  <p class="src">페이지 링크(<code>#page=N</code>)는 PDF 파일의 실제 쪽 번호입니다. Chrome이나 Edge로 열면 해당 쪽으로 바로 이동합니다. 원본 Word 파일(3GPP 아카이브)은 <code>specs/_download/word/</code>에 있습니다.</p>
+</main>
+</body>
+</html>

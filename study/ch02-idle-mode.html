@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ch.2 Idle Mode Procedure — LTE 학습 노트</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/theme.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav class="toc">
+  <a class="home" href="index.html">← 학습 노트 목차</a>
+  <ol>
+    <li><a href="#intro">2.0 RRC_IDLE과 Camp on</a></li>
+    <li><a href="#s2-1">2.1 Idle Mode 기능 한눈에</a></li>
+    <li><a href="#s2-2">2.2 서비스와 Cell 분류</a></li>
+    <li><a href="#s2-3">2.3 Idle 안의 세 가지 상태</a></li>
+    <li><a href="#s2-4">2.4 PLMN 선택</a></li>
+    <li><a href="#s2-5">2.5 위치 등록 (TA)</a></li>
+    <li><a href="#s2-6">2.6 Cell 선택 (S 기준)</a></li>
+    <li><a href="#s2-7">2.7 Cell 재선택</a></li>
+    <li class="sub"><a href="#s2-7-1">2.7.1 측정 규칙</a></li>
+    <li class="sub"><a href="#s2-7-2">2.7.2 재선택 기준</a></li>
+    <li class="sub"><a href="#s2-7-3">2.7.3 이동 속도 반영</a></li>
+    <li><a href="#s2-8">2.8 접근 확인 (Barring)</a></li>
+    <li><a href="#s2-9">2.9 Paging 수신</a></li>
+    <li><a href="#gen">＋ 세대별 spec 비교</a></li>
+    <li><a href="#summary">핵심 정리 · 셀프 퀴즈</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="chapter-head">
+  <div class="kicker">CHAPTER 2 · 책 p.27–45</div>
+  <h1>Idle Mode Procedure — 잠든 단말이 하는 일</h1>
+  <p>단말은 하루의 대부분을 RRC_IDLE로 보냅니다. 전원을 켠 뒤 "어느 통신사, 어느 셀에 자리를 잡고, 어떻게 연락을 기다리는지"를 다루는 장입니다. 이 장의 비유는 하나로 통일합니다. 바로 <b>캠핑</b>입니다.</p>
+  <div class="legend">
+    <span class="l-book">📖 책 내용</span>
+    <span class="l-analogy">🏕️ 일상 비유</span>
+    <span class="l-ref">📚 다른 책</span>
+    <span class="l-spec">📜 3GPP spec 확인</span>
+  </div>
+</header>
+
+<div class="block spec" style="margin-top:0"><span class="tag">📜 이 장에서 쓰는 spec</span>
+<table>
+  <tr><th>Spec</th><th>내용</th><th>역할</th></tr>
+  <tr><td><a href="../specs/4G/ts_136304v100900p.pdf">TS 36.304</a> v10.9.0 <span class="src">/ <a href="../specs/4G/ts_136304v190300p.pdf">v19.3.0</a></span></td><td>UE procedures in idle mode (AS)</td><td>이 장의 <b>원본</b>입니다. 책 2장 Reference [1]</td></tr>
+  <tr><td><a href="../specs/4G/ts_123122v100500p.pdf">TS 23.122</a> v10.5.0 <span class="src">/ <a href="../specs/all_generations/ts_123122v190700p.pdf">v19.7.0</a></span></td><td>NAS functions related to MS in idle mode</td><td>PLMN 선택 순서. 책 Reference [2]</td></tr>
+  <tr><td><a href="../specs/4G/ts_136331v102200p.pdf">TS 36.331</a> v10.22.0</td><td>RRC</td><td>SIB1, SIB3, Paging 메시지의 ASN.1</td></tr>
+  <tr><td><a href="../specs/4G/ts_124301v101500p.pdf">TS 24.301</a> v10.15.0</td><td>NAS (EMM)</td><td>Tracking Area Update 조건</td></tr>
+</table>
+</div>
+
+<!-- ============================ intro ============================ -->
+<h2 id="intro"><span class="num">2.0</span>RRC_IDLE과 "Camp on"</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=43">p.27</a></span>
+<p><b>RRC_IDLE</b>은 전원은 켜져 있지만 RRC 연결이 없는 상태입니다. eNB는 이 UE의 context를 갖고 있지 않아서 <b>어느 셀에 있는지 모르고</b>, 망(MME)은 <b>Tracking Area 단위로만</b> 위치를 압니다. RRC_IDLE을 두는 이유는 <b>배터리 절약</b>입니다. DRX로 잠깐 깨어나 Paging 확인과 측정만 하고 다시 잡니다.</p>
+<p><b>Camp on</b>은 UE가 한 셀에 머물면서 서비스를 시작할 준비가 된 상태입니다. Camp 중인 셀에서 하는 일은 네 가지입니다.</p>
+<ol>
+  <li>System Information 수신 (3.2절)</li>
+  <li>필요하면 그 셀에서 RRC 연결 시작 (3.4절)</li>
+  <li>착신을 알리는 Paging 수신 (2.9절, 3.3절)</li>
+  <li>재난 경보(PWS) 수신 (10.4절)</li>
+</ol>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — Camp on = "캠핑장에 텐트 치기"</span>
+<p>3GPP가 고른 단어부터 비유입니다. <b>셀은 캠핑장</b>이고, 단말은 캠핑장에 <b>텐트를 치고</b>(camp on) 대부분의 시간을 <b>텐트 안에서 잡니다</b>(DRX).</p>
+<ul>
+  <li>캠핑장 <b>게시판</b>을 가끔 읽습니다. 규칙과 이웃 캠핑장 정보가 있는 System Information입니다.</li>
+  <li>정해진 시간에만 <b>관리사무소 안내방송</b>을 들어서, 내 이름이 불리는지 확인합니다(Paging).</li>
+  <li>볼일이 생기면 관리사무소에 <b>체크인</b>합니다(RRC 연결로 RRC_CONNECTED가 됨).</li>
+  <li>관리사무소(eNB)는 텐트 친 사람 명단을 갖고 있지 않습니다. 본사(MME)가 "이 사람은 <b>○○ 지역 캠핑장들 중 어딘가</b>에 있다"(Tracking Area)는 것만 압니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 2.1 ============================ -->
+<h2 id="s2-1"><span class="num">2.1</span>Idle Mode 기능 한눈에</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=43">p.27–29</a> (Table 2.1, Fig 2.1)</span>
+<p>전원을 켜면 <b>PLMN 선택</b>, <b>Cell 선택</b>, NAS의 <b>Attach(위치 등록)</b> 순서로 진행합니다. 등록이 끝나면 IDLE에서도 망이 UE를 찾을 수 있습니다. 그 뒤로는 이동하면서 <b>Cell 재선택</b>, 접근 가능 여부 확인(<b>Access verification</b>), <b>Paging 감시</b>, SI 변경 감시를 계속합니다. 부가 기능으로 CSG(9장), PWS(10장), MBMS(11장), Logged MDT(14장)가 있습니다.</p>
+<p>이 중 <b>핵심 네 가지</b>는 ① PLMN 선택, ② Cell 선택과 재선택, ③ 위치 등록, ④ CSG 지원입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — 캠핑 여행의 순서</span>
+<figure class="illu">
+<svg viewBox="0 0 760 200" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs><marker id="b1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5f6670"/></marker></defs>
+  <g text-anchor="middle">
+    <rect x="10" y="30" width="130" height="100" rx="12" fill="#fdf5e7" stroke="#c27a12"/>
+    <text x="75" y="62" font-size="26">🗺️</text><text x="75" y="88" font-weight="700">① PLMN 선택</text><text x="75" y="106" font-size="11.5">어느 캠핑 회사?</text><text x="75" y="121" font-size="11" fill="#5f6670">(NAS가 결정)</text>
+    <rect x="165" y="30" width="130" height="100" rx="12" fill="#eef4fb" stroke="#2f6fb3"/>
+    <text x="230" y="62" font-size="26">⛺</text><text x="230" y="88" font-weight="700">② Cell 선택</text><text x="230" y="106" font-size="11.5">어느 캠핑장에 텐트?</text><text x="230" y="121" font-size="11" fill="#5f6670">(AS가 결정)</text>
+    <rect x="320" y="30" width="130" height="100" rx="12" fill="#f4effb" stroke="#7a4bb5"/>
+    <text x="385" y="62" font-size="26">📝</text><text x="385" y="88" font-weight="700">③ 위치 등록</text><text x="385" y="106" font-size="11.5">본사에 "나 여기 지역"</text><text x="385" y="121" font-size="11" fill="#5f6670">(Attach / TAU)</text>
+    <rect x="475" y="30" width="130" height="100" rx="12" fill="#edf7f1" stroke="#2e8b57"/>
+    <text x="540" y="62" font-size="26">😴</text><text x="540" y="88" font-weight="700">대기 (DRX)</text><text x="540" y="106" font-size="11.5">자다가 방송만 확인</text><text x="540" y="121" font-size="11" fill="#5f6670">(Paging · SI 감시)</text>
+    <rect x="630" y="30" width="120" height="100" rx="12" fill="#eef4fb" stroke="#2f6fb3"/>
+    <text x="690" y="62" font-size="26">🚶</text><text x="690" y="88" font-weight="700">재선택</text><text x="690" y="106" font-size="11.5">더 좋은 캠핑장으로</text><text x="690" y="121" font-size="11" fill="#5f6670">(이동하면 반복)</text>
+  </g>
+  <g stroke="#5f6670" stroke-width="1.6" marker-end="url(#b1)"><line x1="140" y1="80" x2="163" y2="80"/><line x1="295" y1="80" x2="318" y2="80"/><line x1="450" y1="80" x2="473" y2="80"/><line x1="605" y1="80" x2="628" y2="80"/></g>
+  <path d="M690 132 C 690 175, 540 175, 540 134" fill="none" stroke="#2f6fb3" stroke-dasharray="5 4" marker-end="url(#b1)"/>
+  <path d="M690 132 C 690 190, 385 190, 385 134" fill="none" stroke="#7a4bb5" stroke-dasharray="5 4" marker-end="url(#b1)"/>
+  <text x="600" y="186" font-size="11" fill="#7a4bb5">다른 지역(TA)이면 다시 등록</text>
+  <text x="380" y="18" text-anchor="middle" font-size="12" fill="#5f6670">회사 고르기 → 캠핑장 고르기 → 본사에 위치 신고 → 잠자며 방송 듣기 → 옮겨 다니기</text>
+</svg>
+<figcaption>①과 ③은 "회사(NAS) 일", ②와 재선택은 "현장(AS) 일"입니다. 이 구분이 바로 36.304 §4.2의 AS와 NAS 역할 분담입니다.</figcaption>
+</figure>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — Idle 작업의 정의와 AS/NAS 분담</span>
+<blockquote class="spec-quote">The idle mode tasks can be subdivided into four processes: PLMN selection; Cell selection and reselection; Location registration; Support for manual CSG selection.
+<span class="cite">— TS 36.304 v10.9.0 §4.1 Overview · <a href="../specs/4G/ts_136304v100900p.pdf#page=10">PDF p.10</a> (Figure 4.1-1 = 책 Fig 2.1)</span></blockquote>
+<p><span class="check ok">일치</span> 책의 "핵심 네 가지"가 spec 정의 문장 그대로입니다. 책 Fig 2.1도 이 Figure 4.1-1을 옮긴 것입니다.</p>
+<p><span class="check new">더 알기</span> §4.2의 Table 1(<a href="../specs/4G/ts_136304v100900p.pdf#page=12">PDF p.12</a>)은 NAS와 AS의 역할을 표로 나눕니다. NAS는 "PLMN 목록을 우선순위대로 관리하고, 하나를 골라 AS에게 그 PLMN의 셀을 찾게 하며, 금지 TA 목록과 CSG whitelist를 관리"합니다. AS는 "주파수를 스캔해 PLMN을 찾아 보고하고, 측정하고, 셀을 선택·재선택"합니다. 한마디로 <b>NAS는 "무엇을"</b>, <b>AS는 "어떻게"</b>를 맡습니다.</p>
+</div>
+
+<!-- ============================ 2.2 ============================ -->
+<h2 id="s2-2"><span class="num">2.2</span>서비스와 Cell 분류</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=45">p.29–30</a> (Fig 2.2, Table 2.2)</span>
+<table>
+  <tr><th>Cell 종류</th><th>받을 수 있는 서비스</th><th>조건</th></tr>
+  <tr><td><b>Suitable cell</b></td><td>Normal service (일반 서비스)</td><td>유효한 USIM, 선택했거나 등록된 PLMN(또는 Equivalent PLMN) 소속, 금지 TA 아님, S 기준 만족, barred 아님, CSG 셀이면 멤버</td></tr>
+  <tr><td><b>Acceptable cell</b></td><td>Limited service (긴급 전화, PWS)</td><td><b>S 기준 만족 + barred 아님</b>, 이 두 가지뿐</td></tr>
+  <tr><td><b>Reserved cell</b></td><td>Operator service</td><td>특별 접근 권한(AC 11, 15)이 있는 UE만</td></tr>
+  <tr><td><b>Barred cell</b></td><td>서비스 없음</td><td>SI에 barred로 표시된 셀</td></tr>
+</table>
+<p>중요한 점은 <b>같은 셀도 UE마다 다르게 분류된다</b>는 것입니다. A사 가입자에게는 Suitable인 셀이, B사 가입자에게는 Acceptable일 수 있습니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — 캠핑장 등급</span>
+<figure class="illu">
+<svg viewBox="0 0 760 175" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <g text-anchor="middle">
+    <rect x="10" y="12" width="175" height="150" rx="12" fill="#edf7f1" stroke="#2e8b57" stroke-width="2"/>
+    <text x="97" y="45" font-size="28">🏕️✅</text><text x="97" y="75" font-weight="700">Suitable</text>
+    <text x="97" y="97" font-size="12">내 회원권이 통하는</text><text x="97" y="113" font-size="12">정식 캠핑장</text>
+    <text x="97" y="140" font-size="11.5" fill="#1e7a45">모든 시설 이용 (Normal)</text>
+    <rect x="198" y="12" width="175" height="150" rx="12" fill="#fdf5e7" stroke="#c27a12" stroke-width="2"/>
+    <text x="285" y="45" font-size="28">🏕️🆘</text><text x="285" y="75" font-weight="700">Acceptable</text>
+    <text x="285" y="97" font-size="12">회원 아님, 그래도</text><text x="285" y="113" font-size="12">대피는 받아 주는 곳</text>
+    <text x="285" y="140" font-size="11.5" fill="#8a4b00">비상전화 · 재난문자만</text>
+    <rect x="386" y="12" width="175" height="150" rx="12" fill="#f4effb" stroke="#7a4bb5" stroke-width="2"/>
+    <text x="473" y="45" font-size="28">🏕️🔑</text><text x="473" y="75" font-weight="700">Reserved</text>
+    <text x="473" y="97" font-size="12">"관계자 외 출입 금지"</text><text x="473" y="113" font-size="12">직원 전용 구역</text>
+    <text x="473" y="140" font-size="11.5" fill="#5a2f95">AC 11 · 15만 (Operator)</text>
+    <rect x="574" y="12" width="175" height="150" rx="12" fill="#fde8e4" stroke="#c0392b" stroke-width="2"/>
+    <text x="661" y="45" font-size="28">🚧⛔</text><text x="661" y="75" font-weight="700">Barred</text>
+    <text x="661" y="97" font-size="12">공사 중, 폐쇄</text><text x="661" y="113" font-size="12">아무도 못 들어감</text>
+    <text x="661" y="140" font-size="11.5" fill="#c0392b">긴급 전화도 불가</text>
+  </g>
+</svg>
+<figcaption>같은 캠핑장도 회원권이 있는 사람에게는 "정식", 없는 사람에게는 "대피소"입니다. Cell 분류는 셀의 성질이 아니라 <b>셀과 UE의 관계</b>입니다.</figcaption>
+</figure>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.304 §4.3 Service types in Idle Mode</span>
+<blockquote class="spec-quote">acceptable cell: An "acceptable cell" is a cell on which the UE may camp to obtain limited service (originate emergency calls and receive ETWS and CMAS notifications). Such a cell shall fulfil the following requirements, which is the minimum set of requirements …: The cell is not barred; The cell selection criteria are fulfilled.
+<span class="cite">— TS 36.304 v10.9.0 §4.3 · <a href="../specs/4G/ts_136304v100900p.pdf#page=14">PDF p.14</a></span></blockquote>
+<p><span class="check ok">일치</span> 책 Table 2.2의 Suitable 조건 다섯 가지가 spec의 bullet과 일대일로 맞습니다. 다만 spec에는 책에 없는 구절이 하나 있습니다. "<i>According to the latest information provided by NAS</i>"입니다. 금지 TA, Equivalent PLMN 목록 같은 판단 재료는 <b>NAS가 AS에게 내려 준</b> 최신 정보라는 뜻으로, 2.1절의 AS/NAS 분담이 여기서도 보입니다.</p>
+<p><span class="check new">더 알기</span> "If more than one PLMN identity is broadcast in the cell, the cell is considered to be part of all TAs…"라는 구절도 있습니다. 한 셀이 <b>여러 통신사의 PLMN을 동시에 방송</b>할 수 있고(망 공유, network sharing), RRC의 <code>PLMN-IdentityList ::= SEQUENCE (SIZE (1..6))</code>이므로 <b>최대 6개</b>입니다(<a href="../specs/4G/ts_136331v102200p.pdf#page=143">36.331 PDF p.143</a>). 같은 셀이 UE마다 다르게 분류되는 대표적인 이유입니다.</p>
+</div>
+
+<!-- ============================ 2.3 ============================ -->
+<h2 id="s2-3"><span class="num">2.3</span>Idle 안의 세 가지 상태</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=46">p.30–31</a> (Fig 2.3)</span>
+<ul>
+  <li><b>CampedNormally</b>: Suitable cell에 camp한 상태입니다(정상).</li>
+  <li><b>CampedOnAnyCell</b>: Acceptable cell에 camp한 상태입니다(긴급 서비스만). 이 상태에서도 <b>지원하는 모든 RAT, 모든 주파수</b>에서 Suitable cell을 <b>주기적으로 찾습니다</b>.</li>
+  <li><b>AnyCellSelection</b>: 아무 데도 camp하지 못하고 Acceptable cell을 찾는 중인 상태입니다. Acceptable 조건은 "S 기준 + barred 아님"뿐이라 <b>어떤 PLMN, 어떤 RAT</b>이든 찾습니다.</li>
+</ul>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — "정식 텐트 / 임시 대피 / 헤매는 중"</span>
+<figure class="illu">
+<svg viewBox="0 0 760 230" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs><marker id="b2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5f6670"/></marker></defs>
+  <g text-anchor="middle">
+    <ellipse cx="130" cy="110" rx="115" ry="58" fill="#edf7f1" stroke="#2e8b57" stroke-width="2"/>
+    <text x="130" y="95" font-size="24">⛺😊</text><text x="130" y="122" font-weight="700">CampedNormally</text><text x="130" y="140" font-size="11.5">정식 캠핑장에서 숙박</text>
+    <ellipse cx="630" cy="110" rx="118" ry="58" fill="#fdf5e7" stroke="#c27a12" stroke-width="2"/>
+    <text x="630" y="95" font-size="24">⛺😐</text><text x="630" y="122" font-weight="700">CampedOnAnyCell</text><text x="630" y="140" font-size="11.5">대피소에서 임시 숙박</text>
+    <ellipse cx="380" cy="190" rx="110" ry="34" fill="#fde8e4" stroke="#c0392b" stroke-width="2"/>
+    <text x="380" y="188" font-weight="700">🔦 AnyCellSelection</text><text x="380" y="206" font-size="11.5">밤길에 아무 데나 찾는 중</text>
+  </g>
+  <g fill="none" stroke-width="1.6" marker-end="url(#b2)">
+    <path d="M200 160 Q 250 200 270 195" stroke="#c0392b"/>
+    <path d="M490 188 Q 560 185 600 167" stroke="#c27a12"/>
+    <path d="M560 160 Q 520 200 492 200" stroke="#c0392b"/>
+    <path d="M512 70 Q 380 20 248 70" stroke="#2e8b57" stroke-width="2.2"/>
+  </g>
+  <g font-size="11.5">
+    <text x="150" y="205" fill="#c0392b">Suitable 없음</text>
+    <text x="520" y="215" fill="#8a4b00">Acceptable 발견</text>
+    <text x="545" y="150" fill="#c0392b" text-anchor="end">Acceptable도 없음</text>
+    <text x="380" y="35" text-anchor="middle" fill="#1e7a45">대피소에 있으면서도 계속 정식 캠핑장을 찾다가 → 발견하면 바로 이동</text>
+  </g>
+</svg>
+<figcaption>대피소(CampedOnAnyCell)는 "잠깐 버티는 곳"입니다. 그래서 거기 있는 동안에도 정식 캠핑장(Suitable)을 계속 찾습니다.</figcaption>
+</figure>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인</span>
+<p><span class="check ok">일치</span> 책 Fig 2.3은 TS 36.304 §5.2.2 "States and state transitions in Idle Mode"의 그림(<a href="../specs/4G/ts_136304v100900p.pdf#page=17">PDF p.17</a>)을 단순화한 것입니다. 각 상태에서의 행동은 §5.2.6 Camped Normally, §5.2.8 Any Cell Selection, §5.2.9 Camped on Any Cell에 따로 정의되어 있습니다.</p>
+<p><span class="check new">더 알기</span> spec 그림에는 책 그림에 없는 상자가 하나 더 있습니다. <b>Connected mode</b>와 그리로 오가는 <b>"leave idle mode" / "return to idle mode"</b> 화살표입니다. 돌아올 때의 셀 선택은 §5.2.7에 따로 정의되어 있습니다. 책 2.6.2절 마지막 문장인 "CampedOnAnyCell에서 CONNECTED로 갔던 UE는 돌아올 때 acceptable cell을 찾는다"가 바로 이 경로의 이야기입니다.</p>
+</div>
+
+<!-- ============================ 2.4 ============================ -->
+<h2 id="s2-4"><span class="num">2.4</span>PLMN 선택</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=47">p.31–34</a> (Table 2.3)</span>
+<p><b>PLMN</b>은 사업자가 운영하는 이동통신망이고, <b>MCC</b>(국가 코드)와 <b>MNC</b>(사업자 코드)로 식별합니다(예: 450-05). 셀은 SIB1의 <code>PLMN-Identity</code>로 자기 PLMN을 알립니다.</p>
+<table>
+  <tr><th>용어</th><th>뜻</th></tr>
+  <tr><td><b>HPLMN</b></td><td>내 IMSI의 MCC+MNC와 같은 PLMN, 즉 가입한 통신사</td></tr>
+  <tr><td><b>EHPLMN</b></td><td>HPLMN과 동등하게 취급하는 PLMN (로밍 아님)</td></tr>
+  <tr><td><b>RPLMN</b></td><td>마지막으로 등록에 성공한 PLMN</td></tr>
+  <tr><td><b>EPLMN</b></td><td>RPLMN과 동등한 PLMN. 등록할 때 망이 목록으로 내려 줍니다</td></tr>
+  <tr><td><b>VPLMN</b></td><td>HPLMN/EHPLMN이 아닌 곳, 즉 로밍 중인 망</td></tr>
+</table>
+<p><b>언제 하나?</b> 전원을 켜면 우선 <b>지난번 RPLMN</b>에 등록을 시도합니다(시간 절약). 실패하거나, 커버리지를 잃거나, 사용자가 수동으로 고르면 PLMN 선택을 시작합니다.</p>
+<p><b>찾기(AS):</b> 지원하는 E-UTRA 대역의 모든 주파수를 스캔합니다. 주파수마다 <b>가장 센 셀</b>의 SI를 읽어 PLMN을 알아내고, RSRP가 <b>-110 dBm 이상</b>이면 "high quality PLMN"으로, 아니면 RSRP 값과 함께 NAS에 보고합니다.</p>
+<p><b>고르기(NAS), 자동 모드 순서:</b></p>
+<ol>
+  <li>HPLMN 또는 EHPLMN</li>
+  <li>USIM의 "User Controlled PLMN Selector" 목록</li>
+  <li>USIM의 "Operator Controlled PLMN Selector" 목록</li>
+  <li>High quality로 보고된 PLMN</li>
+  <li>나머지는 신호 세기 순</li>
+</ol>
+<p>등록에 성공하면 그 PLMN이 RPLMN이 되고, 함께 받은 EPLMN 목록은 셀 선택, 재선택, HO에서 RPLMN과 동등하게 취급합니다. 수동 모드에서는 같은 순서로 목록을 보여 주고 사용자가 고릅니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — 해외 여행지 공항에서 "캠핑 회사" 고르기</span>
+<figure class="illu">
+<svg viewBox="0 0 760 240" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="20" y="24" font-weight="700">공항에 내리면, 회원 카드(USIM)에 적힌 순서대로 캠핑 회사를 찾아갑니다</text>
+  <g>
+    <rect x="20" y="40" width="720" height="34" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="36" y="62" font-weight="700">1</text><text x="60" y="62">🏠 내가 가입한 회사 (HPLMN / EHPLMN): 있으면 무조건 1순위</text>
+    <rect x="20" y="80" width="720" height="34" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="36" y="102" font-weight="700">2</text><text x="60" y="102">🙋 내가 직접 적어 둔 선호 회사 목록 (User Controlled)</text>
+    <rect x="20" y="120" width="720" height="34" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="36" y="142" font-weight="700">3</text><text x="60" y="142">🤝 내 회사가 제휴로 추천한 회사 목록 (Operator Controlled, 로밍 협정)</text>
+    <rect x="20" y="160" width="720" height="34" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="36" y="182" font-weight="700">4</text><text x="60" y="182">📶 간판이 잘 보이는 회사들 (RSRP ≥ -110 dBm): 그중에서는 무작위로</text>
+    <rect x="20" y="200" width="720" height="34" rx="8" fill="#f3f1ec" stroke="#6b7280"/><text x="36" y="222" font-weight="700">5</text><text x="60" y="222">🔦 나머지 회사들: 간판이 잘 보이는 순서대로</text>
+  </g>
+</svg>
+<figcaption>"찾기"(공항을 둘러보며 간판 확인)는 다리(AS)가 하고, "고르기"(카드의 순서대로 결정)는 머리(NAS)가 합니다.</figcaption>
+</figure>
+<p>로밍 중(VPLMN)에는 <b>주기적으로 다시 둘러봅니다</b>. "혹시 내 회사나 더 높은 순위 회사가 근처에 생겼나?"를 확인하는 것으로, 아래 spec 확인에서 다룹니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 다른 책에서 함께 보기</span>
+<ul>
+  <li><b>참고 A</b> <i>LTE Signaling</i>: 1.4.7 Location Area, Routing Area, Service Area, Tracking Area, and Cell Global Identity. PLMN, TAI, ECGI 같은 <b>식별자들의 구조</b>를 한곳에 모아 정리해서, 로그에서 숫자를 읽을 때 유용합니다.</li>
+  <li><b>참고 C</b> <i>Mobile Network Engineering</i>: 7.7.2.4 Intra- and Inter-PLMN Handover(GSM). PLMN 개념이 GSM 시절부터 어떻게 쓰였는지 보여 줍니다.</li>
+</ul>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — AS의 "찾기"와 NAS의 "고르기"</span>
+<blockquote class="spec-quote">The UE shall scan all RF channels in the E-UTRA bands according to its capabilities to find available PLMNs. On each carrier, the UE shall search for the strongest cell and read its system information … each found PLMN shall be reported to the NAS as a high quality PLMN (but without the RSRP value), provided that the following high quality criterion is fulfilled: For an E-UTRAN cell, the measured RSRP value shall be greater than or equal to -110 dBm.
+<span class="cite">— TS 36.304 v10.9.0 §5.1.2.2 E-UTRA case · <a href="../specs/4G/ts_136304v100900p.pdf#page=15">PDF p.15</a></span></blockquote>
+<blockquote class="spec-quote">i) either the HPLMN … or the highest priority EHPLMN that is available; ii) each PLMN/access technology combination in the "User Controlled PLMN Selector with Access Technology" data file in the SIM (in priority order); iii) … "Operator Controlled PLMN Selector with Access Technology" … ; iv) other PLMN/access technology combinations with received high quality signal <b>in random order</b>; v) other PLMN/access technology combinations in order of decreasing signal quality.
+<span class="cite">— TS 23.122 v10.5.0 §4.4.3.1.1 Automatic Network Selection Mode Procedure · <a href="../specs/4G/ts_123122v100500p.pdf#page=19">PDF p.19</a></span></blockquote>
+<p><span class="check ok">일치</span> 다섯 단계 순서가 책과 같습니다.</p>
+<p><span class="check diff">책에 빠진 디테일</span> (iv)의 <b>"in random order"</b>입니다. High quality PLMN끼리는 신호 순이 아니라 <b>무작위</b>로 고릅니다. -110 dBm만 넘으면 서비스에는 충분하니, 신호가 조금 더 센 쪽으로 로밍 단말이 <b>한 사업자에게 몰리지 않게</b> 하려는 설계로 읽힙니다. 그리고 (iv)는 PLMN 이름만 넘기고 RSRP 값은 넘기지 않는다는 36.304 문구("but without the RSRP value")와 짝을 이룹니다. 값이 없으니 순서를 매길 수도 없습니다.</p>
+<blockquote class="spec-quote">If the MS is in a VPLMN, the MS shall periodically attempt to obtain service on its HPLMN … or a higher priority PLMN/access technology combinations … a value T minutes may be stored in the SIM, T is either in the range 6 minutes to 8 hours in 6 minute steps … If no value is stored in the SIM, a default value of 60 minutes is used for T.
+<span class="cite">— TS 23.122 v10.5.0 §4.4.3.3 In VPLMN · <a href="../specs/4G/ts_123122v100500p.pdf#page=24">PDF p.24</a></span></blockquote>
+<p><span class="check new">더 알기</span> 로밍 중에는 기본 <b>60분마다</b> 더 높은 순위 PLMN을 찾습니다. 2.6절 S 기준의 <code>Qrxlevminoffset</code>이 바로 <b>이 주기적 탐색 때에만</b> 쓰이는 값입니다(아래 2.6절 spec 확인).</p>
+</div>
+
+<!-- ============================ 2.5 ============================ -->
+<h2 id="s2-5"><span class="num">2.5</span>위치 등록 — Tracking Area와 TAI list</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=50">p.34</a></span>
+<p>등록은 서비스를 받기 위한 전제 조건이고 NAS 시그널링으로 합니다. ECM-CONNECTED(= RRC_CONNECTED)에서는 망이 <b>셀 단위</b>로 위치를 알지만, ECM-IDLE에서는 MME만 <b>TA 목록 단위</b>로 압니다.</p>
+<ul>
+  <li><b>TAI</b> = PLMN ID + <b>TAC</b>(Tracking Area Code). 셀은 SIB1로 TAC를 방송합니다.</li>
+  <li><b>TAI list</b>(Rel-8): 등록할 때 망이 <b>여러 TA의 목록</b>을 줍니다. UE는 목록 <b>밖의</b> TA에 들어갈 때만 TAU를 해서, 경계에서 TAU가 쏟아지는 것을 줄입니다.</li>
+</ul>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — "이 구역 안에서는 신고 없이 자유롭게"</span>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="12.5">
+  <!-- hex-ish grid of TAs -->
+  <g stroke="#fff" stroke-width="3">
+    <rect x="20"  y="30" width="170" height="90" rx="10" fill="#cfe3d6"/><rect x="200" y="30" width="170" height="90" rx="10" fill="#cfe3d6"/>
+    <rect x="380" y="30" width="170" height="90" rx="10" fill="#e9e6df"/><rect x="560" y="30" width="170" height="90" rx="10" fill="#e9e6df"/>
+    <rect x="20"  y="130" width="170" height="90" rx="10" fill="#cfe3d6"/><rect x="200" y="130" width="170" height="90" rx="10" fill="#e9e6df"/>
+    <rect x="380" y="130" width="170" height="90" rx="10" fill="#e9e6df"/><rect x="560" y="130" width="170" height="90" rx="10" fill="#e9e6df"/>
+  </g>
+  <g text-anchor="middle" font-weight="700">
+    <text x="105" y="58">TA 1</text><text x="285" y="58">TA 2</text><text x="465" y="58">TA 3</text><text x="645" y="58">TA 4</text>
+    <text x="105" y="158">TA 5</text><text x="285" y="158">TA 6</text><text x="465" y="158">TA 7</text><text x="645" y="158">TA 8</text>
+  </g>
+  <g text-anchor="middle" font-size="20"><text x="80" y="95">⛺</text><text x="130" y="95">⛺</text><text x="260" y="95">⛺</text><text x="310" y="95">⛺</text><text x="440" y="95">⛺</text><text x="490" y="95">⛺</text><text x="620" y="95">⛺</text><text x="670" y="95">⛺</text>
+  <text x="80" y="195">⛺</text><text x="130" y="195">⛺</text><text x="260" y="195">⛺</text><text x="310" y="195">⛺</text><text x="440" y="195">⛺</text><text x="490" y="195">⛺</text><text x="620" y="195">⛺</text><text x="670" y="195">⛺</text></g>
+  <text x="200" y="117" font-size="22">🚶</text>
+  <path d="M215 112 C 300 112, 340 112, 395 108" fill="none" stroke="#c0392b" stroke-width="2" stroke-dasharray="5 4"/>
+  <text x="405" y="112" font-size="20">🚶</text>
+  <text x="465" y="20" fill="#c0392b" font-size="12" font-weight="700" text-anchor="middle">TA 3 진입 → 목록에 없음 → 신고(TAU)!</text>
+  <text x="20" y="242" fill="#1e7a45">초록 = 내 TAI list {TA1, TA2, TA5}: 이 안에서는 캠핑장을 옮겨도 본사에 신고하지 않음</text>
+</svg>
+<figcaption>본사(MME)는 "이 사람은 초록 구역 어딘가"라고만 압니다. 연락할 일이 생기면 초록 구역 캠핑장 전체에 방송합니다(Paging).</figcaption>
+</figure>
+<p><b>구역을 얼마나 크게 잡을지</b>는 맞바꿈입니다. 구역이 크면 신고(TAU)는 줄지만 찾을 때 방송(Paging)할 곳이 늘어납니다. 구역이 작으면 그 반대입니다. TAI list는 이 경계를 <b>사람마다 다르게</b> 그어 줄 수 있는 도구입니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 다른 책에서 함께 보기</span>
+<ul>
+  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 2.11.8.3 Tracking Area Updating(<a href="../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=129">p.99</a>), 그리고 <b>6.4.3 Tracking Areas Planning</b>(<a href="../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=392">p.362</a>). 위의 "구역 크기 맞바꿈"을 실제 망 설계 사례로 다룹니다.</li>
+  <li><b>참고 A</b> <i>LTE Signaling</i>: 2.13 Normal/Periodical TAU(<a href="../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=229">p.211</a>). S1에서 TAU Request, Accept, Complete가 실제로 오가는 흐름입니다.</li>
+  <li><b>참고 C</b> <i>Mobile Network Engineering</i>: 11.8.1 Idle Mode Mobility(<a href="../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=235">p.214</a>). TA를 3G의 Routing Area와 비교하고, IDLE의 TAU 종류(TA 변경, <b>주기적</b>, 시스템 간)를 나열합니다.</li>
+</ul>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TAU는 언제? TS 24.301 §5.5.3.2.2</span>
+<blockquote class="spec-quote">The UE in state EMM-REGISTERED shall initiate the tracking area updating procedure by sending a TRACKING AREA UPDATE REQUEST message to the MME, a) when the UE detects entering a tracking area that is not in the list of tracking areas that the UE previously registered in the MME … b) when the periodic tracking area updating timer T3412 expires; … e) when the UE receives an indication from the lower layers that the RRC connection was released with cause "load balancing TAU required"; …
+<span class="cite">— TS 24.301 v10.15.0 §5.5.3.2.2 · <a href="../specs/4G/ts_124301v101500p.pdf#page=102">PDF p.102</a></span></blockquote>
+<p><span class="check ok">일치</span> (a)가 책의 "TAI list 밖으로 나가면 TAU"입니다.</p>
+<p><span class="check diff">책에 빠진 디테일</span> TAU 조건은 (a)에서 (g) 이상으로 여러 개이고, 특히 (b) <b>주기적 TAU(T3412)</b>가 중요합니다. 움직이지 않아도 정해진 시간마다 "나 아직 살아 있어요"라고 신고합니다. 이 신고가 없으면 MME는 UE가 꺼졌거나 사라졌다고 판단할 수 있습니다(참고 C도 Periodic TAU를 따로 나열합니다).</p>
+<p><span class="check new">더 알기</span> 금지 TA 목록은 <b>전원을 끄거나 12~24시간이 지나면 지워집니다</b>(24.301 §5.3.2, <a href="../specs/4G/ts_124301v101500p.pdf#page=53">PDF p.53</a>). 2.8절의 "forbidden TA 때문에 Unsuitable"이 영구적이지 않은 이유입니다.</p>
+</div>
+
+<!-- ============================ 2.6 ============================ -->
+<h2 id="s2-6"><span class="num">2.6</span>Cell 선택 — S 기준</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=50">p.34–36</a></span>
+<p>Cell 선택은 <b>camp하지 않은 상태</b>에서 하므로 <b>빨리</b> 끝내야 합니다. PLMN 선택 직후, 또는 CONNECTED를 떠날 때 시작됩니다.</p>
+<ul>
+  <li><b>Stored information cell selection</b>: 기억해 둔 주파수와 셀 정보로 먼저 빠르게 시도합니다.</li>
+  <li><b>Initial cell selection</b>: 저장 정보가 없거나 실패하면, 지원하는 모든 E-UTRA 대역을 스캔해 주파수마다 가장 센 셀을 후보로 삼습니다.</li>
+</ul>
+<p><b>S 기준</b>(Cell selection criterion)은 다음과 같습니다.</p>
+<pre class="asn">Srxlev = Q<sub>rxlevmeas</sub> − (Q<sub>rxlevmin</sub> + Q<sub>rxlevminoffset</sub>) − P<sub>compensation</sub>     <span class="c">← RSRP 기준 (Rel-8)</span>
+Squal  = Q<sub>qualmeas</sub>  − (Q<sub>qualmin</sub>  + Q<sub>qualminoffset</sub>)                       <span class="c">← RSRQ 기준 (Rel-9 추가)</span>
+
+<span class="h">조건: Srxlev > 0  AND  Squal > 0</span>      <span class="c">(RSRQ 미적용 시 Srxlev > 0 만)</span></pre>
+<ul>
+  <li><b>RSRP</b>는 "얼마나 센가", <b>RSRQ</b>(= RSRP/RSSI)는 "간섭 대비 얼마나 깨끗한가"입니다. Rel-9에서 RSRQ를 넣은 이유는 <b>RSRP는 높지만 간섭 때문에 RSRQ가 나쁜</b> 셀을 피하려는 것입니다.</li>
+  <li><b>P<sub>compensation</sub></b> = max(P<sub>EMAX</sub> − P<sub>PowerClass</sub>, 0)입니다. 셀이 허용하는 최대 송신 전력이 UE의 실제 능력보다 크면, 그만큼 <b>벌점</b>을 줍니다. "내려오는 신호는 들리지만 <b>내 목소리가 기지국까지 안 닿을 수 있는</b>" 셀을 거르려는 것입니다.</li>
+  <li>파라미터는 SIB1의 <code>cellSelectionInfo</code>로 방송됩니다.</li>
+</ul>
+<p><b>CONNECTED를 떠날 때</b>는 보통 마지막 서빙 셀을 고릅니다. 단, RRCConnectionRelease에 <code>redirectedCarrierInfo</code>가 있으면 그 주파수/RAT로 먼저 갑니다(3.12절).</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — 놀이기구 "키 제한"과 "목소리 핸디캡"</span>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <!-- ruler -->
+  <rect x="60" y="20" width="40" height="210" fill="#fdf5e7" stroke="#c27a12"/>
+  <g stroke="#c27a12"><line x1="60" y1="50" x2="80" y2="50"/><line x1="60" y1="90" x2="80" y2="90"/><line x1="60" y1="130" x2="80" y2="130"/><line x1="60" y1="170" x2="80" y2="170"/><line x1="60" y1="210" x2="80" y2="210"/></g>
+  <g font-size="11" text-anchor="end" fill="#8a4b00"><text x="55" y="54">-90</text><text x="55" y="94">-100</text><text x="55" y="134">-110</text><text x="55" y="174">-120</text><text x="55" y="214">-130</text></g>
+  <text x="30" y="16" font-size="11" fill="#5f6670">RSRP (dBm)</text>
+  <line x1="60" y1="162" x2="330" y2="162" stroke="#c0392b" stroke-width="2.5" stroke-dasharray="7 4"/>
+  <text x="335" y="166" fill="#c0392b" font-weight="700">Qrxlevmin = -124 dBm (커트라인)</text>
+  <!-- person A -->
+  <rect x="140" y="110" width="34" height="52" rx="6" fill="#2f6fb3"/><circle cx="157" cy="98" r="11" fill="#2f6fb3"/>
+  <line x1="130" y1="110" x2="185" y2="110" stroke="#2f6fb3" stroke-dasharray="3 3"/>
+  <text x="157" y="190" text-anchor="middle" font-size="12">측정 -105</text>
+  <text x="157" y="206" text-anchor="middle" font-size="12" fill="#1e7a45">Srxlev = 19 > 0 ✅</text>
+  <!-- person B -->
+  <rect x="230" y="140" width="34" height="22" rx="6" fill="#9aa3ad"/><circle cx="247" cy="128" r="11" fill="#9aa3ad"/>
+  <text x="247" y="190" text-anchor="middle" font-size="12">측정 -127</text>
+  <text x="247" y="206" text-anchor="middle" font-size="12" fill="#c0392b">Srxlev = -3 ✖</text>
+  <!-- compensation box -->
+  <rect x="440" y="20" width="305" height="120" rx="10" fill="#f4effb" stroke="#7a4bb5"/>
+  <text x="455" y="44" font-weight="700" fill="#5a2f95">📣 P_compensation = "목소리 핸디캡"</text>
+  <text x="455" y="68" font-size="12">캠핑장 규칙: "관리소까지 26 dBm으로 외쳐야 함"</text>
+  <text x="455" y="88" font-size="12">내 최대 목소리(Power class): 23 dBm</text>
+  <text x="455" y="108" font-size="12">→ 3 dB 모자람 → 키에서 3 dB 깎고 잰다</text>
+  <text x="455" y="128" font-size="12" fill="#5f6670">max(26 − 23, 0) = 3 dB</text>
+  <rect x="440" y="152" width="305" height="80" rx="10" fill="#edf7f1" stroke="#2e8b57"/>
+  <text x="455" y="176" font-weight="700" fill="#1e7a45">🔇 Squal = "소음 속에서도 들리나"</text>
+  <text x="455" y="198" font-size="12">키(RSRP)는 커도 옆 텐트가 시끄러우면(간섭)</text>
+  <text x="455" y="218" font-size="12">대화가 안 됨 → RSRQ 커트라인도 통과해야</text>
+</svg>
+<figcaption>S 기준은 "이 캠핑장에 텐트를 쳐도 되나"의 최소 자격 심사입니다. 키(Srxlev)와 청력(Squal) 모두 커트라인을 넘어야 합니다.</figcaption>
+</figure>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.304 §5.2.3.2 · TS 36.331 SIB1</span>
+<blockquote class="spec-quote">The cell selection criterion S is fulfilled when: Srxlev &gt; 0 AND Squal &gt; 0 … The signalled values Qrxlevminoffset and Qqualminoffset are only applied when a cell is evaluated for cell selection as a result of a periodic search for a higher priority PLMN while camped normally in a VPLMN.
+<span class="cite">— TS 36.304 v10.9.0 §5.2.3.2 Cell Selection Criterion · <a href="../specs/4G/ts_136304v100900p.pdf#page=18">PDF p.17–18</a></span></blockquote>
+<p><span class="check ok">일치</span> 공식이 책과 같습니다.</p>
+<p><span class="check diff">책보다 정확한 설명</span> 책은 Q<sub>rxlevminoffset</sub>을 "PLMN 경계에서 ping-pong을 막는 offset"으로 짧게 설명합니다. spec은 쓰임새를 <b>"VPLMN에서 주기적으로 상위 PLMN을 찾을 때만"</b>으로 정확히 한정합니다. 2.4절의 60분 주기 탐색과 연결되는 파라미터입니다. 로밍 중 상위 PLMN 셀을 평가할 때 문턱을 조금 높여서, 경계에서 PLMN을 오락가락하지 않게 합니다.</p>
+<p><span class="check new">Rel-10 확장</span> Rel-10 spec의 P<sub>compensation</sub>은 책의 식보다 깁니다. UE가 <code>additionalPmax</code>(NS-PmaxList)를 지원하면 <code>max(P<sub>EMAX1</sub> − P<sub>PowerClass</sub>, 0) − (min(P<sub>EMAX2</sub>, P<sub>PowerClass</sub>) − min(P<sub>EMAX1</sub>, P<sub>PowerClass</sub>))</code>가 됩니다. 대역별 추가 전력 제한(NS 값)을 반영한 것으로, 책은 Rel-8/9 식을 소개했습니다.</p>
+<h4>SIB1에서는 이렇게 생겼다</h4>
+<pre class="asn">SystemInformationBlockType1 ::= <span class="k">SEQUENCE</span> {
+    cellAccessRelatedInfo  <span class="k">SEQUENCE</span> {
+        plmn-IdentityList        PLMN-IdentityList,        <span class="c">-- (1..6)개, 각각 cellReservedForOperatorUse</span>
+        <span class="h">trackingAreaCode</span>         TrackingAreaCode,         <span class="c">-- 2.5절 TAC</span>
+        cellIdentity             CellIdentity,
+        <span class="h">cellBarred</span>               <span class="k">ENUMERATED</span> {barred, notBarred},     <span class="c">-- 2.8절</span>
+        <span class="h">intraFreqReselection</span>     <span class="k">ENUMERATED</span> {allowed, notAllowed}, <span class="c">-- 2.8절</span>
+        csg-Indication           <span class="k">BOOLEAN</span>,                  <span class="c">-- 9장</span>
+        csg-Identity             CSG-Identity    OPTIONAL
+    },
+    cellSelectionInfo      <span class="k">SEQUENCE</span> {
+        <span class="h">q-RxLevMin</span>               Q-RxLevMin,               <span class="c">-- INTEGER (-70..-22), 실제값 = IE×2 [dBm]</span>
+        q-RxLevMinOffset         <span class="k">INTEGER</span> (1..8)  OPTIONAL   <span class="c">-- 실제값 = IE×2 [dB]</span>
+    },
+    p-Max                  P-Max           OPTIONAL,  <span class="c">-- P_EMAX → P_compensation</span>
+    freqBandIndicator, schedulingInfoList, ... ,      <span class="c">-- 3.2절 SI 스케줄링</span>
+    nonCriticalExtension   ...                         <span class="c">-- Rel-9: cellSelectionInfo-v920 (q-QualMin-r9)</span>
+}</pre>
+<p class="src">— TS 36.331 v10.22.0 §6.2.2 SystemInformationBlockType1 · <a href="../specs/4G/ts_136331v102200p.pdf#page=142">PDF p.142–143</a>, Q-RxLevMin · <a href="../specs/4G/ts_136331v102200p.pdf#page=214">PDF p.214</a> ("Actual value Qrxlevmin = IE value * 2 [dBm]")</p>
+<p><span class="check new">더 알기</span> <code>q-RxLevMin</code> 범위는 -70~-22이고, 2를 곱하면 <b>-140 ~ -44 dBm</b>입니다. 예를 들어 IE 값이 -62면 Qrxlevmin = -124 dBm입니다(위 비유 그림의 커트라인). 그리고 RSRQ 기준(<code>q-QualMin-r9</code>)은 <b>Rel-9 확장 필드</b>(<code>-v920</code>)로 뒤에 붙었습니다. 1장에서 본 "확장 필드로 하위 호환 유지" 패턴이 여기서도 반복됩니다.</p>
+</div>
+
+<!-- ============================ 2.7 ============================ -->
+<h2 id="s2-7"><span class="num">2.7</span>Cell 재선택</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=52">p.36–37</a></span>
+<p>Camp한 뒤에도 UE는 계속 "더 나은" 셀을 찾습니다. 순서는 ① 이웃 셀 측정, ② 평가, ③ 재선택과 접근 확인입니다. 측정할 주파수 목록은 <b>SIB3~SIB8</b>로 받습니다(SIB3/4는 같은 주파수, SIB5는 다른 LTE 주파수, SIB6~8은 UTRA, GERAN, CDMA2000).</p>
+<p>핵심은 <b>주파수/RAT별 절대 우선순위</b>(<code>cellReselectionPriority</code>)입니다. 기본 원칙은 <b>"가장 높은 우선순위 주파수의 suitable cell로 간다"</b>입니다. 이걸로 사업자가 IDLE 단말을 특정 주파수에 모으거나 나눌 수 있습니다.</p>
+<p>우선순위는 SI로 방송되기도 하고, <b>RRCConnectionRelease</b>로 <b>UE별 전용(dedicated) 우선순위</b>를 줄 수도 있습니다. 전용 우선순위를 받으면 방송값은 무시하고, CONNECTED 진입, PLMN 선택, 유효시간(T320) 만료 때 버립니다.</p>
+</div>
+
+<h3 id="s2-7-1">2.7.1 측정 규칙 — 배터리를 아끼는 법</h3>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=53">p.37–38</a> (Fig 2.4)</span>
+<ul>
+  <li>우선순위를 모르는 주파수는 측정하지 않습니다.</li>
+  <li>서빙 셀은 최소 <b>DRX 주기마다 한 번</b> 측정합니다.</li>
+  <li><b>높은 우선순위</b> 주파수는 서빙이 좋아도 <b>주기적으로 검색</b>합니다. 주기는 최소 T<sub>higher_priority_search</sub> = 60 × N<sub>layers</sub>초입니다.</li>
+  <li><b>절약 규칙</b>(Fig 2.4): 서빙 셀이 충분히 좋으면 이웃 측정을 <b>생략</b>할 수 있습니다.
+    <ul>
+      <li>Srxlev &gt; S<sub>IntraSearchP</sub> 이고 Squal &gt; S<sub>IntraSearchQ</sub>이면 같은 주파수 이웃 측정을 생략합니다.</li>
+      <li>Srxlev &gt; S<sub>nonIntraSearchP</sub> 이고 Squal &gt; S<sub>nonIntraSearchQ</sub>이면 다른 주파수와 RAT 측정을 생략합니다.</li>
+    </ul></li>
+  <li>임계값을 SIB3에서 안 주면 P 임계는 ∞, Q 임계는 0입니다. 즉 <b>안 주면 절약하지 말고 항상 측정</b>하라는 뜻입니다.</li>
+</ul>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — "지금 자리가 좋으면 옆 캠핑장 구경은 생략"</span>
+<figure class="illu">
+<svg viewBox="0 0 760 305" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <!-- axes -->
+  <line x1="80" y1="260" x2="470" y2="260" stroke="#1f2328" stroke-width="1.5"/><line x1="80" y1="260" x2="80" y2="20" stroke="#1f2328" stroke-width="1.5"/>
+  <text x="470" y="298" text-anchor="end" font-size="12">Squal (서빙 셀 청결도) →</text>
+  <text x="18" y="20" font-size="12">Srxlev ↑</text>
+  <!-- regions -->
+  <rect x="81" y="20" width="389" height="239" fill="#fde8e4"/>
+  <rect x="200" y="130" width="270" height="129" fill="#fde8e4"/>
+  <rect x="200" y="20"  width="270" height="110" fill="#fdf5e7"/>
+  <rect x="330" y="20"  width="140" height="60" fill="#edf7f1"/>
+  <g stroke="#5f6670" stroke-dasharray="5 4">
+    <line x1="200" y1="20" x2="200" y2="260"/><line x1="330" y1="20" x2="330" y2="260"/>
+    <line x1="80" y1="130" x2="470" y2="130"/><line x1="80" y1="80" x2="470" y2="80"/>
+  </g>
+  <g font-size="11" fill="#5f6670"><text x="200" y="276" text-anchor="middle">S_nonIntraSearchQ</text><text x="330" y="276" text-anchor="middle">S_IntraSearchQ</text>
+  <text x="76" y="134" text-anchor="end">S_nonIntra</text><text x="76" y="147" text-anchor="end">SearchP</text><text x="76" y="84" text-anchor="end">S_Intra</text><text x="76" y="97" text-anchor="end">SearchP</text></g>
+  <g text-anchor="middle" font-size="12.5">
+    <text x="400" y="47" font-weight="700" fill="#1e7a45">서빙만 측정</text><text x="400" y="65" fill="#1e7a45">😴 푹 잔다</text>
+    <text x="265" y="100" font-weight="700" fill="#8a4b00">서빙 + 같은 주파수 이웃</text><text x="265" y="118" fill="#8a4b00">👀 옆 캠핑장만 슬쩍</text>
+    <text x="150" y="200" font-weight="700" fill="#c0392b">전부 측정</text><text x="150" y="218" fill="#c0392b">🔦 다른 지역까지 수색</text>
+  </g>
+  <!-- right note -->
+  <rect x="500" y="20" width="250" height="240" rx="10" fill="#f4effb" stroke="#7a4bb5"/>
+  <text x="515" y="45" font-weight="700" fill="#5a2f95">⚠️ 단, 예외 하나</text>
+  <text x="515" y="72" font-size="12">"단골 맛집"(높은 우선순위</text>
+  <text x="515" y="90" font-size="12">주파수)은 지금 자리가 아무리</text>
+  <text x="515" y="108" font-size="12">좋아도 가끔은 꼭 들여다봄</text>
+  <text x="515" y="136" font-size="12" fill="#5f6670">주기: 60 s × N_layers 이상</text>
+  <text x="515" y="164" font-size="12">생략 가능한 건 "같거나 낮은</text>
+  <text x="515" y="182" font-size="12">우선순위" 주파수뿐</text>
+  <text x="515" y="215" font-size="11.5" fill="#5a2f95">→ 아래 spec 확인에서</text>
+  <text x="515" y="233" font-size="11.5" fill="#5a2f95">   원문으로 봅니다</text>
+</svg>
+<figcaption>지금 텐트 자리가 충분히 좋으면(오른쪽 위) 이웃을 둘러보는 수고(배터리)를 아낍니다. 나빠질수록 둘러보는 범위가 넓어집니다.</figcaption>
+</figure>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.304 §5.2.4.2 Measurement rules</span>
+<blockquote class="spec-quote">For an E-UTRAN inter-frequency or inter-RAT frequency with a reselection priority <b>higher</b> than the reselection priority of the current E-UTRA frequency the UE shall perform measurements of higher priority E-UTRAN inter-frequency or inter-RAT frequencies according to [10]. For an E-UTRAN inter-frequency with an <b>equal or lower</b> reselection priority … If the serving cell fulfils Srxlev &gt; SnonIntraSearchP and Squal &gt; SnonIntraSearchQ, the UE may choose not to perform measurements …
+<span class="cite">— TS 36.304 v10.9.0 §5.2.4.2 · <a href="../specs/4G/ts_136304v100900p.pdf#page=20">PDF p.20</a></span></blockquote>
+<p><span class="check diff">책 그림만 보면 오해하기 쉬운 부분</span> 책 Fig 2.4는 "Srxlev &gt; S<sub>nonIntraSearchP</sub>이면 C(다른 주파수 이웃)를 생략"처럼 보입니다. 하지만 spec에서 S<sub>nonIntraSearch</sub>로 생략할 수 있는 것은 <b>같거나 낮은 우선순위</b> 주파수뿐입니다. <b>높은 우선순위</b> 주파수는 서빙 품질과 상관없이 [10](TS 36.133)의 주기로 <b>항상</b> 측정합니다. 책 2.7.1.1의 "60 × N<sub>layers</sub>초" 규칙이 바로 이 예외이고, 2.7.2절의 "높은 우선순위로는 서빙 품질과 무관하게 재선택"과 짝을 이룹니다.</p>
+<p><span class="check ok">일치</span> 우선순위 처리(§5.2.4.1, <a href="../specs/4G/ts_136304v100900p.pdf#page=19">PDF p.19</a>)에서 "If priorities are provided in dedicated signalling, the UE shall ignore all the priorities provided in system information"이라고 하고, 삭제 조건(CONNECTED 진입, T320 만료, PLMN 선택)도 책과 같습니다. <code>CellReselectionPriority ::= INTEGER (0..7)</code>이고 "Value 0 means: lowest priority"입니다(<a href="../specs/4G/ts_136331v102200p.pdf#page=205">36.331 PDF p.205</a>).</p>
+<p><span class="check new">더 알기</span> spec에는 책에 없는 특수 규칙도 있습니다. 전용 우선순위가 현재 주파수 외에만 주어졌으면 <b>현재 주파수를 가장 낮게</b> 봅니다. 그리고 CSG 셀에 camp 중이면 현재 주파수를 <b>가장 높게</b> 봅니다(9장 HeNB와 연결).</p>
+</div>
+
+<h3 id="s2-7-2">2.7.2 재선택 기준 — 같은 순위는 "순위표", 다른 순위는 "문턱"</h3>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=55">p.39–41</a> (Fig 2.5, 2.6)</span>
+<p><b>공통 규칙</b>은 두 가지입니다. 조건이 <b>T<sub>reselection</sub> 동안 계속</b> 만족해야 하고, 현재 셀에 <b>1초 이상</b> camp했어야 합니다. 둘 다 ping-pong을 막기 위한 장치입니다.</p>
+<p><b>① 같은 우선순위(같은 주파수 포함), R 기준(ranking)</b></p>
+<pre class="asn">Rs = Qmeas,s + <span class="h">QHyst</span>      <span class="c">← 서빙 셀에 "가산점"</span>
+Rn = Qmeas,n − <span class="h">Qoffset</span>    <span class="c">← 이웃 셀에 "감점" (셀별/주파수별)</span>
+<span class="c">Rn > Rs 인 최고 순위 이웃으로 재선택 (RSRP 기준)</span></pre>
+<p><b>② 다른 우선순위, 문턱(threshold) 기준</b></p>
+<ul>
+  <li><b>높은 우선순위로:</b> 그 셀이 <b>Thresh<sub>X,High</sub></b>를 넘으면 갑니다. <b>서빙 셀 품질은 따지지 않습니다.</b> 그래서 서빙이 더 세도 갑니다(Fig 2.5).</li>
+  <li><b>낮은 우선순위로:</b> <b>서빙이 Thresh<sub>Serving,Low</sub> 아래로 떨어지고</b>, 그 셀이 <b>Thresh<sub>X,Low</sub></b>를 넘을 때만 갑니다(Fig 2.6).</li>
+  <li>Rel-9부터 SIB3에 <code>threshServingLowQ</code>가 있으면 RSRQ(Squal) 기준을 씁니다. 단, E-UTRAN과 UTRA FDD만 해당하고, 나머지 RAT은 RSRP를 씁니다.</li>
+</ul>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — 캠핑장 옮기기의 세 가지 규칙</span>
+<figure class="illu">
+<svg viewBox="0 0 760 300" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <!-- three columns -->
+  <g text-anchor="middle" font-weight="700">
+    <text x="130" y="22">🌟 높은 순위 (단골 맛집 동네)</text><text x="380" y="22">🏕️ 같은 순위</text><text x="630" y="22">⬇️ 낮은 순위</text>
+  </g>
+  <!-- col1 -->
+  <rect x="20" y="35" width="220" height="200" rx="10" fill="#edf7f1" stroke="#2e8b57"/>
+  <line x1="30" y1="120" x2="230" y2="120" stroke="#2e8b57" stroke-width="2" stroke-dasharray="6 4"/><text x="162" y="114" font-size="10.5" fill="#1e7a45">Thresh_X,High</text>
+  <rect x="45" y="90" width="40" height="145" fill="#2e8b57" opacity=".75"/><text x="65" y="250" text-anchor="middle" font-size="11.5">맛집 동네</text>
+  <rect x="115" y="60" width="40" height="175" fill="#9aa3ad"/><text x="135" y="250" text-anchor="middle" font-size="11.5">지금 자리</text>
+  <text x="65" y="82" text-anchor="middle" font-size="16">✅</text>
+  <text x="130" y="272" text-anchor="middle" font-size="11.5">"맛집 동네가 기준만 넘으면</text><text x="130" y="288" text-anchor="middle" font-size="11.5">지금 자리가 더 좋아도 옮김"</text>
+  <!-- col2 -->
+  <rect x="270" y="35" width="220" height="200" rx="10" fill="#eef4fb" stroke="#2f6fb3"/>
+  <rect x="310" y="110" width="40" height="125" fill="#9aa3ad"/><rect x="310" y="80" width="40" height="30" fill="#f6c28b"/><text x="330" y="100" text-anchor="middle" font-size="10">+Hyst</text>
+  <text x="330" y="250" text-anchor="middle" font-size="11.5">지금 자리</text>
+  <rect x="410" y="95" width="40" height="140" fill="#2f6fb3" opacity=".75"/><text x="430" y="250" text-anchor="middle" font-size="11.5">옆 캠핑장</text>
+  <text x="430" y="88" text-anchor="middle" font-size="16">✖</text>
+  <text x="380" y="272" text-anchor="middle" font-size="11.5">"이사 비용(QHyst)을 얹어도</text><text x="380" y="288" text-anchor="middle" font-size="11.5">옆이 더 좋아야 옮김"</text>
+  <!-- col3 -->
+  <rect x="520" y="35" width="220" height="200" rx="10" fill="#fdf5e7" stroke="#c27a12"/>
+  <line x1="530" y1="150" x2="730" y2="150" stroke="#c0392b" stroke-width="2" stroke-dasharray="6 4"/><text x="592" y="144" font-size="10" fill="#c0392b">Thresh_Serving,Low</text>
+  <line x1="530" y1="110" x2="730" y2="110" stroke="#c27a12" stroke-width="2" stroke-dasharray="6 4"/><text x="592" y="104" font-size="10" fill="#8a4b00">Thresh_X,Low</text>
+  <rect x="545" y="170" width="40" height="65" fill="#9aa3ad"/><text x="565" y="250" text-anchor="middle" font-size="11.5">지금 자리</text>
+  <rect x="690" y="95" width="40" height="140" fill="#c27a12" opacity=".75"/><text x="710" y="250" text-anchor="middle" font-size="11.5">변두리</text>
+  <text x="710" y="88" text-anchor="middle" font-size="16">✅</text>
+  <text x="630" y="272" text-anchor="middle" font-size="11.5">"지금 자리가 형편없어지고 +</text><text x="630" y="288" text-anchor="middle" font-size="11.5">변두리가 기준 이상일 때만"</text>
+</svg>
+<figcaption>높은 순위는 "끌어당기기", 낮은 순위는 "밀려나기", 같은 순위는 "비교해서 확실히 나을 때만"입니다. 여기에 공통 규칙인 "T_reselection 동안 계속 그래야 함"과 "최소 1초 거주"가 붙습니다.</figcaption>
+</figure>
+<p><b>숫자 예:</b> 같은 순위에서 서빙 RSRP가 -100 dBm, 이웃이 -98 dBm, QHyst = 4 dB, Qoffset = 0이라고 합시다. Rs = -96, Rn = -98이라 <b>옮기지 않습니다</b>. 이웃이 2 dB 더 세지만 "이사 비용" 4 dB를 넘지 못했습니다. 이웃이 -95 dBm 이상으로 T<sub>reselection</sub> 동안 유지되면 그때 옮깁니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 다른 책에서 함께 보기 — 실무 관점</span>
+<ul>
+  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 3.4.1 Introduction to Cell Reselection(<a href="../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=185">p.155</a>). Rel-8이 도입한 <b>"priority layer" 개념</b>을 운용자 시점에서 설명합니다. 펨토, 마이크로, 매크로가 섞인 망에서 "어느 층에 camp시킬지"를 우선순위로 설계하고, 보통 LTE를 3G보다 높게 둔다는 실무 감각이 있습니다. 3.4.2~3.4.3(LTE와 WCDMA 사이 IRAT 재선택), <b>3.6 LTE Inter-Frequency Cell Reselection</b>(<a href="../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=207">p.177</a>)에 SIB 파라미터 설정 사례가 있습니다.</li>
+  <li><b>참고 B</b>: 2.11.8.1 Downlink Measurements. "Rel-8 IDLE 재선택은 RSRP만, Rel-9에서 RSRQ 추가"라고 정리되어 있어 이 책과 같습니다.</li>
+  <li><b>참고 A</b> <i>LTE Signaling</i>: 2.12 Inter-RAT Cell Reselection 4G-3G-4G(<a href="../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=228">p.210</a>). RAT을 오갈 때 실제로 생기는 시그널링(RAU, TAU)을 보여 줍니다.</li>
+</ul>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.304 §5.2.4.5 · §5.2.4.6 · 36.331 SIB3</span>
+<blockquote class="spec-quote">Otherwise, cell reselection to a cell on a lower priority E-UTRAN frequency or inter-RAT frequency than the serving frequency shall be performed if: The serving cell fulfils Srxlev &lt; ThreshServing, LowP and a cell of a lower priority RAT/ frequency fulfils Srxlev &gt; ThreshX, LowP during a time interval TreselectionRAT; and More than 1 second has elapsed since the UE camped on the current serving cell. … Cell reselection to a higher priority RAT/ frequency shall take precedence over a lower priority RAT/ frequency, if multiple cells of different priorities fulfil the cell reselection criteria.
+<span class="cite">— TS 36.304 v10.9.0 §5.2.4.5 · <a href="../specs/4G/ts_136304v100900p.pdf#page=22">PDF p.22</a></span></blockquote>
+<blockquote class="spec-quote">Rs = Qmeas,s + QHyst; Rn = Qmeas,n − Qoffset … For inter-frequency: Equals to Qoffsets,n plus Qoffsetfrequency … The UE shall perform ranking of all cells that fulfil the cell selection criterion S … the new cell is better ranked than the serving cell during a time interval TreselectionRAT; more than 1 second has elapsed since the UE camped on the current serving cell.
+<span class="cite">— TS 36.304 v10.9.0 §5.2.4.6 · <a href="../specs/4G/ts_136304v100900p.pdf#page=23">PDF p.23</a></span></blockquote>
+<p><span class="check ok">일치</span> 책의 설명이 spec 조건문과 정확히 대응합니다. 특히 "높은 순위 조건에는 서빙 품질이 없다"는 점은 spec 문장의 구조(높은 순위 조건 bullet에 serving 항목이 아예 없음)에서 바로 확인됩니다.</p>
+<p><span class="check new">더 알기</span> 두 가지가 책에 명시되어 있지 않습니다.</p>
+<ol>
+  <li><b>R 순위에 오를 자격:</b> "S 기준을 만족하는 셀만" 순위에 오릅니다.</li>
+  <li><b>여러 후보가 있을 때:</b> "높은 순위가 먼저"입니다.</li>
+</ol>
+<p>그리고 다른 주파수의 같은 순위 셀이면 Qoffset에 <b>주파수별 offset</b>(Qoffset<sub>frequency</sub>)이 더해집니다.</p>
+<p><span class="check new">파라미터 단위</span> <code>ReselectionThreshold ::= INTEGER (0..31)</code>이고 "Actual value of threshold = IE value * 2 [dB]"이므로 0~62 dB입니다(<a href="../specs/4G/ts_136331v102200p.pdf#page=215">36.331 PDF p.215</a>). <code>T-Reselection ::= INTEGER (0..7)</code>은 초 단위입니다. SIB3의 <code>q-Hyst</code>는 {dB0 … dB24}입니다(<a href="../specs/4G/ts_136331v102200p.pdf#page=152">PDF p.152</a>).</p>
+</div>
+
+<h3 id="s2-7-3">2.7.3 이동 속도 반영 (Mobility State)</h3>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=57">p.41–43</a></span>
+<p>빨리 움직이는 UE는 재선택도 빨리 해야 합니다. 안 그러면 판단하는 사이에 서빙 셀을 놓칩니다. IDLE에서는 속도를 직접 모르므로 <b>재선택 횟수</b>로 추정합니다.</p>
+<ul>
+  <li><b>판정:</b> T<sub>CRmax</sub> 동안 재선택 횟수가 N<sub>CR_H</sub>를 넘으면 <b>High</b>, N<sub>CR_M</sub>을 넘으면 <b>Medium</b>입니다. 둘 다 T<sub>CRmaxHyst</sub> 동안 해당하지 않으면 <b>Normal</b>입니다. 같은 두 셀 사이를 왔다 갔다 한 것(A→B→A)은 1번으로 셉니다.</li>
+  <li><b>조정:</b> High/Medium이면 <b>QHyst를 줄이고 T<sub>reselection</sub>을 줄여서</b> 더 빨리 옮깁니다(SIB3의 <code>speedStateReselectionPars</code>).</li>
+</ul>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — 도보 여행자 vs 자동차 여행자</span>
+<p>걸어서 여행하는 사람은 캠핑장을 고를 때 "이틀은 지내 보고(T<sub>reselection</sub> 길게), 확실히 좋아야(QHyst 크게)" 옮겨도 됩니다. 고속도로로 달리는 사람이 그렇게 하면 결정하는 사이에 이미 그 지역을 지나칩니다. 그래서 "최근 1시간에 캠핑장을 몇 번 바꿨나"로 스스로 <b>"나는 빨리 움직이는 중"</b>임을 알아채고, 판단 기준을 느슨하게(빠르게) 바꿉니다. A와 B 캠핑장 사이를 오락가락한 것은 "이동"이 아니므로 한 번으로 칩니다.</p>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.304 §5.2.4.3.1 Scaling rules</span>
+<blockquote class="spec-quote">If High-mobility state is detected: Add the sf-High of "Speed dependent ScalingFactor for Qhyst" to Qhyst if sent on system information; For E-UTRAN cells multiply TreselectionEUTRA by the sf-High of "Speed dependent ScalingFactor for TreselectionEUTRA" if sent on system information …
+<span class="cite">— TS 36.304 v10.9.0 §5.2.4.3.1 · <a href="../specs/4G/ts_136304v100900p.pdf#page=21">PDF p.21</a></span></blockquote>
+<p><span class="check new">더 알기</span> "줄인다"는 방식이 둘이 서로 다릅니다. QHyst에는 음수 dB를 <b>더하고</b>(sf-High ∈ {dB-6, dB-4, dB-2, dB0}), T<sub>reselection</sub>에는 0.25~1 배율을 <b>곱합니다</b>. 책의 "scaled down"을 spec이 구체적인 연산으로 정해 둔 것입니다.</p>
+</div>
+
+<!-- ============================ 2.8 ============================ -->
+<h2 id="s2-8"><span class="num">2.8</span>접근 확인 — Barring과 Reservation</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=59">p.43–44</a></span>
+<p>망은 두 단계로 접근을 제한합니다.</p>
+<ul>
+  <li><b>Camp 자체 금지</b>: SIB1의 <code>cellBarred</code>(셀 공통), <code>cellReservedForOperatorUse</code>(PLMN별)</li>
+  <li><b>Camp는 허용, 연결 시도만 제한</b>: SIB2의 Access Class Barring(ACB), 3.4.1절</li>
+</ul>
+<table>
+  <tr><th>cellBarred</th><th>Reserved</th><th>결과</th></tr>
+  <tr><td>notBarred</td><td>notReserved</td><td>모든 UE가 camp 가능</td></tr>
+  <tr><td>notBarred</td><td>reserved</td><td>HPLMN/EHPLMN에 있는 <b>AC 11, 15</b> UE만 가능. AC 0~9, 12~14는 barred로 취급</td></tr>
+  <tr><td>barred</td><td>—</td><td>모든 UE에게 barred. <b>긴급 전화도 불가</b></td></tr>
+</table>
+<p>Barred 셀을 만나면 <b>같은 주파수의 다른 셀</b>로 갈 수 있는지를 <code>intraFreqReselection</code>(allowed/notAllowed)이 정합니다. notAllowed면 그 주파수 전체를 후보에서 뺍니다. 이 제한은 <b>300초</b> 동안 유지됩니다. 금지 TA나 허용되지 않은 PLMN 때문에 Unsuitable이면, LTE 셀일 때는 <b>그 주파수 전체</b>를, 다른 RAT일 때는 <b>그 셀만</b> 최대 300초 동안 뺍니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — "공사 중" 캠핑장과 "옆 칸으로 가도 되나요?"</span>
+<p>캠핑장 입구에 <b>"공사 중, 출입 금지"</b>(barred) 테이프가 있으면, 응급 상황이라도 그 캠핑장에는 들어가지 않습니다. 대신 표지판에 <b>"같은 단지의 다른 구역은 이용 가능"</b>(intraFreqReselection = allowed)이라고 적혀 있으면 옆 구역으로 갑니다. "단지 전체 이용 불가"(notAllowed)라면 <b>다른 단지</b>(다른 주파수)를 찾아야 합니다. 같은 단지에서 비켜서는 게 간섭 면에서 안 좋을 수 있어서, 망이 이 선택권을 쥐고 있습니다. 한 번 막힌 곳은 <b>5분</b>(300초) 동안 다시 시도하지 않습니다.</p>
+<p><b>"관계자 외 출입 금지"</b>(reserved)는 직원 출입증(AC 11, 15)이 있는 사람만 들어갑니다. 새 셀을 개통하기 전에 사업자가 시험하는 용도로 쓰입니다.</p>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.304 §5.3.1</span>
+<blockquote class="spec-quote">cellBarred … In case of multiple PLMNs indicated in SIB1, this field is common for all PLMNs; cellReservedForOperatorUse … In case of multiple PLMNs indicated in SIB1, this field is specified per PLMN. … When cell status "barred" is indicated or to be treated as if the cell status is "barred", The UE is not permitted to select/reselect this cell, not even for emergency calls.
+<span class="cite">— TS 36.304 v10.9.0 §5.3.1 Cell status and cell reservations · <a href="../specs/4G/ts_136304v100900p.pdf#page=28">PDF p.28</a></span></blockquote>
+<p><span class="check ok">일치</span> 세 가지 경우와 AC 11/15 규칙이 책과 같습니다. 2.2절에서 본 <code>PLMN-IdentityInfo ::= SEQUENCE { plmn-Identity, cellReservedForOperatorUse }</code> 구조가 "reserved는 PLMN별, barred는 셀 공통"이라는 문장을 ASN.1로 보여 줍니다.</p>
+<p><span class="check new">더 알기</span> NOTE 1을 보면 AC 11, 15는 HPLMN/EHPLMN에서만, AC 12~14는 <b>자국 안에서만</b> 유효합니다. AC 11~15는 USIM에 저장된 특수 등급(사업자, 보안, 공공기관, 응급 서비스 등)이고, 일반 가입자는 0~9 중 하나를 무작위로 받습니다. 이 구분은 3.4.1절 ACB에서 다시 나옵니다.</p>
+</div>
+
+<!-- ============================ 2.9 ============================ -->
+<h2 id="s2-9"><span class="num">2.9</span>Paging 수신</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=60">p.44–45</a></span>
+<p><b>망 쪽:</b> IDLE UE에게 착신이 오면 MME가 <b>S1AP Paging</b>을 그 UE가 있을 법한 TA들의 eNB로 보냅니다. 이 메시지에는 UE ID(<b>S-TMSI</b> 또는 <b>IMSI</b>)와 TA 목록이 들어 있습니다. eNB는 해당 TA에 속한 자기 셀들에 RRC <b>Paging</b> 메시지를 보냅니다. Paging에는 paging record 목록(UE ID + CN domain)이 들어갑니다.</p>
+<p><b>UE 쪽:</b> UE는 <b>P-RNTI</b>로 표시된 PDCCH를 봅니다. 아무 때나 보는 게 아니라 <b>Paging Frame(PF)</b> 안의 <b>Paging Occasion(PO)</b>에만 봅니다. PO는 <b>IMSI</b>를 이용해 UE마다 흩어지게 배정되고, DRX를 쓰면 <b>DRX 주기당 PO 하나</b>만 보면 됩니다. Paging을 열어 <b>내 ID가 record에 있을 때만</b> 나를 부른 것으로 봅니다. 없으면 무시합니다. 단, SI 변경 알림 같은 다른 용도가 있으면 따릅니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — "당신의 안내방송 시간은 매 정각 22분입니다"</span>
+<figure class="illu">
+<svg viewBox="0 0 760 230" font-family="Malgun Gothic, sans-serif" font-size="12.5">
+  <text x="20" y="22" font-weight="700" font-size="13.5">관리사무소는 1.28초(=128 프레임) 주기로 방송합니다. 각 캠퍼는 회원번호(IMSI)로 정해진 순간에만 깨어 듣습니다.</text>
+  <!-- frames -->
+  <g>
+    <rect x="20" y="50" width="720" height="40" fill="#f3f1ec" stroke="#6b7280"/>
+    <g stroke="#d6d2c8"><line x1="80" y1="50" x2="80" y2="90"/><line x1="140" y1="50" x2="140" y2="90"/><line x1="200" y1="50" x2="200" y2="90"/><line x1="260" y1="50" x2="260" y2="90"/><line x1="320" y1="50" x2="320" y2="90"/><line x1="380" y1="50" x2="380" y2="90"/><line x1="440" y1="50" x2="440" y2="90"/><line x1="500" y1="50" x2="500" y2="90"/><line x1="560" y1="50" x2="560" y2="90"/><line x1="620" y1="50" x2="620" y2="90"/><line x1="680" y1="50" x2="680" y2="90"/></g>
+    <rect x="140" y="50" width="60" height="40" fill="#2f6fb3" opacity=".85"/><text x="170" y="75" text-anchor="middle" fill="#fff" font-weight="700">A</text>
+    <rect x="380" y="50" width="60" height="40" fill="#2e8b57" opacity=".85"/><text x="410" y="75" text-anchor="middle" fill="#fff" font-weight="700">B</text>
+    <rect x="560" y="50" width="60" height="40" fill="#c27a12" opacity=".85"/><text x="590" y="75" text-anchor="middle" fill="#fff" font-weight="700">C</text>
+    <text x="20" y="108" font-size="11" fill="#5f6670">SFN →  (한 칸 = 여러 프레임, 그림은 축약)</text>
+    <text x="740" y="108" font-size="11" fill="#5f6670" text-anchor="end">… 128프레임 후 같은 자리 반복</text>
+  </g>
+  <g font-size="22" text-anchor="middle"><text x="170" y="140">👂</text><text x="410" y="140">👂</text><text x="590" y="140">👂</text>
+  <text x="80" y="140">😴</text><text x="290" y="140">😴</text><text x="500" y="140">😴</text><text x="680" y="140">😴</text></g>
+  <rect x="20" y="158" width="720" height="62" rx="10" fill="#eef4fb" stroke="#2f6fb3"/>
+  <text x="34" y="180">📢 방송 내용 = "<tspan font-weight="700">김○○(S-TMSI 1234), 이○○(S-TMSI 5678)</tspan> 님, 관리사무소로 오세요"</text>
+  <text x="34" y="204">→ 내 번호 없으면 다시 잠듦 · 있으면 체크인(RRC 연결) · "게시판 바뀜!"(systemInfoModification)이면 SI 다시 읽음</text>
+</svg>
+<figcaption>모두가 같은 순간에 깨면 방송 시간이 붐빕니다. 회원번호로 시간을 흩어 놓으면, 관리소는 시간대별로 나눠 부르고 캠퍼는 대부분의 시간을 잡니다.</figcaption>
+</figure>
+</div>
+
+<div class="block ref"><span class="tag">📚 다른 책에서 함께 보기 — 현장에서 본 Paging</span>
+<ul>
+  <li><b>참고 A</b> <i>LTE Signaling</i>: 2.15 Paging(<a href="../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=231">p.213</a>). 실제 망에서는 <b>S1AP Paging 1건에 셀마다 RRC Paging을 보통 3번</b> 보낸다고 합니다(셀 3개인 eNB면 9번). 응답이 없으면 MME가 재paging을 하는데, 횟수와 타이머는 사업자가 설정합니다. 또 "E-UTRAN의 Service Request는 3G와 달리 <b>paging 응답인지 표시하지 않는다</b>"는 관찰이 있습니다. 응답은 RRC 설정 원인 <code>mt-Access</code>로 구분합니다.</li>
+  <li><b>참고 A</b>: 4.4.1.5 Paging Failures(<a href="../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=333">p.315</a>). Paging 실패 원인으로 단말 고장, 커버리지, <b>잘못 설정된 재선택 파라미터</b>, 그리고 IDLE에서 3G/2G로 재선택한 뒤 위치 갱신이 안 된 경우를 꼽습니다. 2.7절 파라미터가 실제 KPI로 이어지는 예입니다.</li>
+  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 2.11.8.4 Paging Procedure(<a href="../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=130">p.100</a>). PDCCH(P-RNTI)로 표시하고, PDSCH로 실제 Paging 메시지를 보내는 2단계 구조를 설명합니다.</li>
+</ul>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — 책에 없는 PF/PO 공식 · TS 36.304 §7.1</span>
+<blockquote class="spec-quote">PF is given by following equation: SFN mod T = (T div N)*(UE_ID mod N). Index i_s pointing to PO from subframe pattern defined in 7.2 will be derived from following calculation: i_s = floor(UE_ID/N) mod Ns … T: DRX cycle of the UE. T is determined by the shortest of the UE specific DRX value, if allocated by upper layers, and a default DRX value broadcast in system information … nB: 4T, 2T, T, T/2, T/4, T/8, T/16, T/32. N: min(T,nB). Ns: max(1,nB/T). UE_ID: IMSI mod 1024.
+<span class="cite">— TS 36.304 v10.9.0 §7.1 Discontinuous Reception for paging · <a href="../specs/4G/ts_136304v100900p.pdf#page=30">PDF p.30</a></span></blockquote>
+<h4>직접 계산해 보기</h4>
+<table>
+  <tr><th>항목</th><th>값</th><th>설명</th></tr>
+  <tr><td>IMSI</td><td><code>450081234567890</code> (예시)</td><td>"12"는 1×16+2가 아니라 <b>십진수 12</b>로 해석합니다(spec 예문)</td></tr>
+  <tr><td>UE_ID</td><td>450081234567890 mod 1024 = <b>722</b></td><td>&nbsp;</td></tr>
+  <tr><td>T</td><td>128 (rf128 = 1.28 s)</td><td>SIB2 <code>defaultPagingCycle</code> {rf32, rf64, rf128, rf256}</td></tr>
+  <tr><td>nB = T</td><td>N = min(128,128) = 128, Ns = max(1, 1) = 1</td><td>SIB2 <code>nB</code></td></tr>
+  <tr><td><b>PF</b></td><td>SFN mod 128 = (128/128)×(722 mod 128) = <b>82</b></td><td>SFN 82, 210, 338, … 에서 깨어남</td></tr>
+  <tr><td><b>PO</b></td><td>i_s = ⌊722/128⌋ mod 1 = 0 → FDD Ns=1 표에서 <b>subframe 9</b></td><td>§7.2 Subframe Patterns</td></tr>
+  <tr><td>nB = T/2이면?</td><td>N = 64: SFN mod 128 = 2×(722 mod 64) = <b>36</b></td><td>PF가 짝수 프레임에만 몰려서, 128프레임 중 64개만 PF가 됩니다</td></tr>
+</table>
+<p><span class="check new">책에 없는 내용</span> 책은 "IMSI로 PO를 흩어 놓는다"까지만 말합니다. spec은 정확한 식을 주고, <b>nB</b>로 "주기 안에 PF를 몇 개 둘지"(망의 paging 용량)를 조절합니다. T는 SI의 기본값과 NAS가 정한 <b>UE별 DRX</b> 중 <b>짧은 쪽</b>입니다. 그래서 단말이 Attach 때 원하는 DRX를 요청할 수 있습니다(24.301의 DRX parameter IE).</p>
+<pre class="asn">Paging ::= <span class="k">SEQUENCE</span> {
+    pagingRecordList        PagingRecordList        OPTIONAL,   <span class="c">-- (1..16)개</span>
+    <span class="h">systemInfoModification</span>  <span class="k">ENUMERATED</span> {true}       OPTIONAL,   <span class="c">-- "게시판 바뀜" (3.2.2)</span>
+    <span class="h">etws-Indication</span>         <span class="k">ENUMERATED</span> {true}       OPTIONAL,   <span class="c">-- 재난 경보 (10장)</span>
+    nonCriticalExtension    Paging-v890-IEs         OPTIONAL    <span class="c">-- v920: cmas-Indication</span>
+}
+PagingRecord ::= <span class="k">SEQUENCE</span> {
+    ue-Identity   PagingUE-Identity,          <span class="c">-- CHOICE { s-TMSI, imsi }</span>
+    <span class="h">cn-Domain</span>     <span class="k">ENUMERATED</span> {ps, cs},        <span class="c">-- cs = CSFB 착신 (8장)</span>
+    ...
+}</pre>
+<p class="src">— TS 36.331 v10.22.0 §6.2.2 Paging · <a href="../specs/4G/ts_136331v102200p.pdf#page=125">PDF p.125</a>, PCCH-Config · <a href="../specs/4G/ts_136331v102200p.pdf#page=187">PDF p.187</a></p>
+<p><span class="check ok">일치</span> 책의 "paging record = UE ID + 호를 시작한 CN domain", "다른 용도(SI 변경 알림)"가 각각 <code>cn-Domain</code>과 <code>systemInfoModification</code> 필드입니다. 그래서 <b>UE는 자기 ID가 없어도 Paging을 끝까지 읽어야 합니다</b>. 그 안에 SI 변경이나 ETWS 표시가 있을 수 있기 때문입니다.</p>
+</div>
+
+<!-- ============================ generations ============================ -->
+<h2 id="gen"><span class="num">＋</span>세대별 spec 비교 — "camp할 자격"과 "부르는 방법"의 진화</h2>
+
+<div class="block spec"><span class="tag">📜 Idle 모드 spec 계보</span>
+<table>
+  <tr><th>세대</th><th>Idle spec</th><th>Cell 선택 기준</th><th>원문 포인트</th></tr>
+  <tr><td><b>2G</b></td><td><a href="../specs/2G/ts_143022v190100p.pdf#page=12">TS 43.022 §3.6</a></td><td><b>C1</b> (path loss criterion)</td><td>"C1 depends on 4 parameters: the received signal level; RXLEV_ACCESS_MIN; MS_TXPWR_MAX_CCH; the maximum power of the MS." 수신 세기, 최소 문턱, 셀 허용 최대 전력, 단말 최대 전력. <b>LTE S 기준의 네 재료(Qrxlevmeas, Qrxlevmin, P<sub>EMAX</sub>, P<sub>PowerClass</sub>)와 똑같습니다.</b> 품질 지표는 없고, 대신 paging 블록 디코딩 성공률로 간섭을 감시합니다.</td></tr>
+  <tr><td><b>3G</b></td><td><a href="../specs/3G/ts_125304v190100p.pdf#page=23">TS 25.304 §5.2.3.1.2</a></td><td><b>S</b> = Srxlev &gt; 0 AND <b>Squal &gt; 0</b> (FDD)</td><td>"Qqualmeas: … the quality of the received signal expressed in <b>CPICH Ec/N0</b>." 3G는 처음부터 품질(Ec/N0) 기준이 있었습니다.</td></tr>
+  <tr><td><b>4G Rel-8</b></td><td>TS 36.304</td><td>S = <b>Srxlev &gt; 0만</b> (RSRP)</td><td>품질 기준이 <b>빠졌다가</b> …</td></tr>
+  <tr><td><b>4G Rel-9~</b></td><td><a href="../specs/4G/ts_136304v100900p.pdf#page=18">TS 36.304 §5.2.3.2</a></td><td>S = Srxlev &gt; 0 AND <b>Squal &gt; 0</b> (RSRQ)</td><td>… <b>다시 추가</b>되었습니다(책 2.6.1). 실제 망에서 "RSRP는 좋은데 간섭이 심한" 셀 문제가 드러났기 때문입니다.</td></tr>
+  <tr><td><b>5G</b></td><td><a href="../specs/5G/ts_138304v190300p.pdf#page=23">TS 38.304 §5.2.3.2</a></td><td>S = Srxlev &gt; 0 AND Squal &gt; 0 (SS-RSRP/RSRQ)</td><td>LTE 구조를 그대로 이어받았고, 측정 대상이 SSB(빔)로 바뀌었습니다.</td></tr>
+</table>
+<p><b>이야기로 읽기:</b> 2G의 C1부터 5G까지 "<b>내가 들을 수 있나</b>(수신 세기)"와 "<b>내 말이 닿나</b>(전력 보정)"라는 뼈대는 그대로입니다. 품질 지표는 3G에 있었고, LTE Rel-8에서 단순화하며 빠졌다가, Rel-9에서 다시 들어왔습니다. 진화가 항상 한 방향은 아니라는 좋은 사례입니다.</p>
+</div>
+
+<div class="block spec"><span class="tag">📜 Paging — UE를 부르는 이름표의 진화</span>
+<table>
+  <tr><th>세대</th><th>PF 공식의 UE_ID</th><th>의미</th></tr>
+  <tr><td><b>4G</b></td><td><code>UE_ID = IMSI mod 1024</code> (<a href="../specs/4G/ts_136304v100900p.pdf#page=30">36.304 §7.1</a>)</td><td>영구 ID(IMSI)로 시간을 정합니다</td></tr>
+  <tr><td><b>5G</b></td><td><code>(SFN + PF_offset) mod T = (T div N)*(UE_ID mod N)</code><br><code>UE_ID = 5G-S-TMSI mod 1024</code> (<a href="../specs/5G/ts_138304v190300p.pdf#page=52">38.304 §7.1</a>)</td><td><b>임시 ID</b>(5G-S-TMSI)로 바꿨습니다. 영구 ID에서 계산한 PO 위치로 가입자를 추적하는 것을 막는 <b>프라이버시</b> 개선입니다. 그리고 <code>PF_offset</code>이 추가되었습니다</td></tr>
+</table>
+<blockquote class="spec-quote">The RRC_IDLE state and RRC_INACTIVE state tasks can be subdivided into three processes: PLMN selection …; Cell selection and reselection; Location registration and <b>RNA update</b>. … RNA update is only applicable for RRC_INACTIVE state.
+<span class="cite">— TS 38.304 v19.3.0 §4.1 Overview · <a href="../specs/5G/ts_138304v190300p.pdf#page=12">PDF p.12</a></span></blockquote>
+<p>5G에서는 2.5절의 "TA 단위 위치 등록"에 더해, INACTIVE 단말용 <b>RNA</b>(RAN-based Notification Area, 기지국이 관리하는 위치 구역)가 생겼습니다. 1장에서 본 INACTIVE("외출 중, 방 키는 프런트에")가 Idle 절차에 들어온 모습입니다. 위치 관리가 <b>코어(MME/AMF)만의 일</b>에서 <b>RAN도 나눠 맡는 일</b>로 바뀌었습니다.</p>
+</div>
+
+<!-- ============================ summary ============================ -->
+<h2 id="summary"><span class="num">✔</span>핵심 정리 · 셀프 퀴즈</h2>
+<div class="key">
+  <b class="t">2장을 한 문단으로</b>
+  RRC_IDLE은 <b>배터리 절약</b>을 위한 상태입니다. eNB는 UE를 모르고 MME가 <b>TA 목록 단위</b>로만 압니다. 전원을 켜면 NAS가 <b>PLMN을 고르고</b>(HPLMN → 사용자 목록 → 사업자 목록 → 고품질 무작위 → 신호 순), AS가 <b>S 기준</b>(Srxlev &gt; 0, Squal &gt; 0)으로 suitable cell을 찾아 camp한 뒤 <b>Attach/TAU</b>로 위치를 등록합니다. 그 뒤로는 <b>주파수 우선순위</b>에 따라 높은 순위는 문턱만 넘으면, 낮은 순위는 서빙이 나빠질 때만, 같은 순위는 R 순위로 재선택합니다. 측정은 서빙이 좋으면 줄이고(높은 순위는 예외), 속도가 빠르면 기준을 줄입니다. 그리고 <b>IMSI mod 1024</b>로 정해진 PO에서만 깨어 Paging을 듣습니다.
+</div>
+
+<details class="quiz"><summary>Q1. 같은 셀이 어떤 UE에게는 Suitable, 다른 UE에게는 Acceptable일 수 있는 이유는?</summary>
+Suitable 조건에는 <b>UE에 따라 달라지는 항목</b>(선택하거나 등록한 PLMN, 금지 TA 목록, CSG whitelist)이 들어 있기 때문입니다. Acceptable 조건(S 기준 + not barred)은 모두에게 같습니다.</details>
+<details class="quiz"><summary>Q2. PLMN 자동 선택 4단계에서 high quality PLMN끼리는 어떤 순서로 고르나? 왜 그럴까?</summary>
+<b>무작위</b>입니다(23.122 §4.4.3.1.1 iv). AS가 high quality PLMN은 RSRP 값 없이 보고하므로 순서를 매길 근거가 없고, 충분히 좋은 망들 사이에서 로밍 단말이 한쪽에 몰리지 않게 하는 효과가 있습니다.</details>
+<details class="quiz"><summary>Q3. 서빙 셀이 -90 dBm으로 아주 좋은데, 더 약한 -105 dBm 셀로 재선택할 수 있나?</summary>
+가능합니다. 그 셀이 <b>더 높은 우선순위 주파수</b>에 있고 Thresh<sub>X,High</sub>를 T<sub>reselection</sub> 동안 넘으면, 서빙 품질과 상관없이 재선택합니다(책 Fig 2.5).</details>
+<details class="quiz"><summary>Q4. SIB3에 s-IntraSearch가 없으면 UE는 같은 주파수 이웃을 측정하나?</summary>
+측정합니다. 기본값이 ∞(P)이라 "Srxlev &gt; S<sub>IntraSearchP</sub>"가 절대 성립하지 않으므로, 측정 생략 조건이 만족되지 않습니다.</details>
+<details class="quiz"><summary>Q5. TAI list 안에서만 움직이는 UE도 TAU를 하나?</summary>
+합니다. <b>주기적 TAU</b>(T3412 만료) 때문입니다. 책은 TA 변경만 언급하지만 24.301 §5.5.3.2.2 (b)에 있습니다.</details>
+<details class="quiz"><summary>Q6. IMSI mod 1024 = 722, defaultPagingCycle = rf128, nB = T일 때 PF와 PO는?</summary>
+PF: SFN mod 128 = 82 (SFN 82, 210, …), PO: i_s = 0 → <b>subframe 9</b>(FDD).</details>
+<details class="quiz"><summary>Q7. Barred 셀이 있어도 긴급 전화는 되나?</summary>
+<b>안 됩니다.</b> "not even for emergency calls"(36.304 §5.3.1). 긴급 전화가 되는 것은 Acceptable cell(barred 아님)입니다.</details>
+
+<div class="pager">
+  <a href="ch01-introduction.html">← Chapter 1 Introduction</a>
+  <span class="src">다음: Chapter 3 RRC (예정)</span>
+</div>
+</main>
+</div>
+</body>
+</html>

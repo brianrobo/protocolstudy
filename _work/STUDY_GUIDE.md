@@ -1,0 +1,208 @@
+# LTE 학습 노트 — 진행 상태와 작성 가이드
+
+다음 세션에서 이 파일부터 읽고 이어서 작업합니다. "N장 진행하자"라고 하면 아래 **5. 새 장 만들기 절차**를 그대로 따릅니다.
+
+---
+
+## 1. 목표와 사용자 선호
+
+- 책 **Radio Protocols for LTE and LTE-Advanced**(Yi 외, 2012)를 **목차 순서대로** 공부합니다. 목적은 **개념 이해**입니다.
+- 각 절은 네 단계로 씁니다: **① 책 내용 설명 → ② 일상 비유 + 삽화 → ③ 다른 책의 연관 내용 → ④ 3GPP spec 원문 확인**.
+- 결과물은 로컬 HTML 폴더 `study/`이고, **장(Chapter) 하나 = 페이지 하나**입니다.
+- 언어는 **한국어**입니다. 용어(RRC_IDLE, PLMN, TAU 등)는 영어 그대로 쓰고, 처음 나올 때 뜻을 풀어 줍니다.
+- spec은 **ETSI의 PDF**를 받아 둡니다(Word 아님). 4G는 책과 맞는 **Rel-10**과 **최신(v19)**을 같이 둡니다.
+- 화면은 **라이트/다크 모드** 둘 다 지원해야 합니다(2026-12-15 요청).
+- 사용자가 브라우저로 여는 주소: `file:///D:/___AB_Protocol_EBook/2023_PDCP_but_very_good_each_layer/study/index.html`
+
+## 2. 진행 상태 (2026-12-16 기준)
+
+| 장 | 파일 | 상태 | 비유 테마 | 메모 |
+|---|---|---|---|---|
+| 1 Introduction | `study/ch01-introduction.html` | ✅ 완료 | 택배 회사(EPS), 표준 협회, 옷 사이즈 등 절마다 | SVG 7개, 세대별 RRC 상태/NAS 비교 |
+| 2 Idle Mode Procedure | `study/ch02-idle-mode.html` | ✅ 완료 | **캠핑**(셀=캠핑장, DRX=텐트에서 잠, Paging=안내방송, TAU=본사에 위치 신고) | SVG 9개, 퀴즈 7문항, Paging PF/PO 계산 예 |
+| 3 RRC | `ch03-rrc.html` (예정) | ⏳ 다음 | 미정 | 책 p.47–86 |
+| 4 PDCP | `ch04-pdcp.html` | 예정 | | p.87 |
+| 5 RLC | `ch05-rlc.html` | 예정 | | p.101 |
+| 6 MAC | `ch06-mac.html` | 예정 | | p.119 |
+| 7 신기능 개요 | | 예정 | | p.153 |
+| 8 VoLTE · 9 HeNB · 10 PWS · 11 MBMS · 12 CA · 13 Relay · 14 MDT · 15 eICIC | | 예정 | | p.160 / 185 / 205 / 217 / 241 / 264 / 277 / 293 |
+
+공통 기능 완료: `index.html`(장 카드 + 참고 자료 표), `assets/style.css`, `assets/theme.js`(다크 모드).
+
+### 장별로 필요한 spec (아직 안 받은 것은 ⬇)
+
+- 3장 RRC: 36.331 ✅, 38.331 ✅, 25.331 ✅, 44.018 ✅, 36.300 ⬇(전체 구조), 33.401 ⬇(보안, 3.5절이 필요하면)
+- 4장 PDCP: 36.323 ⬇ (Rel-10 + v19), 38.323 ⬇
+- 5장 RLC: 36.322 ⬇, 38.322 ⬇
+- 6장 MAC: 36.321 ⬇, 38.321 ⬇
+- 1장에서 쓴 UE Category: 36.306 ⬇ (필요하면)
+- 8장 이후: 그 장의 Reference 목록을 보고 결정
+
+## 3. 폴더 구조
+
+```
+2023_PDCP_but_very_good_each_layer/
+├─ Radio Protocols for LTE and LTE-Advanced ( PDFDrive ).pdf    ← 메인 책
+├─ LTE signaling, troubleshooting ... ( PDFDrive ).pdf          ← 참고 A
+├─ Design, Deployment and Performance of 4G-LTE Networks ...pdf ← 참고 B
+├─ Introduction to mobile network engineering ... .pdf          ← 참고 C
+├─ specs/
+│  ├─ 4G/  5G/  3G/  2G/  2G_3G_common/  all_generations/        ← ETSI PDF
+│  ├─ _text/        ← spec PDF를 pdftotext로 바꾼 검색용 txt (파일명 같음)
+│  └─ _download/    ← 3GPP zip, Word 원본(word/)
+├─ study/                ← 사용자가 보는 웹페이지
+│  ├─ index.html
+│  ├─ ch01-introduction.html, ch02-idle-mode.html, ...
+│  └─ assets/ style.css, theme.js
+└─ _work/                ← 작업용 (이 가이드, 도구, 추출 텍스트)
+   ├─ STUDY_GUIDE.md     ← 이 파일
+   ├─ spec.sh            ← pg / hd / show 검색 함수
+   ├─ render.sh, split.ps1 ← 렌더링 확인
+   ├─ book_text/         ← 책 텍스트 (main_FULL.txt, main_chNN.txt, refA/B/C_*.txt)
+   └─ render/            ← 스크린샷 출력
+```
+
+## 4. 페이지 번호와 링크 규칙
+
+| 대상 | PDF 페이지 = | 링크 형식 (study/ 기준 상대경로) |
+|---|---|---|
+| 메인 책 | 책 페이지 **+ 16** | `../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=N` |
+| 참고 A LTE Signaling | **+ 18** | `../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=N` |
+| 참고 B 4G-LTE Design | **+ 30** | `../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=N` |
+| 참고 C Mobile Network Eng. | **+ 21** | `../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=N` |
+| ETSI spec | 인쇄 페이지 **+ 1** = `pg` 함수 결과 그대로 | `../specs/4G/ts_136304v100900p.pdf#page=N` |
+
+- 화면에 보이는 글자는 **책 페이지**(p.27)로, 링크의 `#page=`는 **PDF 페이지**(43)로 씁니다.
+- spec 인용 출처 표기: `— TS 36.304 v10.9.0 §7.1 Discontinuous Reception for paging · PDF p.30`
+- 링크 페이지는 실제로 열어 본 것처럼 확인합니다(오프셋이 1~2쪽 어긋나는 경우가 있었음: 참고 B 2.11.8.4는 129가 아니라 130).
+
+## 5. 새 장 만들기 절차
+
+1. **책 본문 추출**: `_work/book_text/main_FULL.txt`에서 장 범위를 찾거나, 새로 뽑기
+   `pdftotext -layout -f <시작PDF쪽> -l <끝PDF쪽> "Radio Protocols ... .pdf" _work/book_text/main_chNN.txt`
+   - 절 구조(N.1, N.2.1 …), 그림/표 번호, 장 끝 Reference 목록을 먼저 정리합니다.
+2. **다른 책 찾기**: `grep -n -i "키워드" _work/book_text/ref*.txt`로 관련 절을 찾고, 절 번호·제목·PDF 쪽을 적습니다. 책마다 관점이 다릅니다(A=실제 시그널링/로그, B=망 설계·파라미터 실무, C=GSM→5G 역사).
+3. **spec 준비**: 필요한 spec이 없으면 ETSI에서 받습니다.
+   - URL 형식: `https://www.etsi.org/deliver/etsi_ts/136300_136399/136323/10.07.00_60/ts_136323v100700p.pdf`
+     (폴더 `136300_136399` = 번호 범위, `10.07.00_60` = 버전. 디렉터리 페이지에서 있는 버전 목록을 먼저 확인)
+   - Rel-10 마지막 버전 + 최신 v19를 받아 `specs/4G/`(5G는 `specs/5G/`)에 둡니다.
+   - `pdftotext -layout file.pdf specs/_text/file.txt`
+   - `source _work/spec.sh` 후 `hd specs/_text/X.txt "^5\.2\.4\s"`로 절과 PDF 쪽 찾기, `show ... 30`으로 원문 읽기.
+4. **HTML 작성**: 아래 6, 7절 형식으로 `study/chNN-<slug>.html` 작성.
+5. **연결**:
+   - `index.html`: 해당 장 카드를 `<div class="ch">…<span class="badge">예정</span>`에서 `<a class="ch ready" href="chNN-….html"><span class="badge">작성됨</span>…</a>`로 바꿈. 새 spec을 받았으면 참고 자료 표에도 추가.
+   - 이전 장의 `.pager` 오른쪽을 `<a href="chNN-….html">Chapter N … →</a>`로 바꿈.
+6. **렌더링 확인** (8절).
+7. **이 가이드의 2절 진행 상태 표 갱신**.
+8. 사용자에게 한국어로 보고: 페이지 경로, 추가한 spec, **책과 spec이 다른 점/책에 없는 점** 목록.
+
+## 6. 페이지 골격 (HTML)
+
+```html
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ch.N 제목 — LTE 학습 노트</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/theme.js"></script>        <!-- 다크 모드: 반드시 head 안, style.css 다음 -->
+</head>
+<body>
+<div class="layout">
+<nav class="toc">
+  <a class="home" href="index.html">← 학습 노트 목차</a>
+  <ol>
+    <li><a href="#intro">N.0 …</a></li>
+    <li><a href="#sN-1">N.1 …</a></li>
+    <li class="sub"><a href="#sN-1-1">N.1.1 …</a></li>   <!-- 하위 절 -->
+    <li><a href="#gen">＋ 세대별 spec 비교</a></li>
+    <li><a href="#summary">핵심 정리 · 셀프 퀴즈</a></li>
+  </ol>
+</nav>
+<main>
+<header class="chapter-head">
+  <div class="kicker">CHAPTER N · 책 p.시작–끝</div>
+  <h1>영문 장 제목 — 한 줄 한국어 부제</h1>
+  <p>이 장이 무엇을 다루는지 2~3문장. 비유 테마가 하나면 여기서 밝힘.</p>
+  <div class="legend">
+    <span class="l-book">📖 책 내용</span><span class="l-analogy">🏠 일상 비유</span>
+    <span class="l-ref">📚 다른 책</span><span class="l-spec">📜 3GPP spec 확인</span>
+  </div>
+</header>
+
+<div class="block spec" style="margin-top:0"><span class="tag">📜 이 장에서 쓰는 spec</span>
+<table><tr><th>Spec</th><th>내용</th><th>역할</th></tr> … </table></div>
+
+<h2 id="sN-1"><span class="num">N.1</span>절 제목</h2>
+  … 네 블록 …
+
+<h2 id="gen"><span class="num">＋</span>세대별 spec 비교 — …</h2>
+<h2 id="summary"><span class="num">✔</span>핵심 정리 · 셀프 퀴즈</h2>
+<div class="key"><b class="t">N장을 한 문단으로</b> … </div>
+<details class="quiz"><summary>Q1. …?</summary>답 …</details>
+<div class="pager"><a href="이전.html">← Chapter N-1 …</a><span class="src">다음: Chapter N+1 … (예정)</span></div>
+</main></div></body></html>
+```
+
+## 7. 네 가지 블록 쓰는 법
+
+```html
+<div class="block book"><span class="tag">📖 책 내용 · <a href="…#page=PDF쪽">p.책쪽</a> (Fig N.1, Table N.2)</span> … </div>
+<div class="block analogy"><span class="tag">🏠 일상 비유 — "한 줄 요약"</span> … <figure class="illu"><svg …></svg><figcaption>…</figcaption></figure></div>
+<div class="block ref"><span class="tag">📚 다른 책에서 함께 보기</span><ul><li><b>참고 A</b> <i>LTE Signaling</i>: 절번호 제목(<a href="…">p.NN</a>). 무엇을 더 보여 주는지.</li></ul></div>
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.304 §5.2.4</span>
+  <blockquote class="spec-quote">영어 원문 그대로 … 생략은 "…"
+  <span class="cite">— TS 36.304 v10.9.0 §5.2.4 · <a href="../specs/4G/…pdf#page=N">PDF p.N</a></span></blockquote>
+  <p><span class="check ok">일치</span> …</p>
+  <p><span class="check diff">책에 빠진 디테일</span> …</p>
+  <p><span class="check new">더 알기</span> …</p>
+</div>
+```
+
+- **📖 책 내용**: 책을 번역하지 말고 **개념을 설명**합니다. 짧은 문장, `~합니다`체, 핵심어는 `<b>`. 표가 더 명확하면 표로.
+- **🏠 일상 비유**: 장 전체에 **하나의 테마**를 쓰는 것이 가장 좋습니다(2장=캠핑). 비유와 실제 용어를 괄호로 짝지어 줍니다: "체크인합니다(RRC 연결)". 블록마다 SVG 삽화 1개가 원칙입니다(필요 없으면 생략 가능). 아이콘은 장 테마에 맞춰 🏠/🏕️ 등.
+- **📚 다른 책**: 절 번호, 제목, PDF 링크, 그리고 "이 책이 무엇을 더 보여 주는지" 한 문장. 없으면 블록을 빼도 됩니다.
+- **📜 Spec 확인**: 원문은 **영어 그대로** 인용하고 출처(버전, 절, PDF 쪽)를 붙입니다. ASN.1은 `<pre class="asn">`에 넣고 `<span class="k">`(키워드), `<span class="c">`(한국어 주석), `<span class="h">`(강조)를 씁니다. 그 뒤 **판정 라벨**을 붙입니다.
+  - `check ok` — 일치
+  - `check diff` — 책에 빠진 디테일 / 책 그림만 보면 오해하기 쉬운 부분 / 책보다 정확한 설명
+  - `check new` — 더 알기 / 책에 없는 내용 / Rel-10 확장 / 파라미터 단위
+- 이 판정이 이 사이트의 핵심 가치입니다. **책과 spec이 어긋나는 곳, 책이 생략한 조건, 최신 Rel에서 바뀐 점**을 적극적으로 찾습니다.
+- **숫자 예제**를 넣으면 좋습니다(2장: IMSI로 PF/PO 계산, R 기준 비교, q-RxLevMin ×2).
+- 장 끝 **세대별 비교**(2G/3G/4G/5G spec 원문으로 같은 개념이 어떻게 바뀌었는지), **핵심 정리 한 문단**, **퀴즈 5~7문항**(답은 `<details>` 안에, 근거 절 번호 포함).
+
+## 8. SVG 삽화 규칙
+
+- `<svg viewBox="0 0 760 H" font-family="Malgun Gothic, sans-serif" font-size="13">`, 폭 760 고정, 높이만 조절.
+- 반드시 `<figure class="illu">` 안에 넣습니다. 다크 모드에서도 이 상자는 밝은 "종이"로 남으므로 SVG 안 색은 고정 색을 써도 됩니다.
+- **SVG `<text>` 안에 HTML 태그(`<b>`, `<sub>`) 금지** → 그림 전체가 깨짐. 굵게는 `<tspan font-weight="700">`.
+- 쓰는 색(블록 색과 맞춤): 파랑 `#2f6fb3`/`#eef4fb`, 주황 `#c27a12`/`#fdf5e7`, 초록 `#2e8b57`/`#edf7f1`, 보라 `#7a4bb5`/`#f4effb`, 빨강 `#c0392b`/`#fde8e4`, 회색 글자 `#5f6670`, 회색 막대 `#9aa3ad`.
+- 자주 나온 문제: 긴 라벨이 상자 밖으로 넘침, 라벨이 막대·다른 라벨과 겹침, 축 제목과 눈금 라벨 겹침. 글자는 한 줄 약 **12.5px 글꼴 기준 1글자 ≈ 7~12px**로 어림하고, 라벨 자리를 먼저 비워 두고 막대를 배치합니다.
+
+## 9. 렌더링 확인
+
+```bash
+cd D:/___AB_Protocol_EBook/2023_PDCP_but_very_good_each_layer
+bash _work/render.sh ch03-rrc.html light          # → _work/render/ch03-rrc_light_p0.png …
+bash _work/render.sh ch03-rrc.html dark 9000      # 다크 모드 일부 확인
+```
+
+- `_p0.png`부터 끝까지 **모든 조각을 눈으로 봅니다**. 특히 SVG 글자 겹침/잘림, 표 열 폭, 코드 블록 넘침.
+- 페이지가 24000px보다 길면 세 번째 인자로 높이를 늘립니다.
+- `split.ps1`은 **ASCII만** 씁니다(Windows PowerShell 5.1이 BOM 없는 UTF-8 한글 주석을 잘못 읽어 `param`이 무시됨).
+
+## 10. 환경 메모
+
+- Git Bash에서 `pdftotext`(mingw) 사용 가능. **Python은 사용 불가**.
+- Chrome: `/c/Program Files/Google/Chrome/Application/chrome.exe` (headless 스크린샷).
+- ETSI/3GPP 다운로드가 가끔 `Error code: 522`(16바이트)로 실패 → 다시 받으면 됨. 받은 뒤 파일 크기 확인.
+- Word COM 자동화는 쓰지 않습니다(남은 WINWORD.EXE는 `taskkill //PID n //F`).
+
+## 11. GitHub 저장과 웹 호스팅 (2026-12-16 결정)
+
+- **GitHub 비공개 저장소**에 프로젝트 루트를 올립니다. 올리는 것: `study/`, `_work/`(가이드·스크립트), `README.md`, `.gitignore`, `.gitattributes`, `LTE and LTE Adv.mm`.
+- **절대 올리지 않는 것**(`.gitignore`): 책 PDF 4권(`*.pdf`), 책 텍스트 `_work/book_text/`(저작권), `specs/`(ETSI 원본, 웹에서는 링크로 대체), `_work/render/`.
+- **Cloudflare Pages**가 저장소를 가져가 무료로 호스팅합니다. 설정: Framework preset 없음, Build command 비움, **Build output directory = `study`**, 브랜치 `main`. push하면 자동으로 다시 배포됩니다.
+- 웹에서 열면 `assets/theme.js`의 `fixLinksOnline()`이 링크를 바꿉니다: `../specs/…/ts_NNNNNNvXXYYZZp.pdf#page=N` → ETSI 공식 URL(`…/etsi_ts/<범위>/<번호>/XX.YY.ZZ_60/…pdf#page=N`), 책 PDF 링크는 끄고 "PC에서만 열림" 표시. PC(file://)에서는 그대로 로컬 PDF.
+- 새 spec 링크도 `../specs/<세대>/ts_…p.pdf` 형식을 지키면 웹에서 자동으로 ETSI로 연결됩니다.
+- 장을 끝낼 때마다 커밋하고 push합니다. 커밋 메시지는 한국어로 짧게(예: "3장 RRC 추가").

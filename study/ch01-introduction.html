@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ch.1 Introduction — LTE 학습 노트</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/theme.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav class="toc">
+  <a class="home" href="index.html">← 학습 노트 목차</a>
+  <ol>
+    <li><a href="#s1-1">1.1 3GPP</a></li>
+    <li><a href="#s1-2">1.2 3GPP 시스템의 진화</a></li>
+    <li><a href="#s1-3">1.3 시장 동향</a></li>
+    <li><a href="#s1-4">1.4 LTE 요구사항</a></li>
+    <li><a href="#s1-5">1.5 LTE 구조 개요</a></li>
+    <li class="sub"><a href="#s1-5-1">1.5.1 Network 구조</a></li>
+    <li class="sub"><a href="#s1-5-2">1.5.2 QoS 구조</a></li>
+    <li class="sub"><a href="#s1-5-3">1.5.3 무선 프로토콜 구조</a></li>
+    <li><a href="#s1-6">1.6 UE Capability</a></li>
+    <li><a href="#gen">＋ 세대별 spec 비교</a></li>
+    <li><a href="#summary">핵심 정리 · 셀프 퀴즈</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="chapter-head">
+  <div class="kicker">CHAPTER 1 · 책 p.1–26</div>
+  <h1>Introduction — LTE라는 집의 설계도 보기</h1>
+  <p>1장은 뒤에 나올 모든 장의 <b>지도</b>입니다. 누가(Network 노드) 무엇을(기능) 어떤 길로(Bearer, 프로토콜 계층) 나르는지 큰 그림을 잡습니다.</p>
+  <div class="legend">
+    <span class="l-book">📖 책 내용</span>
+    <span class="l-analogy">🏠 일상 비유</span>
+    <span class="l-ref">📚 다른 책</span>
+    <span class="l-spec">📜 3GPP spec 확인</span>
+  </div>
+</header>
+
+<!-- ============================ 1.1 ============================ -->
+<h2 id="s1-1"><span class="num">1.1</span>3GPP</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=17">p.1–4</a></span>
+<p><b>3GPP</b>(3rd Generation Partnership Project)는 원래 GSM에서 진화한 3G 시스템의 규격을 만들려고 생긴 단체입니다. 지금은 GSM부터 LTE, 5G까지 맡고 있습니다. 2G 시절에는 지역마다 IS-95, GSM, PDC 같은 서로 다른 표준이 있었습니다. 그래서 "<b>전 세계가 하나의 표준</b>을 쓰자"는 목적으로 여러 지역의 표준화 기구(SDO)를 한데 모았습니다. ARIB·TTC(일본), ATIS(북미), CCSA(중국), ETSI(유럽), TTA(한국)가 참여합니다.</p>
+<ul>
+  <li><b>PCG</b>: 최고 의사결정 기구로, 일정, 자원, 작업 승인을 맡습니다.</li>
+  <li><b>TSG</b>: 실제로 규격을 만드는 그룹입니다. SA(서비스·시스템), RAN(무선), CT(코어·단말) 등이 있고, 이 책은 주로 <b>RAN WG2</b>(Layer 2/3 무선 프로토콜)의 결과물을 다룹니다.</li>
+  <li>Spec 번호는 5자리이고, 앞 두 자리가 <b>시리즈(분야)</b>입니다. 예를 들어 <code>24.xxx</code>는 단말과 망 사이의 시그널링(NAS), <code>36.xxx</code>는 LTE 무선 기술입니다.</li>
+  <li><b>Release</b> 단위로 기능이 쌓입니다(Rel-8 LTE의 시작, Rel-10 CA 추가 등). 그리고 <b>하위 호환성</b>을 보장해서, 구버전 단말이 신버전 망에서 동작하고 그 반대도 됩니다.</li>
+</ul>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — "USB 표준 협회"와 "스마트폰 OS 업데이트"</span>
+<p>3GPP는 <b>USB 표준</b>을 정하는 협회와 비슷합니다. 회사마다 충전 단자가 다르면 여행 갈 때 충전기를 잔뜩 챙겨야 합니다. 모두가 같은 규격을 따르면 어느 나라에서든 같은 케이블이 맞습니다. 휴대폰 로밍이 되는 이유도 같습니다.</p>
+<p><b>Release</b>는 스마트폰 OS 업데이트와 같습니다. 새 버전에 기능이 추가되어도 예전 앱은 계속 돌아가야 합니다(하위 호환). Rel-8 단말이 Rel-10 망에서 CA를 못 쓸 뿐 통화와 데이터는 잘 되는 것도 같은 원리입니다.</p>
+<p><b>Spec 시리즈 번호</b>는 도서관 분류번호입니다. 24번 서가에는 "단말과 코어망의 대화법", 36번 서가에는 "LTE 무선 기술" 책이 꽂혀 있는 셈입니다.</p>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — 이 학습 노트에서 쓰는 spec이 어느 서가에 있나</span>
+<table>
+  <tr><th>시리즈</th><th>분야 (책 Table 1.1)</th><th>우리가 볼 spec</th></tr>
+  <tr><td class="c">24</td><td>Signaling Protocols (Stage 3) — UE ↔ Network</td><td>24.008 (2G/3G NAS), 24.301 (4G NAS), 24.501 (5G NAS)</td></tr>
+  <tr><td class="c">25</td><td>Radio Aspect (UMTS)</td><td>25.331 (3G RRC)</td></tr>
+  <tr><td class="c">36</td><td>LTE and LTE-A Radio Technology</td><td>36.331 (4G RRC)</td></tr>
+  <tr><td class="c">38</td><td>NR Radio Technology <span class="src">(책 출간 이후 생김)</span></td><td>38.331 (5G RRC)</td></tr>
+  <tr><td class="c">44</td><td>GSM/EDGE 무선 <span class="src">(GSM 04.xx의 후속)</span></td><td>44.018 (2G RR)</td></tr>
+</table>
+<p>ETSI PDF 표지에는 항상 "<i>3GPP TS 36.331 version 10.22.0 Release 10</i>"처럼 <b>spec 번호, 버전, Release</b>가 함께 적혀 있습니다. 버전 번호의 첫 자리가 곧 Release입니다(v10.x는 Rel-10, v19.x는 Rel-19). 3GPP 아카이브의 파일 이름 <code>36331-am0</code>에서 <code>a</code>=10, <code>m</code>=22, <code>0</code>=0, 즉 v10.22.0입니다.</p>
+</div>
+
+<!-- ============================ 1.2 ============================ -->
+<h2 id="s1-2"><span class="num">1.2</span>3GPP 시스템의 진화 — GSM에서 LTE까지</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=20">p.4–10</a></span>
+<table>
+  <tr><th>시스템</th><th>핵심 변화</th><th>무선 접속망 노드</th><th>최대 속도(책 Fig 1.2)</th></tr>
+  <tr><td><b>GSM</b> (2G, '92~)</td><td>디지털(TDMA). <b>회선교환</b>으로 음성과 SMS 제공</td><td>BTS + BSC</td><td>9.6 kbps</td></tr>
+  <tr><td><b>GPRS / EDGE</b></td><td>GSM에 <b>패킷교환</b>을 추가하고 SGSN, GGSN 도입. EDGE는 고차 변조</td><td>BTS + BSC</td><td>114 / 236 kbps</td></tr>
+  <tr><td><b>UMTS</b> (3G, Rel-99)</td><td>WCDMA. 코어망은 GSM/GPRS를 재사용하고 무선 접속망만 교체</td><td>Node B + <b>RNC</b></td><td>384 kbps</td></tr>
+  <tr><td><b>HSPA</b> (Rel-5/6)</td><td>HARQ, 16QAM, MAC-hs를 <b>Node B로 내려서</b> 빠른 스케줄링</td><td>Node B + RNC</td><td>14 → 42 Mbps</td></tr>
+  <tr><td><b>LTE</b> (Rel-8~)</td><td>OFDM. 무선 접속망(E-UTRAN)과 코어망(EPC, SAE)을 <b>함께</b> 재설계. All-IP</td><td><b>eNB 하나</b></td><td>300 Mbps (LTE-A 1 Gbps)</td></tr>
+</table>
+<p>여기서 잡아야 할 두 가지 흐름이 있습니다.</p>
+<ol>
+  <li><b>회선교환에서 패킷교환으로:</b> 회선교환은 통화가 이어지는 동안 자원을 계속 점유해서 품질은 보장되지만 동시 사용자 수가 제한됩니다. 패킷교환은 필요할 때만 자원을 써서 효율이 높습니다. LTE는 아예 <b>패킷 전용</b>입니다.</li>
+  <li><b>노드를 줄이고 기능을 기지국 쪽으로:</b> HSPA는 MAC-hs를 RNC에서 Node B로 내렸고, LTE는 <b>RNC를 없애고</b> 그 기능을 eNB에 넣었습니다. 데이터가 지나는 노드가 줄면 왕복 지연이 줄고 재전송도 빨라집니다.</li>
+</ol>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 ① — 회선교환 = "전세 낸 차선", 패킷교환 = "다 같이 쓰는 도로의 택배"</span>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <!-- left: circuit -->
+  <text x="185" y="22" text-anchor="middle" font-weight="700" font-size="15">회선교환 (GSM 음성)</text>
+  <rect x="20" y="40" width="330" height="150" rx="8" fill="#e9e6df"/>
+  <g stroke="#fff" stroke-width="3" stroke-dasharray="14 10"><line x1="20" y1="90" x2="350" y2="90"/><line x1="20" y1="140" x2="350" y2="140"/></g>
+  <rect x="20" y="40" width="330" height="50" fill="#f6c28b" opacity=".55"/>
+  <text x="185" y="58" text-anchor="middle" fill="#8a4b00" font-weight="700">🔒 A씨 전용 차선 (통화 끝날 때까지)</text>
+  <rect x="40" y="65" width="46" height="20" rx="5" fill="#c27a12"/><text x="63" y="79" text-anchor="middle" fill="#fff" font-size="11">A씨</text>
+  <text x="250" y="80" text-anchor="middle" fill="#8a4b00" font-size="12">…텅 빈 구간도 남이 못 씀</text>
+  <rect x="60" y="105" width="46" height="20" rx="5" fill="#6b7280"/><rect x="150" y="105" width="46" height="20" rx="5" fill="#6b7280"/><rect x="240" y="105" width="46" height="20" rx="5" fill="#6b7280"/>
+  <rect x="90" y="155" width="46" height="20" rx="5" fill="#6b7280"/><rect x="200" y="155" width="46" height="20" rx="5" fill="#6b7280"/><rect x="290" y="155" width="46" height="20" rx="5" fill="#6b7280"/>
+  <text x="185" y="215" text-anchor="middle">✅ 품질 보장  ❌ 동시 사용자 수 제한</text>
+  <!-- right: packet -->
+  <text x="575" y="22" text-anchor="middle" font-weight="700" font-size="15">패킷교환 (GPRS → LTE)</text>
+  <rect x="410" y="40" width="330" height="150" rx="8" fill="#e9e6df"/>
+  <g stroke="#fff" stroke-width="3" stroke-dasharray="14 10"><line x1="410" y1="90" x2="740" y2="90"/><line x1="410" y1="140" x2="740" y2="140"/></g>
+  <g font-size="11" fill="#fff" text-anchor="middle">
+    <rect x="425" y="55" width="30" height="22" rx="4" fill="#2f6fb3"/><text x="440" y="70">A</text>
+    <rect x="470" y="55" width="30" height="22" rx="4" fill="#2e8b57"/><text x="485" y="70">B</text>
+    <rect x="560" y="55" width="30" height="22" rx="4" fill="#7a4bb5"/><text x="575" y="70">C</text>
+    <rect x="650" y="55" width="30" height="22" rx="4" fill="#2f6fb3"/><text x="665" y="70">A</text>
+    <rect x="440" y="105" width="30" height="22" rx="4" fill="#c27a12"/><text x="455" y="120">D</text>
+    <rect x="520" y="105" width="30" height="22" rx="4" fill="#2e8b57"/><text x="535" y="120">B</text>
+    <rect x="600" y="105" width="30" height="22" rx="4" fill="#2f6fb3"/><text x="615" y="120">A</text>
+    <rect x="690" y="105" width="30" height="22" rx="4" fill="#7a4bb5"/><text x="705" y="120">C</text>
+    <rect x="460" y="155" width="30" height="22" rx="4" fill="#7a4bb5"/><text x="475" y="170">C</text>
+    <rect x="545" y="155" width="30" height="22" rx="4" fill="#c27a12"/><text x="560" y="170">D</text>
+    <rect x="630" y="155" width="30" height="22" rx="4" fill="#2e8b57"/><text x="645" y="170">B</text>
+  </g>
+  <text x="575" y="215" text-anchor="middle">✅ 빈틈없이 공유 → 많은 사용자  ⚠️ 몰리면 대기</text>
+  <text x="380" y="242" text-anchor="middle" fill="#5f6670" font-size="12">LTE는 오른쪽만 남겼습니다. 그래서 음성도 패킷(VoIP, VoLTE)으로 보내야 하고, 이것이 8장의 주제입니다.</text>
+</svg>
+<figcaption>전세 차선은 비어 있어도 남이 못 쓰지만, 택배 도로는 모두가 틈을 나눠 씁니다.</figcaption>
+</figure>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 ② — RNC를 없앤 LTE = "결재 라인 줄이기"</span>
+<figure class="illu">
+<svg viewBox="0 0 760 210" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5f6670"/></marker></defs>
+  <g font-weight="700"><text x="20" y="40">3G (UMTS)</text><text x="20" y="150">LTE</text></g>
+  <!-- 3G row -->
+  <g>
+    <circle cx="140" cy="35" r="18" fill="#fdf5e7" stroke="#c27a12"/><text x="140" y="40" text-anchor="middle">📱</text>
+    <rect x="200" y="15" width="110" height="40" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="255" y="32" text-anchor="middle">Node B</text><text x="255" y="48" text-anchor="middle" font-size="11" fill="#5f6670">(사원: 전달만)</text>
+    <rect x="345" y="15" width="110" height="40" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="400" y="32" text-anchor="middle">RNC</text><text x="400" y="48" text-anchor="middle" font-size="10" fill="#5f6670">(과장: RRC·RLC)</text>
+    <rect x="490" y="15" width="110" height="40" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="545" y="32" text-anchor="middle">SGSN</text><text x="545" y="48" text-anchor="middle" font-size="11" fill="#5f6670">(부장)</text>
+    <rect x="635" y="15" width="110" height="40" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="690" y="32" text-anchor="middle">GGSN</text><text x="690" y="48" text-anchor="middle" font-size="11" fill="#5f6670">(대외 창구)</text>
+    <g stroke="#5f6670" stroke-width="1.5" marker-end="url(#ar)"><line x1="160" y1="35" x2="198" y2="35"/><line x1="310" y1="35" x2="343" y2="35"/><line x1="455" y1="35" x2="488" y2="35"/><line x1="600" y1="35" x2="633" y2="35"/></g>
+    <path d="M400 60 C 400 90, 255 90, 255 60" fill="none" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+    <text x="328" y="98" text-anchor="middle" fill="#c0392b" font-size="12">RLC 재전송 요청이 RNC까지 갔다 와야 함 → 느림</text>
+  </g>
+  <!-- LTE row -->
+  <g>
+    <circle cx="140" cy="145" r="18" fill="#fdf5e7" stroke="#c27a12"/><text x="140" y="150" text-anchor="middle">📱</text>
+    <rect x="200" y="125" width="200" height="40" rx="8" fill="#2f6fb3"/><text x="300" y="142" text-anchor="middle" fill="#fff" font-weight="700">eNB</text><text x="300" y="158" text-anchor="middle" font-size="10" fill="#dfe9f6">(현장 팀장 전결: RRC~MAC 전부)</text>
+    <rect x="430" y="125" width="140" height="40" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="500" y="142" text-anchor="middle">MME / S-GW</text><text x="500" y="158" text-anchor="middle" font-size="11" fill="#5f6670">(본사)</text>
+    <rect x="615" y="125" width="130" height="40" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="680" y="142" text-anchor="middle">P-GW</text><text x="680" y="158" text-anchor="middle" font-size="11" fill="#5f6670">(대외 창구)</text>
+    <g stroke="#5f6670" stroke-width="1.5" marker-end="url(#ar)"><line x1="160" y1="145" x2="198" y2="145"/><line x1="400" y1="145" x2="428" y2="145"/><line x1="570" y1="145" x2="613" y2="145"/></g>
+    <text x="290" y="195" text-anchor="middle" fill="#1e7a45" font-size="12">결재가 현장에서 끝남 → 짧은 지연, 빠른 재전송</text>
+  </g>
+</svg>
+<figcaption>보고가 사원, 과장, 부장을 거치면 느립니다. 현장 팀장에게 전결권을 주면 빨라집니다. LTE의 "flat architecture"가 바로 이것입니다.</figcaption>
+</figure>
+</div>
+
+<div class="block ref"><span class="tag">📚 다른 책에서 함께 보기</span>
+<ul>
+  <li><b>참고 C</b> <i>Introduction to Mobile Network Engineering</i>: 7.2 GSM System Architecture(<a href="../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=80">p.59</a>), 9.5 UMTS Reference Architecture(<a href="../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=161">p.140</a>). 책 Fig 1.3~1.5의 GSM, GPRS, UMTS 구조를 장별로 자세히 설명합니다. 13.6절에서는 5G 구조까지 이어서 볼 수 있습니다.</li>
+  <li><b>참고 B</b> <i>Design, Deployment and Performance of 4G-LTE Networks</i>: 1.1 Evolution of 3GPP Standards. 같은 진화 흐름을 망 설계자 시점에서 정리합니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 1.3 ============================ -->
+<h2 id="s1-3"><span class="num">1.3</span>시장 동향</h2>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=26">p.10–11</a></span>
+<p>2009~2010년 국내 이통 3사의 데이터 트래픽은 1년 만에 114~344% 늘었습니다. 스마트폰은 전체 단말의 13%였지만 트래픽은 78%를 차지했습니다. 대응책으로 <b>소형 셀(펨토, 피코) 고밀도 배치</b>(9장 HeNB, 15장 eICIC), <b>Wi-Fi 오프로딩</b>, 그리고 앞으로 늘어날 <b>M2M 단말</b>(MTC)이 꼽혔습니다. 책 뒷부분의 신기능들이 왜 필요한지 보여 주는 "동기"에 해당하는 절입니다.</p>
+</div>
+
+<!-- ============================ 1.4 ============================ -->
+<h2 id="s1-4"><span class="num">1.4</span>LTE 요구사항</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=27">p.11–14</a></span>
+<p>2004년 LTE 연구가 시작될 때, UMTS는 음성 위주로 설계되어 패킷 서비스에 최적화하기 어렵다고 판단했습니다. 그래서 <b>새 시스템</b>을 처음부터 다시 설계하기로 했습니다.</p>
+<table>
+  <tr><th>항목</th><th>요구치</th><th>책이 강조하는 포인트</th></tr>
+  <tr><td>Peak data rate</td><td>DL 100 Mbps / UL 50 Mbps (20 MHz)</td><td>셀 자원을 한 UE에 몰아줄 때의 최대치입니다.</td></tr>
+  <tr><td>Latency</td><td>패킷 전달 &lt; 5 ms<br>연결 설정 &lt; 100 ms</td><td>5 ms는 이상적인 조건(첫 전송 성공, 즉시 할당)의 값입니다. 100 ms는 <b>RRC_IDLE에서 RRC_CONNECTED로</b> 가는 시간입니다. 지연을 줄이려면 UE가 더 오래 깨어 있어야 해서 <b>배터리와 맞바꾸는 관계</b>입니다.</td></tr>
+  <tr><td>Capacity</td><td>5 MHz당 활성 사용자 200명 이상</td><td>자원을 동적으로 할당하므로, UMTS처럼 사용자마다 채널 코드를 계속 붙잡을 필요가 없습니다.</td></tr>
+  <tr><td>Spectral efficiency</td><td>DL은 HSDPA(Rel-6) 대비 최대 4배, UL은 HSUPA 대비 최대 3배</td><td>고차 변조와 MIMO로 달성합니다.</td></tr>
+  <tr><td>Mobility</td><td>120 km/h까지 고성능, 대역에 따라 500 km/h까지 연결 유지, Inter-RAT HO 끊김 300 ms 미만</td><td>LTE는 <b>Hard Handover</b>입니다. 그래도 음성 패킷이 20 ms 간격이고 200 ms까지는 사람이 거의 못 느끼므로 충분합니다.</td></tr>
+  <tr><td>Coverage</td><td>5 km 최적, 30 km까지 허용</td><td>셀이 크면 기지국 수는 줄지만 사용자당 속도가 떨어지고, 셀이 작으면 Handover가 늘어납니다.</td></tr>
+  <tr><td>Deployment</td><td>1.25 ~ 20 MHz</td><td>나라마다 다른 주파수 사정과 CDMA2000(1.25 MHz)에서의 전환을 고려했습니다.</td></tr>
+  <tr><td>Service</td><td><b>패킷 기반 구조만</b> 사용</td><td>그래서 VoIP를 잘 지원하는 장치(ROHC, SPS, TTI bundling)가 프로토콜 스택에 들어갔습니다.</td></tr>
+</table>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — Soft vs Hard Handover = "구름사다리 건너기"</span>
+<figure class="illu">
+<svg viewBox="0 0 760 230" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <g stroke="#6b7280" stroke-width="5" stroke-linecap="round">
+    <line x1="20" y1="60" x2="350" y2="60"/><line x1="410" y1="60" x2="740" y2="60"/>
+  </g>
+  <g fill="#6b7280"><rect x="95" y="55" width="10" height="12"/><rect x="255" y="55" width="10" height="12"/><rect x="485" y="55" width="10" height="12"/><rect x="645" y="55" width="10" height="12"/></g>
+  <g font-size="12" fill="#5f6670" text-anchor="middle"><text x="100" y="48">Source 셀</text><text x="260" y="48">Target 셀</text><text x="490" y="48">Source 셀</text><text x="650" y="48">Target 셀</text></g>
+  <text x="185" y="22" text-anchor="middle" font-weight="700" font-size="15">Soft HO (UMTS)</text>
+  <text x="575" y="22" text-anchor="middle" font-weight="700" font-size="15">Hard HO (LTE)</text>
+  <!-- soft: person holding both -->
+  <g stroke="#c27a12" stroke-width="3" fill="none" stroke-linecap="round">
+    <circle cx="180" cy="115" r="12" fill="#fdf5e7"/>
+    <line x1="180" y1="127" x2="180" y2="170"/>
+    <line x1="180" y1="135" x2="102" y2="66"/><line x1="180" y1="135" x2="258" y2="66"/>
+    <line x1="180" y1="170" x2="165" y2="200"/><line x1="180" y1="170" x2="195" y2="200"/>
+  </g>
+  <text x="185" y="222" text-anchor="middle" font-size="12">두 칸을 동시에 잡음 → 끊김 없음 (자원은 2배)</text>
+  <!-- hard: person mid-air -->
+  <g stroke="#2f6fb3" stroke-width="3" fill="none" stroke-linecap="round">
+    <circle cx="590" cy="120" r="12" fill="#eef4fb"/>
+    <line x1="590" y1="132" x2="590" y2="172"/>
+    <line x1="590" y1="140" x2="560" y2="100"/><line x1="590" y1="140" x2="640" y2="80"/>
+    <line x1="590" y1="172" x2="575" y2="200"/><line x1="590" y1="172" x2="610" y2="200"/>
+  </g>
+  <path d="M500 75 q 20 30 50 25" fill="none" stroke="#c0392b" stroke-dasharray="4 3"/>
+  <text x="520" y="120" fill="#c0392b" font-size="12" text-anchor="middle">놓고</text>
+  <text x="668" y="100" fill="#1e7a45" font-size="12">잡기!</text>
+  <text x="575" y="222" text-anchor="middle" font-size="12">잠깐 공중에 뜸(끊김) → 짧으면 OK, 구조 단순</text>
+</svg>
+<figcaption>Hard HO는 "끊어지는 짧은 순간"이 있습니다. 그 순간을 얼마나 짧게, 데이터 손실 없이 넘기느냐가 3장(RRC HO)과 4장(PDCP의 HO 동작)의 핵심입니다.</figcaption>
+</figure>
+<p>또 하나의 비유로 <b>Latency와 배터리의 맞바꿈</b>이 있습니다. 택배 문자를 바로 받으려면 휴대폰을 계속 들여다봐야 해서 배터리가 닳습니다. 가끔만 확인하면 배터리는 아끼지만 늦게 알게 됩니다. 이 균형을 잡는 장치가 <b>RRC_IDLE과 DRX</b>입니다(2장, 6장).</p>
+</div>
+
+<!-- ============================ 1.5 ============================ -->
+<h2 id="s1-5"><span class="num">1.5</span>LTE 구조 개요</h2>
+<p>LTE는 <b>무선 접속망(E-UTRAN)</b>을, EPC는 <b>코어망</b>을 가리키는 말이고, 둘을 합쳐 <b>EPS</b>라고 부릅니다. 무선 접속망은 "전파로 주고받기, Handover"를 맡고, 코어망은 "서비스 전체 관리, 과금, 외부망 연동"을 맡습니다.</p>
+
+<h3 id="s1-5-1">1.5.1 Network 구조</h3>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=30">p.14–17</a> (Fig 1.8, 1.9)</span>
+<table>
+  <tr><th>노드</th><th>역할</th></tr>
+  <tr><td><b>eNB</b></td><td>무선 자원 관리의 모든 것을 맡습니다. Radio Bearer 제어, 연결 이동성 제어(HO 결정, 측정 설정), Radio Admission Control, 동적 자원 할당(Scheduler), 셀 간 간섭 조정(Inter-cell RRM)을 합니다.</td></tr>
+  <tr><td><b>MME</b></td><td>UE와 시그널링을 주고받는 <b>코어의 두뇌</b>입니다. NAS 보안, <b>RRC_IDLE UE의 위치 추적(TA 단위)과 Paging</b>, EPS Bearer 관리, 인증, 임시 ID 할당, eNB에 보안 키 제공을 맡습니다.</td></tr>
+  <tr><td><b>S-GW</b></td><td><b>Mobility anchor</b>입니다. UE가 eNB를 옮겨 다녀도 데이터는 항상 S-GW를 거칩니다. IDLE인 UE에게 온 하향 데이터를 잠시 보관(buffering)합니다.</td></tr>
+  <tr><td><b>P-GW</b></td><td>인터넷과 맞닿은 <b>최외곽 관문</b>입니다. UE의 IP 주소를 할당하고, PCRF 정책에 따라 <b>Packet Filtering</b>으로 IP 패킷을 EPS Bearer에 나눠 담습니다.</td></tr>
+  <tr><td><b>HSS</b> / <b>PCRF</b></td><td>HSS는 가입자 정보, 인증 정보를 저장하고, PCRF는 QoS와 과금 정책을 정합니다.</td></tr>
+</table>
+<p><b>S1 인터페이스</b>는 두 갈래입니다. <b>S1-MME</b>(eNB와 MME 사이, 시그널링)와 <b>S1-U</b>(eNB와 S-GW 사이, 사용자 데이터)입니다. 책의 미묘한 포인트도 하나 있습니다. "위치 갱신" 같은 시그널링은 MME로 가지만, 메신저 로그인 같은 <b>앱의 시그널링은 그냥 IP 패킷</b>이라 S-GW로 갑니다. 망 입장에서 "시그널링"은 <b>연결을 만들고 관리하는 메시지</b>만을 뜻합니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — EPS = "택배 회사"</span>
+<figure class="illu">
+<svg viewBox="0 0 760 330" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs>
+    <marker id="a2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#2f6fb3"/></marker>
+    <marker id="a3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#c27a12"/></marker>
+  </defs>
+  <!-- HQ group -->
+  <rect x="250" y="12" width="300" height="120" rx="12" fill="#f4effb" stroke="#7a4bb5" stroke-dasharray="5 4"/>
+  <text x="400" y="30" text-anchor="middle" fill="#7a4bb5" font-weight="700">본사 (Control Plane)</text>
+  <rect x="265" y="42" width="130" height="78" rx="8" fill="#fff" stroke="#7a4bb5"/>
+  <text x="330" y="62" text-anchor="middle" font-weight="700">MME</text>
+  <text x="330" y="80" text-anchor="middle" font-size="11">관제센터 / 고객관리</text>
+  <text x="330" y="96" text-anchor="middle" font-size="11">"고객 지금 어느 동네?"</text>
+  <text x="330" y="111" text-anchor="middle" font-size="11">신원 확인 · 운송장 개설</text>
+  <rect x="410" y="42" width="128" height="36" rx="8" fill="#fff" stroke="#7a4bb5"/>
+  <text x="474" y="58" text-anchor="middle" font-weight="700" font-size="12">HSS 회원 명부</text><text x="474" y="72" text-anchor="middle" font-size="10.5">가입 정보 · 인증 키</text>
+  <rect x="410" y="84" width="128" height="36" rx="8" fill="#fff" stroke="#7a4bb5"/>
+  <text x="474" y="100" text-anchor="middle" font-weight="700" font-size="12">PCRF 요금·정책팀</text><text x="474" y="114" text-anchor="middle" font-size="10.5">"이건 퀵으로 보내"</text>
+  <!-- bottom row -->
+  <g>
+    <rect x="10" y="200" width="110" height="80" rx="10" fill="#fdf5e7" stroke="#c27a12"/>
+    <text x="65" y="230" text-anchor="middle" font-size="22">🏠📱</text><text x="65" y="255" text-anchor="middle" font-weight="700">UE</text><text x="65" y="271" text-anchor="middle" font-size="11">고객 집</text>
+    <rect x="160" y="200" width="130" height="80" rx="10" fill="#eef4fb" stroke="#2f6fb3"/>
+    <text x="225" y="228" text-anchor="middle" font-size="20">🏪</text><text x="225" y="252" text-anchor="middle" font-weight="700">eNB</text><text x="225" y="268" text-anchor="middle" font-size="11">동네 지점 + 배송기사</text>
+    <rect x="345" y="200" width="140" height="80" rx="10" fill="#edf7f1" stroke="#2e8b57"/>
+    <text x="415" y="228" text-anchor="middle" font-size="20">🏭</text><text x="415" y="252" text-anchor="middle" font-weight="700">S-GW</text><text x="415" y="268" text-anchor="middle" font-size="11">지역 물류 허브</text>
+    <rect x="530" y="200" width="120" height="80" rx="10" fill="#edf7f1" stroke="#2e8b57"/>
+    <text x="590" y="228" text-anchor="middle" font-size="20">🛃</text><text x="590" y="252" text-anchor="middle" font-weight="700">P-GW</text><text x="590" y="268" text-anchor="middle" font-size="11">국제 관문 · 세관</text>
+    <rect x="685" y="200" width="68" height="80" rx="10" fill="#f3f1ec" stroke="#6b7280"/>
+    <text x="719" y="235" text-anchor="middle" font-size="22">🌐</text><text x="719" y="262" text-anchor="middle" font-size="11">인터넷</text>
+  </g>
+  <!-- data path -->
+  <g stroke="#c27a12" stroke-width="3" marker-end="url(#a3)">
+    <line x1="160" y1="250" x2="123" y2="250"/><line x1="345" y1="250" x2="293" y2="250"/><line x1="530" y1="250" x2="488" y2="250"/><line x1="685" y1="250" x2="653" y2="250"/>
+  </g>
+  <text x="318" y="296" text-anchor="middle" fill="#c27a12" font-size="11">S1-U</text><text x="508" y="296" text-anchor="middle" fill="#c27a12" font-size="11">S5/S8</text><text x="140" y="296" text-anchor="middle" fill="#c27a12" font-size="11">Uu</text>
+  <!-- control path -->
+  <g stroke="#2f6fb3" stroke-width="1.6" stroke-dasharray="6 4" fill="none" marker-end="url(#a2)">
+    <path d="M225 198 L 300 123"/><path d="M330 123 L 410 198"/>
+  </g>
+  <text x="240" y="160" fill="#2f6fb3" font-size="11">S1-MME</text><text x="382" y="168" fill="#2f6fb3" font-size="11">S11</text>
+  <text x="380" y="320" text-anchor="middle" fill="#5f6670" font-size="12">주황 실선 = 실제 짐(User Plane)   ·   파란 점선 = 지시와 관리(Control Plane)</text>
+</svg>
+<figcaption>해외 직구 택배가 고객 집에 오기까지의 흐름과 같습니다.</figcaption>
+</figure>
+<ul>
+  <li><b>P-GW = 국제 관문, 세관:</b> 해외(인터넷)에서 들어온 짐을 받아 <b>주소(IP)</b>를 붙이고, 내용물을 보고 "식품은 냉장 트럭, 서류는 일반 트럭"처럼 <b>분류</b>합니다(Packet filtering으로 EPS Bearer 매핑).</li>
+  <li><b>S-GW = 지역 물류 허브:</b> 고객이 이사(Handover)를 가도 짐은 항상 이 허브를 거칩니다(<b>mobility anchor</b>). 고객이 부재중(IDLE)이면 허브에 <b>보관</b>해 두고 본사에 연락합니다.</li>
+  <li><b>MME = 본사 관제센터:</b> 짐은 만지지 않고 <b>관리만</b> 합니다. 고객이 대략 어느 동네(Tracking Area)에 있는지 알고 있다가, 짐이 오면 그 동네 지점 전체에 "○○님 계세요?" 하고 방송합니다(<b>Paging</b>).</li>
+  <li><b>eNB = 동네 지점과 배송기사:</b> 실제로 문 앞까지 배달합니다. 어느 기사에게 언제 몇 개를 실을지(<b>스케줄링</b>), 고객이 옆 동네로 가면 어느 지점에 넘길지(<b>HO 결정</b>)를 지점이 직접 정합니다.</li>
+</ul>
+</div>
+
+<div class="block ref"><span class="tag">📚 다른 책에서 함께 보기</span>
+<ul>
+  <li><b>참고 A</b> <i>LTE Signaling</i>: 1.3 Network Elements and Functions(p.10). 노드별 기능을 실제 인터페이스와 프로토콜(S1AP, GTP, Diameter) 기준으로 정리합니다. 로그에서 보이는 이름과 연결하기 좋습니다.</li>
+  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 1.5 LTE Network Architecture(<a href="../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=40">p.10</a>). 1.5.2 EPC, 1.5.3 E-UTRAN으로 나누어 설명합니다.</li>
+  <li><b>참고 C</b> <i>Mobile Network Engineering</i>: 11.2 Architecture of an EPS(<a href="../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=227">p.206</a>), 11.4 E-UTRAN Interfaces.</li>
+</ul>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — "MME는 UE와 직접 대화한다"는 것은 NAS의 정의 그 자체</span>
+<blockquote class="spec-quote">The non-access stratum (NAS) described in the present document forms the highest stratum of the control plane between UE and MME at the radio interface … Main functions of the protocols that are part of the NAS are: the support of mobility of the user equipment (UE); and the support of session management procedures to establish and maintain IP connectivity between the UE and a packet data network gateway (PDN GW).
+<span class="cite">— TS 24.301 v10.15.0 §4.1 Overview · <a href="../specs/4G/ts_124301v101500p.pdf#page=25">PDF p.25</a></span></blockquote>
+<p><span class="check ok">일치</span> 책의 MME 기능 중 "Idle state mobility handling"은 NAS의 <b>EMM</b>(EPS Mobility Management, 24.301 5장)에, "EPS bearer control"은 <b>ESM</b>(EPS Session Management, 24.301 6장)에 대응합니다. 그래서 24.301의 큰 목차는 <b>5장 EMM / 6장 ESM</b>, 이 두 기둥으로 되어 있습니다.</p>
+<p><span class="check ok">일치</span> eNB의 기능(RRC 연결, RB 관리, 이동성, 측정)은 <b>TS 36.331 §4.4 Functions</b>(<a href="../specs/4G/ts_136331v102200p.pdf#page=23">PDF p.23</a>)에 항목별로 나열되어 있습니다. 예를 들면 "RRC connection control … Establishment/ modification/ release of RBs carrying user data (DRBs)"가 있습니다.</p>
+</div>
+
+<!-- ---------------- 1.5.2 ---------------- -->
+<h3 id="s1-5-2">1.5.2 QoS 구조 — Bearer</h3>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=34">p.18–21</a> (Fig 1.10, Table 1.2)</span>
+<p>서비스마다 원하는 품질이 다릅니다. <b>VoIP</b>는 패킷이 조금 빠져도 괜찮지만 <b>늦으면</b> 안 되고, <b>웹 브라우징</b>은 조금 늦어도 괜찮지만 <b>빠지면</b> 안 됩니다. 그래서 성격이 다른 트래픽을 서로 다른 통로, 즉 <b>Bearer</b>로 나눕니다. <b>Bearer는 QoS 제어의 단위</b>이고, Bearer 하나가 QoS 한 세트를 맡습니다.</p>
+<ul>
+  <li>처음 망에 등록(Attach)하면 <b>Default EPS Bearer</b>가 하나 생기고, 모든 데이터가 여기로 흐릅니다.</li>
+  <li>특별한 처리가 필요한 흐름(예: VoLTE)이 생기면 EPC가 <b>Dedicated Bearer</b>를 추가로 만듭니다.</li>
+  <li>Bearer는 구간별로 <b>층층이 쪼개집니다</b>. EPS Bearer(UE에서 P-GW까지) = E-RAB(UE에서 S-GW까지) + S5/S8 Bearer이고, E-RAB = <b>Radio Bearer</b>(UE에서 eNB까지) + S1 Bearer입니다. 각 구간은 모두 <b>1:1 매핑</b>입니다.</li>
+  <li>UE는 E-RAB을 몰라도 됩니다. <b>"이 Radio Bearer는 어느 EPS Bearer에 속하는가"</b>라는 매핑만 받습니다(아래 spec 확인 참고).</li>
+</ul>
+<p><b>QCI</b>는 "이 Bearer를 어떻게 대우할지"를 나타내는 <b>표준 등급 번호</b>입니다. 제조사가 달라도 같은 QCI면 같은 대우를 받도록 하려고 만들었습니다. QCI는 다음 특성으로 정의됩니다.</p>
+<ul>
+  <li><b>Resource Type</b>: GBR(속도 보장) 또는 Non-GBR</li>
+  <li><b>Priority</b>: 1이 가장 높음</li>
+  <li><b>PDB</b>(Packet Delay Budget): 허용 지연 상한</li>
+  <li><b>PELR</b>(Packet Error Loss Rate): 허용 손실률. RLC 모드와 HARQ 설정으로 맞춥니다.</li>
+</ul>
+<table>
+  <tr><th class="c">QCI</th><th>Type</th><th class="c">Priority</th><th class="c">PDB</th><th class="c">PELR</th><th>예시 서비스</th></tr>
+  <tr><td class="c">1</td><td>GBR</td><td class="c">2</td><td class="c">100 ms</td><td class="c">10⁻²</td><td>음성 통화 (VoLTE)</td></tr>
+  <tr><td class="c">2</td><td>GBR</td><td class="c">4</td><td class="c">150 ms</td><td class="c">10⁻³</td><td>영상 통화, 라이브 스트리밍</td></tr>
+  <tr><td class="c">3</td><td>GBR</td><td class="c">3</td><td class="c">50 ms</td><td class="c">10⁻³</td><td>실시간 게임</td></tr>
+  <tr><td class="c">4</td><td>GBR</td><td class="c">5</td><td class="c">300 ms</td><td class="c">10⁻⁶</td><td>버퍼링 영상</td></tr>
+  <tr><td class="c">5</td><td>Non-GBR</td><td class="c">1</td><td class="c">100 ms</td><td class="c">10⁻⁶</td><td>IMS 시그널링 (SIP)</td></tr>
+  <tr><td class="c">6</td><td>Non-GBR</td><td class="c">6</td><td class="c">300 ms</td><td class="c">10⁻⁶</td><td>버퍼링 영상, TCP (웹, 메일, FTP…)</td></tr>
+  <tr><td class="c">7</td><td>Non-GBR</td><td class="c">7</td><td class="c">100 ms</td><td class="c">10⁻³</td><td>음성, 라이브 영상, 인터랙티브 게임</td></tr>
+  <tr><td class="c">8</td><td>Non-GBR</td><td class="c">8</td><td class="c">300 ms</td><td class="c">10⁻⁶</td><td rowspan="2">버퍼링 영상, TCP (가입자 등급별로 8과 9를 나눠 씀)</td></tr>
+  <tr><td class="c">9</td><td>Non-GBR</td><td class="c">9</td><td class="c">300 ms</td><td class="c">10⁻⁶</td></tr>
+</table>
+<p class="src">※ PDF 추출본에서 책 Table 1.2의 칸이 섞여 보여서, 원 출처인 TS 23.203 Rel-10 Table 6.1.7(참고 A의 Table 1.6과 같음) 기준으로 다시 정리했습니다.</p>
+<p><b>ARP</b>(Allocation and Retention Priority)는 QCI와 별개입니다. 망이 붐빌 때 <b>새 Bearer를 받아줄지, 기존 Bearer 중 무엇을 끊을지</b> 정하는 순위입니다. Priority(1~15), Pre-emption capability(남의 자원을 뺏을 수 있나), Pre-emption vulnerability(내 자원을 뺏길 수 있나)로 구성됩니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — Bearer = "택배 배송 등급", Bearer 계층 = "구간별 운송 수단"</span>
+<figure class="illu">
+<svg viewBox="0 0 760 270" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <g font-weight="700" text-anchor="middle">
+    <text x="45" y="250">UE</text><text x="235" y="250">eNB</text><text x="425" y="250">S-GW</text><text x="590" y="250">P-GW</text><text x="720" y="250">서버</text>
+  </g>
+  <g stroke="#6b7280" stroke-width="1" stroke-dasharray="2 4"><line x1="45" y1="20" x2="45" y2="232"/><line x1="235" y1="60" x2="235" y2="232"/><line x1="425" y1="60" x2="425" y2="232"/><line x1="590" y1="20" x2="590" y2="232"/><line x1="720" y1="20" x2="720" y2="232"/></g>
+  <!-- brackets -->
+  <g>
+    <rect x="45" y="20" width="675" height="26" rx="6" fill="#f3f1ec" stroke="#6b7280"/><text x="382" y="38" text-anchor="middle">End-to-End Service — 해외 판매자 → 고객 집 (전체 여정)</text>
+    <rect x="45" y="56" width="545" height="26" rx="6" fill="#f4effb" stroke="#7a4bb5"/><text x="317" y="74" text-anchor="middle" fill="#5a2f95" font-weight="700">EPS Bearer — "냉장 배송" 등급의 운송장 1장 (QCI·ARP가 여기 붙음)</text>
+    <rect x="590" y="56" width="130" height="26" rx="6" fill="#f3f1ec" stroke="#6b7280"/><text x="655" y="74" text-anchor="middle" font-size="12">External Bearer</text>
+    <rect x="45" y="92" width="380" height="26" rx="6" fill="#eef4fb" stroke="#2f6fb3"/><text x="235" y="110" text-anchor="middle" fill="#1f4f86">E-RAB — 국내 물류망 구간</text>
+    <rect x="425" y="92" width="165" height="26" rx="6" fill="#edf7f1" stroke="#2e8b57"/><text x="507" y="110" text-anchor="middle" font-size="12">S5/S8 Bearer</text>
+    <rect x="45" y="128" width="190" height="26" rx="6" fill="#fdf5e7" stroke="#c27a12"/><text x="140" y="146" text-anchor="middle" fill="#8a4b00" font-weight="700">Radio Bearer</text>
+    <rect x="235" y="128" width="190" height="26" rx="6" fill="#edf7f1" stroke="#2e8b57"/><text x="330" y="146" text-anchor="middle" font-size="12">S1 Bearer</text>
+  </g>
+  <g font-size="26" text-anchor="middle"><text x="140" y="200">🛵</text><text x="330" y="200">🚚</text><text x="507" y="200">🚆</text><text x="655" y="200">✈️</text></g>
+  <g font-size="11.5" fill="#5f6670" text-anchor="middle"><text x="140" y="222">오토바이 (전파, 이 책의 주인공)</text><text x="330" y="222">트럭 (GTP-U 터널)</text><text x="507" y="222">화물열차 (GTP 터널)</text><text x="655" y="222">항공 (인터넷)</text></g>
+</svg>
+<figcaption>운송장(EPS Bearer) 1장 = 구간별 운송(Radio, S1, S5/S8) 각 1개입니다. 모두 1:1로 이어지고, "냉장" 같은 등급(QCI)은 모든 구간이 똑같이 지킵니다.</figcaption>
+</figure>
+<ul>
+  <li><b>Default Bearer = 기본 일반 배송:</b> 가입하면 자동으로 생기는 "일반 택배" 계약입니다. 무엇이든 일단 여기로 보냅니다.</li>
+  <li><b>Dedicated Bearer = 추가 계약한 특수 배송:</b> 회(VoLTE 음성)는 <b>냉장 퀵</b>(GBR, QCI 1)으로 따로 계약합니다. 회사(PCRF)가 "이건 냉장으로"라고 정하고, 고객이 마음대로 정하지는 못합니다.</li>
+  <li><b>QCI = 배송 등급 코드:</b> 송장에 "냉장 퀵"이라고 적혀 있으면 어느 지점, 어느 기사든 같은 기준으로 다룹니다. 제조사가 달라도 동일하게 처리된다는 점이 핵심입니다.</li>
+  <li><b>GBR = 전용 차로:</b> 버스 전용 차로처럼 막혀도 일정 속도가 보장됩니다. <b>Non-GBR</b>은 일반 차로라서 막히면 같이 막힙니다.</li>
+  <li><b>ARP = 구급차와 일반차:</b> 도로가 꽉 차면 누구를 먼저 들여보내고(Allocation) 누구를 비키게 할지(Retention, Pre-emption) 정하는 순위입니다. 구급차는 "남을 비키게 할 수 있고(capability)", 자기는 "비켜 주지 않는(not vulnerable)" 차입니다.</li>
+</ul>
+</div>
+
+<div class="block ref"><span class="tag">📚 다른 책에서 함께 보기 — 책에 없는 내용이 추가됨</span>
+<ul>
+  <li><b>참고 A</b> <i>LTE Signaling</i>: 1.6 QoS Architecture(<a href="../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=50">p.32</a>).
+    <ul>
+      <li>3G와 결정적으로 다른 점: 3G는 <b>단말이 QoS를 요청</b>(Secondary PDP context)했지만, LTE는 <b>망(PCRF)만</b> QoS를 정합니다. "QoS는 SM 시그널링이 아니라 애플리케이션에 묶여 있다"는 표현이 나옵니다.</li>
+      <li><b>TFT</b>(Traffic Flow Template): Bearer에 붙는 패킷 필터(IP 주소와 포트 조합)입니다. 책의 "P-GW packet filtering"이 실제로는 이 TFT로 구현됩니다.</li>
+      <li>S1에서 E-RAB은 256개까지 주소 지정이 가능하다고 합니다(3G의 RAB-ID는 15개). 다만 UE 쪽 한계는 아래 spec 확인에서 따로 봅니다.</li>
+    </ul></li>
+  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 1.8.2 EPS QoS(<a href="../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=64">p.34</a>). 책에 없는 <b>AMBR</b>(UE-AMBR, APN-AMBR)이 나옵니다. Non-GBR Bearer들은 개별 속도 보장이 없는 대신 <b>합계 상한</b>으로 묶어서 제어합니다. 또 "Default DRB는 항상 Non-GBR"이라는 실무 규칙도 정리되어 있습니다.</li>
+  <li><b>참고 C</b> <i>Mobile Network Engineering</i>: 11.6 QoS in LTE(<a href="../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=232">p.211</a>). Default와 Dedicated Bearer를 3G의 Primary와 Secondary PDP context에 대응시켜 설명합니다. 9.4.1(UMTS Bearer와 QoS)과 비교하면 진화가 잘 보입니다.</li>
+</ul>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — NAS와 RRC에서 Bearer는 이렇게 보인다</span>
+<h4>① Default Bearer는 Attach와 한 몸 — TS 24.301</h4>
+<blockquote class="spec-quote">During the EPS attach procedure, the network activates a default EPS bearer context. … The success of the attach procedure is dependent on the success of the default EPS bearer context activation procedure.
+<span class="cite">— TS 24.301 v10.15.0 §4.2 Linkage between the protocols for EMM and ESM · <a href="../specs/4G/ts_124301v101500p.pdf#page=25">PDF p.25</a></span></blockquote>
+<blockquote class="spec-quote">The default EPS bearer context does not have any TFT assigned during the activation procedure. This corresponds to using a match-all packet filter.
+<span class="cite">— TS 24.301 v10.15.0 §6.4.1.1 · <a href="../specs/4G/ts_124301v101500p.pdf#page=151">PDF p.151</a></span></blockquote>
+<p><span class="check ok">일치</span> 책의 "처음에는 모든 데이터가 Default Bearer로 흐른다"는 설명이 spec에서는 <b>"TFT가 없다 = 모든 패킷을 받는 필터"</b>로 표현됩니다. 비유로 말하면 "분류표가 없는 기본 택배함"입니다. LTE가 "always-on"인 이유도 여기 있습니다. 등록만 하면 IP 연결이 이미 열려 있습니다.</p>
+
+<h4>② QCI는 NAS 메시지 안 1바이트 — TS 24.301 §9.9.4.3 EPS quality of service IE</h4>
+<pre class="asn"><span class="c">  8 7 6 5 4 3 2 1</span>
+  EPS quality of service IEI           octet 1
+  Length of EPS QoS contents           octet 2
+  <span class="h">QCI</span>                                  octet 3    <span class="c">← 00000001 = QCI 1 …</span>
+  Maximum bit rate for uplink          octet 4*   <span class="c">← GBR Bearer일 때만</span>
+  Maximum bit rate for downlink        octet 5*
+  Guaranteed bit rate for uplink       octet 6*
+  Guaranteed bit rate for downlink     octet 7*
+  (extended MBR/GBR UL/DL)             octet 8-11*</pre>
+<p class="src">— <a href="../specs/4G/ts_124301v101500p.pdf#page=276">PDF p.275–276</a>. "Refer to 3GPP TS 23.203 for a detailed description of the QCI". 즉 QCI의 <i>의미</i>(위 표)는 23.203에, <i>인코딩</i>은 24.301에 있습니다.</p>
+<p><span class="check ok">일치</span> Non-GBR이면 IE 길이가 3옥텟이라 QCI만 실리고, GBR이면 MBR과 GBR이 붙어 7옥텟 또는 11옥텟이 됩니다. 책의 GBR/MBR 설명이 그대로 인코딩 구조로 나타납니다.</p>
+
+<h4>③ UE는 "EPS Bearer ↔ Radio Bearer" 매핑만 안다 — TS 36.331 DRB-ToAddMod</h4>
+<pre class="asn">DRB-ToAddMod ::= <span class="k">SEQUENCE</span> {
+    <span class="h">eps-BearerIdentity</span>      <span class="k">INTEGER</span> (0..15)        OPTIONAL,  <span class="c">-- Cond DRB-Setup</span>
+    <span class="h">drb-Identity</span>            DRB-Identity,                    <span class="c">-- INTEGER (1..32)</span>
+    pdcp-Config             PDCP-Config            OPTIONAL,  <span class="c">-- Cond PDCP</span>
+    rlc-Config              RLC-Config             OPTIONAL,  <span class="c">-- Cond Setup</span>
+    logicalChannelIdentity  <span class="k">INTEGER</span> (3..10)        OPTIONAL,  <span class="c">-- Cond DRB-Setup</span>
+    logicalChannelConfig    LogicalChannelConfig   OPTIONAL,  <span class="c">-- Cond Setup</span>
+    ...
+}
+DRB-ToAddModList ::= <span class="k">SEQUENCE</span> (<span class="k">SIZE</span> (1..maxDRB)) <span class="k">OF</span> DRB-ToAddMod
+maxDRB <span class="k">INTEGER</span> ::= 11   <span class="c">-- Maximum number of Data Radio Bearers</span></pre>
+<p class="src">— TS 36.331 v10.22.0 §6.3.2 RadioResourceConfigDedicated (<a href="../specs/4G/ts_136331v102200p.pdf#page=188">PDF p.188</a>), maxDRB (<a href="../specs/4G/ts_136331v102200p.pdf#page=252">PDF p.252</a>)</p>
+<p><span class="check ok">일치</span> 책 p.19의 "only the mapping information between EPS bearer and radio bearer is provided to the UE"가 바로 <code>eps-BearerIdentity</code>와 <code>drb-Identity</code> 한 쌍입니다. E-RAB이나 S1 Bearer 이야기는 RRC 메시지 어디에도 없습니다.</p>
+<p><span class="check new">더 알기</span> DRB 하나에 <b>PDCP 설정, RLC 설정, Logical Channel 설정</b>이 함께 묶여 있습니다. Radio Bearer 하나가 4, 5, 6장의 PDCP, RLC, MAC 계층을 <b>세로로 관통하는 통로</b>라는 뜻입니다.</p>
+<p><span class="check diff">교차 확인</span> 참고 A는 "E-RAB을 256개까지"라고 했지만, UE 쪽에서 보면 <b>EPS Bearer ID는 NAS 헤더의 4비트</b>(24.301 §9.3.2: "Bits 5 to 8 of the first octet of every ESM message contain the EPS bearer identity", <a href="../specs/4G/ts_124301v101500p.pdf#page=236">PDF p.236</a>)이고 <b>maxDRB = 11</b>입니다. 256은 S1AP의 E-RAB ID 필드 범위일 뿐, <b>UE 한 대가 동시에 갖는 Bearer는 최대 11개</b>(EBI 5~15)입니다.</p>
+</div>
+
+<!-- ---------------- 1.5.3 ---------------- -->
+<h3 id="s1-5-3">1.5.3 무선 프로토콜 구조</h3>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=37">p.21–24</a> (Fig 1.11–1.14)</span>
+<p>이 책의 범위인 무선 프로토콜은 <b>Uu 인터페이스</b>(UE와 eNB 사이)만 다룹니다. 두 갈래가 있습니다.</p>
+<ul>
+  <li><b>Control Plane</b>: 연결을 관리하는 시그널링입니다. 스택은 <code>NAS / RRC / PDCP / RLC / MAC / PHY</code>입니다. NAS는 eNB를 그냥 통과해 MME로 가고, eNB와 MME 사이는 S1AP over SCTP로 연결됩니다.</li>
+  <li><b>User Plane</b>: 사용자 데이터입니다. 스택은 <code>IP / PDCP / RLC / MAC / PHY</code>이고, eNB 뒤로는 GTP-U over UDP/IP 터널로 이어집니다.</li>
+</ul>
+<table>
+  <tr><th style="width:70px">계층</th><th>핵심 역할</th><th style="width:60px">책 장</th></tr>
+  <tr><td><b>RRC</b></td><td>연결 관리(수립, 변경, 해제), Radio Bearer 관리, 이동성(측정과 HO), 상위(NAS) 시그널링 운반</td><td>3장</td></tr>
+  <tr><td><b>PDCP</b></td><td>① <b>보안</b>(암호화로 엿보기 방지, 무결성 보호로 변조 방지), ② <b>Header 압축</b>(ROHC)</td><td>4장</td></tr>
+  <tr><td><b>RLC</b></td><td><b>분할과 재조립</b>(SAR), <b>ARQ 재전송</b>으로 오류 없는 전송, HARQ 때문에 뒤섞인 순서를 <b>재정렬</b></td><td>5장</td></tr>
+  <tr><td><b>MAC</b></td><td>누가 무선 자원을 얼마나 쓸지 결정합니다. <b>Scheduling, BSR, LCP, 다중화, HARQ, DRX, Time Alignment</b></td><td>6장</td></tr>
+  <tr><td><b>PHY</b></td><td>1 ms 서브프레임(TTI) 단위로 전송합니다. PDCCH(제어, 할당 정보), PDSCH(DL 데이터), PUSCH(UL 데이터)</td><td>—</td></tr>
+</table>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 프로토콜 스택 = "택배 포장 라인"</span>
+<figure class="illu">
+<svg viewBox="0 0 760 360" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs><marker id="a4" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5f6670"/></marker></defs>
+  <!-- side: control -->
+  <rect x="540" y="10" width="214" height="105" rx="10" fill="#f4effb" stroke="#7a4bb5"/>
+  <text x="647" y="30" text-anchor="middle" font-weight="700" fill="#5a2f95">Control Plane 전용</text>
+  <text x="552" y="54" font-size="12">✉️ <tspan font-weight="700">NAS</tspan>: 본사(MME)와 고객이</text>
+  <text x="552" y="70" font-size="12">   직접 쓰는 <tspan font-weight="700">밀봉 편지</tspan></text>
+  <text x="552" y="92" font-size="12">📋 <tspan font-weight="700">RRC</tspan>: 지점장의 <tspan font-weight="700">작업 지시서</tspan></text>
+  <text x="552" y="108" font-size="12">   "이 라인은 이렇게 포장해"</text>
+  <path d="M540 75 C 510 75, 510 120, 470 140" fill="none" stroke="#7a4bb5" stroke-dasharray="5 4" marker-end="url(#a4)"/>
+  <!-- rows -->
+  <g>
+    <rect x="10" y="20" width="110" height="44" rx="8" fill="#f3f1ec" stroke="#6b7280"/><text x="65" y="47" text-anchor="middle" font-weight="700">IP 패킷</text>
+    <text x="140" y="38" font-size="22">📄</text><text x="175" y="47">보낼 물건 (긴 주소가 붙은 서류)</text>
+  </g>
+  <g>
+    <rect x="10" y="90" width="110" height="56" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="65" y="115" text-anchor="middle" font-weight="700">PDCP</text><text x="65" y="133" text-anchor="middle" font-size="11">4장</text>
+    <text x="140" y="113" font-size="22">🔐</text><text x="175" y="112">① 자물쇠 봉투에 넣고 봉인 (암호화 · 무결성)</text>
+    <text x="175" y="132">② 매번 같은 긴 주소 → "지난번과 같음" 도장 (ROHC)</text>
+  </g>
+  <g>
+    <rect x="10" y="164" width="110" height="56" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="65" y="189" text-anchor="middle" font-weight="700">RLC</text><text x="65" y="207" text-anchor="middle" font-size="11">5장</text>
+    <text x="140" y="187" font-size="22">📦</text><text x="175" y="186">상자 크기에 맞게 나누고 <tspan font-weight="700">"3-1, 3-2" 번호표</tspan> (분할)</text>
+    <text x="175" y="206">분실되면 "3-2 다시 보내 주세요" (ARQ), 받는 쪽은 번호순 정렬</text>
+  </g>
+  <g>
+    <rect x="10" y="238" width="110" height="56" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="65" y="263" text-anchor="middle" font-weight="700">MAC</text><text x="65" y="281" text-anchor="middle" font-size="11">6장</text>
+    <text x="140" y="261" font-size="22">👷</text><text x="175" y="260"><tspan font-weight="700">배차 담당</tspan>: 이번 1 ms 트럭에 누구 상자를 몇 개?</text>
+    <text x="175" y="280">급한 것 먼저 (Scheduling · LCP), 한 트럭에 여러 상자 (다중화)</text>
+  </g>
+  <g>
+    <rect x="10" y="312" width="110" height="40" rx="8" fill="#e9e6df" stroke="#6b7280"/><text x="65" y="337" text-anchor="middle" font-weight="700">PHY</text>
+    <text x="140" y="337" font-size="22">🚚</text><text x="175" y="336">트럭이 1 ms마다 출발. 도착 즉시 OK/NG 회신 (HARQ)</text>
+  </g>
+  <g stroke="#5f6670" marker-end="url(#a4)"><line x1="65" y1="64" x2="65" y2="88"/><line x1="65" y1="146" x2="65" y2="162"/><line x1="65" y1="220" x2="65" y2="236"/><line x1="65" y1="294" x2="65" y2="310"/></g>
+</svg>
+<figcaption>위에서 아래로 포장하고(송신), 받는 쪽은 아래에서 위로 풉니다(수신). 각 장은 이 라인의 한 작업대를 깊게 파고듭니다.</figcaption>
+</figure>
+<p>재전송이 두 번 나오는 이유도 이 비유로 설명됩니다. <b>HARQ</b>(MAC/PHY)는 "트럭 도착 즉시 운전기사가 확인"하는 <b>빠르지만 가끔 놓치는</b> 검수입니다. <b>ARQ</b>(RLC)는 "창고에서 번호표를 대조"하는 <b>느리지만 확실한</b> 검수입니다. 2중 안전장치인 셈입니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 다른 책에서 함께 보기</span>
+<ul>
+  <li><b>참고 A</b> <i>LTE Signaling</i>: 1.11 LTE Network Protocol Architecture(<a href="../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=116">p.98</a>). Uu와 S1 스택을 프로토콜 분석기 시점에서 봅니다. "Uu의 user plane IP 패킷은 SGi에서 보이는 것과 <b>같은 패킷</b>"이라는 관찰이 인상적입니다(터널 속을 그대로 통과한다는 뜻).</li>
+  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 2.1 LTE Protocol Stack(<a href="../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=77">p.48</a>)부터 2장 전체가 계층별 설명입니다. 2.4 PDCP, 2.5 RLC, 2.8.1 채널 매핑이 이 책 4~6장의 좋은 보충 자료입니다.</li>
+  <li><b>참고 C</b> <i>Mobile Network Engineering</i>: 11.23 Radio Protocol Architecture(<a href="../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=259">p.238</a>), 13.7.6 NR의 Radio Protocol Architecture(5G에서 추가된 <b>SDAP</b> 계층 비교).</li>
+</ul>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — SRB: Control Plane의 "통로"는 RRC가 정의한다</span>
+<blockquote class="spec-quote">"Signalling Radio Bearers" (SRBs) are defined as Radio Bearers (RB) that are used only for the transmission of RRC and NAS messages. … SRB0 is for RRC messages using the CCCH logical channel; SRB1 is for RRC messages (which may include a piggybacked NAS message) as well as for NAS messages prior to the establishment of SRB2, all using DCCH logical channel; SRB2 is for RRC messages which include logged measurement information as well as for NAS messages … SRB2 has a lower-priority than SRB1 and is always configured by E-UTRAN after security activation.
+<span class="cite">— TS 36.331 v10.22.0 §4.2.2 Signalling radio bearers · <a href="../specs/4G/ts_136331v102200p.pdf#page=22">PDF p.22</a></span></blockquote>
+<table>
+  <tr><th>통로</th><th>Logical CH</th><th>무엇을 나르나</th><th>비유</th></tr>
+  <tr><td><b>SRB0</b></td><td>CCCH</td><td>연결 전 RRC (ConnectionRequest/Setup)</td><td>지점 앞 <b>공용 접수창구</b> (아직 고객 번호 없음)</td></tr>
+  <tr><td><b>SRB1</b></td><td>DCCH</td><td>RRC + (초기) NAS</td><td><b>1:1 상담 창구</b></td></tr>
+  <tr><td><b>SRB2</b></td><td>DCCH</td><td>NAS 위주, 우선순위 낮음, 보안 활성화 후</td><td>상담 창구의 <b>서류 접수함</b></td></tr>
+  <tr><td><b>DRB</b></td><td>DTCH</td><td>사용자 데이터 (EPS Bearer 1:1)</td><td><b>택배 라인</b></td></tr>
+</table>
+<blockquote class="spec-quote">Once security is activated, all RRC messages on SRB1 and SRB2, including those containing NAS or non-3GPP messages, are integrity protected and ciphered by PDCP. NAS independently applies integrity protection and ciphering to the NAS messages.
+<span class="cite">— TS 36.331 v10.22.0 §4.2.2 · <a href="../specs/4G/ts_136331v102200p.pdf#page=22">PDF p.22</a></span></blockquote>
+<p><span class="check ok">일치</span> 책 1.5.1의 "MME provides additional security to protect NAS"가 바로 이 문장입니다. NAS 메시지는 <b>NAS 보안(MME와 UE 사이)</b>으로 한 번, <b>PDCP 보안(eNB와 UE 사이)</b>으로 또 한 번, <b>이중으로 봉인</b>됩니다. 밀봉 편지(NAS)를 다시 자물쇠 봉투(PDCP)에 넣는 셈입니다.</p>
+<blockquote class="spec-quote">PDCP: integrity protection and ciphering; RLC: reliable and in-sequence transfer of information, without introducing duplicates and with support for segmentation and concatenation.
+<span class="cite">— TS 36.331 v10.22.0 §4.3.2 Services expected from lower layers · <a href="../specs/4G/ts_136331v102200p.pdf#page=23">PDF p.22–23</a></span></blockquote>
+<p><span class="check ok">일치</span> RRC가 아래 계층에 기대하는 서비스가 책의 계층별 역할 설명과 정확히 같습니다. 같은 절에서 PDCP는 TS 36.323, RLC는 36.322, MAC은 36.321을 참조하라고 안내하는데, 4~6장에서 볼 spec 목록이기도 합니다.</p>
+</div>
+
+<!-- ============================ 1.6 ============================ -->
+<h2 id="s1-6"><span class="num">1.6</span>UE Capability — UE Category</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=40">p.24–25</a> (Table 1.3)</span>
+<p>모든 LTE 단말이 100 Mbps를 처리하지는 못합니다. eNB가 단말 능력을 모르고 80 Mbps어치를 할당했는데 단말이 50 Mbps까지만 처리할 수 있으면, 버퍼가 넘치거나 자원이 낭비됩니다. 그렇다고 단말마다 수천 가지 능력 조합을 그대로 보내면 시그널링이 너무 커집니다. 그래서 몇 개의 <b>UE Category</b>로 묶었고, 각 값은 그 등급이 지켜야 할 <b>최소 요구치</b>입니다.</p>
+<table>
+  <tr><th>Category</th><th class="c">1</th><th class="c">2</th><th class="c">3</th><th class="c">4</th><th class="c">5</th></tr>
+  <tr><td>DL 최대 TB bits / TTI</td><td class="c">10 296<br><span class="src">≈10 Mbps</span></td><td class="c">51 024<br><span class="src">≈51</span></td><td class="c">102 048<br><span class="src">≈102</span></td><td class="c">150 752<br><span class="src">≈150</span></td><td class="c">299 552<br><span class="src">≈300</span></td></tr>
+  <tr><td>DL MIMO 최대 layer</td><td class="c">1</td><td class="c">2</td><td class="c">2</td><td class="c">2</td><td class="c">4</td></tr>
+  <tr><td>UL 최대 TB bits / TTI</td><td class="c">5 160</td><td class="c">25 456</td><td class="c">51 024</td><td class="c">51 024</td><td class="c">75 376</td></tr>
+  <tr><td>UL 64QAM</td><td class="c">No</td><td class="c">No</td><td class="c">No</td><td class="c">No</td><td class="c">Yes</td></tr>
+  <tr><td>Soft channel bits</td><td class="c">250 368</td><td class="c">1 237 248</td><td class="c">1 237 248</td><td class="c">1 827 072</td><td class="c">3 667 200</td></tr>
+</table>
+<p class="src">※ 책 본문에 "category 3 … 1 237 238 soft channel bits"라고 적혀 있지만, 표와 spec 값은 1 237 248입니다(본문 오타).</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — UE Category = "옷 사이즈 S / M / L / XL"</span>
+<figure class="illu">
+<svg viewBox="0 0 760 170" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <g text-anchor="middle">
+    <g transform="translate(70,20)"><path d="M-22 10 l12 -10 h20 l12 10 l-8 10 l-6 -4 v54 h-36 v-54 l-6 4 z" fill="#eef4fb" stroke="#2f6fb3"/><text y="100" font-weight="700">Cat 1</text><text y="118" font-size="11" fill="#5f6670">S · 10 Mbps</text></g>
+    <g transform="translate(200,14)"><path d="M-27 12 l14 -12 h26 l14 12 l-9 12 l-7 -5 v62 h-42 v-62 l-7 5 z" fill="#eef4fb" stroke="#2f6fb3"/><text y="106" font-weight="700">Cat 2</text><text y="124" font-size="11" fill="#5f6670">M · 51 Mbps</text></g>
+    <g transform="translate(340,8)"><path d="M-32 14 l16 -14 h32 l16 14 l-10 14 l-8 -6 v70 h-48 v-70 l-8 6 z" fill="#eef4fb" stroke="#2f6fb3"/><text y="112" font-weight="700">Cat 3</text><text y="130" font-size="11" fill="#5f6670">L · 102 Mbps</text></g>
+    <g transform="translate(490,4)"><path d="M-36 15 l18 -15 h36 l18 15 l-11 15 l-9 -6 v76 h-54 v-76 l-9 6 z" fill="#eef4fb" stroke="#2f6fb3"/><text y="116" font-weight="700">Cat 4</text><text y="134" font-size="11" fill="#5f6670">XL · 150 Mbps</text></g>
+    <g transform="translate(650,0)"><path d="M-42 17 l21 -17 h42 l21 17 l-12 17 l-10 -7 v84 h-62 v-84 l-10 7 z" fill="#fdf5e7" stroke="#c27a12"/><text y="122" font-weight="700">Cat 5</text><text y="140" font-size="11" fill="#5f6670">XXL · 300 Mbps · 4×4</text></g>
+  </g>
+  <text x="380" y="164" text-anchor="middle" fill="#5f6670" font-size="12">"가슴둘레 98.5 cm, 팔길이 61 cm…"를 다 말하는 대신 "L 주세요" 한마디로 끝냅니다.</text>
+</svg>
+<figcaption>옷가게(eNB)는 사이즈만 듣고도 맞는 옷(자원 할당)을 고를 수 있습니다. "L"이라고 했다면 최소한 L 치수는 맞아야 합니다(최소 요구치).</figcaption>
+</figure>
+</div>
+
+<div class="block ref"><span class="tag">📚 다른 책에서 함께 보기</span>
+<ul>
+  <li><b>참고 A</b> <i>LTE Signaling</i>: 1.5.1 UE Categories(<a href="../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=49">p.31</a>). DL과 UL을 Table 1.4, 1.5로 나누어 보여 줍니다. 단, Cat 5 DL 값이 <b>302 752</b>로 적혀 있어서 이 책의 299 552와 다릅니다. 초기 36.306 값이 나중에 정정된 흔적으로 보입니다.</li>
+  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 8.1 Performance Comparison between UE Category 3 and 4. 같은 망에서 Cat 3과 Cat 4 단말의 실측 차이를 다룹니다.</li>
+  <li><b>참고 C</b> <i>Mobile Network Engineering</i>: 11.5.1 LTE UE Category(<a href="../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=231">p.210</a>).</li>
+</ul>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — Category는 RRC의 UE-EUTRA-Capability로 보고된다</span>
+<pre class="asn">UE-EUTRA-Capability ::= <span class="k">SEQUENCE</span> {
+    accessStratumRelease    AccessStratumRelease,
+    <span class="h">ue-Category</span>             <span class="k">INTEGER</span> (1..5),
+    pdcp-Parameters         PDCP-Parameters,      <span class="c">-- 지원 ROHC profile 등 (4장)</span>
+    phyLayerParameters      PhyLayerParameters,
+    rf-Parameters           RF-Parameters,        <span class="c">-- 지원 Band</span>
+    measParameters          MeasParameters,
+    featureGroupIndicators  <span class="k">BIT STRING</span> (<span class="k">SIZE</span> (32))  OPTIONAL,
+    interRAT-Parameters     ...
+}</pre>
+<p class="src">— TS 36.331 v10.22.0 §6.3.6 UE-EUTRA-Capability · <a href="../specs/4G/ts_136331v102200p.pdf#page=238">PDF p.237–238</a>. Category별 수치 자체는 TS 36.306에 있습니다(이 IE 설명에 "see TS 36.306"이라고 나옴).</p>
+<p><span class="check ok">일치</span> 책의 "Category를 알리면 수천 가지 조합을 보낼 필요가 없다"는 설명은 <code>ue-Category INTEGER (1..5)</code>라는 정수 하나에 해당합니다. 다만 실제 IE에는 <b>Category 외에도</b> Band 조합, PDCP와 PHY 파라미터, FGI(Feature Group Indicator) 비트맵이 함께 실립니다. Category는 "처리량 체급"만 대표하고, 기능 지원 여부는 FGI 같은 다른 필드로 따로 알립니다.</p>
+<p><span class="check new">최신 spec</span> Rel-10 이후 Category는 계속 늘었습니다. TS 36.331 v19.4.0에는 <code>ue-Category-v1020 INTEGER (6..8)</code>, <code>ue-Category-v1170 (9..10)</code>가 있고, Rel-12부터는 DL과 UL을 분리해서 <code>ue-CategoryDL-r12 (0..14)</code>에서 <code>ue-CategoryDL-v1530 (22..26)</code>까지 이어집니다(<a href="../specs/4G/ts_136331v190400p.pdf#page=806">PDF p.806 부근</a>). 기존 필드는 그대로 두고 <code>-vXXXX</code> 확장 필드를 덧붙이는 방식이 1.1절에서 본 <b>하위 호환성</b>을 지키는 3GPP의 전형적인 수법입니다. 구버전 단말과 망은 모르는 확장을 그냥 무시하면 됩니다.</p>
+</div>
+
+<!-- ============================ generations ============================ -->
+<h2 id="gen"><span class="num">＋</span>세대별 spec으로 본 진화 — RRC 상태와 NAS</h2>
+<p>1.2절의 진화를 2G, 3G, 4G, 5G <b>spec 원문으로</b> 다시 확인해 봅니다. 1.4절의 "연결 설정 100 ms"는 <b>RRC_IDLE에서 RRC_CONNECTED로</b> 가는 시간이었습니다. 이 "상태"가 세대마다 어떻게 바뀌었는지 보면, 2장(Idle)과 3장(RRC)을 읽을 준비가 됩니다.</p>
+
+<div class="block spec"><span class="tag">📜 AS — 무선 연결의 "상태"</span>
+<table>
+  <tr><th>세대</th><th>Spec</th><th>연결 상태</th><th>원문 포인트</th></tr>
+  <tr><td><b>2G</b></td><td><a href="../specs/2G/ts_144018v190000p.pdf#page=32">TS 44.018 §3.1.1</a></td><td>Idle mode / Dedicated mode (RR connection)</td><td>"…to establish, maintain and release <b>RR connections</b> that allow a point-to-point dialogue between the network and a mobile station."</td></tr>
+  <tr><td><b>3G</b></td><td><a href="../specs/3G/ts_125331v190001p.pdf#page=57">TS 25.331 §7.1</a></td><td>Idle / <b>CELL_DCH, CELL_FACH, CELL_PCH, URA_PCH</b></td><td>"The RRC connection is … characterised by the allocation of a <b>U-RNTI</b>." 연결 상태 안에 단계가 4개나 있습니다.</td></tr>
+  <tr><td><b>4G</b></td><td><a href="../specs/4G/ts_136331v102200p.pdf#page=20">TS 36.331 §4.2.1</a></td><td><b>RRC_IDLE / RRC_CONNECTED</b> 2개뿐</td><td>"A UE is in RRC_CONNECTED when an RRC connection has been established. If this is not the case … the UE is in RRC_IDLE state."</td></tr>
+  <tr><td><b>4G 최신</b></td><td><a href="../specs/4G/ts_136331v190400p.pdf#page=40">TS 36.331 v19 §4.2.1</a></td><td>＋ <b>RRC_INACTIVE</b></td><td>"…or in RRC_INACTIVE (<b>if the UE is connected to 5GC</b>) when RRC connection is suspended." LTE 기지국이 5G 코어에 붙는 경우에만 있습니다.</td></tr>
+  <tr><td><b>5G</b></td><td><a href="../specs/5G/ts_138331v190400p.pdf#page=42">TS 38.331 §4.2.1</a></td><td>RRC_IDLE / <b>RRC_INACTIVE</b> / RRC_CONNECTED</td><td>"A UE is either in RRC_CONNECTED state or in RRC_INACTIVE state when an RRC connection has been established."</td></tr>
+</table>
+<p><b>이야기로 읽기:</b> 3G는 연결 상태를 4단계로 잘게 나눠서 복잡했습니다. LTE는 1.4절의 철학(패킷 최적화, 단순화)에 따라 <b>IDLE과 CONNECTED 2개로 확 줄였습니다</b>. 대신 IDLE에서 CONNECTED로 가는 시간(100 ms)을 줄이는 데 집중했습니다. 5G는 "연결 정보는 기억해 두고 잠만 자는" <b>INACTIVE</b>를 다시 넣었습니다. 비유하면 IDLE은 <b>퇴실</b>(다시 오면 체크인부터), CONNECTED는 <b>객실 사용 중</b>, INACTIVE는 <b>외출 중</b>(방 키는 프런트에 맡겨 둠, 돌아오면 바로 입실)입니다.</p>
+<p><span class="check new">최신 spec</span> SRB도 늘었습니다. 36.331 v19에는 <b>SRB4</b>(애플리케이션 계층 측정 보고용)와 NB-IoT용 <b>SRB1bis</b>가 추가되었습니다(v19 §4.2.2, <a href="../specs/4G/ts_136331v190400p.pdf#page=45">PDF p.45</a>).</p>
+</div>
+
+<div class="block spec"><span class="tag">📜 NAS — 코어망과의 대화</span>
+<table>
+  <tr><th>세대</th><th>Spec</th><th>상대 노드</th><th>구성</th></tr>
+  <tr><td><b>2G / 3G</b></td><td><a href="../specs/2G_3G_common/ts_124008v190500p.pdf#page=50">TS 24.008 §4.1</a></td><td>MSC/VLR (CS), SGSN (PS)</td><td><b>MM</b>(CS 이동성), <b>GMM</b>(PS 이동성), <b>CC</b>(호 제어), <b>SM</b>(PDP context)이 분리되어 있습니다. "The main function of the Mobility Management sublayer is to support the mobility of user terminals, such as informing the network of its present location and providing user identity confidentiality."</td></tr>
+  <tr><td><b>4G</b></td><td><a href="../specs/4G/ts_124301v101500p.pdf#page=25">TS 24.301 §4.1</a></td><td><b>MME</b></td><td><b>EMM + ESM</b> 둘만 남습니다. CC가 사라진 이유는 회선 음성이 없기 때문입니다(1.4 Service 요구사항). Attach와 Default Bearer가 한 몸입니다(§4.2).</td></tr>
+  <tr><td><b>5G</b></td><td><a href="../specs/5G/ts_124501v190800p.pdf#page=51">TS 24.501 §4.1</a></td><td><b>AMF</b> (+SMF)</td><td><b>5GMM + 5GSM</b>. "…between the UE and the AMF … for <b>both 3GPP and non-3GPP access</b>." Wi-Fi 같은 비3GPP 접속도 같은 NAS로 다룹니다.</td></tr>
+</table>
+<p>1.2절에서 책이 "SAE는 non-3GPP 접속(WiMAX, CDMA2000)도 지원한다"고 했는데, 5G NAS에서는 이것이 <b>프로토콜 정의 첫 문단</b>에까지 올라왔습니다.</p>
+</div>
+
+<!-- ============================ summary ============================ -->
+<h2 id="summary"><span class="num">✔</span>핵심 정리 · 셀프 퀴즈</h2>
+<div class="key">
+  <b class="t">1장을 한 문단으로</b>
+  LTE(E-UTRAN)와 EPC를 합친 <b>EPS</b>는 <b>패킷 전용</b>, <b>평평한 구조</b>(RNC 제거)로 설계된 "택배 회사"입니다. 짐(User Plane)은 eNB, S-GW, P-GW를 지나고, 관리(Control Plane)는 MME가 <b>NAS</b>로 UE와 직접 합니다. 서비스 품질은 <b>Bearer</b> 단위로 관리하고(QCI, ARP, GBR), UE는 그중 <b>Radio Bearer와 EPS Bearer의 매핑</b>만 압니다. Radio Bearer는 <b>PDCP(보안, 압축), RLC(분할, ARQ), MAC(스케줄링, HARQ)</b>을 관통하는 통로이고, 이것을 설정하는 것이 <b>RRC</b>입니다. 이제부터 각 장에서 이 통로의 작업대를 하나씩 열어 봅니다.
+</div>
+
+<details class="quiz"><summary>Q1. LTE에서 RNC를 없애서 얻은 가장 큰 이득은?</summary>
+데이터 경로의 노드가 줄어서 <b>RLC 왕복 시간</b>이 짧아지고, 재전송이 빨라지며, 지연이 줄었습니다. 3G에서는 RLC PDU가 RNC에서 만들어져 Node B를 거쳐야 했습니다(책 p.15).</details>
+<details class="quiz"><summary>Q2. UE가 IDLE 상태일 때 하향 데이터가 오면, 데이터는 어디서 기다리고 누가 UE를 찾나?</summary>
+<b>S-GW</b>가 버퍼링하고, <b>MME</b>가 Tracking Area 단위로 <b>Paging</b>을 보냅니다(eNB는 IDLE UE의 context가 없습니다).</details>
+<details class="quiz"><summary>Q3. Default Bearer에 TFT가 없다는 것은 무슨 뜻인가?</summary>
+모든 패킷을 받는 <b>match-all 필터</b>와 같다는 뜻입니다. 분류표가 없으니 무엇이든 담깁니다(24.301 §6.4.1.1).</details>
+<details class="quiz"><summary>Q4. NAS 메시지는 무선 구간에서 몇 번 보호되나?</summary>
+두 번입니다. <b>NAS 보안</b>(UE와 MME 사이)으로 한 번, 그 메시지를 담은 RRC가 SRB1/2를 지날 때 <b>PDCP 보안</b>(UE와 eNB 사이)으로 또 한 번 보호됩니다(36.331 §4.2.2).</details>
+<details class="quiz"><summary>Q5. UE 한 대가 동시에 가질 수 있는 DRB의 최대 개수와 그 근거는?</summary>
+<b>11개</b>입니다. 36.331 <code>maxDRB = 11</code>이고, NAS의 EPS Bearer ID(4비트) 중 실제 사용 값은 5~15입니다.</details>
+<details class="quiz"><summary>Q6. VoLTE 음성과 IMS 시그널링(SIP)의 QCI는? 각각 GBR인가?</summary>
+음성은 <b>QCI 1</b>(GBR, 100 ms, 10⁻²), SIP는 <b>QCI 5</b>(Non-GBR이지만 Priority 1, 10⁻⁶)입니다. 시그널링은 속도 보장보다 "절대 잃어버리지 않고 제일 먼저"가 중요합니다.</details>
+
+<div class="pager">
+  <a href="index.html">← 목차</a>
+  <a href="ch02-idle-mode.html">Chapter 2 Idle Mode Procedure →</a>
+</div>
+</main>
+</div>
+</body>
+</html>

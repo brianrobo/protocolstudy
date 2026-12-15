@@ -1,0 +1,16 @@
+# 책 PDF와 책에서 뽑은 텍스트: 저작권 때문에 절대 올리지 않음 (PC에만 보관)
+*.pdf
+_work/book_text/
+
+# ETSI spec 원본/텍스트: 웹에서는 theme.js가 ETSI 공식 링크로 바꿔 줌
+specs/
+
+# 렌더링 확인용 스크린샷
+_work/render/
+
+# 기타
+*.zip
+*.doc
+*.docx
+Thumbs.db
+desktop.ini
