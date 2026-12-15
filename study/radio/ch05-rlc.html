@@ -45,6 +45,7 @@
   <p>RLC는 PDCP가 내려 준 패킷(RLC SDU)을 MAC이 알려 준 크기에 맞게 <b>자르거나 붙여서</b>(RLC PDU) 보내고, 받는 쪽에서 <b>순서를 맞춰 다시 조립</b>합니다. AM 모드에서는 빠진 조각을 <b>다시 보내 달라고 요청</b>(ARQ)합니다. 이 장의 비유는 하나로 통일합니다. 바로 <b>이삿짐 센터</b>입니다.</p>
   <div class="legend">
     <span class="l-book">📖 책 내용</span>
+    <span class="l-why">🤔 왜 이렇게 만들었을까</span>
     <span class="l-analogy">🚚 일상 비유</span>
     <span class="l-ref">📚 다른 책</span>
     <span class="l-spec">📜 3GPP spec 확인</span>
@@ -73,6 +74,54 @@
   <li>RLC 기능은 <b>RLC entity</b>가 수행합니다. Radio bearer를 만들 때 생기고 지울 때 사라지며, <b>TM, UM, AM</b> 중 한 모드로 설정됩니다.</li>
   <li>RLC entity 하나는 radio bearer 하나만 맡습니다. 양방향 bearer를 UM으로 쓰면 방향마다 UM entity가 하나씩, 즉 <b>둘</b>이 쓰입니다.</li>
 </ul>
+</div>
+
+<div class="block why" id="why-rlc"><span class="tag">🤔 왜 이렇게 만들었을까 — RLC라는 계층의 탄생 배경</span>
+<p class="q">Q. PDCP가 만든 패킷을 MAC에 바로 넘기면 계층이 하나 줄 텐데, 왜 그 사이에 RLC를 따로 두었을까?</p>
+<p>위와 아래가 <b>서로 다른 단위</b>로 일하기 때문입니다. PDCP는 IP 패킷을 하나씩 다룹니다. 패킷 크기는 응용이 정합니다. MAC은 1 ms(TTI)마다 transport block을 보냅니다. 그 크기는 그 순간의 채널 상태와 스케줄러가 정합니다. 두 크기가 맞을 리 없습니다. 게다가 무선 구간은 패킷을 잃기도 하고 순서를 바꾸기도 합니다. 이 어긋남을 메우는 자리가 RLC입니다.</p>
+<table>
+  <tr><th>어긋나는 것</th><th>RLC가 없다면 생기는 문제</th><th>RLC가 하는 일</th></tr>
+  <tr><td><b>크기</b></td><td>짐칸에 통째로 들어가는 패킷만 보낼 수 있습니다. 작은 짐칸은 비고, 큰 짐칸은 남습니다</td><td>분할 · 연결 (5.2절)</td></tr>
+  <tr><td><b>순서</b></td><td>HARQ가 뒤섞은 순서 그대로 위로 올라갑니다</td><td>SN과 재정렬 (5.3절)</td></tr>
+  <tr><td><b>손실</b></td><td>HARQ가 놓친 패킷은 그대로 사라집니다</td><td>ARQ (5.4절, AM만)</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 236" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="16" y="22" font-weight="700" fill="#c0392b">RLC가 없다면: 패킷을 통째로만 실음</text>
+  <text x="396" y="22" font-weight="700" fill="#2e8b57">RLC가 있으면: 짐칸에 맞춰 자르고 이어 붙임</text>
+  <line x1="380" y1="8" x2="380" y2="228" stroke="#9aa3ad" stroke-dasharray="3 4"/>
+  <rect x="16" y="40" width="180" height="28" fill="#c9dcf2" stroke="#2f6fb3"/><text x="106" y="59" text-anchor="middle" font-size="12">패킷 A · 1500 B</text>
+  <rect x="396" y="40" width="180" height="28" fill="#c9dcf2" stroke="#2f6fb3"/><text x="486" y="59" text-anchor="middle" font-size="12">패킷 A · 1500 B</text>
+  <rect x="580" y="40" width="144" height="28" fill="#f6dcb5" stroke="#c27a12"/><text x="652" y="59" text-anchor="middle" font-size="12">패킷 B · 1200 B</text>
+  <text x="16" y="92" font-size="11.5" fill="#5f6670">MAC이 TTI마다 알려 주는 짐칸 크기 ↓</text>
+  <text x="396" y="92" font-size="11.5" fill="#5f6670">같은 짐칸 ↓</text>
+  <g font-size="11" fill="#5f6670" text-anchor="middle">
+    <text x="52" y="113">600 B</text><text x="118" y="113">300</text><text x="256" y="113">1800 B</text>
+    <text x="432" y="113">600 B</text><text x="498" y="113">300</text><text x="636" y="113">1800 B</text>
+    <text x="52" y="170">TTI 1</text><text x="118" y="170">TTI 2</text><text x="256" y="170">TTI 3</text>
+    <text x="432" y="170">TTI 1</text><text x="498" y="170">TTI 2</text><text x="636" y="170">TTI 3</text>
+  </g>
+  <rect x="16" y="120" width="72" height="34" fill="#f3f1ec" stroke="#9aa3ad"/><rect x="100" y="120" width="36" height="34" fill="#f3f1ec" stroke="#9aa3ad"/><rect x="148" y="120" width="216" height="34" fill="#f3f1ec" stroke="#9aa3ad"/><rect x="396" y="120" width="72" height="34" fill="#f3f1ec" stroke="#9aa3ad"/><rect x="480" y="120" width="36" height="34" fill="#f3f1ec" stroke="#9aa3ad"/><rect x="528" y="120" width="216" height="34" fill="#f3f1ec" stroke="#9aa3ad"/>
+  <g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.1;0.12;0.97;1"/><text x="52" y="142" text-anchor="middle" fill="#c0392b" font-weight="700">✖ 빔</text></g>
+  <g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.35;0.37;0.97;1"/><text x="118" y="142" text-anchor="middle" fill="#c0392b" font-weight="700">✖</text></g>
+  <g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.6;0.62;0.97;1"/><rect x="148" y="120" width="180" height="34" fill="#c9dcf2" stroke="#2f6fb3"/><text x="238" y="142" text-anchor="middle" font-size="12">A 전체</text></g>
+  <text x="346" y="141" text-anchor="middle" font-size="10.5" fill="#5f6670">남음</text>
+  <g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.1;0.12;0.97;1"/><rect x="396" y="120" width="72" height="34" fill="#c9dcf2" stroke="#2f6fb3"/><text x="432" y="142" text-anchor="middle" font-size="12">A 앞</text></g>
+  <g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.35;0.37;0.97;1"/><rect x="480" y="120" width="36" height="34" fill="#c9dcf2" stroke="#2f6fb3"/><text x="498" y="142" text-anchor="middle" font-size="12">A</text></g>
+  <g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.6;0.62;0.97;1"/><rect x="528" y="120" width="72" height="34" fill="#c9dcf2" stroke="#2f6fb3"/><text x="564" y="142" text-anchor="middle" font-size="12">A 끝</text><rect x="600" y="120" width="144" height="34" fill="#f6dcb5" stroke="#c27a12"/><text x="672" y="142" text-anchor="middle" font-size="12">B 전체</text></g>
+  <text x="16" y="198" font-weight="700" fill="#c0392b">3 TTI 동안 2700 B 중 1500 B만 사용</text>
+  <text x="16" y="218" font-size="11.5" fill="#5f6670">작은 짐칸 둘은 비고, 큰 짐칸은 300 B가 남음</text>
+  <text x="396" y="198" font-weight="700" fill="#2e8b57">2700 B를 모두 사용 (헤더는 계산에서 뺌)</text>
+  <text x="396" y="218" font-size="11.5" fill="#5f6670">패킷 경계와 짐칸 경계가 달라도 됨</text>
+</svg>
+<figcaption>움직이는 그림: 같은 짐칸 세 개(600, 300, 1800 B)에 패킷을 싣는 두 가지 방법입니다. 왼쪽은 패킷이 통째로 들어가는 TTI 3에서만 보냅니다. 오른쪽은 패킷을 잘라 TTI마다 짐칸을 채웁니다. 크기는 설명을 위한 예시입니다.</figcaption>
+</figure>
+<p>그러면 이 일을 왜 MAC이나 PDCP에 넣지 않았을까요? MAC은 여러 logical channel의 데이터를 한 transport block에 섞어 싣는 곳입니다(6장). 그런데 "얼마나 믿을 만하게, 얼마나 빨리"는 bearer마다 다릅니다. 그래서 <b>bearer마다 하나씩</b> 있는 entity가 필요합니다. PDCP도 bearer마다 하나이지만 맡은 일의 수명이 다릅니다. PDCP의 일(보안, 헤더 압축)은 패킷에 붙어 있어서 셀이 바뀌어도 이어집니다. RLC의 일은 <b>지금 쓰는 무선 링크</b>에 붙어 있어서 셀이 바뀌면 처음부터 다시 시작합니다(5.7절). 수명이 다른 두 가지 일을 한 계층에 섞지 않았습니다.</p>
+<ul class="think">
+  <li>LTE는 3G RLC가 하던 암호화를 PDCP로 옮겼습니다(세대별 비교). "링크에 붙은 일"과 "패킷에 붙은 일"이라는 기준으로 보면 왜 옮겼을까요?</li>
+  <li>5G는 재정렬까지 PDCP로 올렸습니다. 그러면 RLC에 끝까지 남아야 하는 일은 무엇일까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: RLC의 핵심 일이 MAC이 정한 크기에 맞춘 framing이고 RLC entity가 radio bearer마다 하나라는 점은 책 p.101에 있습니다. MAC이 전송 기회와 크기를 알려 준다는 점은 TS 36.322 §4.3.2, RLC 기능 목록은 §4.4에 있습니다. 표의 "RLC가 없다면" 칸과 "수명이 다른 일을 나눴다"는 설명은 책이나 spec의 문장이 아니라 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🚚 일상 비유 — RLC = "이삿짐 센터"</span>
@@ -143,6 +192,43 @@
   <tr><td><b>방향</b></td><td>단방향</td><td>단방향 (양방향 bearer면 2개)</td><td>양방향 (송신 쪽 + 수신 쪽)</td></tr>
   <tr><td><b>쓰임</b></td><td>Paging, SI, SRB0</td><td>VoIP, 실시간 스트리밍</td><td>SRB1/2, 웹, 파일 전송</td></tr>
 </table>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 모드가 셋인 이유</span>
+<p class="q">Q. 기능이 가장 많은 AM 하나로 통일하면 구현도 시험도 쉬울 텐데, 왜 TM · UM · AM 셋으로 나눴을까?</p>
+<p>"빠짐없이"와 "제때"를 함께 얻을 수 없기 때문입니다. 재전송은 손실을 없애는 대신 시간을 씁니다. 그 시간을 기다릴 수 있는 트래픽이 있고, 기다릴 수 없는 트래픽이 있고, 아예 재전송을 요청할 상대가 없는 트래픽이 있습니다.</p>
+<table>
+  <tr><th>트래픽</th><th>한 모드로 통일하면 생기는 문제</th><th>그래서 고른 모드</th></tr>
+  <tr><td>음성(VoIP)</td><td><b>AM뿐이라면</b>: 재전송된 프레임은 재생할 때를 지나 도착합니다. 뒤 프레임들도 제때 오고도 앞 번호를 기다리느라 함께 늦어집니다</td><td><b>UM</b>: 빠진 것은 포기하고 다음으로</td></tr>
+  <tr><td>Paging, SI</td><td><b>AM뿐이라면</b>: 한 셀의 여러 단말이 함께 듣는 방송입니다. status report를 돌려줄 한 명의 상대가 없습니다</td><td><b>TM</b>: 헤더도 피드백도 없이</td></tr>
+  <tr><td>RRC 메시지, 파일</td><td><b>UM뿐이라면</b>: HARQ가 놓친 것이 그대로 손실이 됩니다. RRC 메시지 하나가 사라지면 절차 전체가 멈춥니다</td><td><b>AM</b>: 늦더라도 빠짐없이</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 232" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="14" y="20" font-weight="700">음성 프레임 6개를 20 ms마다 보내는데, 3번이 무선 구간에서 사라졌을 때</text>
+  <text x="14" y="62" font-weight="700">UM으로 보내면</text><text x="14" y="80" font-size="11.5" fill="#5f6670">빠진 것은 포기</text>
+  <g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.018;0.038;0.97;1"/><rect x="180" y="42" width="50" height="34" rx="5" fill="#2e8b57"/><text x="205" y="64" text-anchor="middle" fill="#fff" font-weight="700">1</text></g><g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.175;0.195;0.97;1"/><rect x="270" y="42" width="50" height="34" rx="5" fill="#2e8b57"/><text x="295" y="64" text-anchor="middle" fill="#fff" font-weight="700">2</text></g><g opacity="0.35"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;0.35;1;1;0.35" keyTimes="0;0.333;0.353;0.97;1"/><rect x="360" y="42" width="50" height="34" rx="5" fill="#fde8e4" stroke="#c0392b" stroke-dasharray="4 3"/><text x="385" y="64" text-anchor="middle" fill="#c0392b" font-weight="700">✖ 3</text></g><g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.491;0.511;0.97;1"/><rect x="450" y="42" width="50" height="34" rx="5" fill="#2e8b57"/><text x="475" y="64" text-anchor="middle" fill="#fff" font-weight="700">4</text></g><g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.649;0.669;0.97;1"/><rect x="540" y="42" width="50" height="34" rx="5" fill="#2e8b57"/><text x="565" y="64" text-anchor="middle" fill="#fff" font-weight="700">5</text></g><g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.807;0.827;0.97;1"/><rect x="630" y="42" width="50" height="34" rx="5" fill="#2e8b57"/><text x="655" y="64" text-anchor="middle" fill="#fff" font-weight="700">6</text></g>
+  <text x="745" y="98" text-anchor="end" font-size="12" fill="#2e8b57">5개가 제때 도착, 1개만 빠짐 (소리가 잠깐 끊김)</text>
+  <line x1="14" y1="110" x2="746" y2="110" stroke="#9aa3ad" stroke-dasharray="3 4"/>
+  <text x="14" y="142" font-weight="700">AM으로 보내면</text><text x="14" y="160" font-size="11.5" fill="#5f6670">받을 때까지 재전송</text>
+  <g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.018;0.038;0.97;1"/><rect x="180" y="122" width="50" height="34" rx="5" fill="#2e8b57"/><text x="205" y="144" text-anchor="middle" fill="#fff" font-weight="700">1</text></g><g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.175;0.195;0.97;1"/><rect x="270" y="122" width="50" height="34" rx="5" fill="#2e8b57"/><text x="295" y="144" text-anchor="middle" fill="#fff" font-weight="700">2</text></g><g opacity="0.35"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;0.35;1;1;0.35" keyTimes="0;0.333;0.353;0.97;1"/><rect x="360" y="122" width="50" height="34" rx="5" fill="#fde8e4" stroke="#c0392b" stroke-dasharray="4 3"/><text x="385" y="144" text-anchor="middle" fill="#c0392b" font-weight="700">✖ 3</text></g><g opacity="0.35"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;0.35;1;1;0.35" keyTimes="0;0.491;0.511;0.97;1"/><rect x="450" y="122" width="50" height="34" rx="5" fill="#fdf5e7" stroke="#c27a12"/><text x="475" y="144" text-anchor="middle" fill="#8a4b00" font-size="11.5" font-weight="700">4 대기</text></g><g opacity="0.35"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;0.35;1;1;0.35" keyTimes="0;0.649;0.669;0.97;1"/><rect x="540" y="122" width="50" height="34" rx="5" fill="#fdf5e7" stroke="#c27a12"/><text x="565" y="144" text-anchor="middle" fill="#8a4b00" font-size="11.5" font-weight="700">5 대기</text></g>
+  <g opacity="0.35"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;0.35;1;1;0.35" keyTimes="0;0.751;0.771;0.97;1"/><rect x="598" y="122" width="26" height="34" rx="5" fill="#c0392b"/><text x="611" y="144" text-anchor="middle" fill="#fff" font-weight="700">3</text></g>
+  <g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.807;0.827;0.97;1"/><rect x="630" y="122" width="50" height="34" rx="5" fill="#2e8b57"/><text x="655" y="144" text-anchor="middle" fill="#fff" font-weight="700">6</text></g>
+  <line x1="450" y1="164" x2="624" y2="164" stroke="#c0392b" stroke-width="2"/>
+  <text x="745" y="182" text-anchor="end" font-size="12" fill="#c0392b">4·5는 도착하고도 재전송된 3을 기다림 → 늦은 음성은 재생할 수 없음</text>
+  <line x1="170" y1="204" x2="738" y2="204" stroke="#9aa3ad"/><path d="M730 199 L740 204 L730 209" fill="none" stroke="#9aa3ad"/>
+  <text x="745" y="222" text-anchor="end" font-size="11.5" fill="#5f6670">위로 전달되는 시각 →</text>
+  <line x1="170" y1="34" x2="170" y2="204" stroke="#c27a12" stroke-width="2"><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" from="0 0" to="570 0"/></line>
+</svg>
+<figcaption>움직이는 그림: 주황 선이 시간입니다. 위(UM)는 3번을 건너뛰고 4, 5, 6을 제때 올립니다. 아래(AM)는 4와 5를 붙잡아 두었다가 재전송된 3이 온 뒤에야 올립니다. 프레임 수와 재전송에 걸리는 시간은 예시입니다.</figcaption>
+</figure>
+<p>아무 일도 하지 않는 TM을 굳이 "모드"로 둔 것도 눈에 띕니다. RLC를 건너뛴다고 써도 결과는 같습니다. 모든 logical channel이 RLC entity 하나를 거친다는 구조를 지키려는 선택으로 보입니다.</p>
+<p>3G UMTS의 RLC도 같은 세 모드였습니다. 달라진 것은 TM의 쓰임입니다. UMTS의 TM은 CS 음성까지 날랐고, 그래서 TM인데도 분할을 했습니다. LTE에는 CS 음성이 없어서 TM이 제어 메시지 전용의 "빈" 모드로 남았습니다.</p>
+<ul class="think">
+  <li>실시간 영상 통화는 UM과 AM 중 무엇이 맞을까요? 화면이 잠깐 깨지는 것과 0.5초 멈추는 것 중 어느 쪽이 더 거슬리는지로 생각해 보세요.</li>
+  <li>RRC 메시지는 음성보다 훨씬 드물게 갑니다. 그런데도 "늦더라도 빠짐없이"를 고른 이유는 무엇일까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: UM이 지연에 민감한 트래픽용이고 재전송이 없다는 점은 책 p.102–103, AM이 손실 없는 전송용이라는 점은 p.103–104, TM이 PCCH·BCCH·CCCH의 RRC 메시지만 나른다는 점은 p.101–102에 있습니다. UMTS도 세 모드였고 TM이 CS 음성 때문에 분할을 했다는 점은 참고 B 2.5.4절(p.60–61, Table 2.3)에 있습니다. 표의 "통일하면 생기는 문제"와 TM을 모드로 둔 까닭은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🚚 일상 비유 — 센터의 세 가지 서비스 상품</span>
@@ -264,6 +350,49 @@
 </ul>
 </div>
 
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — PDU 크기를 정해 두지 않은 이유</span>
+<p class="q">Q. PDU 크기를 하나로 정해 두면 헤더도 단순하고 미리 만들어 둘 수도 있는데, 왜 매번 MAC이 알려 주는 크기에 맞춰 자르고 붙일까?</p>
+<p>LTE에서는 한 번에 보낼 수 있는 양이 <b>1 ms마다</b> 달라지기 때문입니다. 모든 단말이 한 채널을 나눠 쓰고, 스케줄러가 TTI마다 채널 상태와 대기 중인 데이터를 보고 크기를 다시 정합니다. 고정 크기는 어느 쪽으로 정해도 손해가 납니다.</p>
+<table>
+  <tr><th>PDU 크기를</th><th>생기는 문제</th></tr>
+  <tr><td><b>작게</b> 고정</td><td>큰 짐칸에 PDU가 여러 개 들어가고, 그 수만큼 헤더가 붙습니다. SN도 그만큼 빨리 닳아서 window가 일찍 찹니다(5.5절)</td></tr>
+  <tr><td><b>크게</b> 고정</td><td>채널이 나빠져 짐칸이 작아지면 PDU가 들어가지 않습니다. 그 전송 기회는 padding으로 버립니다</td></tr>
+  <tr><td><b>가변</b> (LTE)</td><td>헤더는 전송 기회마다 하나, padding은 없습니다. 대신 PDU를 <b>미리 만들어 둘 수 없습니다</b></td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 236" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="14" y="20" font-weight="700">채널이 바뀌면 MAC이 주는 짐칸 크기도 TTI마다 바뀝니다 (1000 → 250 → 650 B)</text>
+  <text x="14" y="62" font-weight="700">고정 크기 PDU</text><text x="14" y="80" font-size="11.5" fill="#5f6670">300 B로 정해 둠</text>
+  <g opacity="0.35"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;0.35;1;1;0.35" keyTimes="0;0.06;0.08;0.97;1"/><rect x="170" y="46" width="60" height="34" fill="#c9dcf2" stroke="#2f6fb3"/><rect x="170" y="46" width="8" height="34" fill="#5f6670"/><rect x="230" y="46" width="60" height="34" fill="#c9dcf2" stroke="#2f6fb3"/><rect x="230" y="46" width="8" height="34" fill="#5f6670"/><rect x="290" y="46" width="60" height="34" fill="#c9dcf2" stroke="#2f6fb3"/><rect x="290" y="46" width="8" height="34" fill="#5f6670"/><rect x="350" y="46" width="20" height="34" fill="#e9e6df" stroke="#9aa3ad" stroke-dasharray="3 2"/></g>
+  <g opacity="0.35"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;0.35;1;1;0.35" keyTimes="0;0.36;0.38;0.97;1"/><rect x="400" y="46" width="50" height="34" fill="#e9e6df" stroke="#9aa3ad" stroke-dasharray="3 2"/></g>
+  <g opacity="0.35"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;0.35;1;1;0.35" keyTimes="0;0.66;0.68;0.97;1"/><rect x="480" y="46" width="60" height="34" fill="#c9dcf2" stroke="#2f6fb3"/><rect x="480" y="46" width="8" height="34" fill="#5f6670"/><rect x="540" y="46" width="60" height="34" fill="#c9dcf2" stroke="#2f6fb3"/><rect x="540" y="46" width="8" height="34" fill="#5f6670"/><rect x="600" y="46" width="10" height="34" fill="#e9e6df" stroke="#9aa3ad" stroke-dasharray="3 2"/></g>
+  <text x="628" y="60" font-weight="700" fill="#c0392b" font-size="12.5">헤더 5개</text><text x="628" y="78" fill="#c0392b" font-size="12">padding 400 B</text>
+  <text x="14" y="132" font-weight="700">가변 크기 PDU</text><text x="14" y="150" font-size="11.5" fill="#5f6670">받은 크기에 맞춤</text>
+  <g opacity="0.35"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;0.35;1;1;0.35" keyTimes="0;0.06;0.08;0.97;1"/><rect x="170" y="116" width="200" height="34" fill="#c9dcf2" stroke="#2f6fb3"/><rect x="170" y="116" width="8" height="34" fill="#5f6670"/></g>
+  <g opacity="0.35"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;0.35;1;1;0.35" keyTimes="0;0.36;0.38;0.97;1"/><rect x="400" y="116" width="50" height="34" fill="#c9dcf2" stroke="#2f6fb3"/><rect x="400" y="116" width="8" height="34" fill="#5f6670"/></g>
+  <g opacity="0.35"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;0.35;1;1;0.35" keyTimes="0;0.66;0.68;0.97;1"/><rect x="480" y="116" width="130" height="34" fill="#c9dcf2" stroke="#2f6fb3"/><rect x="480" y="116" width="8" height="34" fill="#5f6670"/></g>
+  <text x="628" y="130" font-weight="700" fill="#2e8b57" font-size="12.5">헤더 3개</text><text x="628" y="148" fill="#2e8b57" font-size="12">padding 0</text>
+  <g text-anchor="middle" font-size="11.5">
+    <text x="270" y="172">TTI 1 · 1000 B</text><text x="425" y="172">TTI 2 · 250 B</text><text x="545" y="172">TTI 3 · 650 B</text>
+    <text x="270" y="188" fill="#5f6670">채널 좋음</text><text x="425" y="188" fill="#5f6670">나쁨</text><text x="545" y="188" fill="#5f6670">보통</text>
+  </g>
+  <rect x="166" y="40" width="208" height="116" fill="none" stroke="#c27a12" stroke-width="2" opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18" keyTimes="0;0.06;0.08;0.33;1"/></rect>
+  <rect x="396" y="40" width="58" height="116" fill="none" stroke="#c27a12" stroke-width="2" opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18" keyTimes="0;0.36;0.38;0.63;1"/></rect>
+  <rect x="476" y="40" width="138" height="116" fill="none" stroke="#c27a12" stroke-width="2" opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18" keyTimes="0;0.66;0.68;0.93;1"/></rect>
+  <rect x="170" y="208" width="8" height="14" fill="#5f6670"/><text x="184" y="220" font-size="11.5">RLC 헤더</text>
+  <rect x="260" y="208" width="22" height="14" fill="#e9e6df" stroke="#9aa3ad" stroke-dasharray="3 2"/><text x="288" y="220" font-size="11.5">padding (빈 채로 나가는 자리)</text>
+</svg>
+<figcaption>움직이는 그림: 같은 세 TTI를 두 방식으로 채웁니다. 위는 300 B짜리 PDU만 넣을 수 있어서 남는 자리가 padding이 되고, TTI 2에는 하나도 들어가지 않습니다. 아래는 짐칸마다 PDU 하나로 꽉 채웁니다. 크기는 예시이고 헤더 크기는 계산에서 뺐습니다.</figcaption>
+</figure>
+<p>3G가 바로 이 길을 거쳤습니다. UMTS의 AM은 PDU 크기를 RRC가 정해 두는 값으로 썼고, 바꾸려면 재설정 시그널링이 필요했습니다. 그러다 속도가 빨라진 HSPA+(Rel-7)에서 flexible PDU size가 들어왔습니다. LTE는 처음부터 가변 크기로 출발했습니다.</p>
+<p>고른 대가도 있습니다. 크기를 알아야 PDU를 만들 수 있으므로, 단말은 uplink grant를 받은 뒤 짧은 시간 안에 분할, 연결, 헤더 작성을 모두 끝내야 합니다. 5G가 연결(concatenation)을 없애고 PDU를 미리 만들 수 있게 바꾼 것은 이 부담 때문입니다(세대별 비교).</p>
+<ul class="think">
+  <li>연결(concatenation)을 하면 헤더가 줄지만 PDU 하나를 잃을 때 여러 SDU가 함께 영향을 받습니다. 어떤 트래픽에서 이 점이 더 아플까요?</li>
+  <li>5G는 PDU에 SDU를 하나만 담습니다. 그러면 큰 짐칸 하나에 RLC PDU가 여러 개 들어가는데, 위 표의 "작게 고정"과는 무엇이 다를까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: RLC가 MAC이 알려 준 크기에 맞춰 PDU를 만든다는 점은 책 p.105와 TS 36.322 §4.2.1(전송 기회를 통지받았을 때만 PDU를 만듦)에 있습니다. UMTS의 고정 크기 AMD PDU가 상위 계층이 정하는 semi-static 값이라는 점은 TS 25.322 §4.2.1.3.1(<a href="../../specs/3G/ts_125322v190000p.pdf#page=17">PDF p.17</a>), flexible PDU size가 Rel-7부터이고 LTE는 처음부터 가변이라는 점은 참고 B 2.5.4절(p.60–61)에 있습니다. 표의 손익과 "grant 뒤의 처리 시간 부담"은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">🚚 일상 비유 — 짐칸에 맞춰 자르고, 스티커 붙이고, 송장에 길이 적기</span>
 <figure class="illu">
 <svg viewBox="0 0 760 290" font-family="Malgun Gothic, sans-serif" font-size="12.5">
@@ -330,6 +459,43 @@
   <li>out-of-sequence PDU를 받으면 타이머를 시작하고, 빈틈이 다 채워지면 멈춥니다. 만료되면 빠진 PDU를 기다리지 않고 다음 일을 합니다. <b>UM은 있는 것으로 조립</b>하고, <b>AM은 status report로 재전송을 요청</b>합니다.</li>
   <li>만료 후 버퍼에 아직 뒤쪽 PDU가 남아 있으면 <b>가장 높은 SN 기준으로 타이머를 다시 시작</b>합니다. PDU마다 비슷한 지연을 주고 지연이 누적되지 않게 하려는 것입니다.</li>
 </ul>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — HARQ 위에서 또 순서를 맞추는 이유</span>
+<p class="q">Q. 아래에서 HARQ가 틀린 블록을 다시 받아 주는데, 왜 RLC가 또 순서를 맞추고, 그것도 타이머로 "포기할 때"까지 정해 둘까?</p>
+<p>HARQ가 순서를 지켜 주는 것이 아니라 <b>순서를 섞는 원인</b>이기 때문입니다. Stop-and-wait는 답을 기다리는 동안 아무것도 못 보냅니다. 그 빈 시간을 없애려고 프로세스 여러 개를 엇갈려 돌립니다(FDD 하향은 최대 8개). 프로세스는 서로 기다리지 않습니다. 한 번에 성공한 블록은 바로 올라오고, 재전송을 거친 블록은 몇 ms 늦게 올라옵니다. 빠른 속도를 얻은 대가로 순서를 내준 셈입니다.</p>
+<p>누군가는 순서를 되돌려야 합니다. LTE의 MAC은 이 일을 하지 않고 RLC에 맡겼습니다. RLC는 어차피 SN을 붙이므로 번호를 한 번 더 쓰면 됩니다.</p>
+<table>
+  <tr><th>RLC에 재정렬이 없다면</th><th>생기는 문제</th></tr>
+  <tr><td>AM</td><td>"늦는 중"인 PDU를 "잃은 것"으로 보고 NACK합니다. 곧 도착할 PDU를 또 보내게 되어 자원을 버립니다</td></tr>
+  <tr><td>UM</td><td>앞 조각이 아직 안 왔다는 이유로 뒤 조각을 버리게 됩니다. 나눠 실은 SDU를 살릴 수 없습니다</td></tr>
+  <tr><td>위 계층</td><td>순서가 바뀐 패킷이 그대로 올라갑니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 236" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="150" y="22" font-weight="700" font-size="12">송신 쪽</text><text x="520" y="22" font-weight="700" font-size="12" text-anchor="end">수신 쪽</text>
+  <text x="14" y="55" font-size="12">HARQ 프로세스 0</text><line x1="150" y1="50" x2="520" y2="50" stroke="#9aa3ad" stroke-dasharray="3 4"/><text x="14" y="105" font-size="12">HARQ 프로세스 1</text><line x1="150" y1="100" x2="520" y2="100" stroke="#9aa3ad" stroke-dasharray="3 4"/><text x="14" y="155" font-size="12">HARQ 프로세스 2</text><line x1="150" y1="150" x2="520" y2="150" stroke="#9aa3ad" stroke-dasharray="3 4"/>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;0 0;334 0;334 0;0 0" keyTimes="0;0.05;0.25;0.985;1"/><rect x="150" y="37" width="36" height="26" rx="5" fill="#2f6fb3"/><text x="168" y="55" text-anchor="middle" fill="#fff" font-weight="700">1</text></g>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;0 0;170 0;170 0;0 0;0 0;334 0;334 0;0 0" keyTimes="0;0.10;0.22;0.38;0.385;0.45;0.70;0.985;1"/><rect x="150" y="87" width="36" height="26" rx="5" fill="#2f6fb3"/><text x="168" y="105" text-anchor="middle" fill="#fff" font-weight="700">2</text></g>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;0 0;334 0;334 0;0 0" keyTimes="0;0.15;0.35;0.985;1"/><rect x="150" y="137" width="36" height="26" rx="5" fill="#2f6fb3"/><text x="168" y="155" text-anchor="middle" fill="#fff" font-weight="700">3</text></g>
+  <text x="338" y="130" text-anchor="middle" font-size="11.5" fill="#c0392b" opacity="0.4"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.4;0.4;1;1;0.4" keyTimes="0;0.22;0.24;0.45;1"/>✖ 디코딩 실패 → 이 프로세스만 재전송</text>
+  <text x="560" y="58" font-weight="700" font-size="12">RLC 수신 buffer (SN 자리)</text>
+  <rect x="560" y="70" width="44" height="34" rx="5" fill="#f3f1ec" stroke="#9aa3ad"/><g opacity="0.25"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25" keyTimes="0;0.25;0.27;0.97;1"/><rect x="560" y="70" width="44" height="34" rx="5" fill="#2e8b57"/><text x="582" y="92" text-anchor="middle" fill="#fff" font-weight="700">1</text></g><rect x="610" y="70" width="44" height="34" rx="5" fill="#f3f1ec" stroke="#9aa3ad"/><g opacity="0.25"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25" keyTimes="0;0.7;0.72;0.97;1"/><rect x="610" y="70" width="44" height="34" rx="5" fill="#2e8b57"/><text x="632" y="92" text-anchor="middle" fill="#fff" font-weight="700">2</text></g><rect x="660" y="70" width="44" height="34" rx="5" fill="#f3f1ec" stroke="#9aa3ad"/><g opacity="0.25"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25" keyTimes="0;0.35;0.37;0.97;1"/><rect x="660" y="70" width="44" height="34" rx="5" fill="#2e8b57"/><text x="682" y="92" text-anchor="middle" fill="#fff" font-weight="700">3</text></g>
+  <text x="560" y="124" font-size="11.5" fill="#c27a12" font-weight="700" opacity="0.4"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.4;0.4;1;1;0.4" keyTimes="0;0.35;0.37;0.7;1"/>⏱ t-Reordering: 2를 기다림</text>
+  <text x="560" y="150" font-size="12" fill="#5f6670">도착한 순서: 1 → 3 → 2</text>
+  <text x="560" y="170" font-size="12" font-weight="700" fill="#2e8b57">위로 올리는 순서: 1 → 2 → 3</text>
+  <text x="14" y="200" font-size="11.5" fill="#5f6670">프로세스마다 따로 재전송하므로, 한 번에 성공한 3이 재전송을 거친 2를 앞지릅니다.</text>
+  <text x="14" y="220" font-size="11.5" fill="#5f6670">타이머가 끝날 때까지 2가 오지 않으면 "늦는 것"이 아니라 "잃은 것"으로 봅니다.</text>
+</svg>
+<figcaption>움직이는 그림: PDU 1, 2, 3이 서로 다른 HARQ 프로세스로 갑니다. 2는 첫 수신에 실패해 같은 프로세스에서 다시 옵니다. 그 사이 3이 먼저 도착하고, RLC는 2의 자리를 비워 둔 채 타이머를 켭니다. 프로세스 수와 시간은 예시입니다.</figcaption>
+</figure>
+<p><b>t-Reordering</b>은 "늦는 것"과 "잃은 것"을 가르는 선입니다. 짧게 잡으면 HARQ 재전송 중인 PDU를 성급하게 포기합니다(AM은 헛된 NACK, UM은 헛된 손실). 길게 잡으면 정말 잃은 PDU를 오래 기다려 뒤의 PDU가 모두 늦어집니다. 그래서 값은 "HARQ가 재전송을 끝내는 데 걸리는 시간"쯤으로 잡게 됩니다.</p>
+<p>세대를 따라 이 일을 맡는 계층이 올라갔습니다. 3G HSDPA는 MAC(MAC-hs)이 TSN이라는 번호로 순서를 맞췄습니다. LTE는 RLC가 맞춥니다. 5G는 PDCP가 맞춥니다(세대별 비교).</p>
+<ul class="think">
+  <li>방송인 MCCH·MTCH에는 HARQ reordering을 적용하지 않습니다(5.1.2절). 왜 필요가 없을까요?</li>
+  <li>타이머를 PDU마다 하나씩 두면 더 정확할 텐데, 한 entity에 하나만 둔 것은 무엇을 아끼려는 것일까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 여러 HARQ 프로세스가 병렬로 돌아 순서가 바뀐다는 점, HARQ 실패와 NACK-to-ACK 오류 때문에 reordering timer를 쓴다는 점은 책 p.106–107에 있습니다. Stop-and-wait의 빈 시간을 메우려고 여러 프로세스를 엇갈려 쓴다는 설명은 책 6.8절, "FDD는 최대 8개의 downlink HARQ 프로세스"는 TS 36.213 §7(<a href="../../specs/4G/ts_136213v101300p.pdf#page=24">PDF p.24</a>)에 있습니다. HSDPA MAC-hs의 reordering entity는 TS 25.321 §4.2.3.3(<a href="../../specs/3G/ts_125321v190000p.pdf#page=21">PDF p.21</a>)에 있습니다. 표의 "없다면" 칸과 타이머 값을 잡는 요령은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🚚 일상 비유 — 다른 길로 온 트럭들, "몇 분까지만 기다린다"</span>
@@ -406,6 +572,50 @@ T1 : 만료 → VR(UR) = "SN ≥ 5 중 처음 빈 SN" = <span class="h">7</span>
 <p>ARQ는 AM에서만 하고, 목적은 <b>손실 없는 전송</b>입니다. 기본은 "수신 측이 NACK한 것을 송신 측이 다시 보낸다"입니다. 여기에 AM 송신 측은 두 가지 능력을 더 가집니다. 상대에게 status report를 <b>요청</b>하는 <b>Polling</b>과, 재전송할 PDU를 더 작게 <b>재분할</b>하는 능력입니다.</p>
 </div>
 
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 재전송을 두 겹으로 쌓은 이유</span>
+<p class="q">Q. HARQ가 이미 재전송을 하는데, 왜 RLC에 ARQ를 한 겹 더 얹었을까? HARQ 하나를 완벽하게 만들면 될 텐데.</p>
+<p>HARQ는 <b>빠르게</b> 만들었기 때문에 <b>완벽할 수 없습니다</b>. 매 전송마다 답을 받아야 하니 피드백은 1비트로 줄였고, 재전송 횟수에도 한도를 두었습니다. 그래서 구멍이 둘 남습니다.</p>
+<table>
+  <tr><th>HARQ의 구멍</th><th>ARQ가 없다면</th><th>ARQ가 메우는 방법</th></tr>
+  <tr><td>최대 횟수까지 보내도 실패</td><td>그 PDU는 그대로 사라집니다</td><td>수신 쪽이 SN의 빈틈을 보고 NACK합니다</td></tr>
+  <tr><td>NACK을 ACK으로 잘못 읽음</td><td>송신 쪽은 성공했다고 믿고 넘어갑니다. <b>아무도 손실을 모릅니다</b></td><td>STATUS PDU는 CRC가 붙은 transport block 안에 SN을 적어 보냅니다. 잘못 읽힐 여지가 훨씬 적습니다</td></tr>
+</table>
+<p>HARQ 하나로 이 구멍을 막으려면 매 TTI의 피드백을 훨씬 튼튼하게(더 많은 자원으로) 보내고 재전송 한도도 없애야 합니다. 드물게 생기는 오류를 막자고 모든 전송에 비용을 얹는 셈입니다. 그래서 <b>싸고 빠르지만 가끔 틀리는 안쪽 고리</b>와 <b>느리지만 확실한 바깥 고리</b>로 나눴습니다. 바깥 고리는 가끔만 일하므로 느려도 평균 지연에는 거의 영향을 주지 않습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 214" font-family="Malgun Gothic, sans-serif" font-size="13">
+<defs><marker id="wy5a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5f6670"/></marker></defs>
+  <text x="14" y="76" font-weight="700">AMD PDU</text><text x="14" y="94" font-size="11.5" fill="#5f6670">1000개 (예시)</text>
+  <line x1="112" y1="81" x2="146" y2="81" stroke="#5f6670" stroke-width="1.5" marker-end="url(#wy5a)"/>
+  <rect x="150" y="46" width="200" height="68" rx="10" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/>
+  <text x="250" y="66" text-anchor="middle" font-weight="700">MAC HARQ — 안쪽 고리</text>
+  <text x="250" y="85" text-anchor="middle" font-size="11.5">빠름: 몇 ms 뒤에 재전송</text>
+  <text x="250" y="103" text-anchor="middle" font-size="11.5">피드백: 1비트 (ACK / NACK)</text>
+  <line x1="352" y1="81" x2="416" y2="81" stroke="#5f6670" stroke-width="1.5" marker-end="url(#wy5a)"/>
+  <rect x="420" y="46" width="200" height="68" rx="10" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.5"/>
+  <text x="520" y="66" text-anchor="middle" font-weight="700">RLC ARQ — 바깥 고리</text>
+  <text x="520" y="85" text-anchor="middle" font-size="11.5">느림: 수십 ms 뒤에 재전송</text>
+  <text x="520" y="103" text-anchor="middle" font-size="11.5">피드백: STATUS PDU (SN 명시)</text>
+  <line x1="622" y1="81" x2="652" y2="81" stroke="#5f6670" stroke-width="1.5" marker-end="url(#wy5a)"/>
+  <text x="660" y="76" font-weight="700" fill="#2e8b57">PDCP로</text><text x="660" y="94" font-size="11.5" fill="#5f6670">빠짐없이</text>
+  <text x="250" y="34" text-anchor="middle" font-size="11.5" fill="#5f6670">대부분의 오류는 여기서 바로 복구</text>
+  <text x="520" y="34" text-anchor="middle" font-size="11.5" fill="#2e8b57" font-weight="700" opacity="0.4"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.4;0.4;1;1;0.4" keyTimes="0;0.48;0.5;0.92;1"/>SN의 빈틈 발견 → NACK → 다시 보냄</text>
+  <line x1="120" y1="132" x2="700" y2="132" stroke="#d6d2c8" stroke-width="2"/>
+  <circle cx="120" cy="132" r="7" fill="#c0392b" opacity="0.35"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="1;1;0.2;0.2;1" keyTimes="0;0.50;0.54;0.98;1"/><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;0 0;400 0;400 0;0 0" keyTimes="0;0.05;0.45;0.985;1"/></circle>
+  <circle cx="120" cy="132" r="7" fill="#2e8b57" opacity="0.2"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.2;0.2;1;1;0.2" keyTimes="0;0.60;0.62;0.97;1"/><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;0 0;570 0;570 0;0 0" keyTimes="0;0.62;0.92;0.985;1"/></circle>
+  <text x="385" y="154" text-anchor="middle" font-size="11.5" fill="#c0392b">HARQ가 놓친 것 (예: 1개)</text>
+  <text x="14" y="184" font-size="12">HARQ가 놓치는 경우: ① 최대 횟수까지 실패  ② NACK을 ACK으로 잘못 읽음 (송신 쪽은 성공한 줄 앎)</text>
+  <text x="14" y="204" font-size="11.5" fill="#5f6670">ARQ는 번호(SN)의 빈틈으로 손실을 알아채므로, 1비트 피드백이 잘못 읽혀도 속지 않습니다.</text>
+</svg>
+<figcaption>움직이는 그림: 빨간 점은 HARQ를 빠져나간 손실입니다. RLC ARQ에서 걸리고, 초록 점(재전송)이 다시 출발해 끝까지 갑니다. "1000개 중 1개"는 비율을 보이려는 예시이고 실제 값이 아닙니다.</figcaption>
+</figure>
+<p>이 바깥 고리가 필요 없는 bearer는 UM을 쓰면 됩니다. 지연을 감수할지 말지를 bearer마다 고르게 한 것이 5.1절의 모드 구분입니다.</p>
+<ul class="think">
+  <li>TCP도 스스로 재전송을 합니다. 그런데도 무선 구간에서 RLC ARQ를 따로 돌리는 편이 나은 이유는 무엇일까요? TCP가 손실을 무엇의 신호로 받아들이는지 떠올려 보세요.</li>
+  <li>반대 방향의 오류, 즉 ACK을 NACK으로 잘못 읽으면 어떤 일이 생길까요? 이 장의 어느 기능이 그 뒷처리를 맡을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: ARQ가 AM에서만 쓰이고 손실 없는 전송이 목적이라는 점은 책 p.108, HARQ 실패와 NACK-to-ACK 오류로 PDU가 오지 않을 수 있다는 점은 책 p.107에 있습니다. "안쪽 고리 HARQ가 고치지 못한 오류를 바깥 고리 RLC ARQ가 없앤다"는 설명은 참고 A 1.9절(p.87–88)과 1.12.6.3절에 있습니다. 표에서 두 피드백의 튼튼함을 견준 칸, "HARQ 하나를 완벽하게 만드는 비용", 평균 지연에 대한 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <h3 id="s5-4-1">5.4.1 Polling — "다 받으셨나요?"</h3>
 
 <div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=122">p.108–109</a></span>
@@ -417,6 +627,45 @@ T1 : 만료 → VR(UR) = "SN ≥ 5 중 처음 빈 SN" = <span class="h">7</span>
   <li><b>poll retransmit timer 만료</b>: poll을 보낼 때 시작/재시작하고, 그 PDU에 대해 ACK이든 NACK이든 report가 오면 멈춥니다.</li>
 </ol>
 <p>poll은 헤더의 1비트 <b>P</b> 필드를 1로 하는 것뿐이라 <b>추가 오버헤드가 없습니다</b>.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 받는 쪽이 아니라 보내는 쪽이 묻는 이유</span>
+<p class="q">Q. 수신 쪽이 알아서 report를 보내면 될 텐데, 왜 송신 쪽이 "물어보는" 장치를 두고 트리거를 네 가지나 만들었을까?</p>
+<p><b>아는 것이 서로 다르기</b> 때문입니다. 수신 쪽은 "무엇이 안 왔는지"를 번호의 빈틈으로만 압니다. 빈틈이 없으면 다 받은 것인지, 뒤의 것이 통째로 사라진 것인지 구분할 수 없습니다. 반대로 "지금 보낸 것이 마지막이다", "window가 곧 찬다", "확인 안 된 PDU가 이만큼 쌓였다"는 송신 쪽만 압니다. 그래서 확인이 급한 때를 아는 쪽이 묻게 했습니다.</p>
+<p>트리거가 넷인 것은 하나로는 막지 못하는 경우가 각각 있기 때문입니다.</p>
+<table>
+  <tr><th>트리거</th><th>이것이 없다면 생기는 문제</th></tr>
+  <tr><td>PDU 수 (pollPDU)</td><td>데이터가 끊임없이 이어지면 "마지막 PDU"가 오지 않습니다. 확인 없이 계속 쌓이다가 window가 멈춥니다</td></tr>
+  <tr><td>바이트 수 (pollByte)</td><td>PDU 크기가 가변이라 개수만 세면 쌓인 양을 알 수 없습니다. 큰 PDU 몇 개로도 buffer가 찹니다</td></tr>
+  <tr><td>버퍼의 마지막 PDU</td><td>짧은 메시지는 개수와 바이트 문턱에 닿지 못하고 끝납니다. 마지막 PDU가 사라져도 아무도 모릅니다</td></tr>
+  <tr><td>t-PollRetransmit 만료</td><td>poll을 실은 PDU나 돌아오던 STATUS가 사라지면 양쪽이 서로 기다리기만 합니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 220" font-family="Malgun Gothic, sans-serif" font-size="13">
+<defs><marker id="wy6b" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#2f6fb3"/></marker><marker id="wy6r" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#c0392b"/></marker><marker id="wy6g" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#2e8b57"/></marker></defs>
+  <rect x="14" y="34" width="186" height="146" rx="10" fill="#eef4fb" stroke="#2f6fb3"/>
+  <text x="107" y="54" text-anchor="middle" font-weight="700">AM 송신 쪽</text>
+  <text x="107" y="72" text-anchor="middle" font-size="11.5" fill="#5f6670">확인을 기다리는 PDU</text>
+  <rect x="30" y="80" width="36" height="30" rx="4" fill="#fff" stroke="#9aa3ad"/><rect x="30" y="80" width="36" height="30" rx="4" fill="#c27a12" opacity="0.25"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25" keyTimes="0;0.08;0.1;0.72;1"/></rect><rect x="70" y="80" width="36" height="30" rx="4" fill="#fff" stroke="#9aa3ad"/><rect x="70" y="80" width="36" height="30" rx="4" fill="#c27a12" opacity="0.25"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25" keyTimes="0;0.22;0.24;0.72;1"/></rect><rect x="110" y="80" width="36" height="30" rx="4" fill="#fff" stroke="#9aa3ad"/><rect x="110" y="80" width="36" height="30" rx="4" fill="#c27a12" opacity="0.25"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25" keyTimes="0;0.36;0.38;0.72;1"/></rect><rect x="150" y="80" width="36" height="30" rx="4" fill="#fff" stroke="#9aa3ad"/><rect x="150" y="80" width="36" height="30" rx="4" fill="#c27a12" opacity="0.25"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25" keyTimes="0;0.5;0.52;0.72;1"/></rect>
+  <text x="107" y="134" text-anchor="middle" font-size="11.5">pollPDU = 4 (예시)</text>
+  <text x="107" y="154" text-anchor="middle" font-size="11.5" fill="#5f6670">STATUS가 와야 비워집니다</text>
+  <rect x="600" y="34" width="146" height="146" rx="10" fill="#edf7f1" stroke="#2e8b57"/>
+  <text x="673" y="54" text-anchor="middle" font-weight="700">AM 수신 쪽</text>
+  <text x="673" y="92" text-anchor="middle" font-size="11.5">번호에 빈틈이 없으면</text>
+  <text x="673" y="110" text-anchor="middle" font-size="11.5">먼저 말할 계기가</text>
+  <text x="673" y="128" text-anchor="middle" font-size="11.5">없습니다</text>
+  <g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.08;0.1;0.76;1"/><line x1="204" y1="52" x2="594" y2="60" stroke="#2f6fb3" stroke-width="1.5" marker-end="url(#wy6b)"/><text x="400" y="49" text-anchor="middle" font-size="11.5" fill="#1f2328">SN 0</text></g><g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.22;0.24;0.76;1"/><line x1="204" y1="78" x2="594" y2="86" stroke="#2f6fb3" stroke-width="1.5" marker-end="url(#wy6b)"/><text x="400" y="75" text-anchor="middle" font-size="11.5" fill="#1f2328">SN 1</text></g><g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.36;0.38;0.76;1"/><line x1="204" y1="104" x2="594" y2="112" stroke="#2f6fb3" stroke-width="1.5" marker-end="url(#wy6b)"/><text x="400" y="101" text-anchor="middle" font-size="11.5" fill="#1f2328">SN 2</text></g><g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.5;0.52;0.76;1"/><line x1="204" y1="130" x2="594" y2="138" stroke="#c0392b" stroke-width="2.5" marker-end="url(#wy6r)"/><text x="400" y="127" text-anchor="middle" font-size="11.5" fill="#c0392b" font-weight="700">SN 3 · P = 1 (4개째이므로 묻기)</text></g>
+  <g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.64;0.66;0.9;1"/><line x1="596" y1="160" x2="206" y2="168" stroke="#2e8b57" stroke-width="2" marker-end="url(#wy6g)"/><text x="400" y="157" text-anchor="middle" font-size="11.5" fill="#2e8b57" font-weight="700">STATUS · ACK_SN = 4</text></g>
+  <text x="14" y="206" font-size="11.5" fill="#5f6670">묻지 않으면 송신 쪽은 어디까지 도착했는지 모른 채 PDU를 쌓아 두기만 하고, 창이 차면 멈춥니다.</text>
+</svg>
+<figcaption>움직이는 그림: PDU를 보낼 때마다 송신 쪽의 "확인 대기" 칸이 하나씩 찹니다. 네 번째 PDU에 P = 1을 실어 묻고, STATUS가 돌아오면 칸이 한꺼번에 비워집니다. pollPDU = 4는 예시입니다.</figcaption>
+</figure>
+<p>묻는 비용은 헤더의 1비트뿐입니다. 비싼 것은 답(STATUS PDU)입니다. 그래서 묻는 때는 송신 쪽이 정하고, 답을 너무 자주 하지 않게 하는 장치는 수신 쪽에 둡니다(5.4.2절).</p>
+<ul class="think">
+  <li>SRB1의 기본값은 pollPDU와 pollByte가 모두 infinity입니다. RRC 메시지의 어떤 성질 때문에 "마지막 PDU"와 타이머만으로 충분할까요?</li>
+  <li>pollPDU를 아주 작게(예: 4) 잡으면 무엇을 얻고 무엇을 잃을까요? uplink 자원 쪽에서 생각해 보세요.</li>
+</ul>
+<p class="basis"><b>근거</b>: 송신 window가 status report로만 움직이고, 늦으면 stall과 buffer 넘침이 생기므로 poll 트리거 넷을 둔다는 점, poll이 P 필드 1비트라 추가 오버헤드가 없다는 점은 책 p.108–109에 있습니다. 트리거의 정확한 조건은 TS 36.322 §5.2.2.1, 타이머 만료 때의 동작은 §5.2.2.3에 있습니다. "아는 것이 서로 다르다"는 설명과 표의 "없다면" 칸은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🚚 일상 비유 — 기사님이 운송장에 "확인 전화 주세요" 도장 찍기</span>
@@ -480,6 +729,46 @@ T1 : 만료 → VR(UR) = "SN ≥ 5 중 처음 빈 SN" = <span class="h">7</span>
 <p>report는 <b>보내는 시점의 최신 상태</b>를 담습니다. MAC이 준 크기가 모자라면 <b>앞쪽 일부만</b> 담을 수 있습니다.</p>
 </div>
 
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 확인을 일부러 참는 이유</span>
+<p class="q">Q. PDU를 받을 때마다 ACK을 하나씩 보내면 가장 확실할 텐데, 왜 report를 몰아서 보내고 t-StatusProhibit으로 일부러 참게 했을까?</p>
+<p>확인도 <b>무선 자원을 쓰는 데이터</b>이기 때문입니다. STATUS PDU는 반대 방향의 전송 기회를 차지합니다. 받을 때마다 보내면 데이터 방향이 빠를수록 반대 방향이 확인으로 가득 찹니다. 그래서 LTE의 report는 PDU 하나가 아니라 <b>지금까지의 상태 전체</b>를 한 번에 말합니다. "ACK_SN 미만은 NACK 목록만 빼고 다 받았다"는 한 문장입니다.</p>
+<p>이 방식에는 덤이 있습니다. report 하나가 사라져도 다음 report가 같은 내용을 더 새롭게 다시 말해 줍니다. PDU마다 ACK을 보내는 방식이라면 사라진 ACK 하나하나를 따로 걱정해야 합니다.</p>
+<table>
+  <tr><th>방식</th><th>생기는 문제</th></tr>
+  <tr><td>PDU마다 ACK</td><td>반대 방향 자원이 확인으로 찹니다. 내용도 거의 겹칩니다</td></tr>
+  <tr><td>트리거될 때마다 바로 report (금지 없음)</td><td>재전송이 도착하기도 전에 같은 PDU를 다시 NACK합니다. 송신 쪽은 같은 PDU를 두 번 보냅니다</td></tr>
+  <tr><td>금지 시간을 아주 길게</td><td>확인이 늦어져 송신 window가 멈춥니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 232" font-family="Malgun Gothic, sans-serif" font-size="13">
+<defs><marker id="wy7p" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#7a4bb5"/></marker><marker id="wy7b" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#2f6fb3"/></marker><marker id="wy7r" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#c0392b"/></marker><marker id="wy7g" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#2e8b57"/></marker></defs>
+  <text x="14" y="20" font-weight="700" fill="#c0392b">금지 타이머가 없다면: 같은 NACK을 두 번</text>
+  <text x="394" y="20" font-weight="700" fill="#2e8b57">t-StatusProhibit이 있으면: 한 번만</text>
+  <line x1="380" y1="8" x2="380" y2="224" stroke="#9aa3ad" stroke-dasharray="3 4"/>
+  <text x="50" y="42" text-anchor="middle" font-size="11.5" font-weight="700">수신 쪽</text><line x1="50" y1="48" x2="50" y2="196" stroke="#5f6670" stroke-width="1.5"/><text x="330" y="42" text-anchor="middle" font-size="11.5" font-weight="700">송신 쪽</text><line x1="330" y1="48" x2="330" y2="196" stroke="#5f6670" stroke-width="1.5"/><text x="430" y="42" text-anchor="middle" font-size="11.5" font-weight="700">수신 쪽</text><line x1="430" y1="48" x2="430" y2="196" stroke="#5f6670" stroke-width="1.5"/><text x="710" y="42" text-anchor="middle" font-size="11.5" font-weight="700">송신 쪽</text><line x1="710" y1="48" x2="710" y2="196" stroke="#5f6670" stroke-width="1.5"/>
+  <g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.05;0.07;0.97;1"/><line x1="52" y1="62" x2="328" y2="74" stroke="#7a4bb5" stroke-width="2" marker-end="url(#wy7p)"/><text x="190" y="59" text-anchor="middle" font-size="11.5" fill="#7a4bb5" font-weight="700">STATUS: NACK 3</text></g>
+  <g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.22;0.24;0.97;1"/><line x1="52" y1="92" x2="328" y2="104" stroke="#c0392b" stroke-width="2" marker-end="url(#wy7r)"/><text x="190" y="89" text-anchor="middle" font-size="11.5" fill="#c0392b" font-weight="700">STATUS: NACK 3 (재전송이 오기 전에 또)</text></g>
+  <g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.42;0.44;0.97;1"/><line x1="328" y1="122" x2="52" y2="134" stroke="#2f6fb3" stroke-width="2" marker-end="url(#wy7b)"/><text x="190" y="119" text-anchor="middle" font-size="11.5" fill="#2f6fb3" font-weight="700">SN 3 재전송</text></g>
+  <g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.62;0.64;0.97;1"/><line x1="328" y1="152" x2="52" y2="164" stroke="#c0392b" stroke-width="2" marker-end="url(#wy7r)"/><text x="190" y="149" text-anchor="middle" font-size="11.5" fill="#c0392b" font-weight="700">SN 3 또 재전송 → 중복이라 버림</text></g>
+  <g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.05;0.07;0.97;1"/><line x1="432" y1="62" x2="708" y2="74" stroke="#7a4bb5" stroke-width="2" marker-end="url(#wy7p)"/><text x="570" y="59" text-anchor="middle" font-size="11.5" fill="#7a4bb5" font-weight="700">STATUS: NACK 3</text></g>
+  <rect x="425" y="64" width="10" height="92" fill="#f6c28b" opacity="0.35"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;0.35;1;1;0.35" keyTimes="0;0.05;0.07;0.62;1"/></rect>
+  <g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.36;0.38;0.97;1"/><line x1="708" y1="94" x2="432" y2="106" stroke="#2f6fb3" stroke-width="2" marker-end="url(#wy7b)"/><text x="570" y="91" text-anchor="middle" font-size="11.5" fill="#2f6fb3" font-weight="700">SN 3 재전송</text></g>
+  <text x="442" y="128" font-size="11" fill="#5f6670">트리거가 또 생겨도 보류</text>
+  <text x="442" y="146" font-size="11" fill="#8a4b00" font-weight="700">⏱ 금지 시간 끝</text>
+  <g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.66;0.68;0.97;1"/><line x1="432" y1="164" x2="708" y2="176" stroke="#2e8b57" stroke-width="2" marker-end="url(#wy7g)"/><text x="570" y="161" text-anchor="middle" font-size="11.5" fill="#2e8b57" font-weight="700">STATUS: 3까지 받음 (ACK)</text></g>
+  <text x="14" y="216" font-weight="700" fill="#c0392b" font-size="12.5">재전송 2번, 그중 1번은 낭비</text>
+  <text x="394" y="216" font-weight="700" fill="#2e8b57" font-size="12.5">재전송 1번</text>
+</svg>
+<figcaption>움직이는 그림: 왼쪽은 report 두 개가 잇달아 나가 SN 3이 두 번 재전송됩니다. 오른쪽은 첫 report 뒤 금지 시간 동안 참습니다. 그 사이 재전송이 도착하므로 다음 report는 NACK이 아니라 ACK입니다.</figcaption>
+</figure>
+<p>그래서 금지 시간은 "NACK을 보낸 뒤 그 재전송이 돌아올 만한 시간"보다 조금 길게 잡는 것이 자연스럽습니다. 그보다 짧으면 왼쪽 그림이 되고, 훨씬 길면 window가 멈춥니다. 빨리 확인받는 것이 더 중요한 SRB1은 기본값이 0(금지 없음)입니다.</p>
+<ul class="think">
+  <li>t-StatusProhibit과 t-Reordering은 둘 다 수신 쪽 타이머입니다. 하나는 "아직 NACK하지 마라", 다른 하나는 "아직 또 말하지 마라"입니다. 둘의 길이는 서로 어떤 관계여야 할까요?</li>
+  <li>5G는 연속으로 빠진 SDU를 NACK range로 묶습니다(세대별 비교). 속도가 빨라지면 report의 어떤 비용이 커지기에 이런 압축이 필요해졌을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 짧은 시간에 여러 report를 보내면 낭비이고 같은 PDU를 두 번 NACK하면 불필요한 재전송과 중복 수신이 생기므로 status prohibit timer를 쓴다는 점, 너무 길면 window가 멈춘다는 점은 책 p.109–110에 있습니다. report의 트리거와 구성은 TS 36.322 §5.2.3, ACK_SN의 뜻은 §6.2.2.14, SRB1 기본값 ms0은 TS 36.331 §9.2.1.1에 있습니다. "사라진 report를 다음 report가 메운다"는 점과 금지 시간을 잡는 요령은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">🚚 일상 비유 — 확인 전화는 "한 번 걸면 잠시 쉬기"</span>
 <p>도착지 직원이 상자가 빌 때마다, 기사님이 물을 때마다 전화를 걸면 같은 말("3번 아직이요")을 여러 번 하게 됩니다. 그러면 센터는 3번을 <b>두 번</b> 다시 보냅니다. 그래서 "한 번 전화했으면 잠시(t-StatusProhibit)는 다시 걸지 않고, 그동안 생긴 일은 <b>다음 전화에 모아서</b> 최신 상황으로 말한다"는 규칙을 둡니다.</p>
 <figure class="illu">
@@ -530,6 +819,51 @@ T1 : 만료 → VR(UR) = "SN ≥ 5 중 처음 빈 SN" = <span class="h">7</span>
 </ul>
 </div>
 
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 재전송에 한도를 두고 RRC에 넘기는 이유</span>
+<p class="q">Q. 받을 때까지 끝없이 다시 보내면 "손실 없음"이 완성될 텐데, 왜 횟수에 한도를 두고, 한도에 닿으면 RLC가 스스로 고치지 않고 RRC에 넘길까?</p>
+<p>ARQ는 <b>우연히 생긴 오류</b>를 고치는 장치입니다. 같은 PDU가 네 번, 여덟 번 실패했다면 우연이 아닙니다. 링크가 끊겼거나, 양쪽의 상태 변수가 어긋났거나, 둘 중 하나입니다. 이런 문제는 한 번 더 보낸다고 풀리지 않습니다.</p>
+<table>
+  <tr><th>한도가 없다면</th><th>생기는 문제</th></tr>
+  <tr><td>단말</td><td>닿지 않는 셀에 계속 보내며 배터리를 씁니다. 바로 옆에 더 좋은 셀이 있어도 옮겨 가지 못합니다</td></tr>
+  <tr><td>망</td><td>살아날 가망이 없는 연결에 자원을 계속 줍니다</td></tr>
+  <tr><td>사용자</td><td>연결된 것처럼 보이지만 아무것도 오가지 않습니다. 끊고 다시 맺는 편이 빠릅니다</td></tr>
+</table>
+<p>왜 RLC가 직접 고치지 않을까요? RLC entity는 <b>자기 bearer 하나</b>만 봅니다. 문제가 링크에 있다면 다른 bearer도 모두 같은 처지입니다. 셀을 다시 고르고, 보안을 확인하고, 모든 bearer를 한꺼번에 다시 세우는 일은 연결 전체를 보는 RRC만 할 수 있습니다. 그래서 RLC는 "한도에 닿았다"고 알리기만 합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 214" font-family="Malgun Gothic, sans-serif" font-size="13">
+<defs><marker id="wy8b" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#2f6fb3"/></marker><marker id="wy8p" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#7a4bb5"/></marker></defs>
+  <text x="14" y="20" font-weight="700">같은 PDU가 계속 실패한다면, 우연한 오류가 아니라 구조적인 문제입니다</text>
+  <rect x="14" y="58" width="136" height="70" rx="10" fill="#eef4fb" stroke="#2f6fb3"/>
+  <text x="82" y="86" text-anchor="middle" font-weight="700">AM 송신 쪽</text><text x="82" y="106" text-anchor="middle" font-size="11.5">SN 5를 다시 보냄</text>
+  <line x1="152" y1="93" x2="372" y2="93" stroke="#2f6fb3" stroke-width="2.5" marker-end="url(#wy8b)" opacity="0.25"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25;0.25;1;1;0.25;0.25;1;1;0.25;0.25;1;1;0.25;0.25;1;1;0.25;0.25" keyTimes="0;0.04;0.06;0.12;0.14;0.18;0.2;0.26;0.28;0.32;0.34;0.4;0.42;0.46;0.48;0.54;0.56;0.6;0.62;0.68;0.7;1"/></line>
+  <line x1="386" y1="50" x2="386" y2="136" stroke="#c0392b" stroke-width="3" stroke-dasharray="6 4"/>
+  <text x="386" y="42" text-anchor="middle" font-size="11.5" fill="#c0392b" font-weight="700">끊긴 링크 · 어긋난 상태</text>
+  <rect x="424" y="58" width="136" height="70" rx="10" fill="#f3f1ec" stroke="#9aa3ad"/>
+  <text x="492" y="86" text-anchor="middle" font-weight="700">AM 수신 쪽</text><text x="492" y="106" text-anchor="middle" font-size="11.5" fill="#c0392b">✖ 받지 못함</text>
+  <text x="14" y="178" font-weight="700" font-size="12">RETX_COUNT</text>
+  <rect x="152" y="158" width="40" height="30" rx="4" fill="#fff" stroke="#9aa3ad"/><g opacity="0.25"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25" keyTimes="0;0.04;0.06;0.97;1"/><rect x="152" y="158" width="40" height="30" rx="4" fill="#c27a12"/><text x="172" y="178" text-anchor="middle" fill="#fff" font-weight="700" font-size="12">0</text></g><rect x="198" y="158" width="40" height="30" rx="4" fill="#fff" stroke="#9aa3ad"/><g opacity="0.25"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25" keyTimes="0;0.18;0.2;0.97;1"/><rect x="198" y="158" width="40" height="30" rx="4" fill="#c27a12"/><text x="218" y="178" text-anchor="middle" fill="#fff" font-weight="700" font-size="12">1</text></g><rect x="244" y="158" width="40" height="30" rx="4" fill="#fff" stroke="#9aa3ad"/><g opacity="0.25"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25" keyTimes="0;0.32;0.34;0.97;1"/><rect x="244" y="158" width="40" height="30" rx="4" fill="#c27a12"/><text x="264" y="178" text-anchor="middle" fill="#fff" font-weight="700" font-size="12">2</text></g><rect x="290" y="158" width="40" height="30" rx="4" fill="#fff" stroke="#9aa3ad"/><g opacity="0.25"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25" keyTimes="0;0.46;0.48;0.97;1"/><rect x="290" y="158" width="40" height="30" rx="4" fill="#c27a12"/><text x="310" y="178" text-anchor="middle" fill="#fff" font-weight="700" font-size="12">3</text></g><rect x="336" y="158" width="96" height="30" rx="4" fill="#fff" stroke="#9aa3ad"/><g opacity="0.25"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25" keyTimes="0;0.6;0.62;0.97;1"/><rect x="336" y="158" width="96" height="30" rx="4" fill="#c0392b"/><text x="384" y="178" text-anchor="middle" fill="#fff" font-weight="700" font-size="12">4 = 한도 (t4)</text></g>
+  <g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.68;0.7;0.97;1"/><line x1="434" y1="173" x2="594" y2="173" stroke="#7a4bb5" stroke-width="2" marker-end="url(#wy8p)"/><text x="514" y="166" text-anchor="middle" font-size="11" fill="#7a4bb5" font-weight="700">최대 재전송 알림</text></g>
+  <rect x="598" y="40" width="148" height="160" rx="10" fill="#f4effb" stroke="#7a4bb5"/>
+  <text x="672" y="64" text-anchor="middle" font-weight="700" fill="#7a4bb5">RRC</text>
+  <g opacity="0.4"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.4;0.4;1;1;0.4" keyTimes="0;0.72;0.74;0.97;1"/>
+    <text x="612" y="90" font-size="12">① RLF로 판정</text>
+    <text x="612" y="112" font-size="12">② 셀을 다시 고름</text>
+    <text x="612" y="134" font-size="12">③ 연결 재수립</text>
+  </g>
+  <text x="612" y="162" font-size="10.5" fill="#5f6670">보안 활성화 전이면</text>
+  <text x="612" y="178" font-size="10.5" fill="#5f6670">RRC_IDLE로 (5.4.3절)</text>
+</svg>
+<figcaption>움직이는 그림: 같은 PDU를 다시 보낼 때마다 RETX_COUNT가 한 칸씩 올라갑니다. 한도(여기서는 t4)에 닿으면 RLC는 더 시도하지 않고 RRC에 알립니다. 그 뒤는 RRC의 일입니다.</figcaption>
+</figure>
+<p>3G UMTS의 RLC는 이럴 때 쓰는 <b>자체 Reset 절차</b>를 갖고 있었습니다. 양쪽 RLC가 RESET PDU를 주고받아 상태를 처음으로 돌리는 방식입니다. LTE는 이것을 없앴습니다. 고치는 길이 RRC 연결 재수립 하나로 모였고, RLC는 그만큼 단순해졌습니다.</p>
+<p>같은 절의 첫 규칙인 "NACK된 것만 재전송"도 같은 생각에서 나옵니다. 송신 쪽이 짐작으로 다시 보내면 대부분 중복이 되어 자원만 씁니다. 짐작으로 보내는 것은 교착을 풀어야 하는 단 한 가지 경우(t-PollRetransmit 만료)로 묶어 두었습니다.</p>
+<ul class="think">
+  <li>maxRetxThreshold를 t1로 잡은 bearer와 t32로 잡은 bearer는 각각 어떤 상황에서 손해를 볼까요?</li>
+  <li>RLF를 일으키는 원인에는 T310 만료(물리 계층의 문제)와 랜덤 액세스 문제도 있습니다. RLC의 최대 재전송은 이 둘이 잡지 못하는 어떤 경우를 잡을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 최대 재전송 횟수를 RRC가 bearer별로 정하고, 프로토콜 오류로 재전송이 끝없이 실패할 수 있어 한도를 두며, 한도에 닿으면 RRC가 연결 재수립을 시작한다는 점은 책 p.110–111에 있습니다. RETX_COUNT의 규칙은 TS 36.322 §5.2.1, RLF 판정은 TS 36.331 §5.3.11.3에 있습니다. UMTS RLC의 Reset 절차는 TS 25.322 §11.4(<a href="../../specs/3G/ts_125322v190000p.pdf#page=78">PDF p.78</a>)에 있습니다. 표의 "한도가 없다면" 칸과 "RLC는 자기 bearer만 본다"는 설명은 <b>이 노트의 공학적 해석</b>입니다. LTE가 Reset을 없앤 까닭을 적은 문장은 이 사이트의 책과 spec에서 찾지 못했습니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">🚚 일상 비유 — 다섯 번째로 "또 안 왔어요"를 들으면 본사에 사고 보고</span>
 <p>센터는 도착지가 "안 왔다"고 한 상자만 다시 보냅니다. 같은 상자를 계속 보내도 계속 안 온다면 길이 끊겼거나 장부가 엉킨 것입니다. 그래서 "<b>재발송 4번까지</b>(maxRetxThreshold = t4)"처럼 한도를 두고, 넘으면 본사(RRC)에 보고해 <b>거래 자체를 다시 시작</b>합니다(Radio Link Failure → 연결 재수립).</p>
 <table>
@@ -565,6 +899,41 @@ T1 : 만료 → VR(UR) = "SN ≥ 5 중 처음 빈 SN" = <span class="h">7</span>
   <li>조각인지 알리는 1비트 <b>RF</b>(Re-segmentation Flag), 원래 PDU의 payload 안에서 몇 번째 바이트부터인지 알리는 15비트 <b>SO</b>(Segment Offset)가 헤더에 들어갑니다.</li>
   <li>조각의 FI와 LI는 <b>조각의 내용</b>에 맞춰 다시 씁니다. SO 때문에 조각의 헤더가 조금 더 깁니다.</li>
 </ul>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 다시 보낼 때 다시 쪼개는 이유</span>
+<p class="q">Q. 처음 보낸 PDU를 그대로 다시 보내는 것이 가장 단순한데, 왜 헤더를 2바이트 늘리면서까지 재전송 때 다시 쪼개는 기능을 넣었을까?</p>
+<p>가변 크기 PDU(5.2절)를 고른 데 따라오는 <b>청구서</b>입니다. PDU 크기는 처음 보낼 때의 채널에 맞춘 값입니다. 그런데 PDU가 사라지는 때는 대개 채널이 나빠진 때입니다. 다시 보낼 차례가 오면 짐칸은 처음보다 작아져 있기 쉽습니다.</p>
+<table>
+  <tr><th>재분할이 없다면</th><th>생기는 문제</th></tr>
+  <tr><td>작은 짐칸이 올 때</td><td>재전송할 PDU가 들어가지 않습니다. 그 전송 기회를 그냥 흘려보냅니다</td></tr>
+  <tr><td>채널이 계속 나쁠 때</td><td>충분히 큰 짐칸이 영영 오지 않을 수 있습니다. 그 PDU가 window 아래 끝을 붙잡아 새 데이터까지 멈춥니다</td></tr>
+  <tr><td>끝내</td><td>고칠 수 있었던 손실이 연결 문제로 번집니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 228" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="14" y="20" font-weight="700">900 B로 보낸 PDU가 사라진 뒤, 채널이 나빠져 짐칸이 400 B · 500 B로 줄었습니다</text>
+  <text x="14" y="62" font-weight="700">재분할이 없다면</text><text x="14" y="80" font-size="11.5" fill="#5f6670">원래 PDU 그대로만</text>
+  <rect x="170" y="46" width="180" height="34" fill="#c9dcf2" stroke="#2f6fb3"/><text x="260" y="68" text-anchor="middle" font-size="12">SN 1 · 900 B</text><g opacity="0.35"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;0.35;1;1;0.35" keyTimes="0;0.06;0.08;0.97;1"/><text x="338" y="69" text-anchor="middle" fill="#c0392b" font-weight="700" font-size="15">✖</text></g><rect x="380" y="46" width="80" height="34" fill="#f3f1ec" stroke="#9aa3ad" stroke-dasharray="3 2"/><g opacity="0.35"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;0.35;1;1;0.35" keyTimes="0;0.34;0.36;0.97;1"/><text x="420" y="68" text-anchor="middle" fill="#c0392b" font-size="11.5" font-weight="700">안 들어감</text></g><rect x="490" y="46" width="100" height="34" fill="#f3f1ec" stroke="#9aa3ad" stroke-dasharray="3 2"/><g opacity="0.35"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;0.35;1;1;0.35" keyTimes="0;0.58;0.6;0.97;1"/><text x="540" y="68" text-anchor="middle" fill="#c0392b" font-size="11.5" font-weight="700">안 들어감</text></g>
+  <text x="608" y="60" font-weight="700" fill="#c0392b" font-size="12.5">아직 못 보냄</text><text x="608" y="78" fill="#c0392b" font-size="11.5">900 B 짐칸을 기다림</text>
+  <text x="14" y="132" font-weight="700">재분할하면</text><text x="14" y="150" font-size="11.5" fill="#5f6670">조각으로 나눠 재전송</text>
+  <rect x="170" y="116" width="180" height="34" fill="#c9dcf2" stroke="#2f6fb3"/><text x="260" y="138" text-anchor="middle" font-size="12">SN 1 · 900 B</text><g opacity="0.35"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;0.35;1;1;0.35" keyTimes="0;0.06;0.08;0.97;1"/><text x="338" y="139" text-anchor="middle" fill="#c0392b" font-weight="700" font-size="15">✖</text></g><rect x="380" y="116" width="80" height="34" fill="#f3f1ec" stroke="#9aa3ad" stroke-dasharray="3 2"/><g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.34;0.36;0.97;1"/><rect x="380" y="116" width="80" height="34" fill="#f6dcb5" stroke="#c27a12"/><text x="420" y="138" text-anchor="middle" font-size="12">1a · 400</text></g><rect x="490" y="116" width="100" height="34" fill="#f3f1ec" stroke="#9aa3ad" stroke-dasharray="3 2"/><g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.58;0.6;0.97;1"/><rect x="490" y="116" width="100" height="34" fill="#f6dcb5" stroke="#c27a12"/><text x="540" y="138" text-anchor="middle" font-size="12">1b · 500</text></g>
+  <text x="608" y="130" font-weight="700" fill="#2e8b57" font-size="12.5">두 번 만에 끝</text><text x="608" y="148" fill="#2e8b57" font-size="11.5">SO = 0, SO = 400</text>
+  <g text-anchor="middle" font-size="11.5">
+    <text x="260" y="172">첫 전송 · 짐칸 900 B</text><text x="420" y="172">400 B</text><text x="540" y="172">500 B</text>
+    <text x="260" y="188" fill="#5f6670">채널 좋음</text><text x="420" y="188" fill="#5f6670">나쁨</text><text x="540" y="188" fill="#5f6670">나쁨</text>
+  </g>
+  <text x="14" y="214" font-size="11.5" fill="#5f6670">PDU가 사라지는 때가 곧 채널이 나빠진 때입니다. 그래서 재전송할 때의 짐칸은 대개 더 작습니다.</text>
+</svg>
+<figcaption>움직이는 그림: 위는 900 B가 통째로 들어갈 짐칸을 기다리며 전송 기회 두 번을 흘려보냅니다. 아래는 400 B와 500 B 조각으로 나눠 두 번 만에 다시 보냅니다. 헤더 크기는 계산에서 뺐습니다.</figcaption>
+</figure>
+<p>조각을 <b>새 SN의 새 PDU</b>로 만들지 않고 "원래 SN + 바이트 위치(SO)"로 가리키는 데에도 까닭이 있습니다. 수신 쪽은 이미 그 SN을 NACK했고, 그 자리를 비워 둔 채 기다립니다. 번호를 바꾸면 양쪽 장부를 다시 맞춰야 합니다. 원래 자리를 그대로 두고 그 안의 위치만 알려 주면, 일부만 받은 경우에도 빠진 바이트 구간만 채우면 됩니다.</p>
+<p>3G도 같은 순서를 밟았습니다. PDU 크기가 고정이던 때에는 다시 쪼갤 일이 없었습니다. HSPA에 flexible PDU size가 들어온 Rel-7부터 재전송 때의 재분할도 함께 들어왔습니다.</p>
+<ul class="think">
+  <li>재분할 횟수에는 제한이 없습니다(5.1.3절). 조각을 아주 잘게 쪼개는 것은 언제 손해가 될까요? 조각마다 붙는 4바이트 헤더를 떠올려 보세요.</li>
+  <li>5G RLC에는 "재분할"이라는 별도 형식이 없고, 처음부터 SDU 조각에 SO를 붙입니다. SN을 PDU가 아니라 SDU에 붙이면 왜 그렇게 될까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 무선 상태가 나빠져 재전송 때의 크기가 원래 PDU보다 작을 수 있고, 재분할이 없으면 전송 기회를 버려야 해서 자원 낭비라는 점은 책 p.111에 있습니다. 조각의 헤더 필드(RF, LSF, SO)는 TS 36.322 §6.2.1.5와 §6.2.2.7–6.2.2.8에 있습니다. HSPA에서 재분할이 Rel-7부터라는 점은 참고 B Table 2.3(p.60)에 있습니다. 표의 둘째·셋째 줄과 "SN을 바꾸지 않는 까닭"은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🚚 일상 비유 — "원래 짐칸의 400번째 칸부터" 표시</span>
@@ -614,6 +983,49 @@ T1 : 만료 → VR(UR) = "SN ≥ 5 중 처음 빈 SN" = <span class="h">7</span>
 
 <div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=126">p.112</a></span>
 <p>Window는 <b>SN 범위</b>로 정의하고, 크기는 <b>SN 공간의 절반</b>입니다. UM은 16(5비트 SN) 또는 512(10비트), AM은 512입니다. 목적이 달라서 UM과 AM의 window 동작은 다릅니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 창이 SN 공간의 절반인 이유</span>
+<p class="q">Q. SN이 10비트면 번호 1024개를 다 쓰면 될 텐데, 왜 window를 그 절반인 512로 묶었을까?</p>
+<p>번호가 <b>한 바퀴 돌아 다시 쓰이기</b> 때문입니다. 수신 쪽은 받은 PDU의 SN만 보고 "앞으로 나아간 새 PDU"인지 "다시 온 옛 PDU"인지 정해야 합니다. 창이 절반보다 크면 같은 번호가 두 가지 뜻을 가질 수 있는 순간이 생깁니다.</p>
+<p>번호를 0~3 네 개로 줄여 보면 쉽게 보입니다. 송신 쪽이 창 3으로 0, 1, 2를 보내고 수신 쪽이 모두 받았습니다. 수신 쪽의 창은 다음 번호인 3, 0, 1로 옮겨 갑니다. 그런데 확인이 모두 사라졌습니다. 송신 쪽은 옛 0번을 다시 보냅니다. 수신 쪽이 보기에 0은 창 안의 번호입니다. 옛 0번을 <b>새 0번</b>으로 받아들입니다. 오류 표시도 없이 틀린 데이터가 위로 올라갑니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 246" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="14" y="20" font-weight="700">SN이 2비트(0–3)뿐이라고 줄여서 봅니다. 확인이 모두 사라져 옛 0번을 다시 보냈을 때</text>
+  <line x1="380" y1="30" x2="380" y2="240" stroke="#9aa3ad" stroke-dasharray="3 4"/>
+  <text x="20" y="48" font-weight="700" fill="#c0392b">창 = 3 (절반보다 큼)</text>
+  <text x="400" y="48" font-weight="700" fill="#2e8b57">창 = 2 (절반)</text>
+  <g font-size="11" text-anchor="middle">
+    <text x="90" y="76" fill="#5f6670">이미 받음</text><text x="234" y="76" fill="#2f6fb3" font-weight="700">수신 창 (다음에 받을 번호)</text>
+    <text x="446" y="76" fill="#5f6670">이미 받음</text><text x="542" y="76" fill="#2f6fb3" font-weight="700">수신 창</text><text x="662" y="76" fill="#5f6670">아직 창 밖</text>
+  </g>
+  <rect x="20" y="84" width="44" height="30" rx="4" fill="#edf7f1" stroke="#2e8b57"/><text x="42" y="104" text-anchor="middle" font-weight="700" fill="#1e7a45">0 ✔</text><rect x="68" y="84" width="44" height="30" rx="4" fill="#edf7f1" stroke="#2e8b57"/><text x="90" y="104" text-anchor="middle" font-weight="700" fill="#1e7a45">1 ✔</text><rect x="116" y="84" width="44" height="30" rx="4" fill="#edf7f1" stroke="#2e8b57"/><text x="138" y="104" text-anchor="middle" font-weight="700" fill="#1e7a45">2 ✔</text><rect x="164" y="84" width="44" height="30" rx="4" fill="#eef4fb" stroke="#2f6fb3" stroke-width="2.5"/><text x="186" y="104" text-anchor="middle" font-weight="700" fill="#2f6fb3">3</text><rect x="212" y="84" width="44" height="30" rx="4" fill="#eef4fb" stroke="#2f6fb3" stroke-width="2.5"/><text x="234" y="104" text-anchor="middle" font-weight="700" fill="#2f6fb3">0</text><rect x="260" y="84" width="44" height="30" rx="4" fill="#eef4fb" stroke="#2f6fb3" stroke-width="2.5"/><text x="282" y="104" text-anchor="middle" font-weight="700" fill="#2f6fb3">1</text><rect x="308" y="84" width="44" height="30" rx="4" fill="#f3f1ec" stroke="#d6d2c8"/><text x="330" y="104" text-anchor="middle" font-weight="700" fill="#9aa3ad">2</text>
+  <rect x="400" y="84" width="44" height="30" rx="4" fill="#edf7f1" stroke="#2e8b57"/><text x="422" y="104" text-anchor="middle" font-weight="700" fill="#1e7a45">0 ✔</text><rect x="448" y="84" width="44" height="30" rx="4" fill="#edf7f1" stroke="#2e8b57"/><text x="470" y="104" text-anchor="middle" font-weight="700" fill="#1e7a45">1 ✔</text><rect x="496" y="84" width="44" height="30" rx="4" fill="#eef4fb" stroke="#2f6fb3" stroke-width="2.5"/><text x="518" y="104" text-anchor="middle" font-weight="700" fill="#2f6fb3">2</text><rect x="544" y="84" width="44" height="30" rx="4" fill="#eef4fb" stroke="#2f6fb3" stroke-width="2.5"/><text x="566" y="104" text-anchor="middle" font-weight="700" fill="#2f6fb3">3</text><rect x="592" y="84" width="44" height="30" rx="4" fill="#f3f1ec" stroke="#d6d2c8"/><text x="614" y="104" text-anchor="middle" font-weight="700" fill="#9aa3ad">0</text><rect x="640" y="84" width="44" height="30" rx="4" fill="#f3f1ec" stroke="#d6d2c8"/><text x="662" y="104" text-anchor="middle" font-weight="700" fill="#9aa3ad">1</text><rect x="688" y="84" width="44" height="30" rx="4" fill="#f3f1ec" stroke="#d6d2c8"/><text x="710" y="104" text-anchor="middle" font-weight="700" fill="#9aa3ad">2</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18" keyTimes="0;0.5;0.52;0.97;1"/><rect x="212" y="84" width="44" height="30" rx="4" fill="#c0392b"/><text x="234" y="104" text-anchor="middle" font-weight="700" fill="#fff">0</text></g>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;0 0;0 -32;0 -32;0 0" keyTimes="0;0.22;0.48;0.985;1"/><rect x="212" y="150" width="44" height="26" rx="4" fill="#f6dcb5" stroke="#c27a12"/><text x="234" y="168" text-anchor="middle" font-weight="700" font-size="12">SN 0</text></g>
+  <g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="1;1;0.25;0.25;1" keyTimes="0;0.50;0.56;0.97;1"/><g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;0 0;0 -32;0 -32;0 0" keyTimes="0;0.22;0.48;0.985;1"/><rect x="592" y="150" width="44" height="26" rx="4" fill="#f6dcb5" stroke="#c27a12"/><text x="614" y="168" text-anchor="middle" font-weight="700" font-size="12">SN 0</text></g></g>
+  <text x="234" y="194" text-anchor="middle" font-size="11" fill="#5f6670">↑ 다시 보낸 옛 0번</text>
+  <text x="614" y="194" text-anchor="middle" font-size="11" fill="#5f6670">↑ 다시 보낸 옛 0번</text>
+  <text x="20" y="218" font-weight="700" fill="#c0392b" font-size="12.5">창 안의 0 → 새 0번으로 착각 ✖</text>
+  <text x="20" y="236" font-size="11.5" fill="#5f6670">옛 데이터가 새 자리에 조용히 끼어듭니다</text>
+  <text x="400" y="218" font-weight="700" fill="#2e8b57" font-size="12.5">0은 창 밖 → 중복으로 보고 버림 ✔</text>
+  <text x="400" y="236" font-size="11.5" fill="#5f6670">창 안의 번호는 한 가지 뜻뿐입니다</text>
+</svg>
+<figcaption>움직이는 그림: 두 경우 모두 송신 쪽이 옛 SN 0을 다시 보냅니다. 왼쪽(창 3)에서는 0이 수신 창 안에 있어 새 PDU로 받아들여집니다. 오른쪽(창 2)에서는 0이 창 밖이라 버려집니다. 2비트 SN은 설명을 위한 축소 예시입니다.</figcaption>
+</figure>
+<p>창을 절반 이하로 묶으면 이런 순간이 사라집니다. 송신 쪽이 보낼 수 있는 가장 옛 번호와 수신 쪽이 기다릴 수 있는 가장 새 번호의 거리가 한 바퀴를 넘지 않기 때문입니다. 창 안의 번호는 늘 한 가지 뜻만 가집니다. 5.5절 spec의 "기준값을 빼고 mod를 취한 뒤 비교"가 바로 이 성질에 기대고 있습니다.</p>
+<table>
+  <tr><th>고를 수 있는 것</th><th>얻는 것</th><th>잃는 것</th></tr>
+  <tr><td>창을 절반보다 크게</td><td>확인 없이 더 많이 보냄</td><td>옛것과 새것을 가릴 수 없는 경우가 생김</td></tr>
+  <tr><td>SN 비트를 늘림</td><td>창이 커져 stall이 줄어듦</td><td>모든 PDU의 헤더가 길어짐</td></tr>
+  <tr><td><b>절반으로 고정</b> (LTE)</td><td>판단이 늘 분명함</td><td>번호의 절반만 한 번에 씀</td></tr>
+</table>
+<p>속도가 빨라지면 512칸이 모자랍니다. 그때의 답은 창의 비율을 바꾸는 것이 아니라 <b>SN 비트를 늘리는 것</b>이었습니다(v19의 16비트 SN, 5.5절 spec 확인).</p>
+<ul class="think">
+  <li>3G UMTS의 AM은 window 크기를 RRC가 설정하는 값으로 두었습니다(세대별 비교 표). LTE가 이것을 상수로 바꿔서 얻은 것과 잃은 것은 무엇일까요?</li>
+  <li>window stalling은 "SN이 모자라서"가 아니라 "확인이 늦어서" 생깁니다. 그렇다면 SN을 늘리는 것 말고 stall을 줄이는 방법에는 무엇이 있을까요? (5.4.1절)</li>
+</ul>
+<p class="basis"><b>근거</b>: window 크기가 SN 공간의 절반(UM 16 또는 512, AM 512)이라는 점은 책 p.112와 TS 36.322 §7.2에 있습니다. 비교할 때 기준값을 빼고 modulus를 취한다는 규칙은 §7.1에 있습니다. 책과 spec은 "왜 절반인가"를 설명하지 않습니다. 위의 2비트 예와 손익 표는 번호를 되돌려 쓰는 재전송 프로토콜에서 흔히 쓰는 논리로 풀어 본 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🚚 일상 비유 — 번호가 한 바퀴 도는 운송장, 절반까지만 "출발 허가"</span>
@@ -667,6 +1079,42 @@ T1 : 만료 → VR(UR) = "SN ≥ 5 중 처음 빈 SN" = <span class="h">7</span>
 </ul>
 </div>
 
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 같은 창인데 UM은 끌고 AM은 미는 이유</span>
+<p class="q">Q. window 규칙을 하나로 통일하면 간단할 텐데, 왜 UM은 가장 높은 번호가 창을 끌고(pull), AM은 가장 낮은 번호가 창을 밀게(push) 했을까?</p>
+<p>창이 <b>무엇을 약속하는지</b>가 다르기 때문입니다. 이름만 같고 쓰임이 다릅니다.</p>
+<table>
+  <tr><th>&nbsp;</th><th>UM의 창</th><th>AM의 창</th></tr>
+  <tr><td>모드의 약속</td><td>제때 (지연 없음)</td><td>빠짐없이 (손실 없음)</td></tr>
+  <tr><td>빈칸의 뜻</td><td>다시 오지 않습니다. 재전송이 없으니까요</td><td>반드시 다시 옵니다</td></tr>
+  <tr><td>그래서 기준은</td><td><b>가장 새것</b>. 새 PDU가 오면 창이 따라가고, 뒤에 남은 빈칸은 포기합니다</td><td><b>가장 옛 빈칸</b>. 채워질 때까지 창이 그 자리에 섭니다</td></tr>
+  <tr><td>창이 있는 곳</td><td>수신 쪽만. 송신 쪽은 SN을 하나씩 올리기만 합니다</td><td>송신 쪽과 수신 쪽 모두</td></tr>
+  <tr><td>규칙을 서로 바꾸면</td><td>push라면: 사라진 PDU 하나가 창을 영영 붙잡습니다. 다시 보내 줄 사람이 없습니다</td><td>pull이라면: 빈칸을 두고 넘어갑니다. 그것은 손실입니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 230" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="14" y="20" font-weight="700">같은 일이 벌어집니다: 0, 1, 2가 오고, 3이 사라지고, 4부터 계속 옵니다 (창 4칸은 예시)</text>
+  <text x="14" y="60" font-weight="700">UM: 끌려가는 창</text><text x="14" y="78" font-size="11.5" fill="#5f6670">위 끝 = 가장 높은 SN</text>
+  <rect x="170" y="44" width="42" height="30" rx="4" fill="#f3f1ec" stroke="#d6d2c8"/><g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.05;0.07;0.97;1"/><rect x="170" y="44" width="42" height="30" rx="4" fill="#2e8b57"/><text x="191" y="64" text-anchor="middle" fill="#fff" font-weight="700">0</text></g><rect x="216" y="44" width="42" height="30" rx="4" fill="#f3f1ec" stroke="#d6d2c8"/><g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.12;0.14;0.97;1"/><rect x="216" y="44" width="42" height="30" rx="4" fill="#2e8b57"/><text x="237" y="64" text-anchor="middle" fill="#fff" font-weight="700">1</text></g><rect x="262" y="44" width="42" height="30" rx="4" fill="#f3f1ec" stroke="#d6d2c8"/><g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.19;0.21;0.97;1"/><rect x="262" y="44" width="42" height="30" rx="4" fill="#2e8b57"/><text x="283" y="64" text-anchor="middle" fill="#fff" font-weight="700">2</text></g><rect x="308" y="44" width="42" height="30" rx="4" fill="#f3f1ec" stroke="#d6d2c8"/><rect x="308" y="44" width="42" height="30" rx="4" fill="#fde8e4" stroke="#c0392b" stroke-dasharray="4 3"/><text x="329" y="64" text-anchor="middle" fill="#c0392b" font-weight="700">3</text><rect x="354" y="44" width="42" height="30" rx="4" fill="#f3f1ec" stroke="#d6d2c8"/><g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.33;0.35;0.97;1"/><rect x="354" y="44" width="42" height="30" rx="4" fill="#2e8b57"/><text x="375" y="64" text-anchor="middle" fill="#fff" font-weight="700">4</text></g><rect x="400" y="44" width="42" height="30" rx="4" fill="#f3f1ec" stroke="#d6d2c8"/><g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.45;0.47;0.97;1"/><rect x="400" y="44" width="42" height="30" rx="4" fill="#2e8b57"/><text x="421" y="64" text-anchor="middle" fill="#fff" font-weight="700">5</text></g><rect x="446" y="44" width="42" height="30" rx="4" fill="#f3f1ec" stroke="#d6d2c8"/><g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.57;0.59;0.97;1"/><rect x="446" y="44" width="42" height="30" rx="4" fill="#2e8b57"/><text x="467" y="64" text-anchor="middle" fill="#fff" font-weight="700">6</text></g><rect x="492" y="44" width="42" height="30" rx="4" fill="#f3f1ec" stroke="#d6d2c8"/><g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.69;0.71;0.97;1"/><rect x="492" y="44" width="42" height="30" rx="4" fill="#2e8b57"/><text x="513" y="64" text-anchor="middle" fill="#fff" font-weight="700">7</text></g><rect x="538" y="44" width="42" height="30" rx="4" fill="#f3f1ec" stroke="#d6d2c8"/><g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.81;0.83;0.97;1"/><rect x="538" y="44" width="42" height="30" rx="4" fill="#2e8b57"/><text x="559" y="64" text-anchor="middle" fill="#fff" font-weight="700">8</text></g><rect x="584" y="44" width="42" height="30" rx="4" fill="#f3f1ec" stroke="#d6d2c8"/><text x="605" y="64" text-anchor="middle" fill="#9aa3ad">9</text><rect x="630" y="44" width="42" height="30" rx="4" fill="#f3f1ec" stroke="#d6d2c8"/><text x="651" y="64" text-anchor="middle" fill="#9aa3ad">10</text><rect x="676" y="44" width="42" height="30" rx="4" fill="#f3f1ec" stroke="#d6d2c8"/><text x="697" y="64" text-anchor="middle" fill="#9aa3ad">11</text>
+  <rect x="167" y="40" width="186" height="38" rx="6" fill="none" stroke="#2f6fb3" stroke-width="3"><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" calcMode="discrete" values="0 0;46 0;92 0;138 0;184 0;230 0;0 0" keyTimes="0;0.33;0.45;0.57;0.69;0.81;0.985"/></rect>
+  <text x="745" y="98" text-anchor="end" font-size="12" fill="#2e8b57">빈칸 3은 창 밖으로 밀려나며 포기 → 지연이 쌓이지 않음</text>
+  <line x1="14" y1="112" x2="746" y2="112" stroke="#9aa3ad" stroke-dasharray="3 4"/>
+  <text x="14" y="146" font-weight="700">AM: 밀고 가는 창</text><text x="14" y="164" font-size="11.5" fill="#5f6670">아래 끝 = 첫 빈칸</text>
+  <rect x="170" y="130" width="42" height="30" rx="4" fill="#f3f1ec" stroke="#d6d2c8"/><g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.05;0.07;0.97;1"/><rect x="170" y="130" width="42" height="30" rx="4" fill="#2e8b57"/><text x="191" y="150" text-anchor="middle" fill="#fff" font-weight="700">0</text></g><rect x="216" y="130" width="42" height="30" rx="4" fill="#f3f1ec" stroke="#d6d2c8"/><g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.12;0.14;0.97;1"/><rect x="216" y="130" width="42" height="30" rx="4" fill="#2e8b57"/><text x="237" y="150" text-anchor="middle" fill="#fff" font-weight="700">1</text></g><rect x="262" y="130" width="42" height="30" rx="4" fill="#f3f1ec" stroke="#d6d2c8"/><g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.19;0.21;0.97;1"/><rect x="262" y="130" width="42" height="30" rx="4" fill="#2e8b57"/><text x="283" y="150" text-anchor="middle" fill="#fff" font-weight="700">2</text></g><rect x="308" y="130" width="42" height="30" rx="4" fill="#f3f1ec" stroke="#d6d2c8"/><rect x="308" y="130" width="42" height="30" rx="4" fill="#fde8e4" stroke="#c0392b" stroke-dasharray="4 3"/><text x="329" y="150" text-anchor="middle" fill="#c0392b" font-weight="700">3</text><g opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18" keyTimes="0;0.8;0.82;0.97;1"/><rect x="308" y="130" width="42" height="30" rx="4" fill="#2e8b57"/><text x="329" y="150" text-anchor="middle" fill="#fff" font-weight="700">3</text></g><rect x="354" y="130" width="42" height="30" rx="4" fill="#f3f1ec" stroke="#d6d2c8"/><g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.33;0.35;0.97;1"/><rect x="354" y="130" width="42" height="30" rx="4" fill="#2e8b57"/><text x="375" y="150" text-anchor="middle" fill="#fff" font-weight="700">4</text></g><rect x="400" y="130" width="42" height="30" rx="4" fill="#f3f1ec" stroke="#d6d2c8"/><g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.45;0.47;0.97;1"/><rect x="400" y="130" width="42" height="30" rx="4" fill="#2e8b57"/><text x="421" y="150" text-anchor="middle" fill="#fff" font-weight="700">5</text></g><rect x="446" y="130" width="42" height="30" rx="4" fill="#f3f1ec" stroke="#d6d2c8"/><g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.57;0.59;0.97;1"/><rect x="446" y="130" width="42" height="30" rx="4" fill="#2e8b57"/><text x="467" y="150" text-anchor="middle" fill="#fff" font-weight="700">6</text></g><rect x="492" y="130" width="42" height="30" rx="4" fill="#f3f1ec" stroke="#d6d2c8"/><g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.88;0.9;0.97;1"/><rect x="492" y="130" width="42" height="30" rx="4" fill="#2e8b57"/><text x="513" y="150" text-anchor="middle" fill="#fff" font-weight="700">7</text></g><rect x="538" y="130" width="42" height="30" rx="4" fill="#f3f1ec" stroke="#d6d2c8"/><text x="559" y="150" text-anchor="middle" fill="#9aa3ad">8</text><rect x="584" y="130" width="42" height="30" rx="4" fill="#f3f1ec" stroke="#d6d2c8"/><text x="605" y="150" text-anchor="middle" fill="#9aa3ad">9</text><rect x="630" y="130" width="42" height="30" rx="4" fill="#f3f1ec" stroke="#d6d2c8"/><text x="651" y="150" text-anchor="middle" fill="#9aa3ad">10</text><rect x="676" y="130" width="42" height="30" rx="4" fill="#f3f1ec" stroke="#d6d2c8"/><text x="697" y="150" text-anchor="middle" fill="#9aa3ad">11</text>
+  <rect x="167" y="126" width="186" height="38" rx="6" fill="none" stroke="#2f6fb3" stroke-width="3"><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" calcMode="discrete" values="0 0;46 0;92 0;138 0;322 0;368 0;0 0" keyTimes="0;0.05;0.12;0.19;0.8;0.88;0.985"/></rect>
+  <text x="513" y="180" text-anchor="middle" font-size="11" fill="#c0392b" font-weight="700" opacity="0.35"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;0.35;1;1;0.35" keyTimes="0;0.59;0.61;0.8;1"/>⛔ 7은 못 보냄</text>
+  <text x="745" y="198" text-anchor="end" font-size="12" fill="#2f6fb3">빈칸 3이 채워질 때까지 창이 멈춤(stall) → 손실 없음, 대신 지연</text>
+  <text x="14" y="220" font-size="11.5" fill="#5f6670">파란 테두리가 window입니다. UM은 위 끝을 따라가고, AM은 아래 끝을 붙잡습니다.</text>
+</svg>
+<figcaption>움직이는 그림: 위(UM)는 새 PDU가 올 때마다 창이 오른쪽으로 끌려가고, 3번 자리는 빈 채로 창 밖에 남습니다. 아래(AM)는 창의 아래 끝이 3번에 걸려 멈춥니다. 6까지 받은 뒤에는 7을 보낼 수 없고, 재전송된 3이 오면 창이 한꺼번에 나아갑니다. 창 4칸은 예시입니다.</figcaption>
+</figure>
+<p>AM이 치르는 값이 <b>window stalling</b>입니다. 손실 없음을 약속했으니 빈칸을 넘어갈 수 없고, 그래서 확인이 늦으면 멈춥니다. 5.4절의 polling 트리거 네 가지와 "Control PDU 먼저"라는 우선순위는 모두 이 멈춤을 줄이려는 장치입니다. UM은 멈추지 않는 대신 빈칸을 그대로 위에 넘깁니다. 5.1절에서 모드를 나눈 까닭이 창의 움직임에 그대로 나타납니다.</p>
+<ul class="think">
+  <li>UM 수신 쪽은 VR(UR) 아래의 SN이 뒤늦게 오면 처음 받는 PDU라도 버립니다(5.5.1절 spec 확인). "제때"라는 약속으로 보면 왜 당연한 규칙일까요?</li>
+  <li>AM 송신 쪽이 stall에 빠졌을 때, 수신 쪽은 그 사실을 알 수 있을까요? 알 수 없다면 누가 먼저 움직여야 할까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: UM의 창이 새 PDU와 옛 PDU를 가리는 데 쓰이고 가장 높은 SN이 창을 끄는 pull-based라는 점은 책 p.112–113, AM의 창이 가장 낮은 SN으로 움직이는 push-based이고 window stalling을 피해야 한다는 점은 책 p.113에 있습니다. UM 송신 쪽이 VT(US)만 올린다는 점은 TS 36.322 §5.1.2.1.1, UM 수신 창의 정의는 §5.1.2.2.1, AM 송신 창은 §5.1.3.1.1에 있습니다. "약속이 다르다"는 설명과 "규칙을 서로 바꾸면" 줄은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.322 §5.1.2.2.2</span>
 <blockquote class="spec-quote">When an UMD PDU with SN = x is received from lower layer, the receiving UM RLC entity shall: if VR(UR) &lt; x &lt; VR(UH) and the UMD PDU with SN = x has been received before; or <b>if (VR(UH) – UM_Window_Size) &lt;= x &lt; VR(UR)</b>: discard the received UMD PDU; else: place the received UMD PDU in the reception buffer.
 <span class="cite">— TS 36.322 v10.0.0 §5.1.2.2.2 · <a href="../../specs/4G/ts_136322v100000p.pdf#page=15">PDF p.15</a></span></blockquote>
@@ -714,6 +1162,51 @@ T1 : 만료 → VR(UR) = "SN ≥ 5 중 처음 빈 SN" = <span class="h">7</span>
 </ul>
 </div>
 
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — RLC가 스스로 버리지 않는 이유</span>
+<p class="q">Q. buffer에서 오래 묵은 SDU는 RLC가 직접 버리면 빠를 텐데, 왜 PDCP가 시킬 때만, 그것도 아직 안 실은 SDU만 버리게 했을까?</p>
+<p>물음이 둘입니다. <b>누가 정하는가</b>와 <b>어디까지 버릴 수 있는가</b>입니다.</p>
+<p><b>누가</b>: "이 패킷은 이제 늦었다"를 재는 시계는 패킷이 PDCP에 들어온 순간부터 돕니다(4.5절의 discard timer). PDCP는 그 SDU에 PDCP SN을 붙였고, 헤더 압축과 암호화의 상태도 그 번호에 맞춰 두었습니다. RLC가 따로 시계를 돌려 말없이 버리면 두 계층의 장부가 어긋납니다. 시계를 한 곳에만 두고, 버릴 때는 위에서 아래로 알리게 했습니다.</p>
+<p><b>어디까지</b>: 아직 PDU에 싣지 않은 SDU는 RLC 안에서만 아는 물건입니다. 버려도 상대는 모릅니다. 하지만 한 조각이라도 PDU에 실려 나갔다면 그 SN은 이미 상대의 장부에 올라 있습니다.</p>
+<table>
+  <tr><th>이미 실린 SDU를 버린다면</th><th>생기는 문제</th></tr>
+  <tr><td>AM 수신 쪽</td><td>그 SN을 계속 NACK합니다. 송신 쪽은 답할 PDU가 없습니다. 창이 그 번호에서 멈춥니다</td></tr>
+  <tr><td>막으려면</td><td>"이 번호는 건너뛰어라"고 상대에게 알리는 절차가 따로 필요합니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 226" font-family="Malgun Gothic, sans-serif" font-size="13">
+<defs><marker id="wy12p" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#7a4bb5"/></marker></defs>
+  <text x="14" y="20" font-weight="700" fill="#2e8b57">아직 안 실은 SDU를 버림 → 아무 일 없음</text>
+  <text x="394" y="20" font-weight="700" fill="#c0392b">이미 보낸 PDU를 버린다면 → 창이 묶임</text>
+  <line x1="380" y1="8" x2="380" y2="196" stroke="#9aa3ad" stroke-dasharray="3 4"/>
+  <rect x="20" y="40" width="70" height="30" rx="4" fill="#c9dcf2" stroke="#2f6fb3"/><text x="55" y="60" text-anchor="middle" font-weight="700">A</text>
+  <g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="1;1;0.2;0.2;1" keyTimes="0;0.20;0.28;0.97;1"/><rect x="96" y="40" width="70" height="30" rx="4" fill="#f6dcb5" stroke="#c27a12"/><text x="131" y="60" text-anchor="middle" font-weight="700">B</text></g>
+  <rect x="172" y="40" width="70" height="30" rx="4" fill="#cfe8d9" stroke="#2e8b57"/><text x="207" y="60" text-anchor="middle" font-weight="700">C</text>
+  <text x="252" y="60" font-size="11.5" fill="#5f6670">송신 buffer (SDU)</text>
+  <text x="131" y="90" text-anchor="middle" font-size="11.5" fill="#8a4b00" font-weight="700" opacity="0.4"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.4;0.4;1;1;0.4" keyTimes="0;0.12;0.14;0.45;1"/>🗑 PDCP: "B는 버려"</text>
+  <text x="20" y="122" font-size="11.5" fill="#5f6670">수신 쪽이 받는 PDU</text>
+  <g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.45;0.47;0.97;1"/><rect x="20" y="130" width="100" height="30" rx="4" fill="#2e8b57"/><text x="70" y="150" text-anchor="middle" fill="#fff" font-weight="700" font-size="12">SN 7 · A</text></g>
+  <g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.62;0.64;0.97;1"/><rect x="126" y="130" width="100" height="30" rx="4" fill="#2e8b57"/><text x="176" y="150" text-anchor="middle" fill="#fff" font-weight="700" font-size="12">SN 8 · C</text></g>
+  <text x="20" y="184" font-weight="700" fill="#2e8b57" font-size="12.5">SN이 이어짐 → B가 있었는지도 모름 ✔</text>
+  <rect x="400" y="40" width="134" height="64" rx="8" fill="#eef4fb" stroke="#2f6fb3"/>
+  <text x="467" y="62" text-anchor="middle" font-weight="700">송신 쪽</text><text x="467" y="84" text-anchor="middle" font-size="11.5" fill="#c0392b">SN 7: 버려서 없음</text>
+  <rect x="612" y="40" width="134" height="64" rx="8" fill="#edf7f1" stroke="#2e8b57"/>
+  <text x="679" y="62" text-anchor="middle" font-weight="700">수신 쪽</text><text x="679" y="84" text-anchor="middle" font-size="11.5">7 ✖ · 8 ✔ · 9 ✔</text>
+  <g opacity="0.25"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25;0.25;1;1;0.25;0.25;1;1;0.25;0.25" keyTimes="0;0.1;0.12;0.24;0.26;0.38;0.4;0.52;0.54;0.66;0.68;0.8;0.82;1"/><line x1="610" y1="76" x2="538" y2="76" stroke="#7a4bb5" stroke-width="2.5" marker-end="url(#wy12p)"/><text x="573" y="66" text-anchor="middle" font-size="11" fill="#7a4bb5" font-weight="700">NACK 7</text></g>
+  <text x="400" y="128" font-size="11.5" fill="#5f6670">답할 PDU가 없어 같은 NACK만 되풀이됩니다.</text>
+  <text x="400" y="148" font-size="11.5" fill="#5f6670">8 · 9는 받고도 위로 올리지 못합니다.</text>
+  <text x="400" y="184" font-weight="700" fill="#c0392b" font-size="12.5">수신 창이 7에서 멈춤 ✖</text>
+  <text x="14" y="216" font-size="11.5" fill="#5f6670">그래서 규칙은 하나입니다: 한 조각이라도 PDU에 실린 SDU는 버리지 않고 끝까지 보냅니다.</text>
+</svg>
+<figcaption>움직이는 그림: 왼쪽은 아직 싣지 않은 SDU B를 버립니다. PDU의 SN은 7, 8로 이어지고 수신 쪽은 아무것도 눈치채지 못합니다. 오른쪽은 이미 보낸 SN 7을 송신 쪽이 버린 경우를 상상한 것입니다. NACK 7이 되풀이되고 수신 창이 멈춥니다.</figcaption>
+</figure>
+<p>3G UMTS의 RLC가 바로 그 "따로 필요한 절차"를 갖고 있었습니다. RLC가 자체 타이머로 SDU를 버리고, 수신 창을 옮기라고 상대에게 알리는 방식(explicit signalling)입니다. LTE는 <b>실린 것은 끝까지 보낸다</b>는 규칙 하나로 이 절차를 통째로 없앴습니다. 대가는 이미 쓸모없어진 SDU도 끝까지 재전송한다는 점입니다. 5G가 뒤늦게 옵션(<code>stopReTxDiscardedSDU</code>)을 넣은 것이 그 대가를 줄이려는 것입니다(이 절의 spec 확인).</p>
+<ul class="think">
+  <li>UM에는 재전송이 없습니다. 그런데도 "절반 실은 SDU는 버리지 않는다"는 규칙이 UM에도 똑같이 적용됩니다. 수신 쪽의 재조립에서 보면 어떤 점이 편해질까요?</li>
+  <li>PDCP의 discard timer를 아주 짧게 잡으면 RLC buffer는 가벼워집니다. 대신 TCP 같은 위 계층은 무엇을 겪게 될까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: RLC가 스스로 버리지 않고 PDCP의 지시가 있을 때만, 일부라도 PDU에 실리지 않은 SDU만 버린다는 점은 책 p.113–114와 TS 36.322 §5.3에 있습니다. PDCP의 discard timer는 책 4.5절에 있습니다. UMTS RLC의 타이머 기반 SDU discard와 explicit signalling은 TS 25.322 §9.7.3(<a href="../../specs/3G/ts_125322v190000p.pdf#page=57">PDF p.57</a>)에 있습니다. "장부가 어긋난다", "창이 멈춘다"는 설명과 오른쪽 그림의 상황은 spec에 적힌 문장이 아니라 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">🚚 일상 비유 — "그 화분은 안 보내셔도 돼요"</span>
 <p>고객(PDCP)이 "그 화분은 이제 필요 없어요"라고 연락합니다. 화분이 아직 <b>창고에 있으면</b> 빼 둡니다. 하지만 화분 절반을 이미 어느 트럭에 실어 보냈다면, 나머지 절반을 빼 버리면 도착지에는 의미 없는 반쪽이 남고 <b>운송장 번호도 비어</b> 장부가 꼬입니다. 그래서 "이미 출발한 짐은 끝까지 배달"이 원칙입니다.</p>
 </div>
@@ -737,6 +1230,50 @@ T1 : 만료 → VR(UR) = "SN ≥ 5 중 처음 빈 SN" = <span class="h">7</span>
   <li>수신 버퍼의 PDU는 버리지 않고 <b>가능하면 SDU로 조립</b>합니다. 조각이 다 있는 SDU만 조립해 SN 오름차순으로 올려 보냅니다.</li>
   <li>그래서 이때만큼은 <b>AM도 순서가 어긋난 SDU를</b> PDCP에 올려 보냅니다. 빠진 것은 PDCP가 선택적으로 재전송합니다(4.6절).</li>
 </ul>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — Handover 때 장부를 버리는 이유</span>
+<p class="q">Q. Handover 때 RLC의 상태(SN, buffer, 타이머)를 새 셀로 그대로 넘기면 끊김이 없을 텐데, 왜 전부 버리고 0부터 다시 시작하게 했을까?</p>
+<p>RLC의 상태는 <b>옮길 수 없는 종류의 정보</b>이기 때문입니다. RLC PDU의 경계는 원래 셀의 스케줄러가 그때그때 준 크기대로 잘린 것입니다. 어떤 PDU는 HARQ로 날아가는 중이고, 어떤 조각은 절반만 도착했습니다. 이 그림은 ms 단위로 바뀝니다. 새 셀로 넘기려면 원래 eNB가 이 모든 것을 복사해 보내야 하는데, 도착할 때쯤이면 이미 옛 그림입니다.</p>
+<p>LTE에서 이 문제가 커진 까닭은 RLC의 위치에 있습니다. 3G에서는 RLC가 RNC에 있었습니다. 같은 RNC 아래의 기지국 사이를 옮겨 다닐 때는 RLC의 끝점이 그대로였습니다. LTE는 RLC를 eNB로 내렸습니다. 그래서 <b>Handover마다 RLC의 상대가 바뀝니다</b>.</p>
+<table>
+  <tr><th>고를 수 있는 길</th><th>생기는 문제</th></tr>
+  <tr><td>RLC 상태를 새 셀로 넘김</td><td>PDU 경계, 창, 타이머, 절반만 받은 조각까지 실시간으로 옮겨야 합니다. 옮기는 동안에도 상태가 바뀝니다</td></tr>
+  <tr><td>RLC를 버리고 끝냄</td><td>확인받지 못한 데이터가 Handover마다 사라집니다</td></tr>
+  <tr><td><b>RLC는 버리고 PDCP가 이어받음</b> (LTE)</td><td>일부 SDU를 새 셀에서 다시 보내게 됩니다. 그 대신 넘길 것은 SDU와 PDCP SN뿐입니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="14" y="50" font-weight="700">PDCP</text><text x="14" y="67" font-size="11" fill="#5f6670">bearer에 붙은 장부</text>
+  <rect x="170" y="30" width="570" height="34" rx="8" fill="#f4effb" stroke="#7a4bb5" stroke-width="1.5"/>
+  <text x="455" y="52" text-anchor="middle" font-size="12.5">PDCP SN  … 203 · 204 · 205 · 206 …  (셀이 바뀌어도 이어짐)</text>
+  <text x="14" y="122" font-weight="700">RLC</text><text x="14" y="139" font-size="11" fill="#5f6670">링크에 붙은 장부</text>
+  <g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="1;1;0.25;0.25;1" keyTimes="0;0.44;0.52;0.97;1"/>
+    <rect x="170" y="98" width="260" height="52" rx="8" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.5"/>
+    <text x="300" y="119" text-anchor="middle" font-weight="700">원래 셀과 쓰던 장부</text>
+    <text x="300" y="138" text-anchor="middle" font-size="11.5">SN 37 · 창 · 타이머 · 조각 경계</text></g>
+  <text x="300" y="166" text-anchor="middle" font-size="11.5" fill="#c0392b" font-weight="700" opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.5;0.52;0.97;1"/>🗑 버림 (완성된 SDU만 올리고)</text>
+  <g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.52;0.54;0.97;1"/>
+    <rect x="480" y="98" width="260" height="52" rx="8" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.5"/>
+    <text x="610" y="119" text-anchor="middle" font-weight="700">새 셀과 쓰는 장부</text>
+    <text x="610" y="138" text-anchor="middle" font-size="11.5">SN 0부터 · 타이머 정지 · 빈 buffer</text></g>
+  <line x1="455" y1="84" x2="455" y2="240" stroke="#c27a12" stroke-width="2" stroke-dasharray="5 4"/>
+  <text x="455" y="80" text-anchor="middle" font-size="11.5" fill="#8a4b00" font-weight="700">Handover</text>
+  <text x="14" y="202" font-weight="700">셀</text>
+  <rect x="170" y="182" width="260" height="30" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="300" y="202" text-anchor="middle" font-size="12">📡 원래 셀 (source eNB)</text>
+  <rect x="480" y="182" width="260" height="30" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="610" y="202" text-anchor="middle" font-size="12">📡 새 셀 (target eNB)</text>
+  <text x="14" y="236" font-weight="700">UE</text>
+  <line x1="170" y1="231" x2="740" y2="231" stroke="#d6d2c8" stroke-width="2"/>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;0 0;310 0;310 0;0 0" keyTimes="0;0.25;0.62;0.985;1"/><circle cx="300" cy="231" r="11" fill="#c27a12"/><text x="300" y="235" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fff">UE</text></g>
+</svg>
+<figcaption>움직이는 그림: UE가 원래 셀에서 새 셀로 넘어갑니다. RLC 장부(주황)는 원래 셀과 함께 사라지고, 새 셀에서는 SN 0부터 새 장부(초록)를 씁니다. 위의 PDCP 번호는 끊기지 않고 이어집니다. SN 값은 예시입니다.</figcaption>
+</figure>
+<p>셋째 길이 통하는 것은 계층을 나눠 둔 덕분입니다. PDCP SN은 SDU마다 붙고 셀과 상관이 없습니다. 그래서 RLC는 떠나기 전에 <b>완성된 SDU를 순서와 상관없이 모두 올려 주고</b> 물러납니다. 빠진 것을 다시 보내고 순서와 중복을 정리하는 일은 PDCP가 자기 번호로 합니다(4.6절). 평소에는 순서를 지키던 AM이 이때만 순서를 어기는 것도 그래서입니다. 붙잡고 있어 봐야 빈칸을 채워 줄 상대가 사라졌습니다.</p>
+<ul class="think">
+  <li>수신 쪽에 절반만 도착한 SDU 조각은 버려지고, 새 셀에서 SDU 전체를 다시 받습니다. 이 낭비를 없애려면 무엇을 더 넘겨야 할까요? 그럴 값어치가 있을까요?</li>
+  <li>UM bearer는 PDCP가 다시 보내 주지 않습니다. 음성 통화 중의 Handover에서 사용자는 무엇을 겪게 될까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: Handover 때 RRC가 RLC와 PDCP에 re-establishment를 요청하고, RLC가 상태 변수와 타이머를 초기화하며, 수신 쪽의 완성된 SDU를 순서가 어긋나도 올린다는 점, 빠진 것은 PDCP가 재전송한다는 점은 책 p.114와 TS 36.322 §5.4에 있습니다. RLC가 3G에서는 RNC에, LTE에서는 eNB에 있다는 점은 참고 B Table 2.3(p.60)에 있습니다. "옮길 수 없는 정보"라는 설명, 표의 세 갈래, RLC의 위치와 Handover를 잇는 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🚚 일상 비유 — 이사 도중 목적지가 바뀌면 "장부 초기화"</span>
@@ -793,6 +1330,53 @@ T1 : 만료 → VR(UR) = "SN ≥ 5 중 처음 빈 SN" = <span class="h">7</span>
   <li><b>TMD PDU</b>: 완전한 SDU 하나, 헤더 없음, SDU와 일대일입니다.</li>
   <li><b>UMD PDU</b>: 헤더 + SDU element 하나 이상. 헤더는 <b>고정 부분</b>(FI, SN)과 <b>확장 부분</b>(LI들)으로 나뉩니다. SN은 5 또는 10비트로 RRC가 bearer 설정 때 정하고, PDU마다 1씩 늘어납니다. 확장 부분은 element가 둘 이상일 때만 있고, 각 부분을 바이트 정렬하려고 reserved 비트나 padding 비트를 넣습니다.</li>
 </ul>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — UM에만 5비트 SN이 있는 이유</span>
+<p class="q">Q. SN 길이를 10비트 하나로 통일하면 헤더 형식이 하나 줄어드는데, 왜 UM에만 5비트라는 선택지를 따로 두었을까?</p>
+<p>UM의 대표 손님이 <b>작은 패킷을 꾸준히 보내는 음성</b>이기 때문입니다. 음성 프레임은 수십 바이트이고 20 ms마다 하나씩 나갑니다. 이런 패킷에서는 헤더 1바이트가 눈에 띄는 비율이 됩니다. 5비트 SN을 쓰면 FI(2) + E(1) + SN(5)가 정확히 8비트라서 고정 헤더가 <b>1바이트</b>로 끝납니다. 10비트 SN이면 2바이트입니다.</p>
+<p>그러면 5비트로 충분할까요? SN이 UM에서 하는 일은 재정렬뿐입니다. 재정렬에 필요한 것은 "HARQ 재전송을 기다리는 동안 나가는 PDU들"을 서로 구분하는 것입니다. 20 ms마다 PDU 하나가 나간다면 창 16칸은 320 ms어치입니다. HARQ 재전송이 끝나는 시간보다 훨씬 깁니다. 반대로 TTI마다 PDU가 나가는 빠른 bearer라면 16칸은 16 ms 만에 한 바퀴를 돕니다. 재정렬을 기다리는 사이에 번호가 겹칩니다. 그래서 그런 bearer에는 10비트를 고르게 했습니다.</p>
+<table>
+  <tr><th>SN 길이를</th><th>생기는 문제</th></tr>
+  <tr><td>10비트로 통일</td><td>음성 패킷마다 1바이트를 더 보냅니다. 셀 가장자리에서 uplink로 보낼 수 있는 양이 빠듯할 때 특히 아깝습니다</td></tr>
+  <tr><td>5비트로 통일</td><td>빠른 UM bearer에서 재정렬 중에 번호가 한 바퀴를 돕니다</td></tr>
+  <tr><td><b>bearer마다 고름</b> (LTE)</td><td>헤더 형식이 둘이 됩니다. 수신기가 두 형식을 모두 읽어야 합니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 232" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="14" y="20" font-weight="700">① 작은 음성 패킷에서는 헤더 1바이트가 크게 보입니다 (payload 35 B는 예시)</text>
+  <text x="14" y="52" font-weight="700" font-size="12.5">5비트 SN</text>
+  <rect x="170" y="36" width="8" height="24" fill="#5f6670"/><rect x="178" y="36" width="280" height="24" fill="#c9dcf2" stroke="#2f6fb3"/><text x="318" y="53" text-anchor="middle" font-size="11.5">payload 35 B</text>
+  <text x="482" y="53" font-size="12" fill="#2e8b57" font-weight="700">헤더 1 B = 전체의 2.8 %</text>
+  <text x="14" y="86" font-weight="700" font-size="12.5">10비트 SN</text>
+  <rect x="170" y="70" width="16" height="24" fill="#5f6670"/><rect x="186" y="70" width="280" height="24" fill="#c9dcf2" stroke="#2f6fb3"/><text x="326" y="87" text-anchor="middle" font-size="11.5">payload 35 B</text>
+  <text x="482" y="87" font-size="12" fill="#c0392b" font-weight="700">헤더 2 B = 전체의 5.4 %</text>
+  <line x1="14" y1="108" x2="746" y2="108" stroke="#9aa3ad" stroke-dasharray="3 4"/>
+  <text x="14" y="130" font-weight="700">② 같은 160 ms 동안 번호표(창 16칸)가 닳는 속도</text>
+  <text x="14" y="158" font-weight="700" font-size="12.5">VoIP</text><text x="14" y="174" font-size="11" fill="#5f6670">20 ms마다 PDU 1개</text>
+  <rect x="170" y="144" width="320" height="22" fill="#f3f1ec" stroke="#9aa3ad"/>
+  <rect x="170" y="144" width="160" height="22" fill="#2e8b57" opacity="0.25"/>
+  <rect x="170" y="144" width="0" height="22" fill="#2e8b57"><animate attributeName="width" dur="8s" repeatCount="indefinite" from="0" to="160"/></rect>
+  <line x1="190" y1="144" x2="190" y2="166" stroke="#fff" stroke-width="1.5"/><line x1="210" y1="144" x2="210" y2="166" stroke="#fff" stroke-width="1.5"/><line x1="230" y1="144" x2="230" y2="166" stroke="#fff" stroke-width="1.5"/><line x1="250" y1="144" x2="250" y2="166" stroke="#fff" stroke-width="1.5"/><line x1="270" y1="144" x2="270" y2="166" stroke="#fff" stroke-width="1.5"/><line x1="290" y1="144" x2="290" y2="166" stroke="#fff" stroke-width="1.5"/><line x1="310" y1="144" x2="310" y2="166" stroke="#fff" stroke-width="1.5"/><line x1="330" y1="144" x2="330" y2="166" stroke="#fff" stroke-width="1.5"/><line x1="350" y1="144" x2="350" y2="166" stroke="#fff" stroke-width="1.5"/><line x1="370" y1="144" x2="370" y2="166" stroke="#fff" stroke-width="1.5"/><line x1="390" y1="144" x2="390" y2="166" stroke="#fff" stroke-width="1.5"/><line x1="410" y1="144" x2="410" y2="166" stroke="#fff" stroke-width="1.5"/><line x1="430" y1="144" x2="430" y2="166" stroke="#fff" stroke-width="1.5"/><line x1="450" y1="144" x2="450" y2="166" stroke="#fff" stroke-width="1.5"/><line x1="470" y1="144" x2="470" y2="166" stroke="#fff" stroke-width="1.5"/>
+  <text x="502" y="154" font-size="12" fill="#2e8b57" font-weight="700">8칸 사용 · 16칸 = 320 ms</text>
+  <text x="502" y="171" font-size="11.5" fill="#5f6670">재정렬을 기다려도 번호가 안 겹침</text>
+  <text x="14" y="204" font-weight="700" font-size="12.5">고속 데이터</text><text x="14" y="220" font-size="11" fill="#5f6670">1 ms마다 PDU 1개</text>
+  <rect x="170" y="190" width="320" height="22" fill="#f3f1ec" stroke="#9aa3ad"/>
+  <rect x="170" y="190" width="320" height="22" fill="#c0392b" opacity="0.25"/>
+  <rect x="170" y="190" width="0" height="22" fill="#c0392b"><animate attributeName="width" dur="8s" repeatCount="indefinite" values="0;320;0;320;0;320;0;320;0;320;0;320;0;320;0;320;0;320;0;320;320" keyTimes="0;0.099;0.1;0.199;0.2;0.299;0.3;0.399;0.4;0.499;0.5;0.599;0.6;0.699;0.7;0.799;0.8;0.899;0.9;0.999;1"/></rect>
+  <line x1="190" y1="190" x2="190" y2="212" stroke="#fff" stroke-width="1.5"/><line x1="210" y1="190" x2="210" y2="212" stroke="#fff" stroke-width="1.5"/><line x1="230" y1="190" x2="230" y2="212" stroke="#fff" stroke-width="1.5"/><line x1="250" y1="190" x2="250" y2="212" stroke="#fff" stroke-width="1.5"/><line x1="270" y1="190" x2="270" y2="212" stroke="#fff" stroke-width="1.5"/><line x1="290" y1="190" x2="290" y2="212" stroke="#fff" stroke-width="1.5"/><line x1="310" y1="190" x2="310" y2="212" stroke="#fff" stroke-width="1.5"/><line x1="330" y1="190" x2="330" y2="212" stroke="#fff" stroke-width="1.5"/><line x1="350" y1="190" x2="350" y2="212" stroke="#fff" stroke-width="1.5"/><line x1="370" y1="190" x2="370" y2="212" stroke="#fff" stroke-width="1.5"/><line x1="390" y1="190" x2="390" y2="212" stroke="#fff" stroke-width="1.5"/><line x1="410" y1="190" x2="410" y2="212" stroke="#fff" stroke-width="1.5"/><line x1="430" y1="190" x2="430" y2="212" stroke="#fff" stroke-width="1.5"/><line x1="450" y1="190" x2="450" y2="212" stroke="#fff" stroke-width="1.5"/><line x1="470" y1="190" x2="470" y2="212" stroke="#fff" stroke-width="1.5"/>
+  <text x="502" y="200" font-size="12" fill="#c0392b" font-weight="700">10바퀴 · 16칸 = 16 ms</text>
+  <text x="502" y="217" font-size="11.5" fill="#5f6670">금방 한 바퀴 → 10비트 SN이 필요</text>
+</svg>
+<figcaption>움직이는 그림: ②에서 같은 시간 동안 VoIP는 16칸 중 8칸을 쓰고, 매 TTI 보내는 bearer는 16칸을 열 번 돕니다. 패킷 크기와 전송 간격은 예시입니다. ①의 비율은 헤더 ÷ (헤더 + payload)로 계산했습니다.</figcaption>
+</figure>
+<p>AM에는 왜 5비트가 없을까요? AMD PDU 헤더에는 SN 말고도 D/C, RF, P, FI(2), E가 들어갑니다. 이것만 6비트라서 1바이트에 남는 자리는 2비트뿐입니다. 어차피 2바이트가 필요하니 SN을 줄여서 얻을 것이 없습니다. 그리고 AM은 창이 작으면 곧바로 stall로 이어집니다(5.5절).</p>
+<p>TMD PDU에 헤더가 아예 없는 것도 같은 저울질의 끝입니다. 자르지도 붙이지도 않고 재전송도 없으면 적을 것이 없습니다.</p>
+<ul class="think">
+  <li>5G NR의 UM은 자르지 않은 SDU에 SN을 아예 붙이지 않습니다(세대별 비교). 재정렬이 RLC에서 빠진 것과 어떻게 이어질까요?</li>
+  <li>10비트 SN UMD 헤더는 AMD 헤더와 같은 모양에 D/C, RF, P 자리만 비워 두었습니다. 이 3비트를 SN으로 돌려 13비트 SN을 만들지 않은 것은 무엇을 위해서일까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: UMD PDU의 SN이 5비트 또는 10비트이고 RRC가 bearer 설정 때 정한다는 점은 책 p.114–115에 있습니다. 5비트 SN이면 고정 헤더가 1바이트이고, 10비트 SN이면 AMD 헤더와 같은 모양이라는 점은 TS 36.322 §6.2.1.3에 있습니다. UM 창이 16 또는 512라는 점은 §7.2에 있습니다. 책과 spec은 5비트를 둔 까닭을 적지 않습니다. 음성 패킷과 헤더 비율, 320 ms와 16 ms의 비교, AM에 5비트가 없는 까닭은 필드 길이에서 계산해 본 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.322 §6.2.1.3 UMD PDU</span>
