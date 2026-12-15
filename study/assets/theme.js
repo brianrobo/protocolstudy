@@ -35,8 +35,32 @@
     });
     document.body.appendChild(btn);
     updateButton();
+    wrapTables();
+    tocToggle();
     fixLinksOnline();
   });
+
+  /* 스마트폰: 표를 감싸서 표만 옆으로 밀리게 함 */
+  function wrapTables() {
+    var ts = document.querySelectorAll("main table");
+    for (var i = 0; i < ts.length; i++) {
+      var t = ts[i];
+      if (t.parentNode.classList && t.parentNode.classList.contains("tbl-wrap")) continue;
+      var w = document.createElement("div"); w.className = "tbl-wrap";
+      t.parentNode.insertBefore(w, t); w.appendChild(t);
+    }
+  }
+  /* 스마트폰: 장 목차를 접어 두고 버튼으로 펼침 (넓은 화면에서는 CSS가 버튼을 숨김) */
+  function tocToggle() {
+    var nav = document.querySelector("nav.toc"), ol = nav && nav.querySelector("ol");
+    if (!ol) return;
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "toc-toggle"; b.textContent = "☰ 이 장 목차";
+    b.addEventListener("click", function () { nav.classList.toggle("open"); });
+    nav.insertBefore(b, nav.firstChild);
+    nav.classList.add("has-toggle");
+    ol.addEventListener("click", function (e) { if (e.target.tagName === "A") nav.classList.remove("open"); });
+  }
 
   /* 웹(https)에서 열었을 때 PDF 링크 바꾸기. PC(file://)에서는 그대로 로컬 PDF를 엽니다.
      - spec: ../specs/4G/ts_136304v100900p.pdf#page=30

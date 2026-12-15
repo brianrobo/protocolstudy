@@ -58,6 +58,7 @@
    ├─ STUDY_GUIDE.md     ← 이 파일
    ├─ spec.sh            ← pg / hd / show 검색 함수
    ├─ render.sh, split.ps1 ← 렌더링 확인
+   ├─ mobile.sh, mobile.html, mobile-check.mjs ← 스마트폰 폭 확인
    ├─ book_text/         ← 책 텍스트 (main_FULL.txt, main_chNN.txt, refA/B/C_*.txt)
    └─ render/            ← 스크린샷 출력
 ```
@@ -193,6 +194,19 @@ bash _work/render.sh ch03-rrc.html dark 9000      # 다크 모드 일부 확인
 - `_p0.png`부터 끝까지 **모든 조각을 눈으로 봅니다**. 특히 SVG 글자 겹침/잘림, 표 열 폭, 코드 블록 넘침.
 - 페이지가 24000px보다 길면 세 번째 인자로 높이를 늘립니다.
 - `split.ps1`은 **ASCII만** 씁니다(Windows PowerShell 5.1이 BOM 없는 UTF-8 한글 주석을 잘못 읽어 `param`이 무시됨).
+
+### 9.1 스마트폰 확인 (2026-12-16 추가)
+
+```bash
+node _work/mobile-check.mjs 390          # 모든 페이지: 화면 폭을 넘치는 요소가 있으면 OVERFLOW + 요소 목록
+bash _work/mobile.sh ch03-rrc.html light 7000   # 390px 폭 화면을 2배 해상도로 찍음 → _work/render/ch03-rrc_light_m_p0.png …
+```
+
+- 새 장을 만들면 `mobile-check.mjs`가 **모두 ok**여야 합니다. (`render.sh`에 좁은 폭을 주면 headless Chrome 창 최소 폭 때문에 잘못 찍히므로, 폰 화면은 iframe을 쓰는 `mobile.sh`로 봅니다.)
+- 모바일 처리는 공통 파일이 다 합니다. 페이지 HTML에 따로 할 일은 없습니다.
+  - `style.css`: 900px 이하 한 단 레이아웃(`minmax(0,1fr)`: 긴 코드·표가 화면을 넓히지 않게), 600px 이하 글자·여백 축소, 그림은 최소 600px로 그림 상자 안에서 옆으로 밀기, 다크 모드 버튼은 오른쪽 아래.
+  - `theme.js`: 표를 `div.tbl-wrap`으로 감싸 표만 옆으로 밀리게 함, 장 목차를 "☰ 이 장 목차" 버튼으로 접음.
+- 그래서 표·코드·SVG는 지금처럼 써도 됩니다. 다만 본문 문장 안에 **띄어쓰기 없는 아주 긴 영어 토큰**은 줄바꿈이 어색하니 피합니다.
 
 ## 10. 환경 메모
 

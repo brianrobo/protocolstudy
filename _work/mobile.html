@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<!-- 스마트폰 폭 확인용: _work/mobile.sh 가 씁니다. ?p=ch03-rrc.html&w=390&h=6000 -->
+<html><body style="margin:0;background:#888">
+<script>
+const q=new URLSearchParams(location.search);
+const f=document.createElement('iframe');
+f.src='../study/'+q.get('p'); f.width=q.get('w')||390; f.height=q.get('h')||6000;
+f.style.cssText='border:0;display:block;background:#fff';
+document.body.appendChild(f);
+</script></body></html>
