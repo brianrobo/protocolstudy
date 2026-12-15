@@ -200,7 +200,7 @@ bash _work/render.sh ch03-rrc.html dark 9000      # 다크 모드 일부 확인
 
 ## 11. GitHub 저장과 웹 호스팅 (2026-12-16 결정)
 
-- **GitHub 비공개 저장소**에 프로젝트 루트를 올립니다. 올리는 것: `study/`, `_work/`(가이드·스크립트), `README.md`, `.gitignore`, `.gitattributes`, `LTE and LTE Adv.mm`.
+- **GitHub 비공개 저장소** https://github.com/brianrobo/protocolstudy (브랜치 main, 이 저장소의 커밋 이메일은 ryun2018@gmail.com로 로컬 설정)에 프로젝트 루트를 올립니다. 올리는 것: `study/`, `_work/`(가이드·스크립트), `README.md`, `.gitignore`, `.gitattributes`, `LTE and LTE Adv.mm`.
 - **절대 올리지 않는 것**(`.gitignore`): 책 PDF 4권(`*.pdf`), 책 텍스트 `_work/book_text/`(저작권), `specs/`(ETSI 원본, 웹에서는 링크로 대체), `_work/render/`.
 - **Cloudflare Pages**가 저장소를 가져가 무료로 호스팅합니다. 설정: Framework preset 없음, Build command 비움, **Build output directory = `study`**, 브랜치 `main`. push하면 자동으로 다시 배포됩니다.
 - 웹에서 열면 `assets/theme.js`의 `fixLinksOnline()`이 링크를 바꿉니다: `../specs/…/ts_NNNNNNvXXYYZZp.pdf#page=N` → ETSI 공식 URL(`…/etsi_ts/<범위>/<번호>/XX.YY.ZZ_60/…pdf#page=N`), 책 PDF 링크는 끄고 "PC에서만 열림" 표시. PC(file://)에서는 그대로 로컬 PDF.
