@@ -12,7 +12,7 @@
   <header class="chapter-head">
     <div class="kicker">STUDY NOTES</div>
     <h1>LTE 프로토콜 학습 노트</h1>
-    <p>책 두 권을 장 단위로 공부합니다. 두 노트는 같은 형식(책 → 비유 → 다른 책 → 3GPP spec)이고, 겹치는 절은 서로 링크로 이어집니다.</p>
+    <p>책 두 권과 spec 한 권을 단위별로 공부합니다. 세 노트는 같은 틀(원문 → 비유 → 다른 자료 → 확인)이고, 겹치는 절은 서로 링크로 이어집니다.</p>
   </header>
 
   <div class="tracks">
@@ -32,13 +32,22 @@
       <div class="bar"><i style="width:0%"></i></div>
       <div class="pg">0 / 16장 · 준비됨: 목차, spec</div>
     </a>
+    <a class="track idle" href="idle/index.html">
+      <div class="ic">🌙</div>
+      <div class="t">UE Procedures in Idle Mode</div>
+      <div class="bk">3GPP TS 36.304 (Rel-10 v10.9.0 · 최신 v19.3.0)</div>
+      <div class="d">책이 아니라 <b>spec 원문</b>을 절 순서대로 읽습니다. PLMN 선택, 셀 선택·재선택, 접속 제한, Paging과 DRX입니다.</div>
+      <div class="bar"><i style="width:0%"></i></div>
+      <div class="pg">0 / 10단원 · 준비됨: 목차, spec</div>
+    </a>
   </div>
 
-  <h2>🔗 두 노트가 만나는 곳</h2>
+  <h2>🔗 노트들이 만나는 곳</h2>
   <p>같은 절차를 무선 노트는 "메시지와 동작"으로, 보안 노트는 "왜 그렇게 설계했나"로 봅니다. 아래 순서로 오가며 읽으면 좋습니다.</p>
   <table>
     <tr><th>주제</th><th>📡 무선 프로토콜</th><th>🔐 LTE Security</th></tr>
     <tr><td>전체 구조, 보안이 놓이는 자리</td><td><a href="radio/ch01-introduction.html">1장</a> EPS 구조, 프로토콜 스택</td><td>6장 EPS Security Architecture</td></tr>
+    <tr><td>Idle 절차 전체 (spec 원문으로 다시 읽기)</td><td><a href="radio/ch02-idle-mode.html">2장</a> Idle Mode Procedure</td><td>— <span class="src">(🌙 Idle Mode 노트 전체가 이 장의 확장판)</span></td></tr>
     <tr><td>단말 식별 (IMSI, GUTI)</td><td><a href="radio/ch02-idle-mode.html">2장</a> 위치 등록, Paging</td><td>7.1 Identification</td></tr>
     <tr><td>인증과 키 계층</td><td><a href="radio/ch03-rrc.html#s3-5">3.5절</a> Security</td><td>7.2 EPS AKA · 7.3 Key Hierarchy</td></tr>
     <tr><td>Security Mode Command</td><td><a href="radio/ch03-rrc.html#s3-5">3.5절</a></td><td>8.2 NAS · 8.3 AS 보호</td></tr>

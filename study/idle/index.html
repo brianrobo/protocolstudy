@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UE Procedures in Idle Mode 학습 노트 (TS 36.304)</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<main class="wide">
+  <header class="chapter-head">
+    <div class="kicker">STUDY NOTES · 3GPP TS 36.304</div>
+    <h1>UE Procedures in Idle Mode 학습 노트</h1>
+    <p>이 노트의 교재는 책이 아니라 <b>spec 원문</b>입니다. TS 36.304를 절 순서대로 읽으면서, 문장 하나하나가 무슨 뜻인지 풀어 갑니다. 무선 프로토콜 노트 2장이 "개념 한 바퀴"라면, 이 노트는 "원문 정독"입니다.</p>
+    <div class="legend">
+      <span class="l-spec">📜 ① spec 원문과 풀이</span>
+      <span class="l-analogy">🏠 ② 일상 비유 + 삽화</span>
+      <span class="l-book">📖 ③ 책에서는 어떻게 설명하나</span>
+      <span class="l-ref">📚 ④ 관련 spec · 다른 세대 · 최신판</span>
+    </div>
+  </header>
+
+  <div class="part">PART 1 · 전체 그림</div>
+  <div class="chapters">
+    <div class="ch"><span class="badge">예정</span><div class="n">단원 1 · §1–§4.1</div><div class="t">Idle Mode란 무엇인가</div><div class="s">Scope · 용어 정의(camped, suitable cell, acceptable cell …) · Idle 절차의 전체 흐름(Figure 4.1-1)</div><div class="x">↔ 무선 2.1절</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">단원 2 · §4.2–§4.3</div><div class="t">AS와 NAS의 역할 분담 · 서비스 종류</div><div class="s">Table 4.2-1: 누가 무엇을 하나 · Limited / Normal / Operator service</div><div class="x">↔ 무선 2.1절, 2.8절</div></div>
+  </div>
+
+  <div class="part">PART 2 · 셀을 고르는 절차 (§5)</div>
+  <div class="chapters">
+    <div class="ch"><span class="badge">예정</span><div class="n">단원 3 · §5.1</div><div class="t">PLMN 선택</div><div class="s">AS가 NAS에 보고하는 것 · high quality PLMN(RSRP ≥ −110 dBm) · TS 23.122와의 연결</div><div class="x">↔ 무선 2.2절</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">단원 4 · §5.2.1–§5.2.3, §5.2.6–§5.2.9</div><div class="t">Cell 선택과 Idle 상태도</div><div class="s">상태와 전이(Figure 5.2.2-1) · Initial / Stored information 선택 · S 기준(Srxlev, Squal) · Camped Normally · Any Cell Selection</div><div class="x">↔ 무선 2.3절</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">단원 5 · §5.2.4 (앞부분)</div><div class="t">Cell 재선택 ① 우선순위와 측정 규칙</div><div class="s">주파수 우선순위 · 전용 우선순위와 T320 · 언제 이웃을 재나(S<sub>IntraSearch</sub>, S<sub>nonIntraSearch</sub>) · Mobility state와 scaling</div><div class="x">↔ 무선 2.4~2.7절</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">단원 6 · §5.2.4 (뒷부분)</div><div class="t">Cell 재선택 ② 평가 기준</div><div class="s">같은 우선순위: R 기준(Q<sub>Hyst</sub>, Q<sub>offset</sub>) · 다른 우선순위: Thresh<sub>X,High/Low</sub> · Treselection · inter-RAT · CSG 셀</div><div class="x">↔ 무선 2.4~2.6절</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">단원 7 · §5.3</div><div class="t">셀 예약과 접속 제한</div><div class="s">cellBarred · reserved for operator use · Access Class · 긴급 호</div><div class="x">↔ 무선 2.8절, 3.4절 ACB</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">단원 8 · §5.4–§5.5</div><div class="t">Tracking Area 등록 · CSG 수동 선택</div><div class="s">AS가 TA를 NAS에 알리는 방법 · TS 24.301의 TAU와의 연결 · 수동 CSG 선택</div><div class="x">↔ 무선 2.2절</div></div>
+  </div>
+
+  <div class="part">PART 3 · 듣는 절차 (§6–§8)와 비교</div>
+  <div class="chapters">
+    <div class="ch"><span class="badge">예정</span><div class="n">단원 9 · §6–§8</div><div class="t">방송 수신 · Paging과 DRX · Logged measurements</div><div class="s">시스템 정보 · MBMS · PF/PO 계산식과 subframe pattern · MDT용 기록 측정</div><div class="x">↔ 무선 2.9절, 3.2~3.3절</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">단원 10 · 비교</div><div class="t">세대별 · 판별 비교</div><div class="s">2G(43.022) → 3G(25.304) → 4G → 5G(38.304) · Rel-10에서 v19까지 무엇이 더해졌나</div></div>
+  </div>
+
+  <h2>📚 참고 자료</h2>
+  <h3>교재가 되는 spec</h3>
+  <table>
+    <tr><th>역할</th><th>spec</th><th>쓰임</th></tr>
+    <tr><td><b>교재</b></td><td><a href="../../specs/4G/ts_136304v100900p.pdf">TS 36.304</a> v10.9.0 <span class="src">(Rel-10, 34쪽)</span></td><td>이 노트가 절 순서대로 읽는 원문. 무선 노트와 같은 Release</td></tr>
+    <tr><td>최신판</td><td><a href="../../specs/4G/ts_136304v190300p.pdf">TS 36.304</a> v19.3.0</td><td>Rel-10 뒤에 더해진 것 확인</td></tr>
+    <tr><td>NAS 쪽</td><td><a href="../../specs/4G/ts_123122v100500p.pdf">TS 23.122</a> v10.5.0 · <a href="../../specs/all_generations/ts_123122v190700p.pdf">v19.7.0</a></td><td>PLMN 선택 규칙. 36.304 §5.1이 가리키는 곳</td></tr>
+    <tr><td>파라미터</td><td><a href="../../specs/4G/ts_136331v102200p.pdf">TS 36.331</a> v10.22.0</td><td>SIB1, SIB3~SIB8과 Paging 메시지. 36.304의 변수들이 실제로 방송되는 곳</td></tr>
+    <tr><td>등록</td><td><a href="../../specs/4G/ts_124301v101500p.pdf">TS 24.301</a> v10.15.0</td><td>Attach, TAU, 타이머</td></tr>
+    <tr><td>다른 세대</td><td><a href="../../specs/5G/ts_138304v190300p.pdf">TS 38.304</a> · <a href="../../specs/3G/ts_125304v190100p.pdf">TS 25.304</a> · <a href="../../specs/2G/ts_143022v190100p.pdf">TS 43.022</a></td><td>5G · 3G · 2G의 Idle 절차</td></tr>
+  </table>
+  <h3>함께 보는 자료</h3>
+  <table>
+    <tr><th>자료</th><th>쓰임</th></tr>
+    <tr><td><a href="../radio/ch02-idle-mode.html">📡 무선 프로토콜 노트 2장</a> (캠핑 비유)</td><td>같은 내용의 개념 정리. 먼저 읽고 오면 원문이 쉽습니다</td></tr>
+    <tr><td>참고 A·B·C</td><td>실제 로그, 재선택 파라미터 실무, 2G/3G와의 비교</td></tr>
+  </table>
+  <p class="src">측정 정확도와 재선택 지연 요구사항은 TS 36.133에 있습니다. 필요한 단원에서 받아서 씁니다.</p>
+</main>
+</body>
+</html>
