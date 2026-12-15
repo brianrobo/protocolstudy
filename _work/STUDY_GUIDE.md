@@ -47,7 +47,6 @@
 ├─ Design, Deployment and Performance of 4G-LTE Networks ...pdf ← 참고 B
 ├─ Introduction to mobile network engineering ... .pdf          ← 참고 C
 ├─ LTE Security, Second Edition ... (z-lib.org).pdf             ← 참고 D (보안 전문서, 2026-12-16 추가)
-│    (같은 책의 "LTE SECURITY SECOND EDITION -- ... ( WeLib.org ).pdf"는 글자 없는 스캔본이라 쓰지 않음)
 ├─ specs/
 │  ├─ 4G/  5G/  3G/  2G/  2G_3G_common/  all_generations/        ← ETSI PDF
 │  ├─ _text/        ← spec PDF를 pdftotext로 바꾼 검색용 txt (파일명 같음)
