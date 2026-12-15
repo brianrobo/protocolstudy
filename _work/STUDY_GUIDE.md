@@ -22,7 +22,7 @@
 | 2 Idle Mode Procedure | `study/ch02-idle-mode.html` | ✅ 완료 | **캠핑**(셀=캠핑장, DRX=텐트에서 잠, Paging=안내방송, TAU=본사에 위치 신고) | SVG 9개, 퀴즈 7문항, Paging PF/PO 계산 예 |
 | 3 RRC | `study/ch03-rrc.html` | ✅ 완료 | **호텔 체인**(RRC=프런트 데스크, SRB=창구, SI=로비 안내판, Handover=다른 지점 이동, 보안 키=마스터키→객실 열쇠) | SVG 9개, 퀴즈 7문항, Tbarring·SI-window·A3 계산 예. 책의 "DRB 최대 8개"는 spec(maxDRB=11)과 다름 |
 | 4 PDCP | `study/ch04-pdcp.html` | ✅ 완료 | **우체국 등기 창구**(헤더 압축=주소 줄여 쓰기, 무결성=봉인 도장, 암호화=자물쇠, SN=일련번호, status report=수령표) | SVG 9개, 퀴즈 7문항. discardTimer는 DRB 전용, Fig 4.7의 "ACK 11"은 FMS로 암시될 뿐 |
-| 5 RLC | `ch05-rlc.html` | 예정 | | p.101 |
+| 5 RLC | `study/ch05-rlc.html` | ✅ 완료 | **이삿짐 센터**(분할=짐칸에 맞춰 자르기, LI=송장 길이, reordering=트럭 도착 순서 정리, ARQ=분실 짐 재발송, window=번호표 범위) | SVG 10개, 퀴즈 7문항. LI 최대 2047(0 예약), window 크기는 상수(§7.2), poll 조건 5번째(window stall) |
 | 6 MAC | `ch06-mac.html` | 예정 | | p.119 |
 | 7 신기능 개요 | | 예정 | | p.153 |
 | 8 VoLTE · 9 HeNB · 10 PWS · 11 MBMS · 12 CA · 13 Relay · 14 MDT · 15 eICIC | | 예정 | | p.160 / 185 / 205 / 217 / 241 / 264 / 277 / 293 |
@@ -33,7 +33,7 @@
 
 - 3장 RRC: 36.331 ✅, 38.331 ✅, 25.331 ✅, 44.018 ✅, 36.300 ⬇(전체 구조), 33.401 ⬇(보안, 3.5절이 필요하면)
 - 4장 PDCP: 36.323 ✅ (v10.3.0 + v19.0.0), 38.323 ✅, 37.324 ✅(SDAP), 33.401 ✅, 25.323 ✅
-- 5장 RLC: 36.322 ⬇, 38.322 ⬇
+- 5장 RLC: 36.322 ✅ (v10.0.0 + v19.0.0), 38.322 ✅, 25.322 ✅
 - 6장 MAC: 36.321 ⬇, 38.321 ⬇
 - 1장에서 쓴 UE Category: 36.306 ✅ (v10.15.0, 3장 DRB 개수 확인에도 씀)
 - 8장 이후: 그 장의 Reference 목록을 보고 결정

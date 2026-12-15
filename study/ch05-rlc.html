@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ch.5 RLC — LTE 학습 노트</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/theme.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav class="toc">
+  <a class="home" href="index.html">← 학습 노트 목차</a>
+  <ol>
+    <li><a href="#intro">5.0 RLC는 어디서 무엇을</a></li>
+    <li><a href="#s5-1">5.1 세 가지 모드</a></li>
+    <li class="sub"><a href="#s5-1-1">5.1.1 TM</a></li>
+    <li class="sub"><a href="#s5-1-2">5.1.2 UM</a></li>
+    <li class="sub"><a href="#s5-1-3">5.1.3 AM</a></li>
+    <li><a href="#s5-2">5.2 Framing</a></li>
+    <li><a href="#s5-3">5.3 Reordering</a></li>
+    <li><a href="#s5-4">5.4 ARQ</a></li>
+    <li class="sub"><a href="#s5-4-1">5.4.1 Polling</a></li>
+    <li class="sub"><a href="#s5-4-2">5.4.2 Status Reporting</a></li>
+    <li class="sub"><a href="#s5-4-3">5.4.3 Retransmission</a></li>
+    <li class="sub"><a href="#s5-4-4">5.4.4 Re-segmentation</a></li>
+    <li><a href="#s5-5">5.5 Window</a></li>
+    <li class="sub"><a href="#s5-5-1">5.5.1 UM Window</a></li>
+    <li class="sub"><a href="#s5-5-2">5.5.2 AM Window</a></li>
+    <li><a href="#s5-6">5.6 SDU Discard</a></li>
+    <li><a href="#s5-7">5.7 Re-establishment</a></li>
+    <li><a href="#s5-8">5.8 PDU Formats</a></li>
+    <li class="sub"><a href="#s5-8-1">5.8.1–5.8.2 TMD · UMD</a></li>
+    <li class="sub"><a href="#s5-8-3">5.8.3–5.8.4 AMD · 조각</a></li>
+    <li class="sub"><a href="#s5-8-5">5.8.5 STATUS PDU</a></li>
+    <li><a href="#gen">＋ 세대별 spec 비교</a></li>
+    <li><a href="#summary">핵심 정리 · 셀프 퀴즈</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="chapter-head">
+  <div class="kicker">CHAPTER 5 · 책 p.101–117</div>
+  <h1>Radio Link Control (RLC) — 나누고, 번호 붙이고, 빠지면 다시 보내기</h1>
+  <p>RLC는 PDCP가 내려 준 패킷(RLC SDU)을 MAC이 알려 준 크기에 맞게 <b>자르거나 붙여서</b>(RLC PDU) 보내고, 받는 쪽에서 <b>순서를 맞춰 다시 조립</b>합니다. AM 모드에서는 빠진 조각을 <b>다시 보내 달라고 요청</b>(ARQ)합니다. 이 장의 비유는 하나로 통일합니다. 바로 <b>이삿짐 센터</b>입니다.</p>
+  <div class="legend">
+    <span class="l-book">📖 책 내용</span>
+    <span class="l-analogy">🚚 일상 비유</span>
+    <span class="l-ref">📚 다른 책</span>
+    <span class="l-spec">📜 3GPP spec 확인</span>
+  </div>
+</header>
+
+<div class="block spec" style="margin-top:0"><span class="tag">📜 이 장에서 쓰는 spec</span>
+<table>
+  <tr><th>Spec</th><th>내용</th><th>역할</th></tr>
+  <tr><td><a href="../specs/4G/ts_136322v100000p.pdf">TS 36.322</a> v10.0.0 <span class="src">/ <a href="../specs/4G/ts_136322v190000p.pdf">v19.0.0</a></span></td><td>E-UTRA RLC protocol specification</td><td>이 장의 <b>원본</b>입니다. 책 5장 Reference [1]. Rel-10 판은 v10.0.0 하나뿐입니다(변경 이력: "Upgrade to Release 10 – no technical change").</td></tr>
+  <tr><td><a href="../specs/4G/ts_136331v102200p.pdf">TS 36.331</a> v10.22.0</td><td>RRC</td><td><code>RLC-Config</code>(타이머·파라미터 값 범위), 최대 재전송 → RLF</td></tr>
+  <tr><td><a href="../specs/5G/ts_138322v190300p.pdf">TS 38.322</a> v19.3.0</td><td>NR RLC</td><td>5G에서 RLC가 얼마나 달라졌는지 비교</td></tr>
+  <tr><td><a href="../specs/5G/ts_138323v190100p.pdf">TS 38.323</a> v19.1.0</td><td>NR PDCP</td><td>5G에서 재정렬(reordering)이 옮겨 간 곳</td></tr>
+  <tr><td><a href="../specs/3G/ts_125322v190000p.pdf">TS 25.322</a> v19.0.0</td><td>UMTS RLC</td><td>3G RLC와 비교(암호화, reset, 자체 SDU discard)</td></tr>
+</table>
+</div>
+
+<!-- ============================ intro ============================ -->
+<h2 id="intro"><span class="num">5.0</span>RLC는 어디서 무엇을 하나</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=115">p.101</a></span>
+<p>RLC의 핵심 일은 <b>framing</b>입니다. 송신 쪽은 RLC SDU를 <b>MAC이 정해 준 크기</b>에 맞춰 <b>분할</b>(segmentation)하거나 <b>연결</b>(concatenation)해서 RLC PDU를 만들고, 수신 쪽은 PDU를 <b>재조립</b>(reassembly)해 SDU로 되돌립니다.</p>
+<ul>
+  <li><b>아래(MAC)와는 logical channel</b>로 연결됩니다. 채널 이름이 실어 나르는 트래픽의 성격을 나타냅니다(6.3.2절).</li>
+  <li><b>위는 보통 PDCP</b>입니다. 다만 PCCH, BCCH, CCCH로 가는 RRC 메시지는 보안이 필요 없어서 PDCP를 건너뛰고 <b>RRC가 바로</b> RLC를 씁니다.</li>
+  <li>RLC 기능은 <b>RLC entity</b>가 수행합니다. Radio bearer를 만들 때 생기고 지울 때 사라지며, <b>TM, UM, AM</b> 중 한 모드로 설정됩니다.</li>
+  <li>RLC entity 하나는 radio bearer 하나만 맡습니다. 양방향 bearer를 UM으로 쓰면 방향마다 UM entity가 하나씩, 즉 <b>둘</b>이 쓰입니다.</li>
+</ul>
+</div>
+
+<div class="block analogy"><span class="tag">🚚 일상 비유 — RLC = "이삿짐 센터"</span>
+<p>고객(PDCP)이 짐(SDU)을 맡기면, 이삿짐 센터(RLC)는 <b>배차실(MAC)이 "이번엔 이만한 트럭이 한 대 나갑니다"</b>라고 알려 줄 때마다 그 짐칸에 꼭 맞게 짐을 꾸립니다. 큰 가구는 나눠 싣고, 작은 상자는 여러 개를 한 트럭에 몰아 싣습니다. 도착지에서는 상자 번호를 보고 순서대로 풀어 고객에게 넘깁니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 265" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs><marker id="a1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5f6670"/></marker></defs>
+  <rect x="20" y="12" width="400" height="56" rx="10" fill="#f4effb" stroke="#7a4bb5"/>
+  <text x="220" y="35" text-anchor="middle" font-weight="700">🧑 고객 ① PDCP</text>
+  <text x="220" y="56" text-anchor="middle" font-size="11.5" fill="#5f6670">사용자 데이터 + 보호가 필요한 RRC (SRB1·SRB2)</text>
+  <rect x="440" y="12" width="300" height="56" rx="10" fill="#fde8e4" stroke="#c0392b"/>
+  <text x="590" y="35" text-anchor="middle" font-weight="700">📢 고객 ② RRC가 직접</text>
+  <text x="590" y="56" text-anchor="middle" font-size="11.5" fill="#5f6670">보안 불필요: PCCH · BCCH · CCCH</text>
+  <rect x="20" y="95" width="720" height="92" rx="12" fill="#fdf5e7" stroke="#c27a12" stroke-width="2"/>
+  <rect x="40" y="105" width="190" height="52" rx="8" fill="#fff" stroke="#2f6fb3"/>
+  <text x="135" y="126" text-anchor="middle" font-weight="700">UM팀</text>
+  <text x="135" y="145" text-anchor="middle" font-size="11.5">나누기 · 번호 · 정리</text>
+  <rect x="245" y="105" width="200" height="52" rx="8" fill="#fff" stroke="#2e8b57"/>
+  <text x="345" y="126" text-anchor="middle" font-weight="700">AM팀</text>
+  <text x="345" y="145" text-anchor="middle" font-size="11.5">+ 확인 전화 · 재발송</text>
+  <rect x="470" y="105" width="250" height="52" rx="8" fill="#fff" stroke="#c0392b"/>
+  <text x="595" y="126" text-anchor="middle" font-weight="700">TM팀</text>
+  <text x="595" y="145" text-anchor="middle" font-size="11.5">받은 그대로 트럭에 (운송장 없음)</text>
+  <text x="380" y="178" text-anchor="middle" font-weight="700" fill="#8a4b00">🚚 이삿짐 센터 = RLC  (radio bearer마다 팀 하나 = RLC entity)</text>
+  <g stroke="#5f6670" stroke-width="1.5" marker-end="url(#a1)">
+    <line x1="135" y1="68" x2="135" y2="103"/><line x1="345" y1="68" x2="345" y2="103"/><line x1="595" y1="68" x2="595" y2="103"/>
+    <line x1="300" y1="188" x2="300" y2="213"/>
+  </g>
+  <line x1="470" y1="213" x2="470" y2="190" stroke="#2f6fb3" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#a1)"/>
+  <text x="292" y="205" text-anchor="end" font-size="11" fill="#5f6670">짐 꾸린 트럭 (RLC PDU)</text>
+  <text x="478" y="205" font-size="11" fill="#2f6fb3">"이번 트럭 짐칸 크기" (전송 기회 + 크기)</text>
+  <rect x="20" y="215" width="720" height="42" rx="10" fill="#eef4fb" stroke="#2f6fb3"/>
+  <text x="380" y="241" text-anchor="middle" font-size="12.5">📞 배차실 = MAC: 트럭(전송 기회)이 생길 때마다 짐칸 크기를 알려 줌 → 센터는 그 크기에 맞춰 꾸림</text>
+</svg>
+<figcaption>RLC는 스스로 보낼 시점과 크기를 정하지 않습니다. <b>MAC이 알려 줄 때만, 알려 준 크기만큼</b> PDU를 만듭니다. 보호가 필요 없는 RRC 메시지(Paging, SI, 첫 연결 요청)는 PDCP를 건너뛰고 TM팀으로 바로 갑니다.</figcaption>
+</figure>
+<table>
+  <tr><th>이삿짐 센터</th><th>RLC 용어</th><th>이삿짐 센터</th><th>RLC 용어</th></tr>
+  <tr><td>고객의 짐 한 덩이</td><td>RLC SDU</td><td>짐 꾸린 트럭 한 대분</td><td>RLC PDU</td></tr>
+  <tr><td>운송장 번호</td><td>SN (Sequence Number)</td><td>"앞/뒤가 잘린 짐" 스티커</td><td>FI (Framing Info)</td></tr>
+  <tr><td>송장의 "짐 A는 700kg"</td><td>LI (Length Indicator)</td><td>"다 받으셨나요?" 표시</td><td>Polling (P bit)</td></tr>
+  <tr><td>"3번 트럭이 안 왔어요" 전화</td><td>STATUS PDU (NACK)</td><td>다시 보낼 때 더 잘게 나눔</td><td>Re-segmentation</td></tr>
+  <tr><td>확인 없이 출발 가능한 트럭 수</td><td>Window</td><td>빠진 트럭 기다리는 최대 시간</td><td>t-Reordering</td></tr>
+</table>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.322 §4.2.1 · §4.3.2 · §4.5</span>
+<blockquote class="spec-quote">The following services are expected by RLC from lower layer (i.e. MAC): data transfer; notification of a transmission opportunity, together with the total size of the RLC PDU(s) to be transmitted in the transmission opportunity.
+<span class="cite">— TS 36.322 v10.0.0 §4.3.2 · <a href="../specs/4G/ts_136322v100000p.pdf#page=13">PDF p.13</a></span></blockquote>
+<p><span class="check ok">일치</span> "MAC이 크기를 정하고 RLC가 맞춘다"는 책의 설명 그대로입니다. §4.2.1도 "RLC PDUs are formed only when a transmission opportunity has been notified by lower layer"라고 못 박습니다(<a href="../specs/4G/ts_136322v100000p.pdf#page=10">PDF p.10</a>). 그래서 LTE RLC는 PDU를 <b>미리 만들어 둘 수 없습니다</b>. 5G에서 이 점이 바뀝니다(세대별 비교).</p>
+<blockquote class="spec-quote">For the purpose of MAC buffer status reporting, the UE shall consider the following as data available for transmission in the RLC layer: RLC SDUs, or segments thereof, that have not yet been included in an RLC data PDU; RLC data PDUs, or portions thereof, that are pending for retransmission (RLC AM). In addition, if a STATUS PDU has been triggered and t-StatusProhibit is not running or has expired, the UE shall estimate the size of the STATUS PDU …
+<span class="cite">— TS 36.322 v10.0.0 §4.5 Data available for transmission · <a href="../specs/4G/ts_136322v100000p.pdf#page=14">PDF p.14</a></span></blockquote>
+<p><span class="check new">더 알기</span> 책에 없는 반대 방향의 정보 흐름입니다. 센터가 배차실에 "우리 창고에 이만큼 쌓였어요"라고 알려야 트럭을 받습니다. 이것이 6장의 <b>BSR</b>(Buffer Status Report)이고, 그 양에는 <b>새 짐 + 재발송할 짐 + 보낼 STATUS PDU의 예상 크기</b>가 모두 들어갑니다.</p>
+</div>
+
+<!-- ============================ 5.1 ============================ -->
+<h2 id="s5-1"><span class="num">5.1</span>RLC 기능과 구조 — 세 가지 모드</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=115">p.101–104</a> (Fig 5.1–5.3)</span>
+<table>
+  <tr><th>&nbsp;</th><th>TM</th><th>UM</th><th>AM</th></tr>
+  <tr><td><b>위 계층</b></td><td>RRC</td><td>PDCP</td><td>PDCP</td></tr>
+  <tr><td><b>Logical channel</b></td><td>PCCH, BCCH, CCCH</td><td>DTCH (책 기준)</td><td>DCCH, DTCH</td></tr>
+  <tr><td><b>헤더</b></td><td>없음</td><td>FI, SN, LI</td><td>D/C, RF, P, FI, SN, LI (+ 조각이면 LSF, SO)</td></tr>
+  <tr><td><b>Framing</b></td><td>없음 (SDU = PDU)</td><td>분할 · 연결 · 재조립</td><td>분할 · 연결 · 재조립 + <b>재분할</b></td></tr>
+  <tr><td><b>재정렬</b></td><td>없음</td><td>HARQ reordering</td><td>HARQ reordering</td></tr>
+  <tr><td><b>재전송(ARQ)</b></td><td>없음</td><td>없음</td><td>Polling, Status, 재전송</td></tr>
+  <tr><td><b>방향</b></td><td>단방향</td><td>단방향 (양방향 bearer면 2개)</td><td>양방향 (송신 쪽 + 수신 쪽)</td></tr>
+  <tr><td><b>쓰임</b></td><td>Paging, SI, SRB0</td><td>VoIP, 실시간 스트리밍</td><td>SRB1/2, 웹, 파일 전송</td></tr>
+</table>
+</div>
+
+<div class="block analogy"><span class="tag">🚚 일상 비유 — 센터의 세 가지 서비스 상품</span>
+<figure class="illu">
+<svg viewBox="0 0 760 245" font-family="Malgun Gothic, sans-serif" font-size="12">
+  <g text-anchor="middle">
+    <rect x="15" y="10" width="236" height="225" rx="12" fill="#fde8e4" stroke="#c0392b" stroke-width="2"/>
+    <text x="133" y="42" font-size="24">📄</text><text x="133" y="68" font-size="13.5" font-weight="700">전단지 배달 = TM</text>
+    <text x="133" y="86" font-size="11" fill="#5f6670">봉투째 그대로 넣기만</text>
+    <rect x="262" y="10" width="236" height="225" rx="12" fill="#eef4fb" stroke="#2f6fb3" stroke-width="2"/>
+    <text x="380" y="42" font-size="24">🥬</text><text x="380" y="68" font-size="13.5" font-weight="700">신선식품 퀵 = UM</text>
+    <text x="380" y="86" font-size="11" fill="#5f6670">늦으면 의미 없음, 빠지면 포기</text>
+    <rect x="509" y="10" width="236" height="225" rx="12" fill="#edf7f1" stroke="#2e8b57" stroke-width="2"/>
+    <text x="627" y="42" font-size="24">💎</text><text x="627" y="68" font-size="13.5" font-weight="700">귀중품 이사 = AM</text>
+    <text x="627" y="86" font-size="11" fill="#5f6670">하나도 빠짐없이, 늦더라도</text>
+  </g>
+  <g>
+    <text x="35" y="114" fill="#c0392b">✖ 운송장(헤더)</text>
+    <text x="35" y="134" fill="#c0392b">✖ 나누기 · 합치기</text>
+    <text x="35" y="154" fill="#c0392b">✖ 상자 번호(SN)</text>
+    <text x="35" y="174" fill="#c0392b">✖ 도착지 순서 정리</text>
+    <text x="35" y="194" fill="#c0392b">✖ 확인 전화 · 재발송</text>
+    <text x="282" y="114" fill="#1e7a45">✔ 운송장(헤더)</text>
+    <text x="282" y="134" fill="#1e7a45">✔ 나누기 · 합치기</text>
+    <text x="282" y="154" fill="#1e7a45">✔ 상자 번호(SN 5·10비트)</text>
+    <text x="282" y="174" fill="#1e7a45">✔ 도착지 순서 정리</text>
+    <text x="282" y="194" fill="#c0392b">✖ 확인 전화 · 재발송</text>
+    <text x="529" y="114" fill="#1e7a45">✔ 운송장(헤더)</text>
+    <text x="529" y="134" fill="#1e7a45">✔ 나누기 · 합치기 + 다시 쪼개기</text>
+    <text x="529" y="154" fill="#1e7a45">✔ 상자 번호(SN 10비트)</text>
+    <text x="529" y="174" fill="#1e7a45">✔ 도착지 순서 정리</text>
+    <text x="529" y="194" fill="#1e7a45">✔ 확인 전화 · 재발송</text>
+  </g>
+  <g text-anchor="middle" font-size="11" font-weight="700">
+    <text x="133" y="222" fill="#c0392b">PCCH · BCCH · CCCH</text>
+    <text x="380" y="222" fill="#2f6fb3">DTCH: VoIP, 스트리밍</text>
+    <text x="627" y="222" fill="#1e7a45">DCCH · DTCH: RRC, 웹, 파일</text>
+  </g>
+</svg>
+<figcaption>오른쪽으로 갈수록 서비스가 늘고 운송장(헤더)도 길어집니다. 신선식품은 "어제 못 받은 상추"를 오늘 다시 받아도 소용이 없어서 재발송을 하지 않습니다. VoIP가 UM을 쓰는 이유입니다.</figcaption>
+</figure>
+</div>
+
+<div class="block ref"><span class="tag">📚 다른 책에서 함께 보기</span>
+<ul>
+  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 2.5 LTE Radio Link Control(<a href="../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=85">p.55</a>), 2.5.2 RLC Modes(<a href="../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=87">p.57</a>). <b>QCI에 따라 모드를 고른다</b>는 실무 감각이 있습니다. 어떤 eNB 구현은 QCI 7을 UM에, 최선형 QCI 6/9를 AM에 연결합니다. 또 Paging이 TM이라 재전송이 없으므로, 못 받으면 <b>RLC 재전송이 아니라 MME/eNB의 재paging</b>으로 다시 시도한다는 설명이 좋습니다.</li>
+  <li><b>참고 A</b> <i>LTE Signaling</i>: 1.12.6 Radio Link Control (RLC) Protocol(<a href="../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=129">p.111</a>). TM을 "store and forward"로 설명하고, CCCH(LCID = 0)가 TM으로 간다는 점, UM에서 분할(Fig 1.100)과 연결(Fig 1.101)이 MAC PDU 안에서 어떻게 보이는지 그림으로 보여 줍니다.</li>
+</ul>
+</div>
+
+<h3 id="s5-1-1">5.1.1 TM — 사실상 "빈" entity</h3>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=115">p.101–102</a> (Fig 5.1)</span>
+<p>TM은 보안이 필요 없는 특수 RRC 메시지(PCCH의 Paging, BCCH의 SI, CCCH의 SRB0 메시지)만 나릅니다. 아무 기능도 하지 않는 <b>null entity</b>라서 SDU가 그대로 PDU가 되고, <b>헤더도 없습니다</b>. 헤더가 없으니 조건이 붙습니다.</p>
+<ul>
+  <li>PDU 하나에 <b>RRC 메시지 하나가 통째로</b> 들어가야 합니다. 그러면 PDU끼리 관계가 없어서 순서가 바뀌어도 재정렬이 필요 없습니다.</li>
+  <li>SN이 없으니 중복 수신을 다른 방법으로 처리해야 합니다. PCCH, BCCH는 재전송이 아예 없어 중복이 없고, CCCH는 HARQ 재전송이 있지만 <b>HARQ 프로세스</b>가 중복을 걸러 냅니다.</li>
+</ul>
+<p>TM은 단방향만 지원하고, 송신 TM entity에는 MAC이 기회를 줄 때까지 SDU를 담아 두는 <b>transmission buffer</b>만 있습니다.</p>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.322 §4.2.1.1</span>
+<blockquote class="spec-quote">A TM RLC entity can be configured to deliver/receive RLC PDUs through the following logical channels: BCCH, DL/UL CCCH and PCCH. … When a transmitting TM RLC entity forms TMD PDUs from RLC SDUs, it shall: not segment nor concatenate the RLC SDUs; not include any RLC headers in the TMD PDUs.
+<span class="cite">— TS 36.322 v10.0.0 §4.2.1.1.1–4.2.1.1.2 · <a href="../specs/4G/ts_136322v100000p.pdf#page=10">PDF p.10</a></span></blockquote>
+<p><span class="check ok">일치</span> 채널 목록과 "분할도 연결도 헤더도 없음"이 책과 같습니다.</p>
+<p><span class="check new">더 알기</span> 최신 v19.0.0의 TM 채널 목록은 "BCCH, <b>BR-BCCH</b>, DL/UL CCCH, PCCH and <b>SBCCH</b>"로 늘었습니다(<a href="../specs/4G/ts_136322v190000p.pdf#page=10">PDF p.10</a>). BR-BCCH는 저가 IoT 단말(eMTC)용 SI, SBCCH는 단말 간 직접 통신(sidelink)용 방송 채널입니다. 새 기능이 생겨도 "보호 필요 없는 방송·첫 연락은 TM"이라는 원칙은 그대로입니다.</p>
+</div>
+
+<h3 id="s5-1-2">5.1.2 UM — 빠르게, 재전송 없이</h3>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=116">p.102–103</a> (Fig 5.2)</span>
+<p>UM은 VoIP, 실시간 스트리밍처럼 <b>지연에 민감한</b> 사용자 트래픽용입니다. 책은 "UM은 사용자 평면 전용이라 logical channel은 <b>DTCH뿐</b>"이라고 씁니다. 재전송이 없으니 수신 측 피드백도 없고, 그래서 "Unacknowledged"입니다.</p>
+<ul>
+  <li><b>Framing</b>: 송신 쪽은 분할·연결, 수신 쪽은 재조립을 합니다. 이를 위한 정보가 헤더에 들어갑니다.</li>
+  <li><b>SN</b>: 헤더에 SN이 있어, 여러 HARQ 프로세스 때문에 순서가 뒤바뀐 PDU를 <b>재정렬</b>합니다. reordering timer와 상태 변수로 구현합니다.</li>
+  <li>단방향 entity이고, 양방향 bearer면 송신 entity와 수신 entity를 하나씩 씁니다.</li>
+</ul>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.322 §4.2.1.2 · §7.2</span>
+<blockquote class="spec-quote">An UM RLC entity can be configured to deliver/receive RLC PDUs through the following logical channels: DL/UL DTCH, <b>MCCH or MTCH</b>. … NOTE: HARQ reordering is not applicable for MCCH or MTCH reception.
+<span class="cite">— TS 36.322 v10.0.0 §4.2.1.2.1 · <a href="../specs/4G/ts_136322v100000p.pdf#page=10">PDF p.10–11</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> Rel-10 spec에서 UM은 DTCH만이 아니라 <b>MCCH와 MTCH</b>(MBMS 방송의 제어/데이터 채널, 11장)도 나릅니다. MCCH는 이름 그대로 <b>제어</b> 채널이므로 "UM = 사용자 평면 전용"은 유니캐스트에 한한 설명입니다. 방송은 HARQ 재전송이 없으니 재정렬도 필요 없고, 그래서 §7.2는 "UM_Window_Size = 0 when the receiving UM RLC entity is configured for MCCH or MTCH"라고 창 크기를 0으로 둡니다(<a href="../specs/4G/ts_136322v100000p.pdf#page=36">PDF p.36</a>).</p>
+<p><span class="check new">더 알기</span> 반대로 RRC 쪽에는 "RLC AM is the only applicable RLC mode for SRB1 and SRB2"라는 문장이 있습니다(36.331 RadioResourceConfigDedicated field descriptions, <a href="../specs/4G/ts_136331v102200p.pdf#page=189">PDF p.189</a>). 유니캐스트 RRC 메시지는 UM으로 보낼 수 없습니다.</p>
+</div>
+
+<h3 id="s5-1-3">5.1.3 AM — 재전송으로 손실 없이</h3>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=117">p.103–104</a> (Fig 5.3)</span>
+<p>AM의 핵심은 <b>재전송</b>입니다. 손실이 없으므로 가장 많이 쓰입니다. 제어 평면에서는 TM이 아닌 모든 RRC 메시지(DCCH), 사용자 평면에서는 웹, 파일 전송 같은 interactive/background 트래픽(DTCH)이 AM을 씁니다.</p>
+<ul>
+  <li>Framing과 HARQ reordering은 UM과 같고, 여기에 <b>ARQ 기능</b>(polling, status reporting, 재전송, 재분할)이 더해집니다. 이것을 송수신 window와 상태 변수로 구현합니다.</li>
+  <li>수신 측 피드백인 <b>status report</b>는 <b>RLC Control PDU</b>로 갑니다. 그래서 AM에는 Data PDU와 Control PDU 두 종류가 있고, 헤더의 1비트 <b>D/C</b>로 구분합니다.</li>
+  <li><b>전송 우선순위</b>: Control PDU &gt; 재전송 Data PDU &gt; 새 Data PDU.</li>
+  <li>AM entity 하나가 <b>송신 쪽과 수신 쪽을 함께</b> 가집니다(양방향).</li>
+</ul>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.322 §5.1.3.1.1 · §4.2.1.3.2</span>
+<blockquote class="spec-quote">The transmitting side of an AM RLC entity shall prioritize transmission of RLC control PDUs over RLC data PDUs. The transmitting side of an AM RLC entity shall prioritize retransmission of RLC data PDUs over transmission of new AMD PDUs.
+<span class="cite">— TS 36.322 v10.0.0 §5.1.3.1.1 · <a href="../specs/4G/ts_136322v100000p.pdf#page=16">PDF p.16</a></span></blockquote>
+<p><span class="check ok">일치</span> 책의 우선순위 세 단계가 spec 두 문장 그대로입니다. 이삿짐 센터로 말하면 "확인 전화 &gt; 빠진 짐 재발송 &gt; 새 짐" 순서입니다. 확인 전화가 늦으면 상대가 다음 짐을 못 보내므로(5.5절 window stalling) 전화가 가장 먼저입니다.</p>
+<blockquote class="spec-quote">… if the RLC data PDU to be retransmitted does not fit within the total size of RLC PDU(s) indicated by lower layer …, the AM RLC entity can re-segment the RLC data PDU into AMD PDU segments; the number of re-segmentation is not limited.
+<span class="cite">— TS 36.322 v10.0.0 §4.2.1.3.2 Transmitting side · <a href="../specs/4G/ts_136322v100000p.pdf#page=13">PDF p.13</a></span></blockquote>
+<p><span class="check new">더 알기</span> "재분할 횟수에 제한이 없다"는 문장은 책에 없습니다. 조각을 다시 조각으로 쪼갤 수도 있습니다. 횟수를 묶는 것은 재분할이 아니라 <b>재전송 횟수</b>(maxRetxThreshold, 5.4.3절)입니다.</p>
+</div>
+
+<!-- ============================ 5.2 ============================ -->
+<h2 id="s5-2"><span class="num">5.2</span>Framing — 짐칸 크기에 맞춰 나누고 합치기</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=119">p.105–106</a> (Fig 5.4–5.6)</span>
+<p>MAC이 전송 기회와 크기를 알려 주면 RLC는 그 크기를 채웁니다(AM이면 Control PDU와 재전송 PDU가 먼저). 보통 새 Data PDU는 기회당 <b>하나</b> 만듭니다.</p>
+<ul>
+  <li><b>도착 순서대로</b> SDU를 분할/연결합니다. PDU의 payload는 하나 이상의 <b>SDU element</b>(SDU 전체 또는 SDU 조각)로 이루어지고, 각 element는 바이트 정렬입니다.</li>
+  <li>분할은 <b>첫 element와 마지막 element에만</b> 허용됩니다. payload에는 padding이 없어서 element가 적어도 하나는 있습니다.</li>
+  <li><b>FI</b>(Framing Info, 2비트): 첫 비트는 "payload 첫 바이트가 SDU의 첫 바이트인가", 둘째 비트는 "payload 마지막 바이트가 SDU의 마지막 바이트인가"입니다.</li>
+  <li><b>LI</b>(Length Indicator, 11비트): 여러 element를 붙였으면 각 길이를 바이트로 알려 줍니다. <b>마지막 element에는 LI가 없습니다</b>(전체 크기에서 빼면 나오므로). element가 하나면 LI도 없습니다. 책은 "LI가 11비트라 element 최대 크기는 <b>2048바이트</b>"라고 씁니다. 그보다 큰 SDU는 여러 PDU로 나눕니다.</li>
+  <li><b>재조립</b>: FI와 LI로 SDU를 복원합니다. 조각이 다 모인 SDU만 조립하고, 빠진 조각이 있으면 UM은 버리고 AM은 재전송을 요청합니다. 조립한 SDU는 <b>SN 오름차순</b>으로 올려 보냅니다.</li>
+</ul>
+</div>
+
+<div class="block analogy"><span class="tag">🚚 일상 비유 — 짐칸에 맞춰 자르고, 스티커 붙이고, 송장에 길이 적기</span>
+<figure class="illu">
+<svg viewBox="0 0 760 290" font-family="Malgun Gothic, sans-serif" font-size="12.5">
+  <text x="10" y="20" font-weight="700">고객이 맡긴 짐 3개(A 700 B, B 400 B, C 300 B)를 트럭 2대(짐칸 1000 B, 400 B)에 싣기</text>
+  <text x="10" y="52" font-weight="700">짐 (SDU)</text>
+  <rect x="150" y="35" width="280" height="30" fill="#c9dcf2" stroke="#2f6fb3"/><text x="290" y="55" text-anchor="middle">A · 700</text>
+  <rect x="430" y="35" width="160" height="30" fill="#f6dcb5" stroke="#c27a12"/><text x="510" y="55" text-anchor="middle">B · 400</text>
+  <rect x="590" y="35" width="120" height="30" fill="#cfe8d9" stroke="#2e8b57"/><text x="650" y="55" text-anchor="middle">C · 300</text>
+  <line x1="550" y1="28" x2="550" y2="72" stroke="#c0392b" stroke-width="2" stroke-dasharray="4 3"/>
+  <text x="556" y="84" font-size="11.5" fill="#c0392b">✂ 300 B에서 자름</text>
+  <!-- PDU 0 -->
+  <text x="10" y="124" font-weight="700">트럭 1</text><text x="10" y="141" font-size="11" fill="#5f6670">PDU SN=0</text>
+  <path d="M550 65 L590 65 L190 190 L150 190 Z" fill="#f6dcb5" opacity=".35"/>
+  <path d="M590 65 L710 65 L310 190 L190 190 Z" fill="#cfe8d9" opacity=".35"/>
+  <rect x="104" y="110" width="44" height="30" fill="#e9e6df" stroke="#6b7280"/><text x="126" y="130" text-anchor="middle" font-size="11">헤더</text>
+  <rect x="150" y="110" width="280" height="30" fill="#c9dcf2" stroke="#2f6fb3"/><text x="290" y="130" text-anchor="middle">A 전체 (700)</text>
+  <rect x="430" y="110" width="120" height="30" fill="#f6dcb5" stroke="#c27a12"/><text x="490" y="130" text-anchor="middle">B 앞 300</text>
+  <g stroke="#9aa3ad" stroke-dasharray="3 3"><line x1="150" y1="65" x2="150" y2="110"/><line x1="430" y1="65" x2="430" y2="110"/></g>
+  <rect x="565" y="104" width="185" height="44" rx="8" fill="#fdf5e7" stroke="#c27a12"/>
+  <text x="577" y="122" font-weight="700">FI = 01 · LI = 700</text>
+  <text x="577" y="140" font-size="11">앞: 짐 시작 / 끝: 잘린 채</text>
+  <!-- PDU 1 -->
+  <text x="10" y="204" font-weight="700">트럭 2</text><text x="10" y="221" font-size="11" fill="#5f6670">PDU SN=1</text>
+  <rect x="104" y="190" width="44" height="30" fill="#e9e6df" stroke="#6b7280"/><text x="126" y="210" text-anchor="middle" font-size="11">헤더</text>
+  <rect x="150" y="190" width="40" height="30" fill="#f6dcb5" stroke="#c27a12"/><text x="170" y="210" text-anchor="middle" font-size="11">B뒤</text>
+  <rect x="190" y="190" width="120" height="30" fill="#cfe8d9" stroke="#2e8b57"/><text x="250" y="210" text-anchor="middle">C 전체 (300)</text>
+  <rect x="330" y="184" width="200" height="44" rx="8" fill="#fdf5e7" stroke="#c27a12"/>
+  <text x="342" y="202" font-weight="700">FI = 10 · LI = 100</text>
+  <text x="342" y="220" font-size="11">앞: 이어지는 짐 / 끝: 짐 끝</text>
+  <rect x="10" y="244" width="740" height="38" rx="8" fill="#eef4fb" stroke="#2f6fb3"/>
+  <text x="22" y="268" font-size="12">📋 송장(LI)에는 마지막 짐의 길이를 적지 않습니다. 트럭 크기 − 앞 짐들 길이 = 마지막 짐 길이이기 때문입니다.</text>
+</svg>
+<figcaption>B는 두 트럭에 나뉘어 실렸습니다. 트럭 1의 FI 둘째 비트(= 1, "끝이 잘림")와 트럭 2의 FI 첫 비트(= 1, "앞이 이어짐")를 맞춰 보면 도착지에서 B를 다시 붙일 수 있습니다. 헤더 크기는 계산에서 뺐습니다.</figcaption>
+</figure>
+<h4>헤더가 몇 바이트일까? (AMD PDU, 10비트 SN)</h4>
+<table>
+  <tr><th>SDU element 수</th><th>LI 수 K</th><th>헤더</th><th>계산</th></tr>
+  <tr><td>1</td><td>0</td><td><b>2바이트</b></td><td>고정 부분만 (D/C, RF, P, FI, E, SN)</td></tr>
+  <tr><td>2 (위 트럭 1)</td><td>1</td><td><b>4바이트</b></td><td>2 + (E 1비트 + LI 11비트 + padding 4비트 = 2바이트)</td></tr>
+  <tr><td>3</td><td>2</td><td><b>5바이트</b></td><td>2 + (12 + 12 = 24비트 = 3바이트)</td></tr>
+  <tr><td>K+1</td><td>K</td><td>2 + ⌈1.5 K⌉</td><td>LI가 홀수 개면 4비트 padding</td></tr>
+</table>
+<p>작은 SDU를 많이 붙일수록 헤더가 길어집니다. VoIP처럼 작은 패킷이 많은 서비스에서 RLC 헤더 크기가 신경 쓰이는 이유입니다.</p>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.322 §6.2.2.2 Data field · §6.2.2.5 LI</span>
+<blockquote class="spec-quote">Either of the following can be mapped to the Data field of one UMD PDU, AMD PDU or AMD PDU segment: Zero RLC SDU segments and one or more RLC SDUs; One or two RLC SDU segments and zero or more RLC SDUs; RLC SDU segments are either mapped to the beginning or the end of the Data field; <b>A RLC SDU or RLC SDU segment larger than 2047 octets can only be mapped to the end of the Data field</b>; When there are two RLC SDU segments, they belong to different RLC SDUs.
+<span class="cite">— TS 36.322 v10.0.0 §6.2.2.2 · <a href="../specs/4G/ts_136322v100000p.pdf#page=30">PDF p.30</a></span></blockquote>
+<blockquote class="spec-quote">Length: 11 bits. The LI field indicates the length in bytes of the corresponding Data field element … The value 0 is reserved.
+<span class="cite">— TS 36.322 v10.0.0 §6.2.2.5 · <a href="../specs/4G/ts_136322v100000p.pdf#page=30">PDF p.30–31</a></span></blockquote>
+<p><span class="check ok">일치</span> "분할은 앞과 뒤에만", "padding 없음"이 spec 조건과 같습니다. "조각이 두 개면 서로 다른 SDU의 조각"이라는 조건은 책 Fig 5.5의 앞뒤 FI 비트로 표현됩니다.</p>
+<p><span class="check diff">책보다 정확한 설명</span> 책은 "element 최대 크기 2048바이트"라고 하지만, 11비트로 쓸 수 있는 값은 0~2047이고 <b>0은 예약</b>되어 있어 LI가 표현하는 길이는 <b>1~2047바이트</b>입니다. 그리고 2047바이트보다 큰 element도 <b>Data field의 맨 끝</b>에는 넣을 수 있습니다. 마지막 element는 LI가 없기 때문입니다. 즉 제한은 "element 크기"가 아니라 "<b>LI를 붙여야 하는 위치</b>(끝이 아닌 자리)의 크기"입니다.</p>
+<p><span class="check new">더 알기</span> 책에는 <b>E</b>(Extension) 비트가 나오지 않습니다. 고정 헤더의 E = 1이면 "E+LI 묶음이 뒤따름", 0이면 "바로 Data"입니다(§6.2.2.4, <a href="../specs/4G/ts_136322v100000p.pdf#page=30">PDF p.30</a>). 수신 측은 E를 따라가며 LI가 몇 개인지 알아냅니다. 그리고 최신 v19.0.0에서는 AM에 <b>15비트 LI</b>를 설정할 수 있습니다("11 bits for RLC UM, 11 bits or 15 bits for RLC AM", §6.2.2.5, <a href="../specs/4G/ts_136322v190000p.pdf#page=36">PDF p.36</a>). 그래서 v19의 Data field 규칙은 "larger than 2047 octets <b>for 11 bits LI</b>"로 고쳐졌습니다. 변경 이력상 Rel-12의 "Extended RLC LI field"입니다. 속도가 빨라져 한 PDU에 큰 IP 패킷을 여러 개 붙여야 했기 때문입니다.</p>
+</div>
+
+<!-- ============================ 5.3 ============================ -->
+<h2 id="s5-3"><span class="num">5.3</span>Reordering — 뒤섞여 도착한 트럭 번호순 정리</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=120">p.106–108</a> (Fig 5.7, 5.8)</span>
+<p>MAC에서는 Stop-And-Wait HARQ 프로세스 여러 개가 <b>병렬로</b> 돌기 때문에(6.8절) PDU가 순서 없이 도착합니다. 그래서 이 재정렬을 <b>HARQ reordering</b>이라고도 부릅니다.</p>
+<ul>
+  <li><b>SN</b>으로 순서를 판단합니다. 길이는 UM 5 또는 10비트, AM 10비트입니다. 마지막으로 순서대로 받은 PDU와 지금 받은 PDU 사이에 빈틈이 있으면 out-of-sequence로 보고 SN 위치에 저장합니다.</li>
+  <li>HARQ가 최대 재전송까지 실패하거나, NACK을 ACK으로 잘못 읽으면(NACK-to-ACK error) 그 PDU는 영영 오지 않습니다. 무한정 기다릴 수 없으므로 <b>reordering timer</b>를 씁니다. 한 RLC entity에 <b>타이머는 하나</b>뿐입니다.</li>
+  <li>out-of-sequence PDU를 받으면 타이머를 시작하고, 빈틈이 다 채워지면 멈춥니다. 만료되면 빠진 PDU를 기다리지 않고 다음 일을 합니다. <b>UM은 있는 것으로 조립</b>하고, <b>AM은 status report로 재전송을 요청</b>합니다.</li>
+  <li>만료 후 버퍼에 아직 뒤쪽 PDU가 남아 있으면 <b>가장 높은 SN 기준으로 타이머를 다시 시작</b>합니다. PDU마다 비슷한 지연을 주고 지연이 누적되지 않게 하려는 것입니다.</li>
+</ul>
+</div>
+
+<div class="block analogy"><span class="tag">🚚 일상 비유 — 다른 길로 온 트럭들, "몇 분까지만 기다린다"</span>
+<p>센터는 트럭 여러 대를 <b>서로 다른 길</b>(HARQ 프로세스)로 보냅니다. 어떤 길은 막혀서 다시 돌아가야 하니 3번 트럭보다 4번 트럭이 먼저 도착하기도 합니다. 도착지 직원은 4번이 먼저 오면 "앞 번호가 아직 안 왔네" 하고 <b>스톱워치</b>(t-Reordering)를 누릅니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 285" font-family="Malgun Gothic, sans-serif" font-size="12.5">
+  <text x="10" y="30" font-weight="700">t = T0</text><text x="10" y="47" font-size="11" fill="#5f6670">4번이 먼저 도착</text>
+  <g text-anchor="middle" font-weight="700">
+    <rect x="140" y="20" width="50" height="38" rx="6" fill="#fde8e4" stroke="#c0392b" stroke-dasharray="4 3"/><text x="165" y="44" fill="#c0392b">1</text>
+    <rect x="196" y="20" width="50" height="38" rx="6" fill="#fde8e4" stroke="#c0392b" stroke-dasharray="4 3"/><text x="221" y="44" fill="#c0392b">2</text>
+    <rect x="252" y="20" width="50" height="38" rx="6" fill="#fde8e4" stroke="#c0392b" stroke-dasharray="4 3"/><text x="277" y="44" fill="#c0392b">3</text>
+    <rect x="308" y="20" width="50" height="38" rx="6" fill="#2e8b57"/><text x="333" y="44" fill="#fff">4</text>
+  </g>
+  <g fill="#f3f1ec" stroke="#d6d2c8"><rect x="364" y="20" width="50" height="38" rx="6"/><rect x="420" y="20" width="50" height="38" rx="6"/><rect x="476" y="20" width="50" height="38" rx="6"/><rect x="532" y="20" width="50" height="38" rx="6"/><rect x="588" y="20" width="50" height="38" rx="6"/><rect x="644" y="20" width="50" height="38" rx="6"/></g>
+  <text x="529" y="76" text-anchor="middle" font-size="11" fill="#9aa3ad">5 – 10 아직 출발 전</text>
+  <text x="333" y="78" text-anchor="middle" fill="#c27a12" font-weight="700">⏱ 스톱워치 시작 (VR(UX) = 5)</text>
+  <!-- T1 -->
+  <text x="10" y="140" font-weight="700">t = T1</text><text x="10" y="157" font-size="11" fill="#5f6670">스톱워치 만료</text>
+  <g text-anchor="middle" font-weight="700">
+    <rect x="140" y="130" width="50" height="38" rx="6" fill="#fde8e4" stroke="#c0392b" stroke-dasharray="4 3"/><text x="165" y="154" fill="#c0392b">1</text>
+    <rect x="196" y="130" width="50" height="38" rx="6" fill="#2e8b57"/><text x="221" y="154" fill="#fff">2</text>
+    <rect x="252" y="130" width="50" height="38" rx="6" fill="#fde8e4" stroke="#c0392b" stroke-dasharray="4 3"/><text x="277" y="154" fill="#c0392b">3</text>
+    <rect x="308" y="130" width="50" height="38" rx="6" fill="#2e8b57"/><text x="333" y="154" fill="#fff">4</text>
+    <rect x="364" y="130" width="50" height="38" rx="6" fill="#2e8b57"/><text x="389" y="154" fill="#fff">5</text>
+    <rect x="420" y="130" width="50" height="38" rx="6" fill="#2e8b57"/><text x="445" y="154" fill="#fff">6</text>
+    <rect x="476" y="130" width="50" height="38" rx="6" fill="#fde8e4" stroke="#c0392b" stroke-width="2.5"/><text x="501" y="154" fill="#c0392b">7</text>
+    <rect x="532" y="130" width="50" height="38" rx="6" fill="#2e8b57"/><text x="557" y="154" fill="#fff">8</text>
+    <rect x="588" y="130" width="50" height="38" rx="6" fill="#fde8e4" stroke="#c0392b" stroke-dasharray="4 3"/><text x="613" y="154" fill="#c0392b">9</text>
+    <rect x="644" y="130" width="50" height="38" rx="6" fill="#2e8b57"/><text x="669" y="154" fill="#fff">10</text>
+  </g>
+  <text x="669" y="120" text-anchor="middle" fill="#c27a12" font-weight="700" font-size="11.5">⏱ 재시작 (VR(UX) = 11)</text>
+  <path d="M140 178 L140 186 L470 186 L470 178" fill="none" stroke="#2f6fb3" stroke-width="2"/>
+  <text x="305" y="204" text-anchor="middle" fill="#2f6fb3" font-weight="700">여기까지(SN &lt; 7) 처리</text>
+  <text x="305" y="222" text-anchor="middle" font-size="12">UM: 2 · 4 · 5 · 6으로 짐 조립 → 고객에게</text>
+  <text x="305" y="240" text-anchor="middle" font-size="12">AM: "1번, 3번 안 왔어요" 전화 (NACK)</text>
+  <text x="501" y="204" text-anchor="middle" fill="#c0392b" font-weight="700" font-size="12">4번 뒤 첫 빈칸</text>
+  <text x="501" y="222" text-anchor="middle" fill="#c0392b" font-size="11.5">VR(UR) / VR(MS) = 7</text>
+  <g font-size="11.5"><rect x="140" y="256" width="14" height="14" fill="#2e8b57"/><text x="160" y="268">도착</text>
+  <rect x="210" y="256" width="14" height="14" fill="#fde8e4" stroke="#c0392b" stroke-dasharray="3 2"/><text x="230" y="268">아직 안 옴</text>
+  <text x="320" y="268" fill="#5f6670">7 · 9는 다음 스톱워치(재시작)에서 다시 기다립니다</text></g>
+</svg>
+<figcaption>책 Fig 5.8을 트럭 번호로 다시 그렸습니다. 스톱워치는 "4번 트럭이 일찍 왔을 때"를 기준으로 시작했으므로, 만료되면 <b>4번 다음의 첫 빈칸(7번) 앞까지만</b> 정리합니다. 7번 이후는 새 스톱워치로 다시 기다립니다.</figcaption>
+</figure>
+</div>
+
+<div class="block ref"><span class="tag">📚 다른 책에서 함께 보기</span>
+<ul>
+  <li><b>참고 A</b> <i>LTE Signaling</i>: 1.9 Hybrid ARQ(<a href="../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=105">p.87</a>). ARQ의 세 방식(Stop-and-Wait, Go-back-N, Selective Repeat)을 비교하고, LTE는 <b>빠른 안쪽 고리(MAC HARQ)</b>와 <b>바깥 고리(RLC ARQ)</b> 두 겹으로 오류를 고친다고 설명합니다. RLC AM은 NACK된 것만 골라 다시 보내므로 이 분류로는 Selective Repeat에 해당하고, 그래서 수신 측에 재정렬 버퍼가 필요합니다. 순서 뒤바뀜의 원인인 HARQ의 동작은 6장에서 다룹니다.</li>
+</ul>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.322 §5.1.2.2.3 · §5.1.2.2.4 (UM 수신)</span>
+<blockquote class="spec-quote">- if t-Reordering is not running (includes the case when t-Reordering is stopped due to actions above): - if VR(UH) &gt; VR(UR): - start t-Reordering; - set VR(UX) to VR(UH).
+<span class="cite">— TS 36.322 v10.0.0 §5.1.2.2.3 · <a href="../specs/4G/ts_136322v100000p.pdf#page=16">PDF p.16</a></span></blockquote>
+<blockquote class="spec-quote">When t-Reordering expires, the receiving UM RLC entity shall: update VR(UR) to the SN of the first UMD PDU with SN &gt;= VR(UX) that has not been received; reassemble RLC SDUs from any UMD PDUs with SN &lt; updated VR(UR) … ; if VR(UH) &gt; VR(UR): start t-Reordering; set VR(UX) to VR(UH).
+<span class="cite">— TS 36.322 v10.0.0 §5.1.2.2.4 Actions when t-Reordering expires · <a href="../specs/4G/ts_136322v100000p.pdf#page=16">PDF p.16</a></span></blockquote>
+<pre class="asn"><span class="c">-- UM 수신 상태 변수 (§7.1)</span>
+VR(UR)  <span class="c">-- 아직 재정렬 대상인 가장 이른 SN (정리 완료선)</span>
+VR(UX)  <span class="c">-- 타이머를 건 PDU 다음 SN (= 시작 당시 VR(UH))</span>
+VR(UH)  <span class="c">-- 받은 PDU 중 가장 높은 SN + 1 (창의 위 끝)</span>
+
+<span class="c">-- 책 Fig 5.8에 대입</span>
+T0 : PDU4 수신 → VR(UH)=5 &gt; VR(UR)=1 → <span class="h">타이머 시작, VR(UX)=5</span>
+T1 : 만료 → VR(UR) = "SN ≥ 5 중 처음 빈 SN" = <span class="h">7</span> → SN &lt; 7 조립(2,4,5,6)
+     VR(UH)=11 &gt; 7 → <span class="h">재시작, VR(UX)=11</span>   <span class="c">-- 책의 "PDU10 기준 재시작"</span></pre>
+<p><span class="check ok">일치</span> 책의 설명과 예제가 spec 상태 변수 계산과 정확히 맞습니다. "PDU4가 촉발한 타이머 → 4 다음의 첫 빈칸까지 처리"는 VR(UX) = 5에서 시작해 처음 빈 SN을 찾는 규칙입니다. "한 entity에 타이머 하나"도 §7.3의 "only one t-Reordering per RLC entity is running at a given time"과 같습니다(<a href="../specs/4G/ts_136322v100000p.pdf#page=36">PDF p.36</a>).</p>
+<p><span class="check new">파라미터 단위</span> 36.331의 <code>T-Reordering</code>은 <b>ms0 ~ ms200</b>(100 ms까지 5 ms 간격, 그 뒤 200 ms까지 10 ms 간격)입니다(<a href="../specs/4G/ts_136331v102200p.pdf#page=190">36.331 PDF p.190</a>). SRB1 기본값은 <b>ms35</b>입니다(§9.2.1.1, <a href="../specs/4G/ts_136331v102200p.pdf#page=262">PDF p.262</a>). HARQ 재전송 몇 번이면 충분한 시간이라는 뜻이고, 너무 짧으면 곧 도착할 PDU를 포기하고, 너무 길면 지연이 늘어납니다.</p>
+</div>
+
+<!-- ============================ 5.4 ============================ -->
+<h2 id="s5-4"><span class="num">5.4</span>ARQ Operation</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=122">p.108</a></span>
+<p>ARQ는 AM에서만 하고, 목적은 <b>손실 없는 전송</b>입니다. 기본은 "수신 측이 NACK한 것을 송신 측이 다시 보낸다"입니다. 여기에 AM 송신 측은 두 가지 능력을 더 가집니다. 상대에게 status report를 <b>요청</b>하는 <b>Polling</b>과, 재전송할 PDU를 더 작게 <b>재분할</b>하는 능력입니다.</p>
+</div>
+
+<h3 id="s5-4-1">5.4.1 Polling — "다 받으셨나요?"</h3>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=122">p.108–109</a></span>
+<p>송신 측은 <b>transmission window</b> 안의 PDU만 보낼 수 있고, window는 <b>status report로만</b> 앞으로 움직입니다. report가 늦으면 window가 멈추고(stall), 확인 안 된 PDU가 retransmission buffer에 쌓여 넘칠 수 있습니다. 그래서 제때 report를 받기 위한 <b>poll 트리거 네 가지</b>가 있습니다.</p>
+<ol>
+  <li><b>PDU 수</b>: poll 없이 정해진 수의 새 PDU를 보냈을 때(PDU counter, poll을 보내면 0으로)</li>
+  <li><b>바이트 수</b>: poll 없이 정해진 바이트를 보냈을 때(byte counter)</li>
+  <li><b>버퍼의 마지막 PDU</b>: 보낼 PDU가 전송·재전송 버퍼 모두에서 마지막일 때(확인 대기 중인 것은 제외)</li>
+  <li><b>poll retransmit timer 만료</b>: poll을 보낼 때 시작/재시작하고, 그 PDU에 대해 ACK이든 NACK이든 report가 오면 멈춥니다.</li>
+</ol>
+<p>poll은 헤더의 1비트 <b>P</b> 필드를 1로 하는 것뿐이라 <b>추가 오버헤드가 없습니다</b>.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🚚 일상 비유 — 기사님이 운송장에 "확인 전화 주세요" 도장 찍기</span>
+<figure class="illu">
+<svg viewBox="0 0 760 330" font-family="Malgun Gothic, sans-serif" font-size="12">
+  <defs>
+    <marker id="a5" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#2f6fb3"/></marker>
+    <marker id="a5g" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#2e8b57"/></marker>
+  </defs>
+  <text x="140" y="20" text-anchor="middle" font-weight="700">🚚 보내는 센터 (AM 송신)</text>
+  <text x="620" y="20" text-anchor="middle" font-weight="700">🏠 도착지 (AM 수신)</text>
+  <line x1="140" y1="30" x2="140" y2="320" stroke="#5f6670" stroke-width="2"/>
+  <line x1="620" y1="30" x2="620" y2="320" stroke="#5f6670" stroke-width="2"/>
+  <g stroke="#2f6fb3" stroke-width="1.5" marker-end="url(#a5)">
+    <line x1="140" y1="45" x2="618" y2="58"/><line x1="140" y1="70" x2="618" y2="83"/><line x1="140" y1="95" x2="618" y2="108"/>
+    <line x1="140" y1="120" x2="618" y2="133" stroke="#c0392b" stroke-width="2.5"/>
+  </g>
+  <g font-size="11.5"><text x="380" y="46" text-anchor="middle">SN 0</text><text x="380" y="71" text-anchor="middle">SN 1</text><text x="380" y="96" text-anchor="middle">SN 2</text></g>
+  <text x="380" y="121" text-anchor="middle" fill="#c0392b" font-weight="700">SN 3 · P=1 ("4대째" pollPDU = 4)</text>
+  <line x1="618" y1="150" x2="142" y2="165" stroke="#2e8b57" stroke-width="2" marker-end="url(#a5g)"/>
+  <text x="380" y="150" text-anchor="middle" fill="#1e7a45" font-weight="700">☎ STATUS: ACK_SN = 4 (0~3 다 받음)</text>
+  <rect x="112" y="120" width="12" height="45" fill="#f6c28b"/>
+  <text x="104" y="140" text-anchor="end" font-size="11" fill="#8a4b00">t-PollRetransmit</text>
+  <text x="104" y="155" text-anchor="end" font-size="11" fill="#1e7a45">→ 멈춤</text>
+  <line x1="140" y1="195" x2="370" y2="201" stroke="#c0392b" stroke-width="2.5"/>
+  <text x="385" y="206" fill="#c0392b" font-size="18">✖</text>
+  <text x="255" y="190" text-anchor="middle" fill="#c0392b" font-weight="700">SN 4 · P=1 (버퍼의 마지막 상자)</text>
+  <text x="405" y="206" font-size="11.5" fill="#c0392b">HARQ 실패로 사라짐</text><text x="405" y="222" font-size="11.5" fill="#c0392b">→ 도착지는 4번의 존재도 모름</text>
+  <rect x="112" y="195" width="12" height="70" fill="#f6c28b"/>
+  <text x="104" y="230" text-anchor="end" font-size="11" fill="#8a4b00">t-PollRetransmit</text>
+  <text x="104" y="245" text-anchor="end" font-size="11" fill="#c0392b">→ 만료!</text>
+  <line x1="140" y1="265" x2="618" y2="278" stroke="#c0392b" stroke-width="2.5" marker-end="url(#a5)"/>
+  <text x="380" y="263" text-anchor="middle" fill="#c0392b" font-weight="700">SN 4 다시 · P=1 (스스로 재전송, 5.4.3절)</text>
+  <line x1="618" y1="295" x2="142" y2="310" stroke="#2e8b57" stroke-width="2" marker-end="url(#a5g)"/>
+  <text x="380" y="296" text-anchor="middle" fill="#1e7a45" font-weight="700">☎ STATUS: ACK_SN = 5</text>
+</svg>
+<figcaption>도착지는 "안 온 트럭"의 존재를 번호의 <b>빈틈</b>으로만 압니다. 마지막 트럭이 사라지면 빈틈이 생기지 않으므로 도착지는 영영 모릅니다. 그래서 기사님 쪽에서 스톱워치(t-PollRetransmit)를 들고 있다가, 답이 없으면 <b>마지막 상자를 다시 보내며 다시 묻습니다</b>.</figcaption>
+</figure>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.322 §5.2.2.1 Transmission of a AMD PDU or AMD PDU segment</span>
+<blockquote class="spec-quote">Upon assembly of a new AMD PDU, the transmitting side of an AM RLC entity shall: increment PDU_WITHOUT_POLL by one; increment BYTE_WITHOUT_POLL by every new byte of Data field element …; if PDU_WITHOUT_POLL &gt;= pollPDU; or if BYTE_WITHOUT_POLL &gt;= pollByte; include a poll … Upon assembly of an AMD PDU or AMD PDU segment, the transmitting side of an AM RLC entity shall: if both the transmission buffer and the retransmission buffer becomes empty (excluding transmitted RLC data PDU awaiting for acknowledgements) after the transmission of the RLC data PDU; or <b>if no new RLC data PDU can be transmitted after the transmission of the RLC data PDU (e.g. due to window stalling)</b>; include a poll …
+<span class="cite">— TS 36.322 v10.0.0 §5.2.2.1 · <a href="../specs/4G/ts_136322v100000p.pdf#page=19">PDF p.19–20</a></span></blockquote>
+<blockquote class="spec-quote">After delivering a RLC data PDU including a poll to lower layer and after incrementing of VT(S) if necessary, the transmitting side of an AM RLC entity shall: set POLL_SN to VT(S) – 1; if t-PollRetransmit is not running: start t-PollRetransmit; else: restart t-PollRetransmit;
+<span class="cite">— TS 36.322 v10.0.0 §5.2.2.1 · <a href="../specs/4G/ts_136322v100000p.pdf#page=20">PDF p.20</a></span></blockquote>
+<p><span class="check ok">일치</span> PDU 수, 바이트 수, 버퍼 비움 세 트리거가 책과 같고, 카운터는 <b>새</b> PDU와 <b>새</b> 바이트만 셉니다(재전송은 안 셈).</p>
+<p><span class="check diff">책에 빠진 디테일</span> spec에는 트리거가 하나 더 있습니다. <b>"이 PDU를 보낸 뒤 새 PDU를 더 못 보내는 경우(예: window stalling)"</b>입니다. 책은 window stalling을 5.4.3절 자발적 재전송에서만 다루지만, spec은 stall 직전의 마지막 PDU에 <b>미리</b> poll을 실어 보내게 합니다.</p>
+<p><span class="check diff">책에 빠진 디테일</span> 책은 타이머가 "그 타이머를 시작시킨 PDU"에 대한 ACK/NACK으로 멈춘다고 씁니다. spec의 기준은 <b>POLL_SN = VT(S) − 1</b>, 즉 poll을 보낸 시점의 <b>가장 높은 SN</b>입니다. poll이 재전송 PDU(예: SN 3)에 실려 나가도, 그때 VT(S) = 11이면 POLL_SN = 10입니다. §5.2.2.2에 따라 report가 <b>SN 10까지</b> 언급해야(ACK이든 NACK이든) 타이머가 멈춥니다(<a href="../specs/4G/ts_136322v100000p.pdf#page=20">PDF p.20</a>).</p>
+<p><span class="check new">파라미터 단위</span> 36.331 <code>UL-AM-RLC</code>(<a href="../specs/4G/ts_136331v102200p.pdf#page=190">PDF p.190</a>): <code>pollPDU</code> {p4, p8, …, p256, <b>pInfinity</b>}, <code>pollByte</code> {kB25, …, kB3000, <b>kBinfinity</b>}, <code>t-PollRetransmit</code> {ms5 … ms500}. SRB1 기본값은 pollPDU = <b>infinity</b>, pollByte = <b>infinity</b>, t-PollRetransmit = <b>ms45</b>입니다(§9.2.1.1, <a href="../specs/4G/ts_136331v102200p.pdf#page=262">PDF p.262</a>). RRC 메시지는 드문드문 하나씩 가므로 개수·바이트 트리거는 끄고, 사실상 "버퍼의 마지막 PDU" 트리거로 메시지마다 poll이 붙습니다.</p>
+</div>
+
+<h3 id="s5-4-2">5.4.2 Status Reporting — "몇 번 상자가 빠졌어요"</h3>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=123">p.109–110</a></span>
+<p>Status report는 수신 측의 버퍼 상태를 알려 줍니다. <b>HARQ reordering이 끝난 마지막 PDU까지</b> PDU(또는 그 일부)별 ACK/NACK을 담습니다. HARQ reordering을 거친 뒤 다음 중 하나면 트리거됩니다.</p>
+<ul>
+  <li>P = 1인 Data PDU를 받았을 때</li>
+  <li>Data PDU가 빠졌다고 판단될 때</li>
+</ul>
+<p>짧은 시간에 여러 report를 보내면 내용이 거의 같아 낭비이고, 같은 PDU를 두 번 NACK하면 <b>불필요한 재전송과 중복 수신</b>이 생깁니다. 그래서 <b>status prohibit timer</b>를 씁니다. report를 보낼 때 시작하고 만료될 때까지 멈추지 않습니다. 그동안은 report를 보내지 못하고, 그 사이 여러 번 트리거되어도 만료 후 <b>하나만</b> 보냅니다. 너무 길면 송신 측 window가 멈추므로 효율과 지연 사이에서 조절해야 합니다.</p>
+<p>report는 <b>보내는 시점의 최신 상태</b>를 담습니다. MAC이 준 크기가 모자라면 <b>앞쪽 일부만</b> 담을 수 있습니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🚚 일상 비유 — 확인 전화는 "한 번 걸면 잠시 쉬기"</span>
+<p>도착지 직원이 상자가 빌 때마다, 기사님이 물을 때마다 전화를 걸면 같은 말("3번 아직이요")을 여러 번 하게 됩니다. 그러면 센터는 3번을 <b>두 번</b> 다시 보냅니다. 그래서 "한 번 전화했으면 잠시(t-StatusProhibit)는 다시 걸지 않고, 그동안 생긴 일은 <b>다음 전화에 모아서</b> 최신 상황으로 말한다"는 규칙을 둡니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 215" font-family="Malgun Gothic, sans-serif" font-size="12">
+  <line x1="90" y1="170" x2="745" y2="170" stroke="#1f2328" stroke-width="1.5"/>
+  <text x="745" y="163" text-anchor="end" font-size="11" fill="#5f6670">시간 →</text>
+  <text x="80" y="64" text-anchor="end" font-weight="700">트리거</text>
+  <text x="80" y="144" text-anchor="end" font-weight="700">☎ 전화</text>
+  <rect x="120" y="110" width="290" height="44" fill="#fde8e4"/>
+  <rect x="410" y="110" width="290" height="44" fill="#fde8e4"/>
+  <text x="250" y="126" text-anchor="middle" font-size="11" fill="#c0392b">t-StatusProhibit (통화 금지)</text>
+  <text x="540" y="126" text-anchor="middle" font-size="11" fill="#c0392b">t-StatusProhibit (통화 금지)</text>
+  <g font-size="11.5" text-anchor="middle">
+    <text x="115" y="40">P=1 수신</text><text x="115" y="70" font-size="18">🔔</text>
+    <text x="260" y="40">t-Reordering 만료</text><text x="260" y="70" font-size="18">🔔</text>
+    <text x="345" y="40">P=1 수신</text><text x="345" y="70" font-size="18">🔔</text>
+    <text x="530" y="40">P=1 수신</text><text x="530" y="70" font-size="18">🔔</text>
+  </g>
+  <g stroke="#9aa3ad" stroke-dasharray="3 3"><line x1="115" y1="76" x2="115" y2="130"/><line x1="260" y1="76" x2="406" y2="128"/><line x1="345" y1="76" x2="408" y2="122"/><line x1="530" y1="76" x2="696" y2="128"/></g>
+  <g fill="#2e8b57"><circle cx="120" cy="138" r="9"/><circle cx="410" cy="138" r="9"/><circle cx="700" cy="138" r="9"/></g>
+  <g font-size="11" text-anchor="middle" fill="#1e7a45">
+    <text x="120" y="188">바로 전화</text>
+    <text x="410" y="188">만료 직후 1통 (트리거 2개 몫)</text>
+    <text x="700" y="188">만료 직후 1통</text>
+  </g>
+  <text x="380" y="208" text-anchor="middle" font-size="11" fill="#5f6670">전화 내용은 "트리거된 순간"이 아니라 "거는 순간"의 최신 상태</text>
+</svg>
+<figcaption>두 번째 통화는 트리거 두 개를 한 번에 처리합니다. 통화 금지 시간이 길수록 전화(오버헤드)는 줄지만, 센터는 그만큼 오래 확인을 못 받아 다음 트럭 출발이 늦어질 수 있습니다.</figcaption>
+</figure>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.322 §5.2.3 Status reporting</span>
+<blockquote class="spec-quote">RRC configures whether or not the status prohibit function is to be used for an AM RLC entity. Triggers to initiate STATUS reporting include: Polling from its peer AM RLC entity: When a RLC data PDU with SN = x and the P field set to '1' is received from lower layer, the receiving side of an AM RLC entity shall: if the PDU is to be discarded as specified in subclause 5.1.3.2.2; or if x &lt; VR(MS) or x &gt;= VR(MR): trigger a STATUS report; else: delay triggering the STATUS report until x &lt; VR(MS) or x &gt;= VR(MR). NOTE 1: This ensures that the RLC Status report is transmitted after HARQ reordering. Detection of reception failure of an RLC data PDU: The receiving side of an AM RLC entity shall trigger a STATUS report when t-Reordering expires.
+<span class="cite">— TS 36.322 v10.0.0 §5.2.3 · <a href="../specs/4G/ts_136322v100000p.pdf#page=20">PDF p.20–21</a></span></blockquote>
+<p><span class="check ok">일치</span> 책의 "HARQ reordering을 거친 뒤 트리거"가 NOTE 1입니다. P = 1인 PDU를 받아도 그 앞에 아직 reordering 중인 빈칸이 있으면(x ≥ VR(MS)) 트리거를 <b>미룹니다</b>. 아직 오는 중일 수 있는 PDU를 섣불리 NACK하지 않기 위해서입니다. 그리고 "빠졌다고 판단"은 구체적으로 <b>t-Reordering 만료</b>입니다.</p>
+<p><span class="check diff">책에 빠진 디테일</span> 첫 문장 "RRC configures <b>whether or not</b> the status prohibit function is to be used"입니다. status prohibit는 꺼 둘 수도 있는 <b>선택 기능</b>입니다. 값으로는 <code>T-StatusProhibit</code> {<b>ms0</b>, ms5, …, ms500}이 있고(<a href="../specs/4G/ts_136331v102200p.pdf#page=190">36.331 PDF p.190</a>), SRB1 기본값이 바로 <b>ms0</b>입니다(<a href="../specs/4G/ts_136331v102200p.pdf#page=262">PDF p.262</a>). 제어 메시지는 빨리 확인받는 것이 더 중요하기 때문입니다.</p>
+<p><span class="check ok">일치</span> "MAC이 준 크기에 맞게 앞쪽만 담기"도 spec의 STATUS 구성 규칙 그대로입니다: "starting with SN = VR(R) up to the point where the resulting STATUS PDU still fits to the total size of RLC PDU(s) indicated by lower layer"(<a href="../specs/4G/ts_136322v100000p.pdf#page=21">PDF p.21</a>). 구체적인 비트 구성은 5.8.5절 예제에서 봅니다.</p>
+</div>
+
+<h3 id="s5-4-3">5.4.3 Retransmission — NACK된 것만, 단 하나의 예외</h3>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=124">p.110–111</a></span>
+<ul>
+  <li><b>규칙</b>: NACK된 Data PDU만 재전송합니다. 송신 측이 "제 마음대로" 다시 보내지 않습니다.</li>
+  <li><b>예외(자발적 재전송)</b>: status report가 없어 재전송할 것도 없고, 데이터 끝이거나 window stall이라 새로 보낼 것도 없으면 poll을 실을 PDU가 없습니다. 수신 측 트리거도 없으면 <b>교착 상태</b>가 됩니다. 이때는 확인 안 된 PDU 하나를 골라 <b>poll을 실어 다시 보냅니다</b>.</li>
+  <li>재전송할 때 헤더에서 바꿀 수 있는 것은 <b>P 필드</b>뿐입니다. 재분할하지 않는 한 원래 PDU 그대로 보냅니다.</li>
+  <li><b>최대 재전송 횟수</b>는 RRC가 bearer별로 정합니다. 상태 변수가 어긋나는 프로토콜 오류가 나면 재전송이 끝없이 실패할 수 있기 때문입니다. 한도에 이르면 AM entity가 RRC에 알리고, RRC가 <b>RRC Connection Re-establishment</b>를 시작합니다.</li>
+</ul>
+</div>
+
+<div class="block analogy"><span class="tag">🚚 일상 비유 — 다섯 번째로 "또 안 왔어요"를 들으면 본사에 사고 보고</span>
+<p>센터는 도착지가 "안 왔다"고 한 상자만 다시 보냅니다. 같은 상자를 계속 보내도 계속 안 온다면 길이 끊겼거나 장부가 엉킨 것입니다. 그래서 "<b>재발송 4번까지</b>(maxRetxThreshold = t4)"처럼 한도를 두고, 넘으면 본사(RRC)에 보고해 <b>거래 자체를 다시 시작</b>합니다(Radio Link Failure → 연결 재수립).</p>
+<table>
+  <tr><th>사건</th><th>RETX_COUNT</th><th>결과 (maxRetxThreshold = t4)</th></tr>
+  <tr><td>첫 전송</td><td>—</td><td>&nbsp;</td></tr>
+  <tr><td>NACK ① → 재전송 대상으로 <b>처음</b> 고려</td><td>0</td><td>1번째 재전송</td></tr>
+  <tr><td>NACK ②</td><td>1</td><td>2번째 재전송</td></tr>
+  <tr><td>NACK ③</td><td>2</td><td>3번째 재전송</td></tr>
+  <tr><td>NACK ④</td><td>3</td><td>4번째 재전송</td></tr>
+  <tr><td>NACK ⑤</td><td><b>4 = maxRetxThreshold</b></td><td>RRC에 "max retransmission reached" → RLF</td></tr>
+</table>
+<p>같은 상자가 아직 재발송 대기 중인데 NACK이 또 오면 세지 않습니다("not pending for retransmission already" 조건). 전화가 두 번 와도 아직 안 보낸 재발송은 한 번입니다.</p>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.322 §5.2.1 · §5.2.2.3 · TS 36.331 §5.3.11.3</span>
+<blockquote class="spec-quote">When an AMD PDU or a portion of an AMD PDU is considered for retransmission, the transmitting side of the AM RLC entity shall: if the AMD PDU is considered for retransmission for the first time: set the RETX_COUNT associated with the AMD PDU to zero; else, if it … is not pending for retransmission already, or a portion of it is not pending for retransmission already: increment the RETX_COUNT; if RETX_COUNT = maxRetxThreshold: indicate to upper layers that max retransmission has been reached.
+<span class="cite">— TS 36.322 v10.0.0 §5.2.1 Retransmission · <a href="../specs/4G/ts_136322v100000p.pdf#page=19">PDF p.18–19</a></span></blockquote>
+<blockquote class="spec-quote">Upon expiry of t-PollRetransmit, the transmitting side of an AM RLC entity shall: if both the transmission buffer and the retransmission buffer are empty …; or if no new RLC data PDU can be transmitted (e.g. due to window stalling): consider the AMD PDU with SN = VT(S) – 1 for retransmission; or consider any AMD PDU which has not been positively acknowledged for retransmission; include a poll in a RLC data PDU …
+<span class="cite">— TS 36.322 v10.0.0 §5.2.2.3 Expiry of t-PollRetransmit · <a href="../specs/4G/ts_136322v100000p.pdf#page=20">PDF p.20</a></span></blockquote>
+<p><span class="check ok">일치</span> 책의 "자발적 재전송"은 spec에서 <b>t-PollRetransmit 만료</b>의 동작으로 정의됩니다. 고를 PDU는 "가장 최근 것(VT(S) − 1)" 또는 "확인 안 된 아무것"입니다. 재전송할 때 P만 바꾼다는 점도 "deliver the AMD PDU as it is except for the P field"와 같습니다.</p>
+<blockquote class="spec-quote">The UE shall: … upon indication from RLC that the maximum number of retransmissions has been reached: consider radio link failure to be detected; … if AS security has not been activated: perform the actions upon leaving RRC_CONNECTED as specified in 5.3.12, with release cause 'other'; else: initiate the connection re-establishment procedure …
+<span class="cite">— TS 36.331 v10.22.0 §5.3.11.3 Detection of radio link failure · <a href="../specs/4G/ts_136331v102200p.pdf#page=63">PDF p.63–64</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> 책은 "RRC가 RRC Connection Re-establishment를 시작한다"로 끝냅니다. spec의 순서는 <b>RLC의 알림 → RRC가 Radio Link Failure로 판정</b>(T310 만료, 랜덤 액세스 문제와 같은 줄)이고, 그 뒤 <b>AS 보안이 아직 활성화 전이면 재수립 없이 RRC_IDLE로</b> 갑니다. 보안 없이는 재수립 요청을 검증할 수 없기 때문입니다. 이 Rel-10 spec에서는 RLF 정보를 <code>VarRLF-Report</code>에 저장해 두었다가 나중에 망이 가져갈 수 있습니다(14장 MDT와 연결).</p>
+<p><span class="check new">파라미터 단위</span> <code>maxRetxThreshold</code> {t1, t2, t3, t4, t6, t8, t16, t32}, "Value t1 corresponds to 1 retransmission"(<a href="../specs/4G/ts_136331v102200p.pdf#page=191">36.331 PDF p.191</a>). SRB1 기본값은 <b>t4</b>입니다.</p>
+</div>
+
+<h3 id="s5-4-4">5.4.4 Re-segmentation — 작은 트럭으로 나눠 다시 보내기</h3>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=125">p.111–112</a> (Fig 5.9, 5.10)</span>
+<p>무선 상태가 나빠지면 재전송 때 받은 크기가 원래 PDU보다 작을 수 있습니다. 그러면 원래 PDU(<b>AMD PDU</b>)를 더 작은 <b>AMD PDU segment</b>로 다시 나눕니다. 재분할이 없으면 그 전송 기회를 통째로 버려야 하므로 자원 낭비입니다.</p>
+<ul>
+  <li>예: 900바이트로 보낸 PDU1을 400 + 500바이트 두 조각으로 재전송합니다. 수신 측은 조각을 모아 원래 PDU를 복원합니다.</li>
+  <li>조각인지 알리는 1비트 <b>RF</b>(Re-segmentation Flag), 원래 PDU의 payload 안에서 몇 번째 바이트부터인지 알리는 15비트 <b>SO</b>(Segment Offset)가 헤더에 들어갑니다.</li>
+  <li>조각의 FI와 LI는 <b>조각의 내용</b>에 맞춰 다시 씁니다. SO 때문에 조각의 헤더가 조금 더 깁니다.</li>
+</ul>
+</div>
+
+<div class="block analogy"><span class="tag">🚚 일상 비유 — "원래 짐칸의 400번째 칸부터" 표시</span>
+<figure class="illu">
+<svg viewBox="0 0 760 295" font-family="Malgun Gothic, sans-serif" font-size="12.5">
+  <text x="10" y="22" font-weight="700">900 B 짐칸으로 보냈던 트럭이 안 왔는데, 오늘은 400 B · 500 B 트럭뿐 → 짐을 나눠 다시</text>
+  <text x="10" y="58" font-weight="700">원래 AMD PDU</text><text x="10" y="75" font-size="11" fill="#5f6670">SN=1, 900 B</text>
+  <rect x="150" y="45" width="45" height="36" fill="#e9e6df" stroke="#6b7280"/><text x="172" y="68" text-anchor="middle" font-size="11">헤더</text>
+  <rect x="200" y="45" width="360" height="36" fill="#c9dcf2" stroke="#2f6fb3"/><text x="380" y="68" text-anchor="middle">SDU1 (600)</text>
+  <rect x="560" y="45" width="180" height="36" fill="#cfe8d9" stroke="#2e8b57"/><text x="650" y="68" text-anchor="middle">SDU2 (300)</text>
+  <text x="200" y="98" font-size="11" fill="#5f6670">0</text><text x="440" y="98" text-anchor="middle" font-size="11" fill="#c0392b" font-weight="700">400</text><text x="560" y="98" text-anchor="middle" font-size="11" fill="#5f6670">600</text><text x="740" y="98" text-anchor="end" font-size="11" fill="#5f6670">900</text>
+  <text x="150" y="98" font-size="10.5" fill="#5f6670" text-anchor="end">FI=00 · LI=600</text>
+  <line x1="440" y1="40" x2="440" y2="250" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <!-- seg 1a -->
+  <text x="10" y="138" font-weight="700">조각 1a</text><text x="10" y="155" font-size="11" fill="#5f6670">400 B 트럭</text>
+  <rect x="150" y="125" width="45" height="36" fill="#fdf5e7" stroke="#c27a12"/><text x="172" y="148" text-anchor="middle" font-size="11">헤더</text>
+  <rect x="200" y="125" width="240" height="36" fill="#c9dcf2" stroke="#2f6fb3"/><text x="320" y="148" text-anchor="middle">SDU1a (400)</text>
+  <text x="452" y="140" font-size="12" font-weight="700" fill="#8a4b00">RF=1 · SO=0 · LSF=0</text>
+  <text x="452" y="157" font-size="11.5">FI=01 (앞=SDU 시작, 끝=잘림)</text>
+  <!-- seg 1b -->
+  <text x="10" y="218" font-weight="700">조각 1b</text><text x="10" y="235" font-size="11" fill="#5f6670">500 B 트럭</text>
+  <rect x="390" y="205" width="45" height="36" fill="#fdf5e7" stroke="#c27a12"/><text x="412" y="228" text-anchor="middle" font-size="11">헤더</text>
+  <rect x="440" y="205" width="120" height="36" fill="#c9dcf2" stroke="#2f6fb3"/><text x="500" y="228" text-anchor="middle">SDU1b (200)</text>
+  <rect x="560" y="205" width="180" height="36" fill="#cfe8d9" stroke="#2e8b57"/><text x="650" y="228" text-anchor="middle">SDU2 (300)</text>
+  <text x="150" y="216" font-size="12" font-weight="700" fill="#8a4b00">RF=1 · SO=400 · LSF=1</text>
+  <text x="150" y="233" font-size="11.5">FI=10 · LI=200</text>
+  <text x="446" y="262" font-size="11.5" fill="#c0392b">SO = 원래 payload에서의 시작 위치 (0부터 셈)</text>
+  <rect x="10" y="272" width="740" height="1" fill="#d6d2c8"/>
+  <text x="10" y="290" font-size="11.5" fill="#5f6670">조각의 SN은 원래 PDU의 SN(=1) 그대로입니다. SDU 번호가 아니라 "원래 트럭 번호 + 그 안의 위치"로 찾아갑니다.</text>
+</svg>
+<figcaption>책 Fig 5.10을 바이트 눈금 위에 다시 그렸습니다. 조각 1b가 원래 짐칸의 <b>400번째 바이트</b> 자리에 정확히 맞물립니다. 책 그림에 없는 <b>LSF</b>(Last Segment Flag)는 "이 조각이 원래 PDU의 끝까지 간다"를 알려 줍니다.</figcaption>
+</figure>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.322 §5.2.1 · §6.2.2.7 · §6.2.2.8</span>
+<blockquote class="spec-quote">When forming a new AMD PDU segment, the transmitting side of an AM RLC entity shall: only map the Data field of the original AMD PDU to the Data field of the new AMD PDU segment; set the header of the new AMD PDU segment in accordance with the description in sub clause 6.; set the P field according to sub clause 5.2.2.
+<span class="cite">— TS 36.322 v10.0.0 §5.2.1 · <a href="../specs/4G/ts_136322v100000p.pdf#page=19">PDF p.19</a></span></blockquote>
+<blockquote class="spec-quote">The SO field indicates the position within the Data field of the original AMD PDU to which the first byte of the Data field of the AMD PDU segment corresponds to. The first byte in the Data field of the original AMD PDU is referred by the SO field value "000000000000000", i.e., numbering starts at zero. … The LSF field indicates whether or not the last byte of the AMD PDU segment corresponds to the last byte of an AMD PDU.
+<span class="cite">— TS 36.322 v10.0.0 §6.2.2.7–6.2.2.8 · <a href="../specs/4G/ts_136322v100000p.pdf#page=31">PDF p.31</a></span></blockquote>
+<p><span class="check ok">일치</span> SO는 원래 PDU의 <b>Data field 기준</b>(헤더 제외), 0부터 셉니다. 책의 "payload 부분만 고려"와 같습니다.</p>
+<p><span class="check diff">책 그림만 보면 오해하기 쉬운 부분</span> 책 Fig 5.10의 조각 헤더에는 RF, FI, SN, SO, LI만 있고 <b>LSF가 빠져</b> 있습니다. 수신 측은 SO와 조각 길이로 "어디부터 어디까지"는 알지만, 원래 PDU가 <b>몇 바이트였는지</b>는 모릅니다. LSF = 1인 조각을 받아야 비로소 "여기가 끝"임을 알고 조립을 마칠 수 있습니다. 고정 헤더도 AMD PDU 2바이트에서 조각은 <b>4바이트</b>(LSF 1 + SO 15비트 추가)가 됩니다(§6.2.1.5).</p>
+<p><span class="check new">더 알기</span> SO가 15비트이므로 원래 PDU의 Data field 안에서 가리킬 수 있는 위치는 0~32767입니다. 최신 v19.0.0에서는 16비트 SN을 쓰면 SO도 <b>16비트</b>로 늘어납니다("When a 10 bit SN is used, the SO field is 15 bits, and when a 16 bit SN is used, the SO field is 16 bits", §6.2.1.5, <a href="../specs/4G/ts_136322v190000p.pdf#page=31">PDF p.31</a>).</p>
+</div>
+
+<!-- ============================ 5.5 ============================ -->
+<h2 id="s5-5"><span class="num">5.5</span>Window Operation</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=126">p.112</a></span>
+<p>Window는 <b>SN 범위</b>로 정의하고, 크기는 <b>SN 공간의 절반</b>입니다. UM은 16(5비트 SN) 또는 512(10비트), AM은 512입니다. 목적이 달라서 UM과 AM의 window 동작은 다릅니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🚚 일상 비유 — 번호가 한 바퀴 도는 운송장, 절반까지만 "출발 허가"</span>
+<p>운송장 번호는 0~1023을 쓰고 나면 다시 0으로 돌아갑니다. 그러면 "5번"이 새 5번인지 1024대 전의 옛 5번인지 헷갈릴 수 있습니다. 그래서 확인 안 된 트럭은 <b>한 바퀴의 절반(512대)</b>까지만 내보냅니다. 절반 안에서는 "앞쪽"과 "뒤쪽"이 늘 분명합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 300" font-family="Malgun Gothic, sans-serif" font-size="12">
+  <circle cx="170" cy="150" r="110" fill="none" stroke="#d6d2c8" stroke-width="16"/>
+  <path d="M167.3 40 A110 110 0 0 1 172.7 260" fill="none" stroke="#2e8b57" stroke-width="16" opacity=".75"/>
+  <text x="208" y="146" text-anchor="middle" font-weight="700" fill="#1e7a45">창 안</text>
+  <text x="208" y="163" text-anchor="middle" font-size="11" fill="#1e7a45">(512칸)</text>
+  <text x="128" y="155" text-anchor="middle" font-size="11.5" fill="#5f6670">창 밖</text>
+  <circle cx="167.3" cy="40" r="6" fill="#c27a12"/>
+  <text x="158" y="22" text-anchor="end" font-weight="700" fill="#8a4b00">VT(A) = 1020</text>
+  <text x="184" y="22" font-size="11" fill="#5f6670">(0은 바로 옆)</text>
+  <circle cx="172.7" cy="260" r="6" fill="#c0392b"/>
+  <text x="170" y="290" text-anchor="middle" font-weight="700" fill="#c0392b">VT(MS) = 508 (여기부터 출발 금지)</text>
+  <circle cx="233.4" cy="60.1" r="6" fill="#2f6fb3"/>
+  <text x="243" y="56" font-weight="700" fill="#2f6fb3">VT(S) = 100 (다음 새 번호)</text>
+  <circle cx="276" cy="179.4" r="5" fill="#1f2328"/><text x="286" y="184">SN 300 ✔</text>
+  <circle cx="113.5" cy="244.4" r="5" fill="#1f2328"/><text x="103" y="262" text-anchor="end">SN 600 ✖</text>
+  <rect x="365" y="80" width="385" height="210" rx="10" fill="#fdf5e7" stroke="#c27a12"/>
+  <text x="380" y="104" font-weight="700">🧮 비교는 항상 VT(A)를 0으로 옮겨서 (mod 1024)</text>
+  <text x="380" y="130">SN 300: (300 − 1020) mod 1024 = 304 &lt; 512 → 창 안 ✔</text>
+  <text x="380" y="152">SN 600: (600 − 1020) mod 1024 = 604 ≥ 512 → 창 밖 ✖</text>
+  <text x="380" y="174">VT(MS) = (1020 + 512) mod 1024 = 508</text>
+  <text x="380" y="200" fill="#c0392b">→ 1020번 확인이 안 오면 508번부터는 못 보냄</text>
+  <text x="380" y="218" fill="#c0392b">   (window stalling)</text>
+  <text x="380" y="246" font-weight="700" fill="#2f6fb3">UM 5비트 SN, VR(UH) = 3이면</text>
+  <text x="380" y="268">창 = (3 − 16) mod 32 = 19 … 31, 0, 1, 2 (16칸)</text>
+</svg>
+<figcaption>단순히 "300 &lt; 1020이니 뒤쪽"이라고 비교하면 틀립니다. spec은 모든 비교 전에 <b>기준(VT(A), VR(R) 등)을 빼고 mod</b>를 취하라고 정합니다. 이 그림의 숫자는 그 계산을 그대로 따른 것입니다.</figcaption>
+</figure>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.322 §7.1 · §7.2</span>
+<blockquote class="spec-quote">When performing arithmetic comparisons of state variables or SN values, a modulus base shall be used. VT(A) and VR(R) shall be assumed as the modulus base at the transmitting side and receiving side of an AM RLC entity, respectively. This modulus base is subtracted from all the values involved, and then an absolute comparison is performed (e.g. VR(R) &lt;= SN &lt; VR(MR) is evaluated as [VR(R) – VR(R)] modulo 1024 &lt;= [SN – VR(R)] modulo 1024 &lt; [VR(MR) – VR(R)] modulo 1024).
+<span class="cite">— TS 36.322 v10.0.0 §7.1 State variables · <a href="../specs/4G/ts_136322v100000p.pdf#page=34">PDF p.34</a></span></blockquote>
+<blockquote class="spec-quote">AM_Window_Size = 512. … UM_Window_Size = 16 when a 5 bit SN is configured, UM_Window_Size = 512 when a 10 bit SN is configured and UM_Window_Size = 0 when the receiving UM RLC entity is configured for MCCH or MTCH.
+<span class="cite">— TS 36.322 v10.0.0 §7.2 Constants · <a href="../specs/4G/ts_136322v100000p.pdf#page=36">PDF p.35–36</a></span></blockquote>
+<p><span class="check diff">책보다 정확한 설명</span> 책은 window 크기가 "configured as half of the SN space"라고 씁니다. spec에서 window 크기는 RRC가 설정하는 값이 아니라 <b>상수</b>(§7.2 Constants)입니다. RRC가 정하는 것은 UM의 <code>sn-FieldLength</code>(size5/size10)뿐이고, window 크기는 거기서 자동으로 정해집니다. AM은 Rel-10에서 SN이 10비트 하나라 window도 512 하나입니다.</p>
+<p><span class="check new">더 알기</span> 최신 v19.0.0: "AM_Window_Size = 512 when a 10 bit SN is used, AM_Window_Size = <b>32768</b> when a 16 bit SN is used"(<a href="../specs/4G/ts_136322v190000p.pdf#page=41">PDF p.41</a>). 변경 이력상 Rel-13 "Introduction of extended RLC protocol formats for CA enhancement"입니다. 반송파를 많이 묶어(CA, 12장) 속도가 오르자, 512대만으로는 확인을 기다리는 동안 금방 stall이 났기 때문입니다.</p>
+</div>
+
+<h3 id="s5-5-1">5.5.1 UM Window — 가장 높은 번호가 창을 "끌고" 간다</h3>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=126">p.112–113</a></span>
+<ul>
+  <li>UM 수신 측의 reception window는 받은 PDU가 <b>새것인지 옛것인지</b> 가리는 데 씁니다. SN이 window <b>밖</b>이면 새 PDU, <b>안</b>이면 옛 PDU입니다.</li>
+  <li><b>새 PDU</b>: 저장하고 window 위 끝을 "그 SN + 1"로 옮깁니다. 가장 높은 SN이 창을 끌고 가므로 <b>pull-based</b>입니다. 순서대로면 바로 올려 보내고, 아니면 HARQ reordering을 합니다.</li>
+  <li><b>옛 PDU</b>: window는 그대로 두고 중복 검사를 합니다. 같은 SN이 이미 버퍼에 있거나 올려 보냈으면 버립니다(주로 ACK-to-NACK 오류 때문). 중복이 아니면 저장했다가, 앞의 PDU가 다 올라가거나 window가 밀려 밖으로 나가면 올려 보냅니다.</li>
+</ul>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.322 §5.1.2.2.2</span>
+<blockquote class="spec-quote">When an UMD PDU with SN = x is received from lower layer, the receiving UM RLC entity shall: if VR(UR) &lt; x &lt; VR(UH) and the UMD PDU with SN = x has been received before; or <b>if (VR(UH) – UM_Window_Size) &lt;= x &lt; VR(UR)</b>: discard the received UMD PDU; else: place the received UMD PDU in the reception buffer.
+<span class="cite">— TS 36.322 v10.0.0 §5.1.2.2.2 · <a href="../specs/4G/ts_136322v100000p.pdf#page=15">PDF p.15</a></span></blockquote>
+<p><span class="check ok">일치</span> "window 밖이면 VR(UH) = x + 1로 끌어올림"(§5.1.2.2.3)이 책의 pull-based입니다.</p>
+<p><span class="check diff">책에 빠진 디테일</span> 책은 "옛 PDU가 중복이 아니면 저장"이라고 하지만, spec의 두 번째 조건은 <b>VR(UR)보다 아래</b>의 SN이면 처음 받는 PDU라도 <b>무조건 버립니다</b>. VR(UR) 아래는 "이미 정리를 끝낸 구간"이기 때문입니다. 5.3절 예에서 t-Reordering 만료로 VR(UR) = 7이 된 뒤에 늦게 도착한 PDU1, PDU3은 중복이 아닌데도 버려집니다. 그 SDU는 이미 포기하고 뒤의 SDU를 올려 보냈으니, 지금 받아도 순서를 지켜 넣을 자리가 없습니다. 저장되는 "옛 PDU"는 VR(UR)과 VR(UH) 사이, 즉 아직 재정렬 중인 구간에 들어온 것뿐입니다.</p>
+</div>
+
+<h3 id="s5-5-2">5.5.2 AM Window — 가장 낮은 번호가 창을 "밀고" 간다</h3>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=127">p.113</a></span>
+<ul>
+  <li>AM은 송신과 수신 window를 모두 둡니다. 송신 window는 아래 끝 PDU가 <b>ACK될 때</b>, 수신 window는 아래 끝 PDU를 <b>받을 때</b> 앞으로 갑니다. 가장 낮은 SN이 창을 미므로 <b>push-based</b>입니다.</li>
+  <li>송신 측은 window 밖 SN을 보낼 수 없습니다. 아래 끝 PDU의 ACK이 안 오면 새 PDU를 못 보내는 <b>window stalling</b>이 생깁니다. 빠른 전송을 위해 반드시 피해야 합니다.</li>
+  <li>수신 측은 window 밖 SN을 버립니다(이미 받아 올려 보낸 PDU의 ACK-to-NACK 오류 등). 안이면 중복이 아닌 한 저장했다가 순서가 맞으면 올려 보냅니다.</li>
+</ul>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.322 §5.1.3.1.1 · §5.1.3.2.2</span>
+<blockquote class="spec-quote">The transmitting side of an AM RLC entity shall maintain a transmitting window according to state variables VT(A) and VT(MS) as follows: a SN falls within the transmitting window if VT(A) &lt;= SN &lt; VT(MS); … The transmitting side of an AM RLC entity shall not deliver to lower layer any RLC data PDU whose SN falls outside of the transmitting window.
+<span class="cite">— TS 36.322 v10.0.0 §5.1.3.1.1 · <a href="../specs/4G/ts_136322v100000p.pdf#page=16">PDF p.16</a></span></blockquote>
+<blockquote class="spec-quote">When a RLC data PDU is received from lower layer, where the RLC data PDU contains <b>byte segment numbers y to z</b> of an AMD PDU with SN = x, the receiving side of an AM RLC entity shall: if x falls outside of the receiving window; or if byte segment numbers y to z of the AMD PDU with SN = x have been received before: discard the received RLC data PDU; else: place the received RLC data PDU in the reception buffer; if some byte segments of the AMD PDU contained in the RLC data PDU have been received before: discard the duplicate byte segments.
+<span class="cite">— TS 36.322 v10.0.0 §5.1.3.2.2 · <a href="../specs/4G/ts_136322v100000p.pdf#page=17">PDF p.17</a></span></blockquote>
+<p><span class="check ok">일치</span> 송신 window 밖 금지, 수신 window 밖 폐기가 책과 같습니다. VT(MS) = VT(A) + 512, VR(MR) = VR(R) + 512입니다.</p>
+<p><span class="check diff">책에 빠진 디테일</span> AM의 중복 판단 단위는 PDU가 아니라 <b>바이트 구간</b>입니다. 재분할 때문에 같은 SN의 조각들이 겹쳐서 올 수 있기 때문입니다(예: 0~499를 받은 뒤 400~899 조각이 오면 400~499는 버리고 500~899만 보관). 수신 window도 "VR(R)의 <b>모든 바이트</b>를 받았을 때" 앞으로 갑니다(§5.1.3.2.3).</p>
+<pre class="asn"><span class="c">-- AM 상태 변수 한눈에 (§7.1, 10비트 SN이면 모두 mod 1024)</span>
+<span class="k">송신</span>  VT(A)   <span class="c">-- 순서대로 ACK을 기다리는 첫 SN = 송신 창 아래 끝</span>
+      VT(MS)  <span class="c">-- VT(A) + 512 = 송신 창 위 끝 (여기부터 금지)</span>
+      VT(S)   <span class="c">-- 다음 새 PDU에 붙일 SN</span>
+      POLL_SN <span class="c">-- 마지막 poll 때의 VT(S) − 1</span>
+<span class="k">수신</span>  VR(R)   <span class="c">-- 순서대로 다 받은 마지막 PDU 다음 SN = 수신 창 아래 끝</span>
+      VR(MR)  <span class="c">-- VR(R) + 512</span>
+      VR(X)   <span class="c">-- t-Reordering을 건 PDU 다음 SN</span>
+      VR(MS)  <span class="c">-- STATUS의 ACK_SN으로 쓸 수 있는 최댓값 (reordering 끝난 곳)</span>
+      VR(H)   <span class="c">-- 받은 것 중 가장 높은 SN + 1</span></pre>
+</div>
+
+<!-- ============================ 5.6 ============================ -->
+<h2 id="s5-6"><span class="num">5.6</span>SDU Discard — 버리라는 말은 PDCP만 한다</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=127">p.113–114</a></span>
+<ul>
+  <li>RLC는 <b>스스로</b> SDU를 버리지 않습니다. 버리기는 PDCP가 정하고(4.5절), RLC는 PDCP의 discard 지시가 있을 때만 버립니다.</li>
+  <li>지시받은 SDU가 <b>아직 전송 전</b>이면 버립니다. 하지만 일부라도 이미 PDU에 실렸으면 <b>버리지 않고 끝까지</b> 보냅니다. AM이라면 수신 측이 받을 때까지 계속 재전송합니다.</li>
+  <li>TM은 PDCP와 연결되어 있지 않으므로 SDU를 버리지 않습니다.</li>
+</ul>
+</div>
+
+<div class="block analogy"><span class="tag">🚚 일상 비유 — "그 화분은 안 보내셔도 돼요"</span>
+<p>고객(PDCP)이 "그 화분은 이제 필요 없어요"라고 연락합니다. 화분이 아직 <b>창고에 있으면</b> 빼 둡니다. 하지만 화분 절반을 이미 어느 트럭에 실어 보냈다면, 나머지 절반을 빼 버리면 도착지에는 의미 없는 반쪽이 남고 <b>운송장 번호도 비어</b> 장부가 꼬입니다. 그래서 "이미 출발한 짐은 끝까지 배달"이 원칙입니다.</p>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.322 §5.3 · TS 38.322 §5.2.3.1.1, §5.4</span>
+<blockquote class="spec-quote">When indicated from upper layer (i.e. PDCP) to discard a particular RLC SDU, the transmitting side of an AM RLC entity or the transmitting UM RLC entity shall discard the indicated RLC SDU if no segment of the RLC SDU has been mapped to a RLC data PDU yet.
+<span class="cite">— TS 36.322 v10.0.0 §5.3 SDU discard procedures · <a href="../specs/4G/ts_136322v100000p.pdf#page=21">PDF p.21</a></span></blockquote>
+<p><span class="check ok">일치</span> spec은 이 한 문장이 전부이고 책과 같습니다. "끝까지 재전송"은 별도 규칙이 아니라 discard가 적용되지 않으니 보통의 ARQ가 계속된다는 뜻입니다. 물론 maxRetxThreshold에 걸리면 RLF로 끝납니다. v19.0.0에서도 이 문장은 그대로입니다(<a href="../specs/4G/ts_136322v190000p.pdf#page=23">PDF p.23</a>).</p>
+<blockquote class="spec-quote">If stopReTxDiscardedSDU is configured, when indicated from upper layer to discard a particular RLC SDU (see TS 38.323 [4]), the transmitting side of an AM RLC entity shall not consider the corresponding RLC SDU for retransmission, or RLC SDU segment(s) thereof for (re)transmission, if the RLC SDU or RLC SDU segment(s) thereof has been submitted to lower layers.
+<span class="cite">— TS 38.322 v19.3.0 §5.2.3.1.1 · <a href="../specs/5G/ts_138322v190300p.pdf#page=17">PDF p.17</a></span></blockquote>
+<p><span class="check new">더 알기</span> 5G 최신 spec에서는 이 원칙에 <b>예외 옵션</b>이 생겼습니다. <code>stopReTxDiscardedSDU</code>를 설정하면 이미 보낸 SDU라도 PDCP가 버리라고 하면 <b>더는 재전송하지 않습니다</b>. 변경 이력의 "Introduction of R19 XR enhancements"(XR = 확장 현실) 계열에 해당하는 것으로 보이며, 수신 측에도 버려진 SDU를 기다리지 않게 하는 <code>t-RxDiscard</code> 타이머가 함께 들어왔습니다. 시간이 지나면 쓸모없는 VR 영상 프레임을 끝까지 재전송하는 낭비를 막으려는 것입니다. 그리고 NR §5.4는 "The transmitting side of an AM RLC entity <b>shall not introduce an RLC SN gap</b> when discarding an RLC SDU"라고 덧붙입니다(<a href="../specs/5G/ts_138322v190300p.pdf#page=24">PDF p.24</a>). 비유의 "운송장 번호가 비면 장부가 꼬인다"를 spec이 직접 금지한 문장입니다.</p>
+</div>
+
+<!-- ============================ 5.7 ============================ -->
+<h2 id="s5-7"><span class="num">5.7</span>RLC Re-establishment</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=128">p.114</a></span>
+<ul>
+  <li><b>Handover</b> 때 RRC가 RLC와 PDCP에 re-establishment를 요청합니다.</li>
+  <li>RLC는 상태 변수와 타이머를 <b>초기값</b>으로 돌리고, 송신 버퍼의 SDU와 PDU를 <b>버립니다</b>.</li>
+  <li>수신 버퍼의 PDU는 버리지 않고 <b>가능하면 SDU로 조립</b>합니다. 조각이 다 있는 SDU만 조립해 SN 오름차순으로 올려 보냅니다.</li>
+  <li>그래서 이때만큼은 <b>AM도 순서가 어긋난 SDU를</b> PDCP에 올려 보냅니다. 빠진 것은 PDCP가 선택적으로 재전송합니다(4.6절).</li>
+</ul>
+</div>
+
+<div class="block analogy"><span class="tag">🚚 일상 비유 — 이사 도중 목적지가 바뀌면 "장부 초기화"</span>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="12.5">
+  <defs><marker id="a7" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5f6670"/></marker></defs>
+  <text x="380" y="20" text-anchor="middle" font-weight="700">🔄 핸드오버 = 이사 도중 도착 센터가 바뀜 → 양쪽 팀 모두 장부를 0부터</text>
+  <rect x="15" y="35" width="350" height="160" rx="12" fill="#fde8e4" stroke="#c0392b"/>
+  <text x="190" y="58" text-anchor="middle" font-weight="700">🚚 보내던 쪽 (송신)</text>
+  <text x="35" y="88">📦 아직 안 실은 짐 (SDU)</text><text x="345" y="88" text-anchor="end">🗑 버림</text>
+  <text x="35" y="113">📦 확인 대기 · 재발송 대기 PDU</text><text x="345" y="113" text-anchor="end">🗑 버림</text>
+  <text x="35" y="138">☎ 걸려던 확인 전화 (STATUS)</text><text x="345" y="138" text-anchor="end">🗑 버림</text>
+  <text x="190" y="176" text-anchor="middle" font-size="11.5" fill="#5f6670">못 다 보낸 짐은? → PDCP가 새 센터로 다시 보냄 (4장)</text>
+  <rect x="395" y="35" width="350" height="160" rx="12" fill="#edf7f1" stroke="#2e8b57"/>
+  <text x="570" y="58" text-anchor="middle" font-weight="700">🏠 받던 쪽 (수신)</text>
+  <g text-anchor="middle" font-weight="700">
+    <rect x="415" y="72" width="60" height="34" rx="6" fill="#2e8b57"/><text x="445" y="94" fill="#fff">2 · a</text>
+    <rect x="483" y="72" width="60" height="34" rx="6" fill="#fde8e4" stroke="#c0392b" stroke-dasharray="4 3"/><text x="513" y="94" fill="#c0392b">3 ?</text>
+    <rect x="551" y="72" width="60" height="34" rx="6" fill="#2e8b57"/><text x="581" y="94" fill="#fff">4 · c</text>
+    <rect x="619" y="72" width="60" height="34" rx="6" fill="#f6dcb5" stroke="#c27a12"/><text x="649" y="94" fill="#8a4b00">5 · d½</text>
+  </g>
+  <line x1="445" y1="108" x2="470" y2="140" stroke="#2e8b57" stroke-width="1.5" marker-end="url(#a7)"/>
+  <line x1="581" y1="108" x2="520" y2="140" stroke="#2e8b57" stroke-width="1.5" marker-end="url(#a7)"/>
+  <line x1="649" y1="108" x2="680" y2="140" stroke="#c0392b" stroke-width="1.5" marker-end="url(#a7)"/>
+  <text x="495" y="158" text-anchor="middle" fill="#1e7a45" font-weight="700">완성된 a, c → 고객에게</text>
+  <text x="495" y="176" text-anchor="middle" font-size="11.5" fill="#1e7a45">(b가 없어도, 순서 어긋나도)</text>
+  <text x="690" y="158" text-anchor="middle" fill="#c0392b">반쪽 d 🗑</text>
+  <rect x="15" y="207" width="730" height="36" rx="8" fill="#eef4fb" stroke="#2f6fb3"/>
+  <text x="380" y="230" text-anchor="middle" font-size="12">공통: 모든 타이머 정지 · 모든 상태 변수 초기화 (SN은 0부터 다시)</text>
+</svg>
+<figcaption>평소의 AM은 b가 올 때까지 c를 붙잡아 두지만, re-establishment에서는 기다릴 이유가 사라집니다. RLC 장부가 초기화되면 3번은 다시 오지 않기 때문입니다. 순서 맞추기와 빠진 b의 재전송은 PDCP가 SN으로 이어받습니다.</figcaption>
+</figure>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.322 §5.4 · TS 36.331 §5.3.5.4, §5.3.7.5</span>
+<blockquote class="spec-quote">RLC re-establishment is performed upon request by RRC, and the function is applicable for AM, UM and TM RLC entities. … if it is an AM RLC entity: when possible, reassemble RLC SDUs from any byte segments of AMD PDUs with SN &lt; VR(MR) in the receiving side, remove RLC headers when doing so and deliver all reassembled RLC SDUs to upper layer in ascending order of the RLC SN, if not delivered before; discard the remaining AMD PDUs and byte segments of AMD PDUs in the receiving side; discard all RLC SDUs and AMD PDUs in the transmitting side; discard all RLC control PDUs. stop and reset all timers; reset all state variables to their initial values.
+<span class="cite">— TS 36.322 v10.0.0 §5.4 Re-establishment procedure · <a href="../specs/4G/ts_136322v100000p.pdf#page=22">PDF p.22</a></span></blockquote>
+<p><span class="check ok">일치</span> 송신 쪽 폐기, 수신 쪽 "가능하면 조립해 SN 오름차순으로", 타이머·상태 변수 초기화가 책과 같습니다. 책이 말하지 않은 것은 <b>대기 중인 Control PDU(STATUS)도 버린다</b>는 점과, 수신 UM은 SN &lt; VR(UH), AM은 SN &lt; VR(MR)까지를 조립 대상으로 본다는 범위입니다.</p>
+<p><span class="check diff">책에 빠진 디테일</span> 책은 "During handover"만 들지만, spec은 "<b>upon request by RRC</b>"이고 RRC가 요청하는 경우는 여럿입니다. 36.331 Rel-10에서 "re-establish RLC"가 나오는 곳은 handover(§5.3.5.4, <a href="../specs/4G/ts_136331v102200p.pdf#page=49">PDF p.49</a>), <b>RRC 연결 재수립</b>(§5.3.7.5에서 SRB1, <a href="../specs/4G/ts_136331v102200p.pdf#page=57">PDF p.57</a>; 그 뒤 첫 재구성 §5.3.5.3에서 SRB2와 DRB, <a href="../specs/4G/ts_136331v102200p.pdf#page=48">PDF p.48</a>), 그리고 연결 설정 중 T300 만료 등입니다(§5.3.3.6, <a href="../specs/4G/ts_136331v102200p.pdf#page=43">PDF p.43</a>). 5.4.3절의 "최대 재전송 → RLF → 재수립"이 바로 두 번째 경로로 이어집니다.</p>
+<p><span class="check new">더 알기</span> 5G의 re-establishment는 훨씬 단순합니다: "discard all RLC SDUs, RLC SDU segments, and RLC PDUs, if any; stop and reset all timers; reset all state variables"(TS 38.322 §5.1.2, <a href="../specs/5G/ts_138322v190300p.pdf#page=14">PDF p.14</a>). "조립해서 올려 보내기"가 없습니다. NR RLC는 평소에도 SDU가 완성되는 즉시 올려 보내므로(세대별 비교), 남아 있는 것은 어차피 미완성 조각뿐이기 때문입니다.</p>
+</div>
+
+<!-- ============================ 5.8 ============================ -->
+<h2 id="s5-8"><span class="num">5.8</span>RLC PDU Formats — 운송장 양식</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=128">p.114</a></span>
+<p>RLC PDU는 <b>Data PDU</b>(위에서 받은 SDU를 나름; 모든 모드)와 <b>Control PDU</b>(RLC가 만든 제어 정보; AM만)로 나뉩니다. Data PDU는 <b>TMD PDU, UMD PDU, AMD PDU, AMD PDU segment</b>, Control PDU는 <b>STATUS PDU</b> 하나뿐입니다. RLC PDU는 모두 바이트 정렬입니다.</p>
+</div>
+
+<h3 id="s5-8-1">5.8.1–5.8.2 TMD PDU · UMD PDU</h3>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=128">p.114–115</a> (Fig 5.11, 5.12)</span>
+<ul>
+  <li><b>TMD PDU</b>: 완전한 SDU 하나, 헤더 없음, SDU와 일대일입니다.</li>
+  <li><b>UMD PDU</b>: 헤더 + SDU element 하나 이상. 헤더는 <b>고정 부분</b>(FI, SN)과 <b>확장 부분</b>(LI들)으로 나뉩니다. SN은 5 또는 10비트로 RRC가 bearer 설정 때 정하고, PDU마다 1씩 늘어납니다. 확장 부분은 element가 둘 이상일 때만 있고, 각 부분을 바이트 정렬하려고 reserved 비트나 padding 비트를 넣습니다.</li>
+</ul>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.322 §6.2.1.3 UMD PDU</span>
+<blockquote class="spec-quote">When the 5 bit SN is configured, the length of the fixed part of the UMD PDU header is one byte. When the 10 bit SN is configured, the fixed part of the UMD PDU header is identical to the fixed part of the AMD PDU header, except for D/C, RF and P fields all being replaced with R1 fields. … when an UMD PDU header consists of an odd number of LI(s), four padding bits follow after the last LI.
+<span class="cite">— TS 36.322 v10.0.0 §6.2.1.3 · <a href="../specs/4G/ts_136322v100000p.pdf#page=24">PDF p.24</a></span></blockquote>
+<pre class="asn"><span class="c">-- UMD PDU 고정 헤더 (비트, 왼쪽이 MSB)</span>
+5비트 SN  : | FI(2) | E(1) | SN(5) |                         <span class="c">= 1바이트</span>
+10비트 SN : | R1 R1 R1 | FI(2) | E(1) | SN(10) |               <span class="c">= 2바이트</span>
+확장 부분 : | E(1) | LI(11) | E(1) | LI(11) | … | (홀수 개면 padding 4비트) |</pre>
+<p><span class="check ok">일치</span> 고정/확장 구분, LI 순서, 바이트 정렬이 책과 같습니다. 책이 말한 "reserved bit"가 10비트 SN의 <b>R1 세 개</b>, "padding bit"가 LI가 홀수 개일 때의 <b>4비트</b>입니다.</p>
+<p><span class="check new">더 알기</span> 10비트 SN UMD 헤더가 AMD 헤더와 <b>같은 모양</b>이고 D/C, RF, P 자리만 R1로 비워 둔 설계입니다. 수신기가 같은 파서를 쓸 수 있게 한 것입니다. 5비트 SN은 1바이트 헤더로 VoIP의 오버헤드를 줄이는 용도입니다.</p>
+</div>
+
+<h3 id="s5-8-3">5.8.3–5.8.4 AMD PDU · AMD PDU segment</h3>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=129">p.115–116</a> (Fig 5.13, 5.14)</span>
+<ul>
+  <li><b>AMD PDU</b>: UMD와 같이 FI, SN, LI가 있고(SN은 10비트만), 여기에 <b>D/C</b>(Data/Control), <b>RF</b>(AMD PDU인지 조각인지), <b>P</b>(Polling) 각 1비트가 더해집니다.</li>
+  <li><b>AMD PDU segment</b>: RF가 "조각"이면 <b>LSF</b>(Last Segment Flag, 1비트: 원래 PDU payload의 마지막 조각인가)와 <b>SO</b>(Segmentation Offset, 15비트: 원래 payload 안에서의 시작 바이트)가 더해집니다.</li>
+</ul>
+</div>
+
+<div class="block analogy"><span class="tag">🚚 일상 비유 — 운송장 칸 하나하나</span>
+<figure class="illu">
+<svg viewBox="0 0 760 290" font-family="Malgun Gothic, sans-serif" font-size="12">
+  <text x="10" y="20" font-weight="700">AMD PDU (조각) 헤더 — 한 줄 = 1바이트 = 8비트</text>
+  <g font-size="11" text-anchor="end" fill="#5f6670"><text x="160" y="50">Oct 1</text><text x="160" y="78">Oct 2</text><text x="160" y="106">Oct 3</text><text x="160" y="134">Oct 4</text></g>
+  <g stroke="#fff" stroke-width="2">
+    <rect x="170" y="32" width="48" height="28" fill="#7a4bb5"/>
+    <rect x="218" y="32" width="48" height="28" fill="#c27a12"/>
+    <rect x="266" y="32" width="48" height="28" fill="#c0392b"/>
+    <rect x="314" y="32" width="96" height="28" fill="#2f6fb3"/>
+    <rect x="410" y="32" width="48" height="28" fill="#5f6670"/>
+    <rect x="458" y="32" width="96" height="28" fill="#2e8b57"/>
+    <rect x="170" y="60" width="384" height="28" fill="#2e8b57"/>
+    <rect x="170" y="88" width="48" height="28" fill="#c27a12" opacity=".7"/>
+    <rect x="218" y="88" width="336" height="28" fill="#2f6fb3" opacity=".7"/>
+    <rect x="170" y="116" width="384" height="28" fill="#2f6fb3" opacity=".7"/>
+  </g>
+  <g fill="#fff" font-weight="700" text-anchor="middle">
+    <text x="194" y="51">D/C</text><text x="242" y="51">RF</text><text x="290" y="51">P</text><text x="362" y="51">FI</text><text x="434" y="51">E</text><text x="506" y="51">SN</text>
+    <text x="362" y="79">SN (모두 10비트)</text>
+    <text x="194" y="107">LSF</text><text x="386" y="107">SO</text><text x="362" y="135">SO (모두 15비트)</text>
+  </g>
+  <path d="M562 34 L570 34 L570 86 L562 86" fill="none" stroke="#5f6670"/>
+  <text x="578" y="56" font-weight="700">AMD PDU 고정 헤더</text><text x="578" y="73" font-size="11" fill="#5f6670">2바이트, 항상</text>
+  <path d="M562 90 L570 90 L570 142 L562 142" fill="none" stroke="#5f6670"/>
+  <text x="578" y="112" font-weight="700">RF = 1(조각)일 때만</text><text x="578" y="129" font-size="11" fill="#5f6670">+2바이트 = 4바이트</text>
+  <text x="170" y="162" font-size="11" fill="#5f6670">그 뒤: E · LI 묶음 (SDU element가 둘 이상일 때) → Data</text>
+  <!-- STATUS strip -->
+  <text x="10" y="190" font-weight="700">STATUS PDU 예 (5.3절 그림): ACK_SN = 7, NACK_SN = 1, 3 → 39비트 + padding 1 = 5바이트</text>
+  <g stroke="#fff" stroke-width="1">
+    <rect x="40" y="215" width="17" height="26" fill="#7a4bb5"/>
+    <rect x="57" y="215" width="51" height="26" fill="#9aa3ad"/>
+    <rect x="108" y="215" width="170" height="26" fill="#2e8b57"/>
+    <rect x="278" y="215" width="17" height="26" fill="#5f6670"/>
+    <rect x="295" y="215" width="170" height="26" fill="#c0392b"/>
+    <rect x="465" y="215" width="17" height="26" fill="#5f6670"/><rect x="482" y="215" width="17" height="26" fill="#9aa3ad"/>
+    <rect x="499" y="215" width="170" height="26" fill="#c0392b"/>
+    <rect x="669" y="215" width="17" height="26" fill="#5f6670"/><rect x="686" y="215" width="17" height="26" fill="#9aa3ad"/>
+    <rect x="703" y="215" width="17" height="26" fill="#e9e6df"/>
+  </g>
+  <g font-family="Consolas, monospace" font-size="11" fill="#fff" text-anchor="middle">
+    <text x="48.5" y="232">0</text>
+    <text x="65.5" y="232">0</text><text x="82.5" y="232">0</text><text x="99.5" y="232">0</text>
+    <text x="193" y="232">0000000111</text>
+    <text x="286.5" y="232">1</text>
+    <text x="380" y="232">0000000001</text>
+    <text x="473.5" y="232">1</text><text x="490.5" y="232">0</text>
+    <text x="584" y="232">0000000011</text>
+    <text x="677.5" y="232">0</text><text x="694.5" y="232">0</text>
+    <text x="711.5" y="232" fill="#5f6670">0</text>
+  </g>
+  <g font-size="10.5" text-anchor="middle" font-weight="700">
+    <text x="82.5" y="209">CPT</text><text x="193" y="209" fill="#1e7a45">ACK_SN = 7</text><text x="380" y="209" fill="#c0392b">NACK_SN = 1</text><text x="584" y="209" fill="#c0392b">NACK_SN = 3</text>
+  </g>
+  <g font-size="9.5" text-anchor="middle" fill="#5f6670">
+    <text x="48.5" y="254">D/C</text><text x="286.5" y="254">E1</text><text x="473.5" y="254">E1</text><text x="490.5" y="266">E2</text><text x="677.5" y="254">E1</text><text x="694.5" y="266">E2</text><text x="711.5" y="254">pad</text>
+  </g>
+  <g stroke="#1f2328" stroke-width="2"><line x1="40" y1="211" x2="40" y2="245"/><line x1="176" y1="211" x2="176" y2="245"/><line x1="312" y1="211" x2="312" y2="245"/><line x1="448" y1="211" x2="448" y2="245"/><line x1="584" y1="211" x2="584" y2="245"/><line x1="720" y1="211" x2="720" y2="245"/></g>
+  <g font-family="Consolas, monospace" font-size="11.5" text-anchor="middle" fill="#2f6fb3" font-weight="700">
+    <text x="108" y="283">0x00</text><text x="244" y="283">0x1E</text><text x="380" y="283">0x00</text><text x="516" y="283">0xC0</text><text x="652" y="283">0x18</text>
+  </g>
+</svg>
+<figcaption>위: 운송장 고정 칸. 맨 앞 1비트(D/C)만 보고 "짐(Data)인지 전화 메모(Control)인지" 가릅니다. 아래: 5.3절 예에서 t-Reordering이 만료된 뒤 AM 수신 측이 보내는 STATUS PDU를 비트 단위로 적었습니다. 굵은 세로선이 바이트 경계입니다.</figcaption>
+</figure>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.322 §6.2.1.4–6.2.1.5 · §6.2.2.9–6.2.2.10</span>
+<pre class="asn"><span class="c">-- 각 1비트 필드의 값 (Table 6.2.2.9-1, 6.2.2.10-1, 6.2.2.11-1, 6.2.2.8-1)</span>
+D/C : 0 = <span class="h">Control PDU</span>      1 = Data PDU
+RF  : 0 = AMD PDU          1 = AMD PDU segment
+P   : 0 = Status report not requested   1 = Status report is requested
+LSF : 0 = 조각의 끝 ≠ AMD PDU의 끝     1 = 조각의 끝 = AMD PDU의 끝
+FI  : 00 = 처음·끝 모두 SDU 경계   01 = 끝이 잘림   10 = 처음이 잘림   11 = 둘 다 잘림</pre>
+<p class="src">— TS 36.322 v10.0.0 §6.2.2.6–6.2.2.11 · <a href="../specs/4G/ts_136322v100000p.pdf#page=31">PDF p.31–32</a></p>
+<p><span class="check ok">일치</span> 필드 목록과 길이가 책과 같습니다. AMD PDU 고정 헤더는 D/C, RF, P, FI, E, SN으로 2바이트, 조각은 여기에 LSF와 SO가 붙어 4바이트입니다(<a href="../specs/4G/ts_136322v100000p.pdf#page=26">PDF p.26–28</a>).</p>
+<p><span class="check diff">책에 빠진 디테일</span> 책 5.8.2~5.8.4의 필드 설명과 Fig 5.12~5.14에는 <b>E 비트가 없습니다</b>. 하지만 고정 부분에 E가 있어야 "LI가 이어지는지"를 알 수 있고, 확장 부분은 <b>E와 LI가 짝</b>으로 반복됩니다. 또 D/C = <b>0이 Control</b>이라는 점(직관과 반대)도 책에 없는 값 정보입니다.</p>
+<p><span class="check new">더 알기</span> 최신 v19.0.0에서 AM은 <b>10비트 또는 16비트 SN</b>을 RRC로 고를 수 있고, 고정 헤더가 각각 2바이트와 3바이트가 됩니다. 기본값은 10비트입니다("The default values for SN field length used by an AM RLC entity is 10 bits", §6.2.1.4, <a href="../specs/4G/ts_136322v190000p.pdf#page=27">PDF p.27</a>).</p>
+</div>
+
+<h3 id="s5-8-5">5.8.5 STATUS PDU</h3>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=131">p.117</a> (Fig 5.15)</span>
+<p>STATUS PDU는 HARQ reordering이 끝난 어떤 AMD PDU까지의 수신 상태를 알려 줍니다. <b>ACK_SN 미만에서 빠진 부분만 나열</b>하는 방식입니다.</p>
+<ul>
+  <li><b>CPT</b>(3비트): Control PDU 종류. 지금은 STATUS PDU 하나뿐입니다.</li>
+  <li><b>ACK_SN</b>(10비트): 이 STATUS가 상태를 보고하지 않는 <b>첫 SN</b>입니다. 송신 측은 "ACK_SN 미만은 NACK 목록에 있는 것을 빼고 모두 잘 받았다"고 해석합니다.</li>
+  <li><b>NACK_SN</b>(10비트): 빠진 PDU의 SN. 일부만 빠졌으면 뒤에 <b>SOstart, SOend</b>(각 15비트)가 붙고, 통째로 빠졌으면 NACK_SN만 씁니다.</li>
+  <li>SOend가 <b>모두 1</b>이면 "SOstart부터 PDU 끝까지 전부 빠짐"입니다.</li>
+</ul>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.322 §6.2.1.6 · §6.2.2.14 · §6.2.2.19 · §5.2.3</span>
+<blockquote class="spec-quote">The STATUS PDU payload starts from the first bit following the RLC control PDU header, and it consists of one ACK_SN and one E1, zero or more sets of a NACK_SN, an E1 and an E2, and possibly a set of a SOstart and a SOend for each NACK_SN. When necessary one to seven padding bits are included in the end of the STATUS PDU to achieve octet alignment.
+<span class="cite">— TS 36.322 v10.0.0 §6.2.1.6 STATUS PDU · <a href="../specs/4G/ts_136322v100000p.pdf#page=29">PDF p.29</a></span></blockquote>
+<blockquote class="spec-quote">The ACK_SN field indicates the SN of the next not received RLC Data PDU which is not reported as missing in the STATUS PDU. … The special SOend value "111111111111111" is used to indicate that the missing portion of the AMD PDU includes all bytes to the last byte of the AMD PDU.
+<span class="cite">— TS 36.322 v10.0.0 §6.2.2.14, §6.2.2.19 · <a href="../specs/4G/ts_136322v100000p.pdf#page=32">PDF p.32–33</a></span></blockquote>
+<p><span class="check ok">일치</span> ACK_SN의 해석과 SOend 특수값이 책과 같습니다. spec 정의가 조금 더 정확합니다. ACK_SN은 그냥 "보고 안 한 첫 SN"이 아니라 "<b>아직 못 받았지만 NACK 목록에는 안 넣은 첫 SN</b>"입니다. 보통 reordering이 아직 진행 중인 VR(MS) 자리입니다.</p>
+<p><span class="check diff">책에 빠진 디테일</span> 책의 필드 목록에는 <b>E1, E2</b>가 없습니다. E1 = 1이면 "NACK_SN 묶음이 하나 더 있음", E2 = 1이면 "이 NACK_SN에 SOstart/SOend가 붙음"입니다(§6.2.2.15, §6.2.2.17, <a href="../specs/4G/ts_136322v100000p.pdf#page=33">PDF p.33</a>). 그리고 CPT 001~111을 받으면 "discarded by the receiving entity"입니다.</p>
+<h4>STATUS PDU 직접 만들어 보기</h4>
+<table>
+  <tr><th>상황</th><th>내용</th><th>비트 수</th></tr>
+  <tr><td>① 5.3절 그림, t-Reordering 만료 (VR(R) = 1, VR(MS) = 7)</td><td>ACK_SN = 7, NACK_SN = 1, NACK_SN = 3</td><td>헤더+ACK_SN+E1 = 1+3+10+1 = <b>15</b><br>NACK 하나 = 10+1+1 = <b>12</b> × 2<br>합 39 → padding 1 → <b>5바이트</b> (<code>00 1E 00 C0 18</code>)</td></tr>
+  <tr><td>② 5.4.4절 그림, 조각 1a(0~399)만 받고 1b를 못 받음, SN 2도 받음</td><td>ACK_SN = 3, NACK_SN = 1, E2 = 1, SOstart = 400, SOend = 32767(모두 1)</td><td>15 + (12 + 15 + 15) = 57 → padding 7 → <b>8바이트</b></td></tr>
+</table>
+<p>②에서 SOend를 899로 써도 뜻은 같지만, 수신 측은 1b를 하나도 못 받아 원래 PDU 길이(900)를 모를 수 있습니다. 그래서 "끝까지"라는 <b>특수값</b>이 필요합니다. 5.4.4절의 LSF와 같은 이유입니다.</p>
+<p><span class="check new">더 알기</span> 송신 측은 STATUS를 받으면 NACK된 PDU만 재전송 대상으로 삼되, "VT(A) ≤ SN &lt; VT(S)" 범위 안의 것만 받아들입니다(§5.2.1, <a href="../specs/4G/ts_136322v100000p.pdf#page=18">PDF p.18</a>). 아직 보낸 적 없는 SN에 대한 엉뚱한 NACK은 무시한다는 안전장치입니다.</p>
+</div>
+
+<!-- ============================ generations ============================ -->
+<h2 id="gen"><span class="num">＋</span>세대별 spec 비교 — RLC가 점점 "가벼워진" 이야기</h2>
+
+<div class="block spec"><span class="tag">📜 RLC spec 계보</span>
+<table>
+  <tr><th>항목</th><th>3G UMTS<br><span class="src">TS 25.322</span></th><th>4G LTE Rel-8~10<br><span class="src">TS 36.322 v10</span></th><th>4G LTE 최신<br><span class="src">TS 36.322 v19</span></th><th>5G NR<br><span class="src">TS 38.322 v19</span></th></tr>
+  <tr><td><b>SN 길이</b></td><td>UM 7 · AM 12비트 (<a href="../specs/3G/ts_125322v190000p.pdf#page=30">§9.2.2.3</a>)</td><td>UM 5/10 · AM 10</td><td>UM 5/10 · AM <b>10/16</b></td><td>UM <b>6/12</b> · AM <b>12/18</b> (<a href="../specs/5G/ts_138322v190300p.pdf#page=30">§6.2.3.3</a>)</td></tr>
+  <tr><td><b>AM window</b></td><td>설정값 (Configured_Tx_Window_Size)</td><td>512</td><td>512 / 32768</td><td>2048 / 131072 (<a href="../specs/5G/ts_138322v190300p.pdf#page=35">§7.2</a>)</td></tr>
+  <tr><td><b>SN을 붙이는 단위</b></td><td>PDU</td><td>PDU</td><td>PDU</td><td><b>SDU</b> (조각들은 같은 SN)</td></tr>
+  <tr><td><b>Concatenation</b></td><td>있음</td><td>있음</td><td>있음</td><td><b>없음</b>: PDU = SDU 하나 또는 조각 하나</td></tr>
+  <tr><td><b>분할 정보</b></td><td>LI</td><td>FI + LI, 재분할은 SO 15비트</td><td>LI 11/15, SO 15/16</td><td><b>SI</b>(2비트) + SO 16비트 (첫 조각 외)</td></tr>
+  <tr><td><b>재정렬 (RLC)</b></td><td>있음 (설정 시 "In-sequence delivery")</td><td><b>t-Reordering</b></td><td>t-Reordering</td><td><b>없음</b> → PDCP로. RLC는 <b>t-Reassembly</b></td></tr>
+  <tr><td><b>암호화</b></td><td><b>RLC에서</b> (UM·AM, <a href="../specs/3G/ts_125322v190000p.pdf#page=61">§9.7.8</a>)</td><td>PDCP로 이동</td><td>PDCP</td><td>PDCP</td></tr>
+  <tr><td><b>SDU discard</b></td><td>RLC 자체 타이머 + MRW로 수신 창 이동 (<a href="../specs/3G/ts_125322v190000p.pdf#page=57">§9.7.3</a>)</td><td>PDCP 지시만 (§5.3)</td><td>같음</td><td>PDCP 지시 + 옵션 <code>stopReTxDiscardedSDU</code></td></tr>
+  <tr><td><b>오류 복구</b></td><td>RLC <b>Reset</b> 절차 (<a href="../specs/3G/ts_125322v190000p.pdf#page=78">§11.4</a>)</td><td>Reset 없음 → maxRetx → RRC가 RLF·재수립</td><td>같음</td><td>같음</td></tr>
+  <tr><td><b>STATUS NACK</b></td><td>SUFI (List, Bitmap, …)</td><td>NACK_SN (+SO)</td><td>같음 (16비트 SN 형식 추가)</td><td>NACK_SN (+SO) + <b>NACK range</b></td></tr>
+</table>
+<p><b>이야기로 읽기:</b> 3G RLC는 암호화, 자체 discard, reset 절차까지 맡은 <b>무거운</b> 계층이었습니다. 무선 제어가 RNC에 모여 있던 구조 탓입니다. LTE는 암호화와 discard를 PDCP로, 오류 복구를 RRC로 넘겨 RLC를 "framing + 재정렬 + ARQ"로 줄였습니다. 5G는 여기서 <b>연결과 재정렬까지</b> 덜어 냈습니다. 남은 것은 "필요하면 자르고, 빠지면 다시 보내기"입니다.</p>
+</div>
+
+<div class="block spec"><span class="tag">📜 5G NR RLC 원문으로 확인</span>
+<blockquote class="spec-quote">An AM RLC entity delivers/receives the following RLC data PDUs: AMD PDU. <b>An AMD PDU contains either one complete RLC SDU or one RLC SDU segment.</b>
+<span class="cite">— TS 38.322 v19.3.0 §4.2.1.3.1 · <a href="../specs/5G/ts_138322v190300p.pdf#page=12">PDF p.12</a></span></blockquote>
+<blockquote class="spec-quote">When the receiving side of an AM RLC entity receives AMD PDUs, it shall: detect whether or not the AMD PDUs have been received in duplication, and discard duplicated AMD PDUs; detect the loss of AMD PDUs at lower layers and request retransmissions to its peer AM RLC entity; reassemble RLC SDUs from the received AMD PDUs and deliver the RLC SDUs to upper layer <b>as soon as they are available</b>.
+<span class="cite">— TS 38.322 v19.3.0 §4.2.1.3.3 · <a href="../specs/5G/ts_138322v190300p.pdf#page=13">PDF p.13</a></span></blockquote>
+<blockquote class="spec-quote">The PDCP layer supports the following functions: … reordering and in-order delivery; out-of-order delivery; duplicate discarding.
+<span class="cite">— TS 38.323 v19.1.0 §4.4 Functions · <a href="../specs/5G/ts_138323v190100p.pdf#page=16">PDF p.16</a></span></blockquote>
+<ul>
+  <li><b>왜 연결을 뺐나?</b> PDU가 SDU 하나에만 대응하면 PDU를 <b>전송 기회가 오기 전에</b> 미리 만들어 둘 수 있습니다. spec 문장 순서가 그렇습니다: "The transmitting side of an AM RLC entity generates AMD PDU(s) for each RLC SDU. When notified of a transmission opportunity by the lower layer, the transmitting AM RLC entity shall segment the RLC SDUs, if needed …"(§4.2.1.3.2, <a href="../specs/5G/ts_138322v190300p.pdf#page=12">PDF p.12</a>). 모델 그림에도 "Generate RLC header and store in transmission buffer" 칸이 있습니다. 기회를 받고 나서야 PDU를 만들던 LTE(5.0절의 "only when a transmission opportunity has been notified")와 반대입니다. 기회가 오면 미리 만든 PDU를 여러 개 내면 되므로 "total size of RLC PDU(s)"라는 복수형이 그대로 쓰이고, 마지막 하나만 필요하면 자릅니다.</li>
+  <li><b>왜 재정렬을 뺐나?</b> LTE에서는 RLC가 순서를 맞추고 PDCP도 HO 때 다시 맞췄습니다. NR은 RLC가 완성된 SDU를 바로 올려 보내고, 순서는 PDCP가 <b>한 번만</b> 맞춥니다(38.323의 <code>t-Reordering</code>). 그래서 RLC 타이머 이름도 <b>t-Reassembly</b>입니다. 기다리는 대상이 "앞 번호 PDU"가 아니라 "같은 SDU의 나머지 조각"이기 때문입니다(<a href="../specs/5G/ts_138322v190300p.pdf#page=16">§5.2.2.2.4, PDF p.16</a>).</li>
+  <li><b>UM은 더 가볍습니다.</b> "When an UMD PDU contains a complete RLC SDU, the UMD PDU header only contains the SI and R fields"(<a href="../specs/5G/ts_138322v190300p.pdf#page=26">§6.2.2.3, PDF p.26</a>). 자르지 않은 SDU에는 <b>SN조차 없는 1바이트 헤더</b>입니다. UM의 SN은 "분할된 SDU마다" 1씩 늘어나고, NR UM에는 중복 검출도 없습니다(§4.4: "duplicate detection (only for AM data transfer)", <a href="../specs/5G/ts_138322v190300p.pdf#page=13">PDF p.13</a>).</li>
+  <li><b>STATUS도 진화했습니다.</b> 연속으로 빠진 SDU를 NACK_SN 하나와 8비트 <b>NACK range</b>로 묶습니다("the number of consecutively lost RLC SDUs starting from and including NACK_SN", <a href="../specs/5G/ts_138322v190300p.pdf#page=33">§6.2.3.17, PDF p.33</a>). 5.8.5절 예 ①의 NACK 1, 3은 떨어져 있어 그대로지만, 1~5가 모두 빠졌다면 묶음 하나로 끝납니다.</li>
+</ul>
+</div>
+
+<div class="block ref"><span class="tag">📚 다른 책에서 함께 보기 — 세대 비교</span>
+<ul>
+  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 2.5.4 RLC in LTE versus HSPA(<a href="../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=90">p.60</a>). Table 2.3이 위 표의 3G/4G 열을 실무 관점에서 요약합니다. RLC 위치(RNC → eNB), 암호화를 RLC에서 하지 않게 된 점, HSPA는 Rel-7부터 flexible PDU size를 지원한 반면 LTE는 처음부터 가변 크기였다는 점, 그리고 <b>UMTS TM은 CS 음성 때문에 분할</b>을 했다는 점이 나옵니다.</li>
+  <li><b>참고 C</b> <i>Mobile Network Engineering</i>: 9.6.3 Radio Link Control (RLC) on Layer 2(<a href="../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=166">p.145</a>). 3G RLC 기능 목록 마지막 줄이 "ciphering"입니다. 그 전 세대인 GPRS는 8.5.3.1 RLC Block Structure(<a href="../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=132">p.111</a>)에서 볼 수 있습니다. 4버스트 무선 블록 단위로 RLC/MAC 헤더를 붙이고 오류 블록만 선택적으로 재전송합니다(이 사이트에서 GPRS spec 원문은 확인하지 않았습니다).</li>
+</ul>
+</div>
+
+<!-- ============================ summary ============================ -->
+<h2 id="summary"><span class="num">✔</span>핵심 정리 · 셀프 퀴즈</h2>
+<div class="key">
+  <b class="t">5장을 한 문단으로</b>
+  RLC는 radio bearer마다 하나씩 있는 <b>이삿짐 센터</b>입니다. MAC이 전송 기회와 크기를 알려 줄 때만 PDU를 만들고, 모드는 셋입니다. <b>TM</b>은 헤더 없이 그대로(PCCH, BCCH, CCCH), <b>UM</b>은 분할·연결 + SN + <b>t-Reordering</b> 재정렬(재전송 없음), <b>AM</b>은 여기에 <b>ARQ</b>를 더합니다. 송신 측은 PDU/바이트 수, 버퍼 비움, window stall, <b>t-PollRetransmit</b> 만료 때 <b>P 비트</b>로 묻고, 수신 측은 poll이나 t-Reordering 만료 때(HARQ reordering 이후) <b>STATUS PDU</b>(ACK_SN + NACK_SN[+SOstart/SOend])로 답하되 <b>t-StatusProhibit</b> 동안은 참습니다. NACK된 것만 재전송하고, 작게 나눠야 하면 <b>SO·LSF</b>로 재분할하며, <b>maxRetxThreshold</b>에 이르면 RRC가 RLF로 처리합니다. Window는 SN 공간의 절반(AM 512)인 <b>상수</b>이고, 모든 비교는 기준값을 뺀 <b>mod 연산</b>으로 합니다. SDU discard는 PDCP 지시로만, 이미 실린 SDU는 끝까지 보냅니다. Re-establishment 때는 송신 쪽을 비우고 수신 쪽의 완성 SDU는 순서와 상관없이 올려 보냅니다. 5G에서는 <b>연결과 재정렬이 RLC에서 빠지고</b>(PDCP로), SN은 SDU 단위가 됩니다.
+</div>
+
+<details class="quiz"><summary>Q1. TM PDU에 헤더가 없어도 되는 이유는? 그 대신 어떤 조건이 붙나?</summary>
+TM은 분할도 연결도 하지 않아 SDU = PDU이므로(36.322 §4.2.1.1.2) 조립 정보가 필요 없습니다. 대신 <b>PDU 하나에 RRC 메시지 하나가 통째로</b> 들어가야 하고, SN이 없으니 중복은 다른 방법으로 처리해야 합니다. PCCH/BCCH는 재전송이 없어 중복도 없고, CCCH는 HARQ 프로세스가 중복을 걸러 냅니다(책 5.1.1).</details>
+<details class="quiz"><summary>Q2. SDU element 3개를 담은 AMD PDU(10비트 SN)의 헤더는 몇 바이트인가?</summary>
+LI는 마지막 element를 뺀 2개입니다. 고정 2바이트 + (E 1비트 + LI 11비트) × 2 = 24비트 = 3바이트이므로 <b>5바이트</b>입니다. LI가 홀수 개였다면 4비트 padding이 붙습니다(§6.2.1.4).</details>
+<details class="quiz"><summary>Q3. 책 Fig 5.8의 T1(t-Reordering 만료) 직후, AM 수신 측이 보내는 STATUS PDU의 내용과 크기는?</summary>
+VR(MS)가 7로 갱신되므로(§5.1.3.2.4) <b>ACK_SN = 7, NACK_SN = 1, NACK_SN = 3</b>입니다. 15 + 12 + 12 = 39비트, padding 1비트로 <b>5바이트</b>입니다(§5.2.3, §6.2.1.6). STATUS는 VR(MS)가 갱신된 <b>뒤에</b> 트리거됩니다(§5.2.3 NOTE 2).</details>
+<details class="quiz"><summary>Q4. 10비트 SN AM에서 VT(A) = 1020일 때, SN 500과 SN 520인 새 PDU를 보낼 수 있나?</summary>
+(500 − 1020) mod 1024 = 504 &lt; 512이므로 <b>SN 500은 가능</b>합니다. (520 − 1020) mod 1024 = 524 ≥ 512이므로 <b>SN 520은 불가</b>입니다. VT(MS) = 508이므로 508부터 막힙니다(§7.1, §5.1.3.1.1).</details>
+<details class="quiz"><summary>Q5. maxRetxThreshold = t4이면 언제 RLF가 되나? 그 뒤에는 무조건 RRC 연결 재수립인가?</summary>
+재전송 대상으로 처음 고려될 때 RETX_COUNT = 0이고, 이후 NACK마다 1씩 늘어 <b>5번째 NACK</b>에서 4가 되면 RRC에 알립니다(§5.2.1). RRC는 RLF로 판정하지만, <b>AS 보안이 아직 활성화 전이면 재수립 없이 RRC_IDLE로</b> 갑니다(36.331 §5.3.11.3).</details>
+<details class="quiz"><summary>Q6. SRB1 기본 설정은 pollPDU = pollByte = infinity다. 그러면 poll은 언제 나가나?</summary>
+"전송·재전송 버퍼가 비게 되는 PDU"(사실상 RRC 메시지의 마지막 PDU), "window stall 직전 PDU", 그리고 <b>t-PollRetransmit</b>(기본 ms45) 만료 때입니다(36.322 §5.2.2.1, §5.2.2.3; 36.331 §9.2.1.1).</details>
+<details class="quiz"><summary>Q7. NR RLC의 타이머가 t-Reordering이 아니라 t-Reassembly인 이유는?</summary>
+NR RLC는 재정렬을 하지 않고 완성된 SDU를 <b>즉시</b> 올려 보냅니다(38.322 §4.2.1.3.3, §4.4에 reordering 없음). 기다리는 것은 <b>같은 SDU의 빠진 조각</b>뿐이라 이름이 reassembly입니다. 순서 맞추기는 PDCP가 합니다(38.323 §4.4).</details>
+
+<div class="pager">
+  <a href="ch04-pdcp.html">← Chapter 4 PDCP</a>
+  <span class="src">다음: Chapter 6 MAC (예정)</span>
+</div>
+</main>
+</div>
+</body>
+</html>
