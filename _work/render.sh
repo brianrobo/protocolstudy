@@ -7,6 +7,6 @@ OUT="$R/_work/render"; mkdir -p "$OUT"
 NAME="${PAGE%.html}_$MODE"
 EXTRA=""; [ "$MODE" = dark ] && EXTRA="--force-dark-mode --blink-settings=preferredColorScheme=0"
 "/c/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --disable-gpu --hide-scrollbars $EXTRA \
-  --user-data-dir="$OUT/chrome-prof" --window-size=1280,$H \
+  --user-data-dir="$OUT/chrome-prof-$NAME" --window-size=1280,$H \
   --screenshot="$OUT/$NAME.png" "file:///$R/study/$PAGE" 2>&1 | tail -1
 powershell -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$R/_work/split.ps1")" "$(cygpath -w "$OUT/$NAME.png")"

@@ -20,7 +20,7 @@
 |---|---|---|---|---|
 | 1 Introduction | `study/ch01-introduction.html` | ✅ 완료 | 택배 회사(EPS), 표준 협회, 옷 사이즈 등 절마다 | SVG 7개, 세대별 RRC 상태/NAS 비교 |
 | 2 Idle Mode Procedure | `study/ch02-idle-mode.html` | ✅ 완료 | **캠핑**(셀=캠핑장, DRX=텐트에서 잠, Paging=안내방송, TAU=본사에 위치 신고) | SVG 9개, 퀴즈 7문항, Paging PF/PO 계산 예 |
-| 3 RRC | `ch03-rrc.html` (예정) | ⏳ 다음 | 미정 | 책 p.47–86 |
+| 3 RRC | `study/ch03-rrc.html` | ✅ 완료 | **호텔 체인**(RRC=프런트 데스크, SRB=창구, SI=로비 안내판, Handover=다른 지점 이동, 보안 키=마스터키→객실 열쇠) | SVG 9개, 퀴즈 7문항, Tbarring·SI-window·A3 계산 예. 책의 "DRB 최대 8개"는 spec(maxDRB=11)과 다름 |
 | 4 PDCP | `ch04-pdcp.html` | 예정 | | p.87 |
 | 5 RLC | `ch05-rlc.html` | 예정 | | p.101 |
 | 6 MAC | `ch06-mac.html` | 예정 | | p.119 |
@@ -35,7 +35,7 @@
 - 4장 PDCP: 36.323 ⬇ (Rel-10 + v19), 38.323 ⬇
 - 5장 RLC: 36.322 ⬇, 38.322 ⬇
 - 6장 MAC: 36.321 ⬇, 38.321 ⬇
-- 1장에서 쓴 UE Category: 36.306 ⬇ (필요하면)
+- 1장에서 쓴 UE Category: 36.306 ✅ (v10.15.0, 3장 DRB 개수 확인에도 씀)
 - 8장 이후: 그 장의 Reference 목록을 보고 결정
 
 ## 3. 폴더 구조
@@ -66,12 +66,15 @@
 
 | 대상 | PDF 페이지 = | 링크 형식 (study/ 기준 상대경로) |
 |---|---|---|
-| 메인 책 | 책 페이지 **+ 16** | `../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=N` |
+| 메인 책 | **장마다 다름** (아래 표) | `../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=N` |
 | 참고 A LTE Signaling | **+ 18** | `../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=N` |
 | 참고 B 4G-LTE Design | **+ 30** | `../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=N` |
 | 참고 C Mobile Network Eng. | **+ 21** | `../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=N` |
 | ETSI spec | 인쇄 페이지 **+ 1** = `pg` 함수 결과 그대로 | `../specs/4G/ts_136304v100900p.pdf#page=N` |
 
+- **가장 확실한 방법**: 책 전체 텍스트(`main_FULL.txt`, `refA_*.txt`, `refB_*.txt`, `refC_*.txt`)에 `source _work/spec.sh; hd <파일> "제목 정규식"`을 쓰면 나오는 `p숫자`가 **그대로 PDF 쪽**입니다(오프셋 계산 불필요, 다른 책도 오프셋이 일정하지 않을 수 있음).
+- **메인 책 오프셋 표** (PDF에서 장 시작 앞 빈 쪽이 빠져 장마다 1씩 줄어듦; `_work/book_text/main_pagemap_raw.txt`에 쪽별 대응):
+  1–2장 **+16** (p.1–45) · 3장 **+15** (p.47–85, PDF 62–100) · 4–5장 **+14** (p.87–117, PDF 101–131) · 6장 **+13** (p.119–149, PDF 132–162) · 7–8장 **+12** (p.152–183) · 9장 **+11** (p.186–203) · 10장 **+10** (p.206–215). 그 뒤는 `main_pagemap_raw.txt`로 확인(PDF쪽 책쪽 오프셋).
 - 화면에 보이는 글자는 **책 페이지**(p.27)로, 링크의 `#page=`는 **PDF 페이지**(43)로 씁니다.
 - spec 인용 출처 표기: `— TS 36.304 v10.9.0 §7.1 Discontinuous Reception for paging · PDF p.30`
 - 링크 페이지는 실제로 열어 본 것처럼 확인합니다(오프셋이 1~2쪽 어긋나는 경우가 있었음: 참고 B 2.11.8.4는 129가 아니라 130).
