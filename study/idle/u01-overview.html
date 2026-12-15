@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>단원 1 Idle Mode란 무엇인가 — Idle Mode 학습 노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav class="toc">
+  <a class="home" href="index.html">← Idle Mode 목차</a>
+  <ol>
+    <li><a href="#intro">1.0 이 단원에서 읽는 곳</a></li>
+    <li><a href="#s1">1.1 Scope — 이 문서가 맡은 범위 (§1)</a></li>
+    <li><a href="#s2">1.2 References — 함께 읽는 문서 (§2)</a></li>
+    <li><a href="#s3">1.3 Definitions — 용어 (§3.1)</a></li>
+    <li><a href="#s4">1.4 네 개의 process와 Figure 4.1-1 (§4.1)</a></li>
+    <li><a href="#s5">1.5 전원을 켠 뒤의 흐름 (§4.1)</a></li>
+    <li><a href="#s6">1.6 camp하는 다섯 가지 목적 (§4.1)</a></li>
+    <li><a href="#gen">＋ 최신판 · 5G와 비교</a></li>
+    <li><a href="#summary">핵심 정리 · 셀프 퀴즈</a></li>
+  </ol>
+</nav>
+<main>
+<header class="chapter-head">
+  <div class="kicker">단원 1 · TS 36.304 v10.9.0 §1–§4.1 · PDF p.7–11</div>
+  <h1>Idle Mode란 무엇인가 — 문서의 범위, 용어, 전체 흐름</h1>
+  <p>TS 36.304의 첫 다섯 쪽을 읽습니다. 절차는 아직 나오지 않습니다. 대신 <b>이 문서가 무엇을 맡고 무엇을 다른 문서에 넘기는지</b>, 뒤에서 계속 쓰일 <b>용어</b>, 그리고 Idle 절차 전체를 한 장에 담은 <b>Figure 4.1-1</b>을 봅니다. 비유는 무선 노트 2장의 <b>캠핑</b>을 이어 씁니다(셀 = 캠핑장, camp on = 텐트 치기).</p>
+  <div class="legend">
+    <span class="l-spec">📜 ① spec 원문과 풀이</span>
+    <span class="l-analogy">🏕️ ② 일상 비유 + 삽화</span>
+    <span class="l-book">📖 ③ 책에서는 어떻게 설명하나</span>
+    <span class="l-ref">📚 ④ 관련 spec · 다른 세대 · 최신판</span>
+  </div>
+</header>
+
+<h2 id="intro"><span class="num">1.0</span>이 단원에서 읽는 곳</h2>
+<div class="block spec" style="margin-top:0"><span class="tag">📜 이 단원에서 쓰는 spec</span>
+<table>
+  <tr><th>Spec</th><th>읽는 곳</th><th>역할</th></tr>
+  <tr><td><a href="../../specs/4G/ts_136304v100900p.pdf#page=7">TS 36.304</a> v10.9.0</td><td>§1 Scope, §2 References, §3 Definitions, §4.1 Overview</td><td><b>교재</b></td></tr>
+  <tr><td><a href="../../specs/4G/ts_136304v190300p.pdf#page=13">TS 36.304</a> v19.3.0</td><td>§4.1</td><td>Rel-10 뒤에 더해진 문장 확인</td></tr>
+  <tr><td><a href="../../specs/4G/ts_124301v101500p.pdf#page=292">TS 24.301</a> v10.15.0</td><td>Annex A.1의 EMM cause #12, #14, #15, #25</td><td>§4.1 마지막 문단의 예외 풀이</td></tr>
+  <tr><td><a href="../../specs/5G/ts_138304v190300p.pdf#page=12">TS 38.304</a> v19.3.0</td><td>§4.1</td><td>5G에서는 무엇이 달라졌나</td></tr>
+</table>
+<p class="src">읽는 요령: spec 문장의 <b>shall</b>은 "반드시 해야 한다", <b>may</b>는 "해도 된다", <b>NOTE</b>는 설명일 뿐 요구사항이 아닙니다. 원문을 인용한 뒤 문장마다 번호를 붙여 풀이합니다.</p>
+</div>
+
+<!-- ============================ 1.1 ============================ -->
+<h2 id="s1"><span class="num">1.1</span>Scope — 이 문서가 맡은 범위 (§1)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — §1 Scope</span>
+<blockquote class="spec-quote">The present document specifies the Access Stratum (AS) part of the Idle Mode procedures applicable to a UE. The non-access stratum (NAS) part of Idle mode procedures and processes is specified in [5].<br>
+The present document specifies the model for the functional division between the NAS and AS in a UE.<br>
+The present document applies to all UEs that support at least E-UTRA, including multi-RAT UEs as described in 3GPP specifications, in the following cases:<br>
+- When the UE is camped on an E-UTRA cell;<br>
+- When the UE is searching for a cell to camp on;<br>
+NOTE: When the UE is camped on or searching for a cell to camp on belonging to other RATs, the UE behaviour is described in the specifications of the other RAT.
+<span class="cite">— TS 36.304 v10.9.0 §1 Scope · <a href="../../specs/4G/ts_136304v100900p.pdf#page=7">PDF p.7</a></span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① AS part … NAS part is specified in [5]</td><td>Idle 절차는 <b>두 문서</b>에 나뉘어 있습니다. 36.304는 <b>AS</b>(무선 쪽: 측정, 셀 선택, Paging 수신) 몫만 적습니다. <b>NAS</b>(코어 쪽: PLMN 고르기, 등록) 몫은 [5] = <b>TS 23.122</b>에 있습니다.</td></tr>
+  <tr><td>② the model for the functional division</td><td>AS와 NAS가 UE 안에서 <b>일을 어떻게 나누는지의 모형</b>도 이 문서가 정합니다. 이것이 §4.2의 표입니다(단원 2).</td></tr>
+  <tr><td>③ all UEs that support at least E-UTRA</td><td>LTE를 지원하는 모든 단말이 대상입니다. 2G/3G도 되는 <b>multi-RAT</b> 단말도 포함합니다.</td></tr>
+  <tr><td>④ in the following cases</td><td>단, 적용되는 때는 둘뿐입니다. <b>E-UTRA 셀에 camp 중</b>이거나, <b>camp할 셀을 찾는 중</b>일 때입니다.</td></tr>
+  <tr><td>NOTE</td><td>단말이 3G나 2G 셀에 camp 중이면 그 RAT의 문서(25.304, 43.022)를 따릅니다. 즉 <b>"지금 어느 RAT에 있는가"가 어느 문서를 따를지를 정합니다.</b></td></tr>
+</table>
+<p><span class="check new">더 알기</span> 이 문서 제목은 "UE procedures in idle mode"입니다. <b>UE의 동작만</b> 규정하고 eNB나 MME의 동작은 적지 않습니다. 그래서 문장의 주어가 거의 다 "the UE shall …"입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — "현장 수칙"과 "본사 규정"은 다른 책</span>
+<p>캠핑 회사에는 책이 두 권 있습니다. <b>현장 수칙</b>(36.304)은 "캠핑장을 어떻게 살펴보고, 어디에 텐트를 치고, 언제 옮기는가"를 적습니다. <b>본사 규정</b>(23.122)은 "어느 회사의 캠핑장을 쓸 것인가, 본사에 언제 위치를 신고하는가"를 적습니다. 그리고 현장 수칙은 <b>우리 회사(E-UTRA) 캠핑장에 있을 때만</b> 통합니다. 다른 체인(3G, 2G)의 캠핑장에 텐트를 쳤다면 그 체인의 수칙을 따릅니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="20" y="20" width="720" height="92" rx="12" fill="#fdf5e7" stroke="#c27a12"/>
+  <text x="40" y="46" font-weight="700" fill="#c27a12">NAS — 본사 규정</text>
+  <text x="40" y="68">TS 23.122: PLMN 선택 규칙, 등록 결과 처리</text>
+  <text x="40" y="90">TS 24.301: Attach · TAU 메시지와 타이머</text>
+  <text x="720" y="46" text-anchor="end" font-size="12" fill="#5f6670">"무엇을" 정한다</text>
+  <rect x="20" y="138" width="720" height="92" rx="12" fill="#f4effb" stroke="#7a4bb5"/>
+  <text x="40" y="164" font-weight="700" fill="#7a4bb5">AS — 현장 수칙</text>
+  <text x="40" y="186"><tspan font-weight="700">TS 36.304 (이 노트)</tspan>: 측정, 셀 선택 · 재선택, Paging 수신</text>
+  <text x="40" y="208">TS 36.331: 방송되는 파라미터(SIB)와 Paging 메시지</text>
+  <text x="720" y="164" text-anchor="end" font-size="12" fill="#5f6670">"어떻게" 한다</text>
+  <g stroke="#5f6670" stroke-width="1.6" fill="none">
+    <path d="M300 112 L300 136"/><path d="M295 129 L300 137 L305 129"/>
+    <path d="M460 138 L460 114"/><path d="M455 121 L460 113 L465 121"/>
+  </g>
+  <text x="290" y="129" text-anchor="end" font-size="12" fill="#5f6670">지시 (이 PLMN을 찾아라)</text>
+  <text x="470" y="129" font-size="12" fill="#5f6670">보고 (찾은 PLMN, 바뀐 TA)</text>
+</svg>
+<figcaption>Idle 절차를 맡은 문서들. 36.304는 아래 칸의 한 줄입니다. 위아래를 오가는 화살표가 §4.2의 주제입니다.</figcaption>
+</figure>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=43">메인 책 p.27</a></span>
+<p>메인 책 2장은 문서의 범위를 따로 말하지 않고 바로 RRC_IDLE의 뜻과 "camp on"으로 들어갑니다. 대신 2장 전체가 36.304의 순서를 거의 그대로 따릅니다. 책이 "NAS가 결정한다", "AS가 수행한다"라고 쓸 때마다 그 근거가 이 Scope 문장입니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 다른 세대</span>
+<ul>
+  <li><a class="xlink to-radio" href="../radio/ch02-idle-mode.html#intro">📡 무선 노트 2.0절</a> RRC_IDLE과 camp on의 개념 정리.</li>
+  <li><b>TS 25.304</b>(3G)의 제목은 "… procedures in idle mode <i>and procedures for cell reselection in connected mode</i>"입니다. 3G에는 연결 상태에서도 단말이 스스로 셀을 바꾸는 상태(CELL_FACH, CELL_PCH, URA_PCH)가 있어서입니다. LTE는 RRC 상태가 둘뿐이라 36.304는 Idle만 다룹니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 1.2 ============================ -->
+<h2 id="s2"><span class="num">1.2</span>References — 함께 읽는 문서 (§2)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — §2 References</span>
+<blockquote class="spec-quote">For a non-specific reference, the latest version applies. In the case of a reference to a 3GPP document (including a GSM document), a non-specific reference implicitly refers to the latest version of that document in the same Release as the present document.
+<span class="cite">— TS 36.304 v10.9.0 §2 References · <a href="../../specs/4G/ts_136304v100900p.pdf#page=7">PDF p.7</a></span></blockquote>
+<p>본문에 <b>[5]</b>, <b>[16]</b>처럼 번호만 나오면 이 목록을 봅니다. 버전이 적혀 있지 않은 참조는 <b>같은 Release의 마지막 판</b>을 뜻합니다. 그래서 이 노트도 Rel-10의 36.304에는 Rel-10의 23.122, 36.331, 24.301을 짝지어 읽습니다.</p>
+<table>
+  <tr><th>번호</th><th>문서</th><th>36.304에서 가리키는 때</th></tr>
+  <tr><td>[3]</td><td>TS 36.331 RRC</td><td>방송 파라미터(SIB1, SIB3~8), Paging 메시지, 접속 제한 절차</td></tr>
+  <tr><td>[4]</td><td>TS 22.011 Service accessibility</td><td>상위 순위 PLMN을 주기적으로 찾는 규칙, Access Class</td></tr>
+  <tr><td>[5]</td><td>TS 23.122 NAS idle mode</td><td>PLMN 선택, 등록 결과. <b>가장 자주 나옵니다</b></td></tr>
+  <tr><td>[6] [7]</td><td>TS 36.213, 36.214 물리 계층</td><td>cell search, RSRP와 RSRQ의 정의</td></tr>
+  <tr><td>[8] [9]</td><td>TS 25.304, 43.022</td><td>3G, 2G 셀의 suitable 조건</td></tr>
+  <tr><td>[10]</td><td>TS 36.133 RRM 요구사항</td><td>측정 주기와 정확도, 재선택에 걸리는 시간</td></tr>
+  <tr><td>[16]</td><td>TS 24.301 EPS NAS</td><td>등록 거절 cause, TAU</td></tr>
+  <tr><td>[21]</td><td>TS 37.320 MDT</td><td>Logged measurements (§8)</td></tr>
+</table>
+<p><span class="check new">더 알기</span> [11]~[15]는 <b>void</b>(삭제된 자리)입니다. 3GPP는 항목을 지워도 번호를 당기지 않습니다. 본문의 다른 곳이 그 번호를 가리키고 있을 수 있어서입니다. 절 번호도 같아서 §5.1.1과 §5.2.5가 "Void"로 남아 있습니다.</p>
+</div>
+
+<!-- ============================ 1.3 ============================ -->
+<h2 id="s3"><span class="num">1.3</span>Definitions — 용어 (§3.1)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — §3.1 Definitions</span>
+<p>§3.1은 용어를 알파벳 순서로 늘어놓습니다. 여기서는 <b>뜻이 가까운 것끼리 묶어</b> 읽습니다. 먼저 이 문서의 주인공 낱말입니다.</p>
+<blockquote class="spec-quote"><b>Camped on a cell:</b> UE has completed the cell selection/reselection process and has chosen a cell. The UE monitors system information and (in most cases) paging information.<br>
+<b>Camped on any cell:</b> UE is in idle mode and has completed the cell selection/reselection process and has chosen a cell irrespective of PLMN identity.<br>
+<b>Serving cell:</b> The cell on which the UE is camped.
+<span class="cite">— TS 36.304 v10.9.0 §3.1 Definitions · <a href="../../specs/4G/ts_136304v100900p.pdf#page=8">PDF p.8–9</a></span></blockquote>
+<ul>
+  <li><b>Camped on a cell</b>: 셀을 <b>골라 놓은</b> 상태입니다. 연결한 것이 아닙니다. 하는 일은 듣기뿐입니다(System Information, 그리고 대부분의 경우 Paging).</li>
+  <li>"<b>(in most cases)</b> paging"이라는 괄호는 예외가 있다는 뜻입니다. 등록하지 못한 채 아무 셀에나 camp한 단말은 망이 부를 수 없으니 Paging으로 착신을 받지 못합니다.</li>
+  <li><b>Camped on any cell</b>: PLMN을 따지지 않고 고른 경우입니다. 긴급 호만 가능한 상태로 이어집니다(§5.2.9, 단원 4).</li>
+</ul>
+
+<h3>셀의 자격을 나타내는 낱말</h3>
+<blockquote class="spec-quote"><b>Suitable Cell:</b> This is a cell on which an UE may camp. For a E-UTRA cell, the criteria are defined in subclause 4.3 …<br>
+<b>Acceptable Cell:</b> A cell that satisfies certain conditions as specified in 4.3. A UE can always attempt emergency calls on an acceptable cell, but restriction as in 5.3.3 apply.<br>
+<b>Barred Cell:</b> A cell a UE is not allowed to camp on.<br>
+<b>Reserved Cell:</b> A cell on which camping is not allowed, except for particular UEs, if so indicated in the system information.<br>
+<b>Restricted Cell:</b> A cell on which camping is allowed, but access attempts are disallowed for UEs whose access classes are indicated as barred.
+<span class="cite">— TS 36.304 v10.9.0 §3.1 Definitions · <a href="../../specs/4G/ts_136304v100900p.pdf#page=8">PDF p.8–9</a></span></blockquote>
+<table>
+  <tr><th>낱말</th><th>camp</th><th>접속 시도</th><th>한 줄 뜻</th><th>자세히</th></tr>
+  <tr><td><b>Suitable</b></td><td>가능</td><td>가능</td><td>정상 서비스를 받을 수 있는 셀</td><td>§4.3 (단원 2)</td></tr>
+  <tr><td><b>Acceptable</b></td><td>가능</td><td>긴급 호만</td><td>내 PLMN은 아니지만 신호는 되는 셀</td><td>§4.3 (단원 2)</td></tr>
+  <tr><td><b>Restricted</b></td><td>가능</td><td>내 Access Class가 막히면 불가</td><td>머물 수는 있지만 문을 두드리지 못하는 셀</td><td>§5.3.2 (단원 7)</td></tr>
+  <tr><td><b>Reserved</b></td><td>특정 단말만</td><td>특정 단말만</td><td>사업자용으로 잡아 둔 셀</td><td>§5.3.1 (단원 7)</td></tr>
+  <tr><td><b>Barred</b></td><td>불가</td><td>불가</td><td>아예 머물 수 없는 셀</td><td>§5.3.1 (단원 7)</td></tr>
+</table>
+<p><span class="check diff">헷갈리기 쉬운 곳</span> <b>Barred</b>와 <b>Restricted</b>는 다릅니다. Barred는 "camp 금지"이고, Restricted는 "camp는 되지만 접속 시도 금지"입니다. 뒤의 것이 Access Class Barring(ACB)입니다.</p>
+
+<h3>PLMN을 나타내는 낱말</h3>
+<blockquote class="spec-quote"><b>Available PLMN(s):</b> One or more PLMN(s) for which the UE has found at least one cell and read its PLMN identity(ies).<br>
+<b>Selected PLMN:</b> This is the PLMN that has been selected by the NAS, either manually or automatically.<br>
+<b>Registered PLMN:</b> This is the PLMN on which certain Location Registration outcomes have occurred [5].<br>
+<b>Home PLMN:</b> A PLMN where the Mobile Country Code (MCC) and Mobile Network Code (MNC) of the PLMN identity are the same as the MCC and MNC of the IMSI.<br>
+<b>Equivalent PLMN list:</b> List of PLMNs considered as equivalent by the UE for cell selection, cell reselection, and handover according to the information provided by the NAS.
+<span class="cite">— TS 36.304 v10.9.0 §3.1 Definitions · <a href="../../specs/4G/ts_136304v100900p.pdf#page=8">PDF p.8–9</a></span></blockquote>
+<p>이 다섯은 <b>시간 순서</b>로 읽으면 쉽습니다. 찾았다(<b>Available</b>) → 골랐다(<b>Selected</b>) → 등록에 성공했다(<b>Registered</b>). <b>Home PLMN</b>은 USIM의 IMSI 앞자리(MCC + MNC)와 같은 망, 곧 내가 가입한 사업자입니다. <b>Equivalent PLMN</b>은 망이 "이 PLMN들도 같은 것으로 쳐라"라고 NAS에 알려 준 목록입니다.</p>
+
+<h3>위치와 시간을 나타내는 낱말</h3>
+<blockquote class="spec-quote"><b>Location Registration (LR):</b> UE registers its presence in a registration area, for instance regularly or when entering a new tracking area.<br>
+<b>Registration Area:</b> (NAS) registration area is an area in which the UE may roam without a need to perform location registration, which is a NAS procedure.<br>
+<b>DRX cycle:</b> Individual time interval between monitoring Paging Occasion for a specific UE.<br>
+<b>Strongest cell:</b> The cell on a particular carrier that is considered strongest according to the layer 1 cell search procedure [6], [7].
+<span class="cite">— TS 36.304 v10.9.0 §3.1 Definitions · <a href="../../specs/4G/ts_136304v100900p.pdf#page=9">PDF p.9</a></span></blockquote>
+<ul>
+  <li><b>Location Registration</b>은 36.304가 쓰는 일반 이름입니다. LTE에서 실제 절차 이름은 <b>Attach</b>와 <b>Tracking Area Update</b>(TS 24.301)입니다. "regularly"는 주기적 TAU, "entering a new tracking area"는 이동에 따른 TAU입니다.</li>
+  <li><b>Registration Area</b>는 다시 신고하지 않고 돌아다녀도 되는 범위입니다. LTE에서는 망이 내려 준 <b>TAI list</b>가 이 범위입니다.</li>
+  <li><b>DRX cycle</b>은 한 단말이 Paging을 확인하는 간격입니다(§7.1, 단원 9).</li>
+  <li><b>Strongest cell</b>은 한 주파수(carrier)에서 가장 세게 잡히는 셀입니다. PLMN을 찾을 때 주파수마다 이 셀 하나만 읽습니다(§5.1.2.2, 단원 3).</li>
+</ul>
+
+<h3>CSG를 나타내는 낱말</h3>
+<blockquote class="spec-quote"><b>CSG cell:</b> A cell broadcasting a CSG indication that is set to TRUE and a specific CSG identity.<br>
+<b>Hybrid cell:</b> A cell broadcasting a CSG Indicator that is set to FALSE and a specific CSG identity.<br>
+<b>CSG Whitelist:</b> A list provided by NAS containing all the CSG identities and their associated PLMN IDs of the CSGs to which the subscriber belongs.
+<span class="cite">— TS 36.304 v10.9.0 §3.1 Definitions · <a href="../../specs/4G/ts_136304v100900p.pdf#page=8">PDF p.8</a></span></blockquote>
+<table>
+  <tr><th>셀 종류</th><th>csg-Indication</th><th>CSG identity</th><th>누가 쓸 수 있나</th></tr>
+  <tr><td>보통 셀</td><td>FALSE</td><td>없음</td><td>누구나</td></tr>
+  <tr><td><b>CSG cell</b></td><td>TRUE</td><td>있음</td><td>Whitelist에 그 CSG가 있는 회원만</td></tr>
+  <tr><td><b>Hybrid cell</b></td><td>FALSE</td><td>있음</td><td>누구나. 회원은 우대</td></tr>
+</table>
+<p>CSG(Closed Subscriber Group)는 가정용 소형 기지국(Home eNB)처럼 <b>회원만 쓰는 셀</b>을 위한 장치입니다. Hybrid cell은 "indication은 FALSE인데 identity는 있다"는 조합으로 구별합니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — 캠핑장 입구의 팻말</span>
+<p>캠핑장(셀)마다 입구에 팻말이 있다고 생각하면 다섯 낱말이 정리됩니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 230" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <g text-anchor="middle">
+    <rect x="12" y="20" width="140" height="150" rx="12" fill="#edf7f1" stroke="#2e8b57"/>
+    <text x="82" y="56" font-size="28">⛺</text>
+    <text x="82" y="86" font-weight="700" fill="#2e8b57">Suitable</text>
+    <text x="82" y="108" font-size="12">우리 회사 캠핑장</text>
+    <text x="82" y="126" font-size="12">모든 시설 이용</text>
+    <text x="82" y="154" font-size="11.5" fill="#5f6670">정상 서비스</text>
+
+    <rect x="162" y="20" width="140" height="150" rx="12" fill="#fdf5e7" stroke="#c27a12"/>
+    <text x="232" y="56" font-size="28">🆘</text>
+    <text x="232" y="86" font-weight="700" fill="#c27a12">Acceptable</text>
+    <text x="232" y="108" font-size="12">다른 회사 캠핑장</text>
+    <text x="232" y="126" font-size="12">비상 전화만 가능</text>
+    <text x="232" y="154" font-size="11.5" fill="#5f6670">긴급 호만</text>
+
+    <rect x="312" y="20" width="140" height="150" rx="12" fill="#eef4fb" stroke="#2f6fb3"/>
+    <text x="382" y="56" font-size="28">🚪</text>
+    <text x="382" y="86" font-weight="700" fill="#2f6fb3">Restricted</text>
+    <text x="382" y="108" font-size="12">텐트는 쳐도 됨</text>
+    <text x="382" y="126" font-size="12">사무소 출입은 제한</text>
+    <text x="382" y="154" font-size="11.5" fill="#5f6670">Access Class 제한</text>
+
+    <rect x="462" y="20" width="140" height="150" rx="12" fill="#f4effb" stroke="#7a4bb5"/>
+    <text x="532" y="56" font-size="28">🔑</text>
+    <text x="532" y="86" font-weight="700" fill="#7a4bb5">Reserved</text>
+    <text x="532" y="108" font-size="12">직원 전용</text>
+    <text x="532" y="126" font-size="12">특정 사람만 입장</text>
+    <text x="532" y="154" font-size="11.5" fill="#5f6670">사업자용 예약</text>
+
+    <rect x="612" y="20" width="136" height="150" rx="12" fill="#fde8e4" stroke="#c0392b"/>
+    <text x="680" y="56" font-size="28">⛔</text>
+    <text x="680" y="86" font-weight="700" fill="#c0392b">Barred</text>
+    <text x="680" y="108" font-size="12">출입 금지</text>
+    <text x="680" y="126" font-size="12">텐트도 못 침</text>
+    <text x="680" y="154" font-size="11.5" fill="#5f6670">camp 불가</text>
+  </g>
+  <line x1="30" y1="196" x2="730" y2="196" stroke="#9aa3ad" stroke-width="2"/>
+  <path d="M722 190 L732 196 L722 202" fill="none" stroke="#9aa3ad" stroke-width="2"/>
+  <text x="30" y="218" font-size="12" fill="#5f6670">할 수 있는 일이 많다</text>
+  <text x="730" y="218" text-anchor="end" font-size="12" fill="#5f6670">할 수 있는 일이 적다</text>
+</svg>
+<figcaption>셀의 자격을 나타내는 다섯 낱말. Suitable과 Acceptable은 "내게 어떤 셀인가", 나머지 셋은 "셀이 방송으로 내건 제한"입니다.</figcaption>
+</figure>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=43">메인 책 p.27–30</a></span>
+<p>메인 책은 용어를 한곳에 모으지 않고, 필요한 절에서 하나씩 풉니다. Suitable cell과 Acceptable cell은 서비스 종류와 함께, Barred와 Reserved는 접근 확인 절에서 나옵니다. spec의 §3.1을 먼저 읽어 두면 책의 그 절들이 같은 낱말을 다시 설명하는 것임을 알 수 있습니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 무선 노트</span>
+<ul>
+  <li><a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-2">📡 무선 노트 2.2절</a> 서비스와 Cell 분류, <a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-8">📡 무선 노트 2.8절</a> Barring과 Reservation.</li>
+  <li>Suitable cell의 조건은 RAT마다 자기 문서에 있습니다. 정의 문장이 직접 "UTRA는 [8], GSM은 [9]"라고 넘깁니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 1.4 ============================ -->
+<h2 id="s4"><span class="num">1.4</span>네 개의 process와 Figure 4.1-1 (§4.1)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — §4.1 첫 문장과 그림</span>
+<blockquote class="spec-quote">The idle mode tasks can be subdivided into four processes:<br>
+- PLMN selection;<br>
+- Cell selection and reselection;<br>
+- Location registration;<br>
+- Support for manual CSG selection.<br>
+The relationship between these processes is illustrated in Figure 1.
+<span class="cite">— TS 36.304 v10.9.0 §4.1 Overview · <a href="../../specs/4G/ts_136304v100900p.pdf#page=10">PDF p.10</a> (그림은 <a href="../../specs/4G/ts_136304v100900p.pdf#page=11">p.11</a>의 Figure 4.1-1)</span></blockquote>
+<p>Idle에서 하는 일은 네 덩어리입니다. 그림은 이 네 상자와, 상자 사이를 오가는 <b>신호의 이름</b>을 보여 줍니다. 원문 그림을 아래에 다시 그렸습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 400" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs><marker id="a1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5f6670"/></marker></defs>
+  <text x="250" y="22" text-anchor="middle" font-size="12" fill="#5f6670">Automatic mode / Manual mode</text>
+  <rect x="150" y="34" width="200" height="54" rx="10" fill="#fdf5e7" stroke="#c27a12"/>
+  <text x="250" y="66" text-anchor="middle" font-weight="700">PLMN Selection</text>
+  <rect x="520" y="34" width="210" height="54" rx="10" fill="#fdf5e7" stroke="#c27a12"/>
+  <text x="625" y="58" text-anchor="middle" font-weight="700">Support for manual</text>
+  <text x="625" y="76" text-anchor="middle" font-weight="700">CSG selection</text>
+  <rect x="270" y="176" width="260" height="58" rx="10" fill="#f4effb" stroke="#7a4bb5"/>
+  <text x="400" y="200" text-anchor="middle" font-weight="700">Cell Selection</text>
+  <text x="400" y="220" text-anchor="middle" font-weight="700">and Reselection</text>
+  <rect x="150" y="322" width="200" height="54" rx="10" fill="#fdf5e7" stroke="#c27a12"/>
+  <text x="250" y="354" text-anchor="middle" font-weight="700">Location Registration</text>
+
+  <g stroke="#5f6670" stroke-width="1.5" fill="none" marker-end="url(#a1)">
+    <path d="M300 88 L340 174"/>
+    <path d="M300 174 L262 90"/>
+    <path d="M510 174 L600 90"/>
+    <path d="M520 61 L352 61"/>
+    <path d="M330 234 L290 320"/>
+    <path d="M250 320 L290 236"/>
+    <path d="M150 349 L60 349 L60 61 L148 61"/>
+    <path d="M640 205 L532 205"/>
+  </g>
+  <text x="336" y="122" font-size="12">PLMN selected</text>
+  <text x="336" y="138" font-size="12">(optional CSG ID)</text>
+  <text x="252" y="140" text-anchor="end" font-size="12">PLMNs available</text>
+  <text x="436" y="52" text-anchor="middle" font-size="12">CSG selected</text>
+  <text x="572" y="128" font-size="12">Available (PLMN,</text>
+  <text x="572" y="144" font-size="12">CSG ID)s to NAS</text>
+  <text x="330" y="282" font-size="12">Registration Area changes</text>
+  <text x="248" y="282" text-anchor="end" font-size="12">NAS Control</text>
+  <text x="70" y="200" font-size="12">Location</text>
+  <text x="70" y="216" font-size="12">Registration</text>
+  <text x="70" y="232" font-size="12">response</text>
+  <text x="648" y="200" font-size="12">Radio</text>
+  <text x="648" y="216" font-size="12">measurements</text>
+  <text x="400" y="396" text-anchor="middle" font-size="12" fill="#5f6670">주황 = NAS가 맡는 process · 보라 = AS가 맡는 process (36.304의 본문)</text>
+</svg>
+<figcaption>Figure 4.1-1을 다시 그린 것입니다. 상자와 신호 이름은 원문 그대로입니다. 원문에는 이 밖에 "Indication to user", "Service requests", "MBMS Frequency Prioritization" 글자도 있습니다.</figcaption>
+</figure>
+<table>
+  <tr><th>화살표</th><th>방향</th><th>뜻</th></tr>
+  <tr><td><b>PLMNs available</b></td><td>셀 선택 → PLMN 선택</td><td>AS가 주파수를 훑어 찾은 PLMN 목록을 NAS에 올립니다</td></tr>
+  <tr><td><b>PLMN selected</b></td><td>PLMN 선택 → 셀 선택</td><td>NAS가 하나를 골라 "이 PLMN의 셀을 찾아라"라고 내립니다. 수동으로 CSG를 골랐다면 CSG ID가 함께 갑니다("optional CSG ID")</td></tr>
+  <tr><td><b>Registration Area changes</b></td><td>셀 선택 → 위치 등록</td><td>새로 고른 셀의 Tracking Area가 등록된 범위 밖이면 알립니다</td></tr>
+  <tr><td><b>NAS Control</b></td><td>위치 등록 → 셀 선택</td><td>등록 결과에 따라 NAS가 셀 선택을 제어합니다(예: 금지 TA)</td></tr>
+  <tr><td><b>Location Registration response</b></td><td>위치 등록 → PLMN 선택</td><td>등록이 거절되면 다른 PLMN을 골라야 할 수 있습니다</td></tr>
+  <tr><td><b>Available (PLMN, CSG ID)s to NAS</b></td><td>셀 선택 → CSG 선택</td><td>AS가 찾은 CSG와 그 PLMN의 목록을 올립니다</td></tr>
+  <tr><td><b>CSG selected</b></td><td>CSG 선택 → PLMN 선택</td><td>사용자가 고른 CSG를 넘깁니다</td></tr>
+  <tr><td><b>Radio measurements</b></td><td>밖 → 셀 선택</td><td>모든 판단의 재료는 측정값입니다</td></tr>
+</table>
+<p><span class="check diff">확인하지 못함</span> 화살표의 <b>방향</b>은 원문 그림을 눈으로 대조하지 못했습니다. 신호 이름과 §4.1, §4.2의 문장을 근거로 그렸고, 특히 "CSG selected"가 어느 상자로 들어가는지는 추정입니다. 정확한 모양은 <a href="../../specs/4G/ts_136304v100900p.pdf#page=11">PDF p.11</a>에서 확인하세요.</p>
+<p><span class="check new">더 알기</span> 그림의 위쪽에 있는 <b>Automatic mode / Manual mode</b>는 PLMN을 단말이 스스로 고르는지, 사용자가 화면에서 고르는지를 뜻합니다. Manual일 때 "Indication to user"로 목록을 보여 줍니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — 본사와 현장 답사팀의 무전</span>
+<p>캠핑을 떠난 사람 안에 두 역할이 있습니다. <b>본사 담당</b>(NAS)은 어느 회사 캠핑장을 쓸지 정하고 본사에 위치를 신고합니다. <b>현장 답사팀</b>(AS)은 직접 돌아다니며 캠핑장을 살펴보고 텐트를 칩니다. 둘은 무전으로 이야기합니다.</p>
+<ul>
+  <li>답사팀: "이 근처에 A사, B사 캠핑장이 있습니다." (PLMNs available)</li>
+  <li>본사 담당: "A사로 합시다." (PLMN selected)</li>
+  <li>답사팀: "A사 캠핑장에 텐트 쳤습니다. 그런데 여기는 다른 지역입니다." (Registration Area changes)</li>
+  <li>본사 담당: 본사에 위치를 새로 신고합니다. (Location Registration)</li>
+</ul>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=43">메인 책 p.27–29</a> (Table 2.1, Fig 2.1)</span>
+<p>메인 책의 Fig 2.1은 이 Figure 4.1-1을 옮긴 것이고, "핵심 네 가지"도 위 원문 그대로입니다. 책은 여기에 접근 확인, Paging 감시, System Information 변경 감시 같은 <b>camp한 뒤에 계속 하는 일</b>을 표(Table 2.1)로 더해 줍니다. spec은 이것들을 §4.1에서 process로 세지 않고 §5.3, §6, §7에서 따로 다룹니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 무선 노트</span>
+<ul>
+  <li><a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-1">📡 무선 노트 2.1절</a> Idle Mode 기능 한눈에(캠핑 여행의 순서 그림).</li>
+  <li>그림의 주황 상자 안에서 일어나는 일은 TS 23.122에 있습니다. 이 노트에서는 단원 3(PLMN 선택)과 단원 8(Tracking Area 등록)에서 필요한 만큼 봅니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 1.5 ============================ -->
+<h2 id="s5"><span class="num">1.5</span>전원을 켠 뒤의 흐름 (§4.1)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — §4.1 본문</span>
+<blockquote class="spec-quote">When a UE is switched on, a public land mobile network (PLMN) is selected by NAS. For the selected PLMN, associated RAT(s) may be set [5]. The NAS shall provide a list of equivalent PLMNs, if available, that the AS shall use for cell selection and cell reselection.<br><br>
+With the cell selection, the UE searches for a suitable cell of the selected PLMN and chooses that cell to provide available services, further the UE shall tune to its control channel. This choosing is known as "camping on the cell".<br><br>
+The UE shall, if necessary, then register its presence, by means of a NAS registration procedure, in the tracking area of the chosen cell and as outcome of a successful Location Registration the selected PLMN becomes the registered PLMN [5].<br><br>
+If the UE finds a more suitable cell, according to the cell reselection criteria, it reselects onto that cell and camps on it. If the new cell does not belong to at least one tracking area to which the UE is registered, location registration is performed.
+<span class="cite">— TS 36.304 v10.9.0 §4.1 Overview · <a href="../../specs/4G/ts_136304v100900p.pdf#page=11">PDF p.11</a></span></blockquote>
+<table>
+  <tr><th>단계</th><th>원문의 핵심</th><th>풀이</th></tr>
+  <tr><td>① PLMN 선택</td><td>a PLMN is selected <b>by NAS</b></td><td>고르는 주체는 NAS입니다. RAT도 함께 정할 수 있습니다("associated RAT(s) may be set"). NAS는 <b>equivalent PLMN 목록</b>을 AS에 주고, AS는 셀을 고를 때 이 목록의 PLMN도 같은 것으로 칩니다.</td></tr>
+  <tr><td>② 셀 선택</td><td>searches for a <b>suitable cell</b> of the selected PLMN … tune to its control channel</td><td>고른 PLMN의 suitable cell을 찾아 그 셀의 제어 채널에 맞춥니다. 이것이 <b>"camping on the cell"의 정의</b>입니다.</td></tr>
+  <tr><td>③ 위치 등록</td><td>shall, <b>if necessary</b>, then register</td><td>"if necessary"가 중요합니다. 이미 그 Tracking Area에 등록되어 있으면 다시 하지 않습니다. 등록에 성공하면 selected PLMN이 <b>registered PLMN</b>이 됩니다.</td></tr>
+  <tr><td>④ 재선택</td><td>finds a <b>more suitable</b> cell … reselects</td><td>더 나은 셀이 보이면 옮깁니다. "더 낫다"의 기준이 §5.2.4입니다(단원 5, 6).</td></tr>
+  <tr><td>⑤ 다시 등록</td><td>does not belong to <b>at least one</b> tracking area to which the UE is registered</td><td>옮긴 셀의 TA가 내가 등록된 TA들 중 어디에도 없을 때만 다시 등록합니다. "at least one"은 등록 범위가 TA 여러 개(TAI list)일 수 있다는 뜻입니다.</td></tr>
+</table>
+
+<blockquote class="spec-quote">If necessary, the UE shall search for higher priority PLMNs at regular time intervals as described in [4] and search for a suitable cell if another PLMN has been selected by NAS.<br><br>
+Search of available CSGs may be triggered by NAS to support manual CSG selection.<br><br>
+If the UE loses coverage of the registered PLMN, either a new PLMN is selected automatically (automatic mode), or an indication of which PLMNs are available is given to the user, so that a manual selection can be made (manual mode).<br><br>
+Registration is not performed by UEs only capable of services that need no registration.
+<span class="cite">— TS 36.304 v10.9.0 §4.1 Overview · <a href="../../specs/4G/ts_136304v100900p.pdf#page=11">PDF p.11</a></span></blockquote>
+<ul>
+  <li><b>higher priority PLMNs at regular time intervals</b>: 로밍 중인 단말은 더 우선순위가 높은 PLMN(예: 내 Home PLMN)이 잡히는지 주기적으로 찾습니다. 규칙은 [4] TS 22.011에 있습니다.</li>
+  <li><b>may be triggered by NAS</b>: CSG 찾기는 사용자가 수동으로 고르려 할 때 NAS가 시킵니다. "may"이므로 선택 사항입니다.</li>
+  <li><b>loses coverage of the registered PLMN</b>: 등록된 PLMN의 전파를 잃으면 ①로 돌아갑니다. automatic이면 스스로, manual이면 사용자에게 목록을 보여 줍니다.</li>
+  <li><b>services that need no registration</b>: 등록이 필요 없는 서비스만 하는 단말은 등록하지 않습니다.</li>
+</ul>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — 여행 첫날부터 이동까지</span>
+<figure class="illu">
+<svg viewBox="0 0 760 210" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs><marker id="a2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5f6670"/></marker></defs>
+  <g text-anchor="middle">
+    <rect x="10" y="40" width="136" height="96" rx="12" fill="#fdf5e7" stroke="#c27a12"/>
+    <text x="78" y="68" font-size="24">🗺️</text><text x="78" y="92" font-weight="700">① 회사 고르기</text><text x="78" y="110" font-size="11.5">PLMN 선택</text><text x="78" y="126" font-size="11" fill="#5f6670">NAS</text>
+    <rect x="162" y="40" width="136" height="96" rx="12" fill="#f4effb" stroke="#7a4bb5"/>
+    <text x="230" y="68" font-size="24">⛺</text><text x="230" y="92" font-weight="700">② 텐트 치기</text><text x="230" y="110" font-size="11.5">셀 선택 = camp on</text><text x="230" y="126" font-size="11" fill="#5f6670">AS</text>
+    <rect x="314" y="40" width="136" height="96" rx="12" fill="#fdf5e7" stroke="#c27a12"/>
+    <text x="382" y="68" font-size="24">📝</text><text x="382" y="92" font-weight="700">③ 위치 신고</text><text x="382" y="110" font-size="11.5">필요할 때만</text><text x="382" y="126" font-size="11" fill="#5f6670">NAS</text>
+    <rect x="466" y="40" width="136" height="96" rx="12" fill="#f4effb" stroke="#7a4bb5"/>
+    <text x="534" y="68" font-size="24">🚶</text><text x="534" y="92" font-weight="700">④ 옮기기</text><text x="534" y="110" font-size="11.5">셀 재선택</text><text x="534" y="126" font-size="11" fill="#5f6670">AS</text>
+    <rect x="618" y="40" width="132" height="96" rx="12" fill="#eef4fb" stroke="#2f6fb3"/>
+    <text x="684" y="68" font-size="24">❓</text><text x="684" y="92" font-weight="700">⑤ 지역이 바뀜?</text><text x="684" y="110" font-size="11.5">TA가 등록 범위 밖</text><text x="684" y="126" font-size="11" fill="#5f6670">AS가 NAS에 알림</text>
+  </g>
+  <g stroke="#5f6670" stroke-width="1.6" marker-end="url(#a2)"><line x1="146" y1="88" x2="160" y2="88"/><line x1="298" y1="88" x2="312" y2="88"/><line x1="450" y1="88" x2="464" y2="88"/><line x1="602" y1="88" x2="616" y2="88"/></g>
+  <path d="M684 138 C 684 186, 382 186, 382 140" fill="none" stroke="#c27a12" stroke-dasharray="5 4" marker-end="url(#a2)"/>
+  <text x="533" y="196" text-anchor="middle" font-size="12" fill="#c27a12">그렇다 → 다시 신고</text>
+  <text x="380" y="22" text-anchor="middle" font-size="12" fill="#5f6670">등록된 PLMN의 전파를 잃으면 ①로 돌아갑니다</text>
+</svg>
+<figcaption>§4.1 본문의 다섯 단계. 주황은 NAS, 보라는 AS가 하는 일입니다.</figcaption>
+</figure>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=43">메인 책 p.27–28</a></span>
+<p>메인 책도 "전원을 켜면 PLMN 선택 → 셀 선택 → Attach"의 순서로 설명합니다. 책은 등록 절차를 <b>Attach</b>라는 실제 이름으로 부르고, spec은 RAT에 상관없는 이름인 <b>Location Registration</b>을 씁니다. 같은 것을 가리킵니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 무선 노트</span>
+<ul>
+  <li><a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-4">📡 무선 노트 2.4절</a> PLMN 선택, <a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-5">📡 무선 노트 2.5절</a> Tracking Area와 TAI list.</li>
+  <li>이 노트의 단원 3(PLMN 선택), 단원 4(셀 선택), 단원 5~6(재선택), 단원 8(TA 등록)이 위 다섯 단계를 하나씩 자세히 읽습니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 1.6 ============================ -->
+<h2 id="s6"><span class="num">1.6</span>camp하는 다섯 가지 목적 (§4.1)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — §4.1 끝부분</span>
+<blockquote class="spec-quote">The purpose of camping on a cell in idle mode is fivefold:<br>
+a) It enables the UE to receive system information from the PLMN.<br>
+b) When registered and if the UE wishes to establish an RRC connection, it can do this by initially accessing the network on the control channel of the cell on which it is camped.<br>
+c) If the PLMN receives a call for the registered UE, it knows (in most cases) the set of tracking areas in which the UE is camped. It can then send a "paging" message for the UE on the control channels of all the cells in this set of tracking areas. …<br>
+d) It enables the UE to receive ETWS and CMAS notifications.<br>
+e) It enables the UE to receive MBMS services.
+<span class="cite">— TS 36.304 v10.9.0 §4.1 Overview · <a href="../../specs/4G/ts_136304v100900p.pdf#page=11">PDF p.11–12</a></span></blockquote>
+<table>
+  <tr><th></th><th>목적</th><th>풀이</th><th>이어지는 곳</th></tr>
+  <tr><td>a</td><td>System Information 수신</td><td>그 셀의 규칙과 이웃 정보를 읽습니다</td><td>§6.1 (단원 9)</td></tr>
+  <tr><td>b</td><td>RRC 연결을 시작할 자리</td><td>보낼 것이 생기면 <b>camp한 그 셀에서</b> 접속을 시작합니다. "When registered"라는 조건이 붙어 있습니다</td><td>TS 36.331</td></tr>
+  <tr><td>c</td><td>Paging 수신</td><td>망은 단말이 있는 <b>셀</b>이 아니라 <b>Tracking Area의 묶음</b>만 압니다. 그래서 그 묶음의 <b>모든 셀</b>에서 Paging을 보냅니다</td><td>§7 (단원 9)</td></tr>
+  <tr><td>d</td><td>재난 경보 수신</td><td>ETWS(지진·해일), CMAS(미국의 경보)</td><td>TS 36.331</td></tr>
+  <tr><td>e</td><td>MBMS 수신</td><td>방송형 서비스</td><td>§6.2 (단원 9)</td></tr>
+</table>
+<p><span class="check new">더 알기</span> c)의 "<b>(in most cases)</b>"는 망이 아는 위치가 틀릴 수도 있다는 뜻입니다. 단말이 전파가 없는 곳으로 가거나 꺼지면 망의 정보는 낡은 것이 됩니다. 주기적 TAU가 있는 까닭입니다.</p>
+
+<blockquote class="spec-quote">If the UE is unable to find a suitable cell to camp on or if the location registration failed (except for LR rejected with cause #12, cause #14, cause #15 or cause #25, see [5] and [16]), it attempts to camp on a cell irrespective of the PLMN identity, and enters a "limited service" state.
+<span class="cite">— TS 36.304 v10.9.0 §4.1 Overview · <a href="../../specs/4G/ts_136304v100900p.pdf#page=12">PDF p.12</a></span></blockquote>
+<p>이 문장은 조건문입니다. 구조를 풀면 이렇습니다.</p>
+<pre class="asn"><span class="k">if</span>   suitable cell을 찾지 못함
+<span class="k">or</span>   location registration 실패 <span class="c">(단, cause #12, #14, #15, #25로 거절된 경우는 제외)</span>
+<span class="k">then</span> PLMN을 따지지 않고 아무 셀에나 camp 시도  →  <span class="h">"limited service" 상태</span></pre>
+<p>괄호 속 네 cause는 왜 빠질까요? TS 24.301의 정의를 보면, 넷 모두 <b>"여기는 안 되지만 다른 곳에서 정상 서비스를 찾아볼 수 있는"</b> 거절입니다.</p>
+<table>
+  <tr><th>EMM cause</th><th>이름 (TS 24.301 Annex A.1)</th><th>뜻</th></tr>
+  <tr><td>#12</td><td>Tracking area not allowed</td><td>이 TA에서는 가입 조건상 쓸 수 없음</td></tr>
+  <tr><td>#14</td><td>EPS services not allowed in this PLMN</td><td>이 PLMN은 이 단말에 EPS 로밍을 제공하지 않음</td></tr>
+  <tr><td>#15</td><td>No suitable cells in tracking area</td><td>이 TA는 안 되지만 같은 PLMN의 다른 TA를 찾아야 함</td></tr>
+  <tr><td>#25</td><td>Not authorized for this CSG</td><td>이 CSG의 회원이 아니므로 같은 PLMN의 다른 셀을 찾아야 함</td></tr>
+</table>
+<blockquote class="spec-quote">NOTE 3: Cause #15 and cause #12 differ in the fact that cause #12 does not trigger the UE to search for another allowed tracking area on the same PLMN.
+<span class="cite">— TS 24.301 v10.15.0 Annex A.1 · <a href="../../specs/4G/ts_124301v101500p.pdf#page=293">PDF p.293</a></span></blockquote>
+<p><span class="check diff">확인하지 못함</span> 네 cause를 받은 뒤 단말이 정확히 무엇을 하는지(어느 목록에 넣고 어떤 셀을 다시 찾는지)는 TS 23.122와 TS 24.301 본문에 있습니다. 이 단원에서는 cause의 정의까지만 확인했고, 그 뒤 동작은 단원 8에서 원문으로 확인합니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — 텐트를 치는 이유, 그리고 "비상 야영"</span>
+<p>텐트를 치는 이유는 다섯 가지입니다. 게시판을 읽고(a), 볼일이 생기면 그 캠핑장 사무소에서 체크인하고(b), 안내방송으로 내 이름을 듣고(c), 재난 경보를 듣고(d), 캠핑장 방송을 봅니다(e).</p>
+<p>우리 회사 캠핑장을 찾지 못했거나 본사 신고가 거절되면, <b>아무 회사 캠핑장에나</b> 텐트를 칩니다. 이때는 <b>비상 전화만</b> 쓸 수 있습니다(limited service). 다만 "이 구역은 안 되니 옆 구역으로 가세요"라는 거절(#15)이나 "이 회원 전용 구역은 안 됩니다"(#25)라는 거절을 받았다면, 비상 야영으로 가지 않고 갈 수 있는 다른 곳을 먼저 찾습니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=43">메인 책 p.27</a></span>
+<p>메인 책도 같은 일들을 듭니다. System Information 수신, RRC 연결 시작, Paging 수신, PWS 수신을 말하고, MBMS는 "RRC_IDLE에서도 받을 수 있다"고 한 뒤 11장으로 넘깁니다. spec의 a)~e)와 내용이 같습니다.</p>
+<p><span class="check diff">책에 빠진 디테일</span> limited service로 들어가는 조건에서 <b>예외가 되는 cause 네 개</b>는 책 2장에 나오지 않습니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 무선 노트</span>
+<ul>
+  <li><a class="xlink to-radio" href="../radio/ch02-idle-mode.html#intro">📡 무선 노트 2.0절</a> camp 중에 하는 일 네 가지, <a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-3">📡 무선 노트 2.3절</a> Idle 안의 세 가지 상태.</li>
+  <li>"limited service"의 정확한 뜻은 §4.3(단원 2), 그 상태에서의 동작은 §5.2.8~§5.2.9(단원 4)에 있습니다.</li>
+</ul>
+</div>
+
+<!-- ============================ gen ============================ -->
+<h2 id="gen"><span class="num">＋</span>최신판 · 5G와 비교</h2>
+
+<div class="block ref"><span class="tag">📚 같은 절이 그 뒤 어떻게 바뀌었나</span>
+<h3>TS 36.304 v19.3.0 §4.1 — LTE 최신판</h3>
+<p>네 개의 process와 그림은 Rel-10과 같습니다. 본문에 문장이 더해졌습니다.</p>
+<blockquote class="spec-quote">For E-UTRA a cell may be associated with more than one CN type (EPC and/or 5GC) and hence the selected cell can be suitable for more than one CN type. The CN type(s) for which the selected cell is suitable are reported to NAS which selects a CN type to be used for camping and for the NAS registration procedure …<br><br>
+… In RRC_INACTIVE state, if the new cell does not belong to the configured RNA, a RNA update procedure is performed.
+<span class="cite">— TS 36.304 v19.3.0 §4.1 Overview · <a href="../../specs/4G/ts_136304v190300p.pdf#page=13">PDF p.13</a></span></blockquote>
+<ul>
+  <li><span class="check new">그 뒤 추가</span> LTE 셀이 <b>5G 코어(5GC)</b>에도 붙을 수 있게 되어, AS가 "이 셀은 어느 코어에 suitable한가"를 NAS에 알리고 NAS가 코어 종류를 고릅니다.</li>
+  <li><span class="check new">그 뒤 추가</span> LTE에도 <b>RRC_INACTIVE</b> 상태가 생겨, 셀을 옮겼을 때 RNA(RAN 단위의 알림 영역)를 벗어나면 RNA update를 합니다.</li>
+  <li><span class="check new">그 뒤 추가</span> 한 셀이 <b>Tracking Area를 여러 개</b> 방송할 수 있다는 문장도 생겼습니다.</li>
+</ul>
+
+<h3>TS 38.304 v19.3.0 §4.1 — 5G</h3>
+<blockquote class="spec-quote">The RRC_IDLE state and RRC_INACTIVE state tasks can be subdivided into three processes:<br>
+- PLMN selection (for UE not operating in SNPN access mode) or SNPN selection (for UE operating in SNPN access mode);<br>
+- Cell selection and reselection;<br>
+- Location registration and RNA update.
+<span class="cite">— TS 38.304 v19.3.0 §4.1 Overview · <a href="../../specs/5G/ts_138304v190300p.pdf#page=12">PDF p.12</a></span></blockquote>
+<table>
+  <tr><th></th><th>LTE Rel-10 (36.304)</th><th>5G (38.304)</th></tr>
+  <tr><td>다루는 상태</td><td>RRC_IDLE</td><td>RRC_IDLE과 RRC_INACTIVE</td></tr>
+  <tr><td>process 수</td><td>4</td><td>3</td></tr>
+  <tr><td>망 선택</td><td>PLMN 선택</td><td>PLMN 선택 또는 SNPN(비공개 망) 선택</td></tr>
+  <tr><td>등록</td><td>Location registration</td><td>Location registration과 RNA update</td></tr>
+  <tr><td>CSG</td><td>"Support for manual CSG selection"이 네 번째 process</td><td>process 목록에 CSG가 없음</td></tr>
+</table>
+<p>5G 문서의 제목도 "User Equipment (UE) procedures in Idle mode <b>and RRC Inactive state</b>"로 바뀌었습니다. 뼈대(망 고르기 → 셀 고르기 → 등록)는 2G부터 그대로입니다. 세대별 비교는 단원 10에서 자세히 합니다.</p>
+</div>
+
+<!-- ============================ summary ============================ -->
+<h2 id="summary"><span class="num">✔</span>핵심 정리 · 셀프 퀴즈</h2>
+<div class="key"><b class="t">단원 1을 한 문단으로</b>
+TS 36.304는 Idle 절차 가운데 <b>AS가 하는 몫</b>만 적은 문서이고, 단말이 <b>E-UTRA 셀에 camp 중이거나 camp할 셀을 찾을 때</b> 적용됩니다. NAS 몫은 TS 23.122에 있습니다. Idle의 일은 <b>PLMN 선택, 셀 선택·재선택, 위치 등록, 수동 CSG 선택</b>의 네 process이고, Figure 4.1-1이 그 사이의 신호를 보여 줍니다. <b>camp on</b>은 셀을 골라 그 제어 채널에 맞춘 것이며, 목적은 다섯 가지(SI, 접속 시작, Paging, 경보, MBMS)입니다. suitable cell을 못 찾거나 등록에 실패하면 아무 셀에나 camp하는 <b>limited service</b>로 갑니다.</div>
+
+<details class="quiz"><summary>Q1. 단말이 3G(UTRA) 셀에 camp 중일 때 TS 36.304의 셀 재선택 규칙을 따릅니까?</summary>아닙니다. §1의 NOTE대로 다른 RAT의 셀에 camp 중이면 그 RAT의 문서(TS 25.304)를 따릅니다. 36.304는 E-UTRA 셀에 camp 중이거나 camp할 셀을 찾을 때만 적용됩니다.</details>
+<details class="quiz"><summary>Q2. PLMN을 고르는 것은 AS입니까 NAS입니까? AS는 그 과정에서 무엇을 합니까?</summary>NAS가 고릅니다(§4.1 "a PLMN is selected by NAS"). AS는 주파수를 훑어 찾은 PLMN을 NAS에 올리고(Figure 4.1-1의 "PLMNs available"), NAS가 고른 PLMN의 suitable cell을 찾습니다.</details>
+<details class="quiz"><summary>Q3. "camping on the cell"은 RRC 연결을 맺은 상태입니까?</summary>아닙니다. suitable cell을 골라 그 셀의 제어 채널에 맞춘 것입니다(§4.1). 연결은 없고, System Information과 Paging을 듣기만 합니다(§3.1 "Camped on a cell").</details>
+<details class="quiz"><summary>Q4. Barred cell과 Restricted cell의 차이는 무엇입니까?</summary>Barred cell은 camp 자체가 안 됩니다. Restricted cell은 camp는 되지만, Access Class가 막힌 단말은 접속 시도를 할 수 없습니다(§3.1).</details>
+<details class="quiz"><summary>Q5. 셀을 재선택할 때마다 위치 등록을 합니까?</summary>아닙니다. 새 셀이 "단말이 등록된 tracking area 중 적어도 하나"에 속하면 하지 않습니다. 어디에도 속하지 않을 때만 합니다(§4.1).</details>
+<details class="quiz"><summary>Q6. 망은 Idle 단말의 위치를 어느 단위로 압니까? 그래서 Paging은 어디로 보냅니까?</summary>Tracking Area의 묶음 단위로 압니다. 그래서 그 묶음에 속한 모든 셀의 제어 채널로 Paging을 보냅니다(§4.1 c).</details>
+<details class="quiz"><summary>Q7. CSG cell과 Hybrid cell은 방송 정보의 어떤 조합으로 구별합니까?</summary>둘 다 CSG identity를 방송합니다. CSG indication이 TRUE이면 CSG cell, FALSE이면 Hybrid cell입니다(§3.1).</details>
+
+<div class="pager"><a href="index.html">← Idle Mode 목차</a><span class="src">다음: 단원 2 AS와 NAS의 역할 분담 · 서비스 종류 (예정)</span></div>
+</main></div></body></html>
