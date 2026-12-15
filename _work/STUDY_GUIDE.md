@@ -18,12 +18,12 @@
 
 | 장 | 파일 | 상태 | 비유 테마 | 메모 |
 |---|---|---|---|---|
-| 1 Introduction | `study/ch01-introduction.html` | ✅ 완료 | 택배 회사(EPS), 표준 협회, 옷 사이즈 등 절마다 | SVG 7개, 세대별 RRC 상태/NAS 비교 |
-| 2 Idle Mode Procedure | `study/ch02-idle-mode.html` | ✅ 완료 | **캠핑**(셀=캠핑장, DRX=텐트에서 잠, Paging=안내방송, TAU=본사에 위치 신고) | SVG 9개, 퀴즈 7문항, Paging PF/PO 계산 예 |
-| 3 RRC | `study/ch03-rrc.html` | ✅ 완료 | **호텔 체인**(RRC=프런트 데스크, SRB=창구, SI=로비 안내판, Handover=다른 지점 이동, 보안 키=마스터키→객실 열쇠) | SVG 9개, 퀴즈 7문항, Tbarring·SI-window·A3 계산 예. 책의 "DRB 최대 8개"는 spec(maxDRB=11)과 다름 |
-| 4 PDCP | `study/ch04-pdcp.html` | ✅ 완료 | **우체국 등기 창구**(헤더 압축=주소 줄여 쓰기, 무결성=봉인 도장, 암호화=자물쇠, SN=일련번호, status report=수령표) | SVG 9개, 퀴즈 7문항. discardTimer는 DRB 전용, Fig 4.7의 "ACK 11"은 FMS로 암시될 뿐 |
-| 5 RLC | `study/ch05-rlc.html` | ✅ 완료 | **이삿짐 센터**(분할=짐칸에 맞춰 자르기, LI=송장 길이, reordering=트럭 도착 순서 정리, ARQ=분실 짐 재발송, window=번호표 범위) | SVG 10개, 퀴즈 7문항. LI 최대 2047(0 예약), window 크기는 상수(§7.2), poll 조건 5번째(window stall) |
-| 6 MAC | `study/ch06-mac.html` | ✅ 완료 | **공항 관제탑**(eNB=관제탑, UE=항공기, subframe=활주로 슬롯, SPS=정기편, HARQ=복행, RACH=공용 주파수 호출, TA=멀수록 일찍 출발, MAC 헤더=화물 태그 묶음) | SVG 12개, 퀴즈 7문항. DRX Active Time 조건 4개 추가, inactivity timer는 새 전송에만 재시작, PHR은 pathloss "변화" 기준 |
+| 1 Introduction | `study/radio/ch01-introduction.html` | ✅ 완료 | 택배 회사(EPS), 표준 협회, 옷 사이즈 등 절마다 | SVG 7개, 세대별 RRC 상태/NAS 비교 |
+| 2 Idle Mode Procedure | `study/radio/ch02-idle-mode.html` | ✅ 완료 | **캠핑**(셀=캠핑장, DRX=텐트에서 잠, Paging=안내방송, TAU=본사에 위치 신고) | SVG 9개, 퀴즈 7문항, Paging PF/PO 계산 예 |
+| 3 RRC | `study/radio/ch03-rrc.html` | ✅ 완료 | **호텔 체인**(RRC=프런트 데스크, SRB=창구, SI=로비 안내판, Handover=다른 지점 이동, 보안 키=마스터키→객실 열쇠) | SVG 9개, 퀴즈 7문항, Tbarring·SI-window·A3 계산 예. 책의 "DRB 최대 8개"는 spec(maxDRB=11)과 다름 |
+| 4 PDCP | `study/radio/ch04-pdcp.html` | ✅ 완료 | **우체국 등기 창구**(헤더 압축=주소 줄여 쓰기, 무결성=봉인 도장, 암호화=자물쇠, SN=일련번호, status report=수령표) | SVG 9개, 퀴즈 7문항. discardTimer는 DRB 전용, Fig 4.7의 "ACK 11"은 FMS로 암시될 뿐 |
+| 5 RLC | `study/radio/ch05-rlc.html` | ✅ 완료 | **이삿짐 센터**(분할=짐칸에 맞춰 자르기, LI=송장 길이, reordering=트럭 도착 순서 정리, ARQ=분실 짐 재발송, window=번호표 범위) | SVG 10개, 퀴즈 7문항. LI 최대 2047(0 예약), window 크기는 상수(§7.2), poll 조건 5번째(window stall) |
+| 6 MAC | `study/radio/ch06-mac.html` | ✅ 완료 | **공항 관제탑**(eNB=관제탑, UE=항공기, subframe=활주로 슬롯, SPS=정기편, HARQ=복행, RACH=공용 주파수 호출, TA=멀수록 일찍 출발, MAC 헤더=화물 태그 묶음) | SVG 12개, 퀴즈 7문항. DRX Active Time 조건 4개 추가, inactivity timer는 새 전송에만 재시작, PHR은 pathloss "변화" 기준 |
 | 7 신기능 개요 | `ch07-overview.html` | ⏳ 다음 | | p.153 |
 | 8 VoLTE · 9 HeNB · 10 PWS · 11 MBMS · 12 CA · 13 Relay · 14 MDT · 15 eICIC | | 예정 | | p.160 / 185 / 205 / 217 / 241 / 264 / 277 / 293 |
 
@@ -51,10 +51,12 @@
 │  ├─ 4G/  5G/  3G/  2G/  2G_3G_common/  all_generations/        ← ETSI PDF
 │  ├─ _text/        ← spec PDF를 pdftotext로 바꾼 검색용 txt (파일명 같음)
 │  └─ _download/    ← 3GPP zip, Word 원본(word/)
-├─ study/                ← 사용자가 보는 웹페이지
-│  ├─ index.html
-│  ├─ ch01-introduction.html, ch02-idle-mode.html, ...
-│  └─ assets/ style.css, theme.js
+├─ study/                ← 사용자가 보는 웹페이지 (Cloudflare가 이 폴더를 배포)
+│  ├─ index.html         ← 홈: 두 트랙 카드 + 두 노트가 만나는 곳 표
+│  ├─ radio/             ← 📡 무선 프로토콜 노트: index.html, ch01-introduction.html … ch06-mac.html
+│  ├─ security/          ← 🔐 LTE Security 노트: index.html, chNN-….html
+│  ├─ _redirects         ← 옛 주소(/ch03-rrc) → /radio/ch03-rrc
+│  └─ assets/ style.css, theme.js   (두 트랙 공통)
 └─ _work/                ← 작업용 (이 가이드, 도구, 추출 텍스트)
    ├─ STUDY_GUIDE.md     ← 이 파일
    ├─ spec.sh            ← pg / hd / show 검색 함수
@@ -66,14 +68,14 @@
 
 ## 4. 페이지 번호와 링크 규칙
 
-| 대상 | PDF 페이지 = | 링크 형식 (study/ 기준 상대경로) |
+| 대상 | PDF 페이지 = | 링크 형식 (study/radio/, study/security/ 기준 상대경로 = `../../`) |
 |---|---|---|
-| 메인 책 | **장마다 다름** (아래 표) | `../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=N` |
-| 참고 A LTE Signaling | **+ 18** | `../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=N` |
-| 참고 B 4G-LTE Design | **+ 30** | `../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=N` |
-| 참고 C Mobile Network Eng. | **+ 21** | `../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=N` |
-| 참고 D LTE Security (Forsberg 외, 2판 2012) | **장마다 다름** (아래) | `../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=N` |
-| ETSI spec | 인쇄 페이지 **+ 1** = `pg` 함수 결과 그대로 | `../specs/4G/ts_136304v100900p.pdf#page=N` |
+| 메인 책 | **장마다 다름** (아래 표) | `../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=N` |
+| 참고 A LTE Signaling | **+ 18** | `../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=N` |
+| 참고 B 4G-LTE Design | **+ 30** | `../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=N` |
+| 참고 C Mobile Network Eng. | **+ 21** | `../../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=N` |
+| 참고 D LTE Security (Forsberg 외, 2판 2012) | **장마다 다름** (아래) | `../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=N` |
+| ETSI spec | 인쇄 페이지 **+ 1** = `pg` 함수 결과 그대로 | `../../specs/4G/ts_136304v100900p.pdf#page=N` |
 
 - **가장 확실한 방법**: 책 전체 텍스트(`main_FULL.txt`, `refA_*.txt`, `refB_*.txt`, `refC_*.txt`, `refD_LTE_Security.txt`)에 `source _work/spec.sh; hd <파일> "제목 정규식"`을 쓰면 나오는 `p숫자`가 **그대로 PDF 쪽**입니다(오프셋 계산 불필요, 다른 책도 오프셋이 일정하지 않을 수 있음).
 - **메인 책 오프셋 표** (PDF에서 장 시작 앞 빈 쪽이 빠져 장마다 1씩 줄어듦; `_work/book_text/main_pagemap_raw.txt`에 쪽별 대응):
@@ -112,13 +114,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ch.N 제목 — LTE 학습 노트</title>
-<link rel="stylesheet" href="assets/style.css">
-<script src="assets/theme.js"></script>        <!-- 다크 모드: 반드시 head 안, style.css 다음 -->
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/theme.js"></script>        <!-- 다크 모드: 반드시 head 안, style.css 다음 -->
 </head>
 <body>
 <div class="layout">
 <nav class="toc">
-  <a class="home" href="index.html">← 학습 노트 목차</a>
+  <a class="home" href="index.html">← 무선 프로토콜 목차</a>   <!-- 보안 노트는 "← LTE Security 목차" -->
   <ol>
     <li><a href="#intro">N.0 …</a></li>
     <li><a href="#sN-1">N.1 …</a></li>
@@ -190,8 +192,8 @@
 
 ```bash
 cd D:/___AB_Protocol_EBook/2023_PDCP_but_very_good_each_layer
-bash _work/render.sh ch03-rrc.html light          # → _work/render/ch03-rrc_light_p0.png …
-bash _work/render.sh ch03-rrc.html dark 9000      # 다크 모드 일부 확인
+bash _work/render.sh radio/ch03-rrc.html light          # → _work/render/radio-ch03-rrc_light_p0.png …
+bash _work/render.sh radio/ch03-rrc.html dark 9000      # 다크 모드 일부 확인
 ```
 
 - `_p0.png`부터 끝까지 **모든 조각을 눈으로 봅니다**. 특히 SVG 글자 겹침/잘림, 표 열 폭, 코드 블록 넘침.
@@ -202,7 +204,7 @@ bash _work/render.sh ch03-rrc.html dark 9000      # 다크 모드 일부 확인
 
 ```bash
 node _work/mobile-check.mjs 390          # 모든 페이지: 화면 폭을 넘치는 요소가 있으면 OVERFLOW + 요소 목록
-bash _work/mobile.sh ch03-rrc.html light 7000   # 390px 폭 화면을 2배 해상도로 찍음 → _work/render/ch03-rrc_light_m_p0.png …
+bash _work/mobile.sh radio/ch03-rrc.html light 7000   # 390px 폭 화면을 2배 해상도로 찍음 → _work/render/radio-ch03-rrc_light_m_p0.png …
 ```
 
 - 새 장을 만들면 `mobile-check.mjs`가 **모두 ok**여야 합니다. (`render.sh`에 좁은 폭을 주면 headless Chrome 창 최소 폭 때문에 잘못 찍히므로, 폰 화면은 iframe을 쓰는 `mobile.sh`로 봅니다.)
@@ -223,6 +225,30 @@ bash _work/mobile.sh ch03-rrc.html light 7000   # 390px 폭 화면을 2배 해�
 - **GitHub 비공개 저장소** https://github.com/brianrobo/protocolstudy (브랜치 main, 이 저장소의 커밋 이메일은 ryun2018@gmail.com로 로컬 설정)에 프로젝트 루트를 올립니다. 올리는 것: `study/`, `_work/`(가이드·스크립트), `README.md`, `.gitignore`, `.gitattributes`, `LTE and LTE Adv.mm`.
 - **절대 올리지 않는 것**(`.gitignore`): 책 PDF 4권(`*.pdf`), 책 텍스트 `_work/book_text/`(저작권), `specs/`(ETSI 원본, 웹에서는 링크로 대체), `_work/render/`.
 - **Cloudflare Workers(정적 자산)**가 저장소를 가져가 무료로 호스팅합니다(새 대시보드에는 Pages 메뉴가 따로 없음). 루트의 `wrangler.jsonc`가 `study/`를 올리도록 지정합니다. 대시보드: Workers & Pages → Create application → From Git repository → protocolstudy, 프로젝트 이름 `protocolstudy`(wrangler.jsonc의 name과 같아야 함), Build command 비움, Deploy command `npx wrangler deploy`. push하면 자동 재배포. **사이트 주소: https://protocolstudy.ryun2018.workers.dev** (`.html` 주소는 확장자 없는 주소로 307 리다이렉트됨, 정상). `study/` 밖의 파일(README, 가이드)은 웹에서 404로 공개되지 않음.
-- 웹에서 열면 `assets/theme.js`의 `fixLinksOnline()`이 링크를 바꿉니다: `../specs/…/ts_NNNNNNvXXYYZZp.pdf#page=N` → ETSI 공식 URL(`…/etsi_ts/<범위>/<번호>/XX.YY.ZZ_60/…pdf#page=N`), 책 PDF 링크는 끄고 "PC에서만 열림" 표시. PC(file://)에서는 그대로 로컬 PDF.
-- 새 spec 링크도 `../specs/<세대>/ts_…p.pdf` 형식을 지키면 웹에서 자동으로 ETSI로 연결됩니다.
+- 웹에서 열면 `assets/theme.js`의 `fixLinksOnline()`이 링크를 바꿉니다: `../../specs/…/ts_NNNNNNvXXYYZZp.pdf#page=N` → ETSI 공식 URL(`…/etsi_ts/<범위>/<번호>/XX.YY.ZZ_60/…pdf#page=N`), 책 PDF 링크는 끄고 "PC에서만 열림" 표시. PC(file://)에서는 그대로 로컬 PDF.
+- 새 spec 링크도 `../../specs/<세대>/ts_…p.pdf` 형식을 지키면 웹에서 자동으로 ETSI로 연결됩니다.
 - 장을 끝낼 때마다 커밋하고 push합니다. 커밋 메시지는 한국어로 짧게(예: "3장 RRC 추가").
+
+## 12. 두 트랙 구조 (2026-12-16 결정)
+
+사용자가 무선 프로토콜 책과 별도로 **LTE Security 책도 장 단위로 공부**하기로 해서 사이트를 둘로 나눴습니다.
+
+| 트랙 | 폴더 | 메인 책 | 색 | 상태 |
+|---|---|---|---|---|
+| 📡 무선 프로토콜 | `study/radio/` | Radio Protocols for LTE and LTE-Advanced | 파랑 | 1–6장 완료, 다음 7장 |
+| 🔐 LTE Security | `study/security/` | LTE Security 2nd ed. (참고 D와 같은 책) | 청록 | 목차만 있음, 장은 아직 없음 |
+
+- 트랙 판단, 색, 맨 위 이동 줄(🏠 홈 · 📡 · 🔐)은 `theme.js`가 주소(`/radio/`, `/security/`)를 보고 자동으로 넣습니다. 페이지 HTML에는 넣지 않습니다.
+- 장을 끝내면 **세 곳**을 고칩니다: 그 트랙의 `index.html` 카드, `study/index.html`의 진행 막대(`width`, `N / M장`)와 "두 노트가 만나는 곳" 표, 이 가이드의 진행표.
+- **보안 노트의 페이지 형식** = 무선 노트의 4블록 + 보안 전용 블록 하나:
+  1. `block book` 📖 책 내용 → 2. `block analogy` 🏠 비유 + SVG → 3. **`block attack` ⚔️ 공격 → 방어** (필요한 절에만: "이런 공격이 가능하다 → 그래서 이 장치가 있다") → 4. `block ref` 📚 다른 책 · 무선 노트 연결 → 5. `block spec` 📜 spec 원문(주로 TS 33.401).
+  - 보안 노트의 spec 기준 판: **TS 33.401 v11.9.0**(책이 Rel-11, 2012-06까지 반영). 무선 노트는 Rel-10(v10.7.0)을 그대로 씁니다. 최신 비교는 v19.2.0과 5G TS 33.501.
+  - 보안 메인 책의 쪽 오프셋은 4절의 "참고 D 오프셋"과 같습니다. 텍스트: `_work/book_text/refD_LTE_Security.txt`.
+  - 파일 이름: `study/security/ch07-aka.html`처럼 `chNN-짧은이름.html`.
+- **절마다 상호 링크** (사용자 선택): 겹치는 절의 `block ref`에 다른 트랙으로 가는 링크를 넣습니다.
+  - 무선 → 보안: `<a class="xlink to-security" href="../security/ch07-aka.html#s7-3">🔐 보안 노트 7.3절</a>`
+  - 보안 → 무선: `<a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-5">📡 무선 노트 3.5절</a>`
+  - 아직 없는 페이지로는 링크하지 않습니다. 보안 장을 만들 때 대응하는 무선 절(홈의 표 참고)에도 링크를 추가합니다.
+- 무선 노트를 만들 때도 보안과 닿는 절에는 `block ref`에 **참고 D** 항목을 넣습니다(3.5절, 3.8절, 4.3.1절에 넣어 둠).
+- 보안 spec 목록은 `study/security/index.html`의 표에 있습니다(33.401 ×3판, 33.501, 33.102, 43.020, 33.210, 33.310, 33.402, 33.203, 33.320, 33.187, 35.201/202/206). SNOW 3G·ZUC 문서(35.215~216, 35.221~222)는 표지뿐이라 받지 않았습니다.
+- 옛 주소 리다이렉트는 `study/_redirects`에 있습니다. 무선 장을 새로 만들 때는 추가할 필요 없습니다(처음부터 `/radio/` 주소).

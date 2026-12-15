@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ch.6 Medium Access Control (MAC) — LTE 학습 노트</title>
-<link rel="stylesheet" href="assets/style.css">
-<script src="assets/theme.js"></script>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/theme.js"></script>
 </head>
 <body>
 <div class="layout">
 <nav class="toc">
-  <a class="home" href="index.html">← 학습 노트 목차</a>
+  <a class="home" href="index.html">← 무선 프로토콜 목차</a>
   <ol>
     <li><a href="#intro">6.0 MAC이 하는 일</a></li>
     <li><a href="#s6-1">6.1–6.2 기능과 구조</a></li>
@@ -54,18 +54,18 @@
 <div class="block spec" style="margin-top:0"><span class="tag">📜 이 장에서 쓰는 spec</span>
 <table>
   <tr><th>Spec</th><th>내용</th><th>역할</th></tr>
-  <tr><td><a href="../specs/4G/ts_136321v101000p.pdf">TS 36.321</a> v10.10.0 <span class="src">/ <a href="../specs/4G/ts_136321v190300p.pdf">v19.3.0</a></span></td><td>E-UTRA MAC protocol</td><td>이 장의 <b>원본</b>입니다. 책 6장 Reference [1] (Rel-10)</td></tr>
-  <tr><td><a href="../specs/4G/ts_136331v102200p.pdf">TS 36.331</a> v10.22.0</td><td>RRC</td><td>MAC 파라미터의 ASN.1: <code>MAC-MainConfig</code>, <code>LogicalChannelConfig</code>, <code>DRX-Config</code>, <code>RACH-ConfigCommon</code>, <code>SPS-Config</code></td></tr>
-  <tr><td><a href="../specs/4G/ts_136213v101300p.pdf">TS 36.213</a> v10.13.0</td><td>PHY procedures</td><td>TA 단위(16 T<sub>s</sub>), HARQ process 수, SR 주기 표</td></tr>
-  <tr><td><a href="../specs/5G/ts_138321v190400p.pdf">TS 38.321</a> v19.4.0</td><td>NR MAC</td><td>5G 비교 (subPDU, 8 LCG, configured grant, 2-step RA)</td></tr>
-  <tr><td><a href="../specs/3G/ts_125321v190000p.pdf">TS 25.321</a> v19.0.0</td><td>UMTS MAC</td><td>3G 비교 (MAC-hs HARQ, HSUPA Scheduling Information)</td></tr>
+  <tr><td><a href="../../specs/4G/ts_136321v101000p.pdf">TS 36.321</a> v10.10.0 <span class="src">/ <a href="../../specs/4G/ts_136321v190300p.pdf">v19.3.0</a></span></td><td>E-UTRA MAC protocol</td><td>이 장의 <b>원본</b>입니다. 책 6장 Reference [1] (Rel-10)</td></tr>
+  <tr><td><a href="../../specs/4G/ts_136331v102200p.pdf">TS 36.331</a> v10.22.0</td><td>RRC</td><td>MAC 파라미터의 ASN.1: <code>MAC-MainConfig</code>, <code>LogicalChannelConfig</code>, <code>DRX-Config</code>, <code>RACH-ConfigCommon</code>, <code>SPS-Config</code></td></tr>
+  <tr><td><a href="../../specs/4G/ts_136213v101300p.pdf">TS 36.213</a> v10.13.0</td><td>PHY procedures</td><td>TA 단위(16 T<sub>s</sub>), HARQ process 수, SR 주기 표</td></tr>
+  <tr><td><a href="../../specs/5G/ts_138321v190400p.pdf">TS 38.321</a> v19.4.0</td><td>NR MAC</td><td>5G 비교 (subPDU, 8 LCG, configured grant, 2-step RA)</td></tr>
+  <tr><td><a href="../../specs/3G/ts_125321v190000p.pdf">TS 25.321</a> v19.0.0</td><td>UMTS MAC</td><td>3G 비교 (MAC-hs HARQ, HSUPA Scheduling Information)</td></tr>
 </table>
 </div>
 
 <!-- ============================ intro ============================ -->
 <h2 id="intro"><span class="num">6.0</span>MAC이 하는 일</h2>
 
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=132">p.119</a></span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=132">p.119</a></span>
 <p>이름 그대로 MAC(Medium Access Control)은 위 계층이 <b>매체(PHY)에 접근하는 것을 통제</b>합니다. 아래로는 <b>transport channel</b>로 PHY와, 위로는 <b>logical channel</b>로 RLC와 연결됩니다. 그래서 "이번 순간에 어떤 logical channel이 transport channel을 쓸지" 정하고, 그 사이에서 데이터를 섞고(multiplexing) 나눕니다(de-multiplexing).</p>
 <p>MAC이 위 계층에 주는 서비스는 크게 두 가지입니다.</p>
 <ul>
@@ -97,7 +97,7 @@
 <!-- ============================ 6.1 - 6.2 ============================ -->
 <h2 id="s6-1"><span class="num">6.1–6.2</span>MAC 기능과 구조</h2>
 
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=132">p.119–121</a> (Table 6.1, Fig 6.1)</span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=132">p.119–121</a> (Table 6.1, Fig 6.1)</span>
 <p><b>6.1 기능</b>은 세 묶음입니다.</p>
 <ul>
   <li><b>위아래 연결</b>: logical ↔ transport channel 매핑, 여러 logical channel의 MAC SDU를 transport block(TB) 하나로 multiplexing, 반대로 de-multiplexing</li>
@@ -164,26 +164,26 @@
 
 <div class="block ref"><span class="tag">📚 다른 책에서 함께 보기</span>
 <ul>
-  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 2.6 LTE Medium Access Control (MAC)(<a href="../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=91">p.61</a>). 같은 기능 목록을 운용자 관점에서 짧게 정리합니다.</li>
-  <li><b>참고 A</b> <i>LTE Signaling</i>: 1.12.5 Medium Access Control (MAC) Protocol(<a href="../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=128">p.110</a>). LCID 표(Table 1.20/1.21)를 싣는데, <b>Rel-8 버전</b>이라 하향 <code>01011–11011</code>이 모두 Reserved입니다. Rel-10에서 <code>11011</code>이 Activation/Deactivation으로 쓰이게 된 변화는 6.11.1절에서 봅니다.</li>
-  <li><b>참고 C</b> <i>Mobile Network Engineering</i>: 9.6.2 Medium Access Control (MAC) on Layer 2(<a href="../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=165">p.144</a>). 3G MAC은 MAC-b, MAC-c, MAC-d 같은 여러 entity로 쪼개져 있었습니다. LTE가 이를 <b>entity 하나</b>로 단순하게 만든 배경을 보여 줍니다.</li>
+  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 2.6 LTE Medium Access Control (MAC)(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=91">p.61</a>). 같은 기능 목록을 운용자 관점에서 짧게 정리합니다.</li>
+  <li><b>참고 A</b> <i>LTE Signaling</i>: 1.12.5 Medium Access Control (MAC) Protocol(<a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=128">p.110</a>). LCID 표(Table 1.20/1.21)를 싣는데, <b>Rel-8 버전</b>이라 하향 <code>01011–11011</code>이 모두 Reserved입니다. Rel-10에서 <code>11011</code>이 Activation/Deactivation으로 쓰이게 된 변화는 6.11.1절에서 봅니다.</li>
+  <li><b>참고 C</b> <i>Mobile Network Engineering</i>: 9.6.2 Medium Access Control (MAC) on Layer 2(<a href="../../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=165">p.144</a>). 3G MAC은 MAC-b, MAC-c, MAC-d 같은 여러 entity로 쪼개져 있었습니다. LTE가 이를 <b>entity 하나</b>로 단순하게 만든 배경을 보여 줍니다.</li>
 </ul>
 </div>
 
 <div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.321 §4.2 · §4.4</span>
 <blockquote class="spec-quote">The following functions are supported by MAC sublayer: mapping between logical channels and transport channels; multiplexing of MAC SDUs from one or different logical channels onto transport blocks (TB) …; demultiplexing …; scheduling information reporting; error correction through HARQ; priority handling between UEs by means of dynamic scheduling; priority handling between logical channels of one UE; Logical Channel prioritisation; transport format selection.
-<span class="cite">— TS 36.321 v10.10.0 §4.4 Functions · <a href="../specs/4G/ts_136321v101000p.pdf#page=11">PDF p.11</a> (Table 4.4-1 = 책 Table 6.1)</span></blockquote>
+<span class="cite">— TS 36.321 v10.10.0 §4.4 Functions · <a href="../../specs/4G/ts_136321v101000p.pdf#page=11">PDF p.11</a> (Table 4.4-1 = 책 Table 6.1)</span></blockquote>
 <p><span class="check ok">일치</span> 책의 기능 목록과 Table 6.1이 spec 그대로입니다. 책 Fig 6.1도 spec Figure 4.2.1-1을 옮긴 것입니다.</p>
 <blockquote class="spec-quote">If the UE is configured with one or more SCells, there are multiple DL-SCH and there may be multiple UL-SCH per UE; one DL-SCH and UL-SCH on the PCell, one DL-SCH and zero or one UL-SCH for each SCell.
-<span class="cite">— TS 36.321 v10.10.0 §4.2.1 MAC Entities · <a href="../specs/4G/ts_136321v101000p.pdf#page=10">PDF p.10</a></span></blockquote>
-<p><span class="check diff">책에 빠진 디테일</span> 책 Fig 6.1은 HARQ 상자가 하나입니다. 하지만 Rel-10 spec은 Carrier Aggregation(12장) 때문에 "There is one HARQ entity at the UE for each Serving Cell"(§5.3.2.1, <a href="../specs/4G/ts_136321v101000p.pdf#page=20">PDF p.20</a>)이라고 합니다. <b>MAC entity는 하나</b>이고, 그 안에 <b>셀마다 HARQ entity</b>가 하나씩 있습니다. 비유로는 "공항(관제탑)은 하나, 활주로마다 복행 관리 담당이 따로"입니다.</p>
-<p><span class="check new">더 알기</span> spec 첫머리에 "RRC is in control of configuration of MAC"(§4.2, <a href="../specs/4G/ts_136321v101000p.pdf#page=9">PDF p.9</a>)이 있습니다. MAC의 타이머와 파라미터는 거의 모두 RRC의 <code>MAC-MainConfig</code>로 내려옵니다. 이 장의 spec 확인에서 ASN.1을 자주 보는 이유입니다.</p>
+<span class="cite">— TS 36.321 v10.10.0 §4.2.1 MAC Entities · <a href="../../specs/4G/ts_136321v101000p.pdf#page=10">PDF p.10</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> 책 Fig 6.1은 HARQ 상자가 하나입니다. 하지만 Rel-10 spec은 Carrier Aggregation(12장) 때문에 "There is one HARQ entity at the UE for each Serving Cell"(§5.3.2.1, <a href="../../specs/4G/ts_136321v101000p.pdf#page=20">PDF p.20</a>)이라고 합니다. <b>MAC entity는 하나</b>이고, 그 안에 <b>셀마다 HARQ entity</b>가 하나씩 있습니다. 비유로는 "공항(관제탑)은 하나, 활주로마다 복행 관리 담당이 따로"입니다.</p>
+<p><span class="check new">더 알기</span> spec 첫머리에 "RRC is in control of configuration of MAC"(§4.2, <a href="../../specs/4G/ts_136321v101000p.pdf#page=9">PDF p.9</a>)이 있습니다. MAC의 타이머와 파라미터는 거의 모두 RRC의 <code>MAC-MainConfig</code>로 내려옵니다. 이 장의 spec 확인에서 ASN.1을 자주 보는 이유입니다.</p>
 </div>
 
 <!-- ============================ 6.3 ============================ -->
 <h2 id="s6-3"><span class="num">6.3</span>MAC 채널과 매핑</h2>
 
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=134">p.121–123</a> (Fig 6.2, 6.3)</span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=134">p.121–123</a> (Fig 6.2, 6.3)</span>
 <p><b>Transport channel</b>은 "<b>어떻게</b> 무선으로 보내나", <b>logical channel</b>은 "<b>무엇을</b> 보내나"로 나뉩니다.</p>
 <table>
   <tr><th>6.3.1 Transport channel</th><th>방향</th><th>특징</th></tr>
@@ -245,16 +245,16 @@
 
 <div class="block ref"><span class="tag">📚 다른 책에서 함께 보기</span>
 <ul>
-  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 2.8.1.1 Logical Channels, 2.8.1.2 Transport Channels(<a href="../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=103">p.73</a>). 물리 채널(PDSCH, PUSCH 등)까지 한 그림으로 이어 줍니다.</li>
-  <li><b>참고 A</b> <i>LTE Signaling</i>: 1.8.13 Transport Channels in LTE(<a href="../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=97">p.79</a>). PCH도 따로 물리 채널이 없고 PDSCH에 실려 <b>P-RNTI = 0xFFFE</b>로 구분된다는 실무 포인트가 있습니다.</li>
+  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 2.8.1.1 Logical Channels, 2.8.1.2 Transport Channels(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=103">p.73</a>). 물리 채널(PDSCH, PUSCH 등)까지 한 그림으로 이어 줍니다.</li>
+  <li><b>참고 A</b> <i>LTE Signaling</i>: 1.8.13 Transport Channels in LTE(<a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=97">p.79</a>). PCH도 따로 물리 채널이 없고 PDSCH에 실려 <b>P-RNTI = 0xFFFE</b>로 구분된다는 실무 포인트가 있습니다.</li>
 </ul>
 </div>
 
 <div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.321 §4.5 · §7.1</span>
 <blockquote class="spec-quote">The mapping of logical channels on transport channels depends on the multiplexing that is configured by RRC.
-<span class="cite">— TS 36.321 v10.10.0 §4.5.3 · <a href="../specs/4G/ts_136321v101000p.pdf#page=12">PDF p.12</a> (Table 4.5.3.1-1, 4.5.3.2-1)</span></blockquote>
+<span class="cite">— TS 36.321 v10.10.0 §4.5.3 · <a href="../../specs/4G/ts_136321v101000p.pdf#page=12">PDF p.12</a> (Table 4.5.3.1-1, 4.5.3.2-1)</span></blockquote>
 <p><span class="check ok">일치</span> 상향 표에서 CCCH, DCCH, DTCH는 모두 <b>UL-SCH 열에만</b> X가 있습니다. 책 Fig 6.2의 RACH에 선이 없는 이유입니다. RACH는 preamble만 나르고, 첫 RRC 메시지(CCCH)는 RAR이 준 grant로 <b>UL-SCH</b>에 실립니다(6.9절 Msg3).</p>
-<p><span class="check new">더 알기</span> Rel-10 spec 표에는 책에 없는 <b>MCH</b>(transport)와 <b>MCCH, MTCH</b>(logical)가 있습니다. Rel-9 MBMS(11장)용입니다. 그리고 PHY가 "누구의 것"인지 가리는 이름표가 <b>RNTI</b>입니다(§7.1, <a href="../specs/4G/ts_136321v101000p.pdf#page=46">PDF p.46</a>).</p>
+<p><span class="check new">더 알기</span> Rel-10 spec 표에는 책에 없는 <b>MCH</b>(transport)와 <b>MCCH, MTCH</b>(logical)가 있습니다. Rel-9 MBMS(11장)용입니다. 그리고 PHY가 "누구의 것"인지 가리는 이름표가 <b>RNTI</b>입니다(§7.1, <a href="../../specs/4G/ts_136321v101000p.pdf#page=46">PDF p.46</a>).</p>
 <table>
   <tr><th>RNTI</th><th>값 (hex)</th><th>쓰임</th></tr>
   <tr><td>RA-RNTI</td><td>0001–003C</td><td>RAR 수신 (6.9절)</td></tr>
@@ -269,13 +269,13 @@
 <!-- ============================ 6.4 ============================ -->
 <h2 id="s6-4"><span class="num">6.4</span>스케줄링</h2>
 
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=136">p.123–124</a></span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=136">p.123–124</a></span>
 <p>LTE는 OFDMA로 무선 자원을 여러 UE가 <b>동적으로 나눠 씁니다</b>. UE 사이, radio bearer 사이의 자원 배분은 <b>eNB가 결정</b>합니다. 잘 나누려면 eNB가 UE 쪽에서 생긴 데이터와 UE에게 보낼 데이터를 정확히 알아야 합니다. 그리고 bearer마다 QoS 요구가 다르므로 이를 고려합니다.</p>
 </div>
 
 <h3 id="s6-4-1">6.4.1 동적 스케줄링 (Dynamic Scheduling)</h3>
 
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=137">p.124</a></span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=137">p.124</a></span>
 <ul>
   <li>eNB가 한 subframe(또는 몇 subframe)에만 유효한 자원을 줍니다. 웹 브라우징처럼 <b>언제 올지 모르는 bursty 트래픽</b>에 맞습니다.</li>
   <li>DL은 eNB 버퍼를 직접 보고, UL은 UE가 보낸 <b>BSR</b>을 보고 판단합니다.</li>
@@ -290,7 +290,7 @@
 
 <h3 id="s6-4-2">6.4.2 Semi-Persistent Scheduling (SPS)</h3>
 
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=137">p.124–127</a> (Fig 6.4)</span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=137">p.124–127</a> (Fig 6.4)</span>
 <p>VoIP는 <b>작은 패킷이 일정한 간격</b>(보통 20 ms)으로 생깁니다. 이걸 동적으로 스케줄하면 PDCCH가 모자라서 동시 통화 수가 줄어듭니다. SPS는 한 번 알려 준 자원을 <b>주기적으로 계속</b> 쓰게 합니다.</p>
 <ul>
   <li><b>RRC</b>가 주기(interval)를 알려 주고, <b>PDCCH</b>가 주파수 위치와 MCS를 알려 줍니다. 그 PDCCH를 받은 시점이 주기의 <b>기준 시각</b>입니다.</li>
@@ -329,22 +329,22 @@
 
 <div class="block ref"><span class="tag">📚 다른 책에서 함께 보기</span>
 <ul>
-  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 7.4.2 Semi-Persistent Scheduler(<a href="../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=516">p.486</a>). 말하는 구간(talk spurt)에는 20 ms마다 음성 프레임이, 쉬는 구간에는 <b>160 ms마다 SID 프레임</b>이 온다고 설명합니다. 그래서 음성 새 전송은 SPS로, <b>재전송과 SID는 동적 할당</b>으로 처리하는 것이 실무 방식입니다. 같은 PDCCH 수로 VoLTE 사용자를 <b>최대 35% 더</b> 받을 수 있다는 수치도 있습니다.</li>
-  <li><b>참고 A</b> <i>LTE Signaling</i>: 1.8.9 Scheduling on LTE UL(<a href="../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=80">p.62</a>). <b>참고 B</b> 3.3.1 Network Scheduler Implementations(<a href="../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=165">p.135</a>). spec은 스케줄러 알고리즘을 정하지 않습니다. Round robin, proportional fair 같은 실제 구현은 제조사 몫입니다.</li>
+  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 7.4.2 Semi-Persistent Scheduler(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=516">p.486</a>). 말하는 구간(talk spurt)에는 20 ms마다 음성 프레임이, 쉬는 구간에는 <b>160 ms마다 SID 프레임</b>이 온다고 설명합니다. 그래서 음성 새 전송은 SPS로, <b>재전송과 SID는 동적 할당</b>으로 처리하는 것이 실무 방식입니다. 같은 PDCCH 수로 VoLTE 사용자를 <b>최대 35% 더</b> 받을 수 있다는 수치도 있습니다.</li>
+  <li><b>참고 A</b> <i>LTE Signaling</i>: 1.8.9 Scheduling on LTE UL(<a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=80">p.62</a>). <b>참고 B</b> 3.3.1 Network Scheduler Implementations(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=165">p.135</a>). spec은 스케줄러 알고리즘을 정하지 않습니다. Round robin, proportional fair 같은 실제 구현은 제조사 몫입니다.</li>
 </ul>
 </div>
 
 <div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.321 §5.3.1 · §5.10</span>
 <blockquote class="spec-quote">- else, if the NDI in the received HARQ information is 0: - if PDCCH contents indicate SPS release: - clear the configured downlink assignment (if any); - if timeAlignmentTimer is running: - indicate a positive acknowledgement for the downlink SPS release to the physical layer. - else: - store the downlink assignment and the associated HARQ information as configured downlink assignment; - initialise (if not active) or re-initialise (if already active) the configured downlink assignment …
-<span class="cite">— TS 36.321 v10.10.0 §5.3.1 DL Assignment reception · <a href="../specs/4G/ts_136321v101000p.pdf#page=19">PDF p.19</a></span></blockquote>
+<span class="cite">— TS 36.321 v10.10.0 §5.3.1 DL Assignment reception · <a href="../../specs/4G/ts_136321v101000p.pdf#page=19">PDF p.19</a></span></blockquote>
 <blockquote class="spec-quote">The UE shall clear the configured uplink grant immediately after implicitReleaseAfter [8] number of consecutive new MAC PDUs each containing zero MAC SDUs have been provided by the Multiplexing and Assembly entity, on the Semi-Persistent Scheduling resource.
-<span class="cite">— TS 36.321 v10.10.0 §5.10.2 Uplink · <a href="../specs/4G/ts_136321v101000p.pdf#page=33">PDF p.33</a></span></blockquote>
+<span class="cite">— TS 36.321 v10.10.0 §5.10.2 Uplink · <a href="../../specs/4G/ts_136321v101000p.pdf#page=33">PDF p.33</a></span></blockquote>
 <p><span class="check ok">일치</span> NDI = 0은 활성화(또는 해제), NDI = 1은 재전송이라는 책의 설명이 spec 조건문과 같습니다. "재활성화"는 spec에서 "re-initialise (if already active)"입니다.</p>
 <p><span class="check diff">책에 빠진 디테일</span> 세 가지가 있습니다.</p>
 <ol>
   <li>DL SPS 해제에 대한 ACK는 <b>timeAlignmentTimer가 돌고 있을 때만</b> 보냅니다. UL 동기가 깨진 UE는 PUCCH로 아무것도 못 보내기 때문입니다(6.10절).</li>
   <li>Override가 안전한 이유도 spec에 있습니다. 같은 HARQ process의 직전 할당이 SPS였는데 C-RNTI 할당이 오면 "<i>consider the NDI to have been toggled regardless of the value of the NDI</i>"입니다. 즉 <b>무조건 새 데이터</b>로 봅니다.</li>
-  <li>Rel-10은 "<i>Semi-Persistent Scheduling is supported on the PCell only</i>"(<a href="../specs/4G/ts_136321v101000p.pdf#page=33">PDF p.33</a>)입니다. CA를 해도 SPS는 PCell에서만 됩니다.</li>
+  <li>Rel-10은 "<i>Semi-Persistent Scheduling is supported on the PCell only</i>"(<a href="../../specs/4G/ts_136321v101000p.pdf#page=33">PDF p.33</a>)입니다. CA를 해도 SPS는 PCell에서만 됩니다.</li>
 </ol>
 <h4>직접 계산해 보기 — DL SPS가 오는 subframe과 HARQ process</h4>
 <pre class="asn">(10 × SFN + subframe) = [(10 × SFN<sub>start</sub> + subframe<sub>start</sub>) + N × semiPersistSchedIntervalDL] mod 10240
@@ -356,7 +356,7 @@ HARQ Process ID = [floor(CURRENT_TTI / semiPersistSchedIntervalDL)] mod numberOf
   <tr><td>N = 0, 1, 2</td><td>TTI 1003, 1023, 1043 → <b>SFN 100/102/104의 subframe 3</b></td><td>2 프레임마다 같은 subframe</td></tr>
   <tr><td>numberOfConfSPS-Processes = 2</td><td>⌊1003/20⌋ mod 2 = 0, ⌊1023/20⌋ mod 2 = 1, ⌊1043/20⌋ mod 2 = 0</td><td>process 0, 1이 번갈아 쓰임</td></tr>
 </table>
-<p class="src">— TS 36.321 v10.10.0 §5.3.1 · <a href="../specs/4G/ts_136321v101000p.pdf#page=20">PDF p.20</a>, §5.10.1 · <a href="../specs/4G/ts_136321v101000p.pdf#page=33">PDF p.33</a>; SPS-Config · TS 36.331 v10.22.0 <a href="../specs/4G/ts_136331v102200p.pdf#page=197">PDF p.197</a></p>
+<p class="src">— TS 36.321 v10.10.0 §5.3.1 · <a href="../../specs/4G/ts_136321v101000p.pdf#page=20">PDF p.20</a>, §5.10.1 · <a href="../../specs/4G/ts_136321v101000p.pdf#page=33">PDF p.33</a>; SPS-Config · TS 36.331 v10.22.0 <a href="../../specs/4G/ts_136331v102200p.pdf#page=197">PDF p.197</a></p>
 <p><span class="check new">파라미터 단위</span> <code>implicitReleaseAfter</code>는 {e2, e3, e4, e8}이고 "Value e2 corresponds to 2 transmissions"입니다. 즉 <b>빈 PDU를 2~8번</b> 보내면 UL SPS가 풀립니다. 그리고 spec NOTE는 "Retransmissions for Semi-Persistent Scheduling can continue after clearing the configured uplink grant"라고 덧붙입니다. 해제 뒤에도 이미 보낸 TB의 재전송은 계속될 수 있습니다.</p>
 </div>
 
@@ -365,7 +365,7 @@ HARQ Process ID = [floor(CURRENT_TTI / semiPersistSchedIntervalDL)] mod numberOf
 
 <h3 id="s6-5-1">6.5.1 Buffer Status Reporting (BSR)</h3>
 
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=140">p.127–129</a></span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=140">p.127–129</a></span>
 <p>LTE의 UL 자원은 UE끼리 시간·주파수로 직교합니다. 그래서 받은 자원을 안 쓰면 <b>남에게 줄 수도 없이 버려집니다</b>. eNB가 UL 자원을 잘 주려면 UE 버퍼에 데이터가 얼마나 있는지 알아야 하고, 그 보고가 <b>BSR</b>입니다. DL은 스케줄러와 버퍼가 둘 다 eNB에 있으므로 필요 없습니다.</p>
 <ul>
   <li><b>LCG 단위 보고</b>: logical channel마다 보고하면 정확하지만 오버헤드가 큽니다. 비슷한 QoS의 channel을 <b>최대 4개의 LCG</b>로 묶어 보고합니다.</li>
@@ -421,14 +421,14 @@ HARQ Process ID = [floor(CURRENT_TTI / semiPersistSchedIntervalDL)] mod numberOf
 <div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.321 §5.4.5 · §6.1.3.1</span>
 <blockquote class="spec-quote">For Padding BSR: - if the number of padding bits is equal to or larger than the size of the Short BSR plus its subheader but smaller than the size of the Long BSR plus its subheader: - if more than one LCG has data available for transmission in the TTI where the BSR is transmitted: report Truncated BSR of the LCG with the highest priority logical channel with data available for transmission; - else report Short BSR. …
 - else if a Regular BSR has been triggered: - if an uplink grant is not configured or the Regular BSR was not triggered due to data becoming available for transmission for a logical channel for which logical channel SR masking (logicalChannelSR-Mask) is setup by upper layers: - a Scheduling Request shall be triggered.
-<span class="cite">— TS 36.321 v10.10.0 §5.4.5 Buffer Status Reporting · <a href="../specs/4G/ts_136321v101000p.pdf#page=28">PDF p.28</a></span></blockquote>
+<span class="cite">— TS 36.321 v10.10.0 §5.4.5 Buffer Status Reporting · <a href="../../specs/4G/ts_136321v101000p.pdf#page=28">PDF p.28</a></span></blockquote>
 <p><span class="check ok">일치</span> 세 종류의 트리거와 Long/Short/Truncated 선택 규칙이 책과 같습니다.</p>
 <p><span class="check diff">책에 빠진 디테일</span></p>
 <ul>
   <li>Truncated BSR에 적는 LCG는 아무거나가 아니라 <b>"가장 높은 우선순위 logical channel이 속한 LCG"</b>입니다.</li>
   <li><b>SR masking</b>(Rel-9, <code>logicalChannelSR-Mask</code>): UL SPS grant가 이미 있는데 마스크된 channel(예: VoIP)에 데이터가 생겨 Regular BSR이 나도 <b>SR을 부르지 않습니다</b>. 어차피 다음 정기편(SPS)에 실릴 데이터이기 때문입니다. 책 6.5.1절 마지막의 "Regular BSR이면 SR"에 붙는 예외입니다.</li>
-  <li>"A MAC PDU shall contain at most one MAC BSR control element"이고, Regular/Periodic이 Padding보다 우선합니다. "A Padding BSR is not allowed to cancel a triggered Regular/Periodic BSR"(<a href="../specs/4G/ts_136321v101000p.pdf#page=29">PDF p.29</a>)이라서, 패딩으로 보고했다고 해서 Regular가 취소되지 않습니다.</li>
-  <li>Buffer Size에는 RLC와 PDCP의 "전송 가능한 데이터"만 넣고 "<i>The size of the RLC and MAC headers are not considered</i>"입니다(<a href="../specs/4G/ts_136321v101000p.pdf#page=37">PDF p.37</a>).</li>
+  <li>"A MAC PDU shall contain at most one MAC BSR control element"이고, Regular/Periodic이 Padding보다 우선합니다. "A Padding BSR is not allowed to cancel a triggered Regular/Periodic BSR"(<a href="../../specs/4G/ts_136321v101000p.pdf#page=29">PDF p.29</a>)이라서, 패딩으로 보고했다고 해서 Regular가 취소되지 않습니다.</li>
+  <li>Buffer Size에는 RLC와 PDCP의 "전송 가능한 데이터"만 넣고 "<i>The size of the RLC and MAC headers are not considered</i>"입니다(<a href="../../specs/4G/ts_136321v101000p.pdf#page=37">PDF p.37</a>).</li>
 </ul>
 <h4>숫자로 보기 — Buffer Size index (6 bit, Table 6.1.3.1-1)</h4>
 <table>
@@ -438,7 +438,7 @@ HARQ Process ID = [floor(CURRENT_TTI / semiPersistSchedIntervalDL)] mod numberOf
   <tr><td>2</td><td>10 &lt; BS ≤ 12</td><td>62</td><td>128125 &lt; BS ≤ 150000</td></tr>
   <tr><td>…</td><td>(구간이 약 17%씩 커지는 로그 눈금)</td><td>63</td><td>BS &gt; 150000</td></tr>
 </table>
-<p class="src">— TS 36.321 v10.10.0 Table 6.1.3.1-1 · <a href="../specs/4G/ts_136321v101000p.pdf#page=38">PDF p.38</a></p>
+<p class="src">— TS 36.321 v10.10.0 Table 6.1.3.1-1 · <a href="../../specs/4G/ts_136321v101000p.pdf#page=38">PDF p.38</a></p>
 <p><span class="check new">더 알기</span> 구간이 로그 눈금이라 작은 버퍼는 정밀하게, 큰 버퍼는 대략 보고합니다. 그런데 150 kB 이상은 모두 63이라, Rel-10 CA처럼 빠른 UE에게는 금방 "천장"에 닿습니다. 그래서 Rel-10은 <code>extendedBSR-Sizes</code>를 켜면 쓰는 Table 6.1.3.1-2를 추가했습니다. 최대 구간이 <b>BS &gt; 3000000 byte</b>입니다. 크기 계산도 해 봅시다. Short BSR은 1 byte + subheader 1 byte = <b>2 byte</b>, Long BSR은 3 + 1 = <b>4 byte</b>입니다. 그래서 padding이 2~3 byte면 Short/Truncated, 4 byte 이상이면 Long을 씁니다.</p>
 <pre class="asn">MAC-MainConfig ::= <span class="k">SEQUENCE</span> {
     ul-SCH-Config  <span class="k">SEQUENCE</span> {
@@ -458,12 +458,12 @@ HARQ Process ID = [floor(CURRENT_TTI / semiPersistSchedIntervalDL)] mod numberOf
     [[ mac-MainConfig-v1020: sCellDeactivationTimer-r10,
        <span class="h">extendedBSR-Sizes-r10</span>, <span class="h">extendedPHR-r10</span> ]]                 <span class="c">-- Rel-10 CA 확장</span>
 }</pre>
-<p class="src">— TS 36.331 v10.22.0 §6.3.2 MAC-MainConfig · <a href="../specs/4G/ts_136331v102200p.pdf#page=173">PDF p.173–175</a> (값은 "sf10 corresponds to 10 sub-frames")</p>
+<p class="src">— TS 36.331 v10.22.0 §6.3.2 MAC-MainConfig · <a href="../../specs/4G/ts_136331v102200p.pdf#page=173">PDF p.173–175</a> (값은 "sf10 corresponds to 10 sub-frames")</p>
 </div>
 
 <h3 id="s6-5-2">6.5.2 Scheduling Request (SR)</h3>
 
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=142">p.129–130</a></span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=142">p.129–130</a></span>
 <ul>
   <li>SR은 Regular BSR이 났는데 그 BSR을 보낼 <b>UL 자원이 없을 때</b> 시작합니다.</li>
   <li><b>PUCCH SR 자원</b>이 있으면 PUCCH로 SR을 보내고, 없으면 <b>Random Access</b>를 합니다. RA는 경합이 있어 느리므로 SR 자원을 주는 편이 지연 면에서 좋지만, PUCCH 자원은 한정되어 있습니다(맞바꿈).</li>
@@ -501,7 +501,7 @@ HARQ Process ID = [floor(CURRENT_TTI / semiPersistSchedIntervalDL)] mod numberOf
 
 <div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.321 §5.4.4 · TS 36.213 §10.1.5</span>
 <blockquote class="spec-quote">As long as one SR is pending, the UE shall for each TTI: - if no UL-SCH resources are available for a transmission in this TTI: - if the UE has no valid PUCCH resource for SR configured in any TTI: initiate a Random Access procedure … and cancel all pending SRs; - else if the UE has a valid PUCCH resource for SR configured for this TTI and if this TTI is not part of a measurement gap and if sr-ProhibitTimer is not running: - if SR_COUNTER &lt; dsr-TransMax: - increment SR_COUNTER by 1; - instruct the physical layer to signal the SR on PUCCH; - start the sr-ProhibitTimer. - else: - notify RRC to release PUCCH/SRS; - clear any configured downlink assignments and uplink grants; - initiate a Random Access procedure … and cancel all pending SRs.
-<span class="cite">— TS 36.321 v10.10.0 §5.4.4 Scheduling Request · <a href="../specs/4G/ts_136321v101000p.pdf#page=27">PDF p.27</a></span></blockquote>
+<span class="cite">— TS 36.321 v10.10.0 §5.4.4 Scheduling Request · <a href="../../specs/4G/ts_136321v101000p.pdf#page=27">PDF p.27</a></span></blockquote>
 <p><span class="check ok">일치</span> "SR 자원 없으면 RA", "최대 횟수면 PUCCH 해제 후 RA", "prohibit 타이머 동안 금지"가 모두 책과 같습니다.</p>
 <p><span class="check diff">책에 빠진 디테일</span> 최대 횟수에 도달하면 PUCCH만 놓는 것이 아니라 <b>SRS도 해제</b>하고, <b>"configured downlink assignments and uplink grants"(SPS)까지 지웁니다</b>. 그리고 measurement gap 안의 SR 기회는 건너뜁니다. SR이 취소되는 조건도 책에는 없습니다. "BSR이 담긴 MAC PDU를 만들었을 때, 또는 grant가 모든 대기 데이터를 담을 수 있을 때" pending SR이 모두 취소됩니다.</p>
 <h4>숫자로 보기 — SR 주기와 최악의 대기 시간</h4>
@@ -509,13 +509,13 @@ HARQ Process ID = [floor(CURRENT_TTI / semiPersistSchedIntervalDL)] mod numberOf
   <tr><th>sr-ConfigIndex I<sub>SR</sub></th><th>0–4</th><th>5–14</th><th>15–34</th><th>35–74</th><th>75–154</th><th>155–156</th><th>157</th></tr>
   <tr><td>SR 주기 (ms)</td><td>5</td><td>10</td><td>20</td><td>40</td><td>80</td><td>2</td><td>1</td></tr>
 </table>
-<p class="src">— TS 36.213 v10.13.0 Table 10.1.5-1 · <a href="../specs/4G/ts_136213v101300p.pdf#page=122">PDF p.122</a>. SR 기회: (10·n<sub>f</sub> + ⌊n<sub>s</sub>/2⌋ − N<sub>OFFSET,SR</sub>) mod SR<sub>PERIODICITY</sub> = 0 (<a href="../specs/4G/ts_136213v101300p.pdf#page=121">PDF p.121</a>)</p>
-<p>예를 들어 I<sub>SR</sub> = 7이면 주기 10 ms, offset 7 − 5 = 2입니다. 즉 <b>매 프레임 subframe 2</b>에만 SR을 보낼 수 있습니다. <code>dsr-TransMax</code> = n4이고 응답이 계속 없으면 4번 × 10 ms = <b>약 40 ms</b> 뒤에 RA로 넘어갑니다. <code>dsr-TransMax</code>는 {n4, n8, n16, n32, n64}입니다(<a href="../specs/4G/ts_136331v102200p.pdf#page=193">36.331 PDF p.193</a>). <code>sr-ProhibitTimer</code> 1은 "one SR period"입니다(<a href="../specs/4G/ts_136331v102200p.pdf#page=175">PDF p.175</a>).</p>
+<p class="src">— TS 36.213 v10.13.0 Table 10.1.5-1 · <a href="../../specs/4G/ts_136213v101300p.pdf#page=122">PDF p.122</a>. SR 기회: (10·n<sub>f</sub> + ⌊n<sub>s</sub>/2⌋ − N<sub>OFFSET,SR</sub>) mod SR<sub>PERIODICITY</sub> = 0 (<a href="../../specs/4G/ts_136213v101300p.pdf#page=121">PDF p.121</a>)</p>
+<p>예를 들어 I<sub>SR</sub> = 7이면 주기 10 ms, offset 7 − 5 = 2입니다. 즉 <b>매 프레임 subframe 2</b>에만 SR을 보낼 수 있습니다. <code>dsr-TransMax</code> = n4이고 응답이 계속 없으면 4번 × 10 ms = <b>약 40 ms</b> 뒤에 RA로 넘어갑니다. <code>dsr-TransMax</code>는 {n4, n8, n16, n32, n64}입니다(<a href="../../specs/4G/ts_136331v102200p.pdf#page=193">36.331 PDF p.193</a>). <code>sr-ProhibitTimer</code> 1은 "one SR period"입니다(<a href="../../specs/4G/ts_136331v102200p.pdf#page=175">PDF p.175</a>).</p>
 </div>
 
 <h3 id="s6-5-3">6.5.3 Power Headroom Report (PHR)</h3>
 
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=143">p.130</a></span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=143">p.130</a></span>
 <p>eNB는 전원에 꽂혀 있지만 UE는 배터리로 움직입니다. 최대 전력이 정해져 있는데 감당할 수 없을 만큼 자원을 받으면 eNB의 디코딩 오류가 늘어납니다. 그래서 UE는 <b>"공칭 최대 송신 전력 − 지금 UL 전송에 필요한 추정 전력"</b>을 보고합니다. 이것이 <b>PHR</b>입니다.</p>
 <ul>
   <li><b>periodicPHR-Timer</b>: 주기적으로 보고</li>
@@ -554,14 +554,14 @@ HARQ Process ID = [floor(CURRENT_TTI / semiPersistSchedIntervalDL)] mod numberOf
 
 <div class="block ref"><span class="tag">📚 다른 책에서 함께 보기 — BSR · SR · PHR을 현장에서 보면</span>
 <ul>
-  <li><b>참고 A</b> <i>LTE Signaling</i>: 4.3.1.3 Power Headroom, 4.3.1.4 UL Scheduling Requests, 4.3.1.5 Buffer Status Reporting(<a href="../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=312">p.294–297</a>). PH 보고 범위가 <b>−23 ~ +40 dB</b>이고 6 bit 64단계로 묶인다는 표(Table 4.3)가 있습니다. 그리고 실무 경고가 있습니다. "<i>The PH reports are sent on the MAC layer, not in RRC measurement reports!</i>" 그래서 eNB 통계(카운터)로는 안 보이고 <b>무선 구간 프로토콜 분석기</b>로만 볼 수 있다고 합니다. SR, BSR도 마찬가지입니다.</li>
-  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 2.9.5.2 Scheduling Request, 2.9.5.3 BSR and PHR(<a href="../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=118">p.88–89</a>). SR은 PUCCH의 UCI format 1이고 grant는 DCI format 0이라는 물리 계층 연결, BSR과 PHR이 3G HSUPA의 <b>Scheduling Information(SI)</b>과 같은 역할이라는 비교가 있습니다. "SR 최대 → RACH → 그것도 실패하면 호가 끊긴다"는 현장 결과도 적혀 있습니다.</li>
+  <li><b>참고 A</b> <i>LTE Signaling</i>: 4.3.1.3 Power Headroom, 4.3.1.4 UL Scheduling Requests, 4.3.1.5 Buffer Status Reporting(<a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=312">p.294–297</a>). PH 보고 범위가 <b>−23 ~ +40 dB</b>이고 6 bit 64단계로 묶인다는 표(Table 4.3)가 있습니다. 그리고 실무 경고가 있습니다. "<i>The PH reports are sent on the MAC layer, not in RRC measurement reports!</i>" 그래서 eNB 통계(카운터)로는 안 보이고 <b>무선 구간 프로토콜 분석기</b>로만 볼 수 있다고 합니다. SR, BSR도 마찬가지입니다.</li>
+  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 2.9.5.2 Scheduling Request, 2.9.5.3 BSR and PHR(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=118">p.88–89</a>). SR은 PUCCH의 UCI format 1이고 grant는 DCI format 0이라는 물리 계층 연결, BSR과 PHR이 3G HSUPA의 <b>Scheduling Information(SI)</b>과 같은 역할이라는 비교가 있습니다. "SR 최대 → RACH → 그것도 실패하면 호가 끊긴다"는 현장 결과도 적혀 있습니다.</li>
 </ul>
 </div>
 
 <div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.321 §5.4.6 Power Headroom Reporting</span>
 <blockquote class="spec-quote">A Power Headroom Report (PHR) shall be triggered if any of the following events occur: - prohibitPHR-Timer expires or has expired and the path loss has changed more than dl-PathlossChange dB for at least one activated Serving Cell which is used as a pathloss reference since the last transmission of a PHR when the UE has UL resources for new transmission; - periodicPHR-Timer expires; - upon configuration or reconfiguration of the power headroom reporting functionality by upper layers …; - activation of an SCell with configured uplink. - prohibitPHR-Timer expires or has expired, … and the required power backoff due to power management (as allowed by P-MPRc [10]) for this cell has changed more than dl-PathlossChange dB …
-<span class="cite">— TS 36.321 v10.10.0 §5.4.6 · <a href="../specs/4G/ts_136321v101000p.pdf#page=29">PDF p.29</a></span></blockquote>
+<span class="cite">— TS 36.321 v10.10.0 §5.4.6 · <a href="../../specs/4G/ts_136321v101000p.pdf#page=29">PDF p.29</a></span></blockquote>
 <p><span class="check diff">책보다 정확한 설명</span> 책은 "측정한 경로손실이 dl-PathlossChange보다 크면 PHR"이라고 씁니다. spec은 <b>"지난 PHR 이후 경로손실이 dl-PathlossChange dB보다 많이 <u>변했으면</u>"</b>입니다. 절대값이 아니라 <b>변화량</b>이고, prohibitPHR-Timer가 끝났어야 합니다. 값은 {dB1, dB3, dB6, infinity}이므로 "경로손실 120 dB 초과" 같은 절대 기준으로 읽으면 안 됩니다.</p>
 <p><span class="check new">Rel-10 확장</span> 책은 Rel-8 트리거만 소개합니다. Rel-10에는 세 가지가 더 있습니다.</p>
 <ol>
@@ -575,7 +575,7 @@ HARQ Process ID = [floor(CURRENT_TTI / semiPersistSchedIntervalDL)] mod numberOf
 <!-- ============================ 6.6 ============================ -->
 <h2 id="s6-6"><span class="num">6.6</span>Logical Channel Prioritization (LCP)</h2>
 
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=143">p.130–134</a> (Table 6.2, Fig 6.5, 6.6)</span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=143">p.130–134</a> (Table 6.2, Fig 6.5, 6.6)</span>
 <p>DL은 eNB가 모든 데이터를 보고 일관되게 고를 수 있습니다. UL은 <b>UE가 받은 grant 안에서 스스로</b> 어떤 channel의 데이터를 얼마나 넣을지 정해야 합니다. 이 규칙이 LCP입니다.</p>
 <ul>
   <li><b>절대 우선순위 방식</b>은 단순하지만 낮은 우선순위 channel이 <b>굶는(starvation)</b> 문제가 있습니다.</li>
@@ -631,7 +631,7 @@ HARQ Process ID = [floor(CURRENT_TTI / semiPersistSchedIntervalDL)] mod numberOf
 - Step 2: the UE shall decrement Bj by the total size of MAC SDUs served to logical channel j in Step 1
 NOTE: The value of Bj can be negative.
 - Step 3: if any resources remain, all the logical channels are served in a strict decreasing priority order (regardless of the value of Bj) until either the data for that logical channel or the UL grant is exhausted, whichever comes first. Logical channels configured with equal priority should be served equally.
-<span class="cite">— TS 36.321 v10.10.0 §5.4.3.1 · <a href="../specs/4G/ts_136321v101000p.pdf#page=26">PDF p.26</a></span></blockquote>
+<span class="cite">— TS 36.321 v10.10.0 §5.4.3.1 · <a href="../../specs/4G/ts_136321v101000p.pdf#page=26">PDF p.26</a></span></blockquote>
 <p><span class="check ok">일치</span> 책의 두 라운드가 spec의 Step 1과 Step 3입니다. Table 6.2의 우선순위 목록도 spec과 같습니다. spec은 "MAC control element for PHR <b>or Extended PHR</b>"로 Rel-10 CE만 추가되었습니다.</p>
 <p><span class="check diff">책에 빠진 디테일</span> <b>"Bj can be negative"</b>라는 NOTE입니다. 책은 1라운드를 "PBR만큼으로 제한"이라고 쓰지만, spec Step 1은 "Bj &gt; 0인 channel에 자원을 준다"고만 하고, Step 2에서 <b>실제로 넣은 만큼</b> Bj를 뺍니다. 같은 절의 규칙인 "<i>the UE should not segment an RLC SDU … if the whole SDU … fits into the remaining resources</i>" 때문에, Bj가 100 B 남았어도 300 B짜리 SDU 하나를 통째로 넣을 수 있습니다. 그러면 Bj는 −200이 되고, 그 빚을 갚을 때까지 1라운드에서 빠집니다. "평균적으로 PBR"이라는 토큰 버킷의 취지를 분할 없이 지키는 장치입니다.</p>
 <p><span class="check new">더 알기</span> "같은 우선순위는 공평하게", "4 byte 이상 grant를 받고 데이터가 있으면 padding BSR이나 padding만 보내지 말 것" 같은 규칙도 spec에만 있습니다.</p>
@@ -654,14 +654,14 @@ NOTE: The value of Bj can be negative.
     ...,
     [[ logicalChannelSR-Mask-r9  <span class="k">ENUMERATED</span> {setup}  <span class="k">OPTIONAL</span> ]]  <span class="c">-- SR masking (6.5.1절)</span>
 }</pre>
-<p class="src">— TS 36.331 v10.22.0 §6.3.2 LogicalChannelConfig · <a href="../specs/4G/ts_136331v102200p.pdf#page=172">PDF p.172</a></p>
+<p class="src">— TS 36.331 v10.22.0 §6.3.2 LogicalChannelConfig · <a href="../../specs/4G/ts_136331v102200p.pdf#page=172">PDF p.172</a></p>
 <p><span class="check new">파라미터 단위</span> PBR 단위는 <b>kilobyte/s</b>입니다(kBps8 = 8 kB/s = 8 B/ms). 책 Fig 6.6의 "Kb"는 설명용 단위이고, BSD 4 ms도 설명용입니다. 실제 BSD는 <b>50 ms~1 s</b>입니다. 그리고 "<i>Infinity is the only applicable value for SRB1 and SRB2</i>"입니다. RRC 메시지(SRB)는 쿠폰 제한 없이 무조건 먼저 탑니다. Rel-10은 CA 속도에 맞춰 512/1024/2048 kBps를 <code>-v1020</code> 값으로 덧붙였습니다.</p>
 </div>
 
 <!-- ============================ 6.7 ============================ -->
 <h2 id="s6-7"><span class="num">6.7</span>Discontinuous Reception (DRX)</h2>
 
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=147">p.134–138</a> (Fig 6.7, 6.8, 6.9)</span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=147">p.134–138</a> (Fig 6.7, 6.8, 6.9)</span>
 <p>RRC_CONNECTED에서도 UE가 PDCCH를 보는 시간을 줄여 배터리를 아끼는 기능입니다(2장의 IDLE DRX와 다름). <b>지연</b>과 <b>배터리</b>가 맞바꿈입니다.</p>
 <ul>
   <li><b>Long DRX cycle</b>: 웹 페이지를 읽는 동안처럼 한가할 때. <b>Short DRX cycle</b>(선택): 늦게 도착하는 패킷을 너무 오래 기다리지 않게, long으로 가기 전 잠깐 짧게 깹니다.</li>
@@ -703,20 +703,20 @@ NOTE: The value of Bj can be negative.
 
 <div class="block ref"><span class="tag">📚 다른 책에서 함께 보기 — C-DRX 튜닝</span>
 <ul>
-  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 4.1 LTE Connected Mode DRX(<a href="../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=222">p.192</a>)와 4.1.2.1 Key C-DRX Parameters(<a href="../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=225">p.195</a>). 각 타이머의 시작·정지·만료 조건을 표처럼 정리하고, "VoIP에서는 inactivity 타이머가 덜 유용하다(버퍼가 한 TTI에 비므로)"는 실무 판단을 줍니다. 그 뒤 4.1.2.2에서 <b>7가지 파라미터 조합의 배터리 실측</b>을 비교합니다.</li>
-  <li><b>참고 B</b>: 7.4.4 Connected Mode DRX(<a href="../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=521">p.491</a>). VoLTE 20 ms 패킷 주기에 DRX cycle을 맞추는 설정을 다룹니다.</li>
+  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 4.1 LTE Connected Mode DRX(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=222">p.192</a>)와 4.1.2.1 Key C-DRX Parameters(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=225">p.195</a>). 각 타이머의 시작·정지·만료 조건을 표처럼 정리하고, "VoIP에서는 inactivity 타이머가 덜 유용하다(버퍼가 한 TTI에 비므로)"는 실무 판단을 줍니다. 그 뒤 4.1.2.2에서 <b>7가지 파라미터 조합의 배터리 실측</b>을 비교합니다.</li>
+  <li><b>참고 B</b>: 7.4.4 Connected Mode DRX(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=521">p.491</a>). VoLTE 20 ms 패킷 주기에 DRX cycle을 맞추는 설정을 다룹니다.</li>
 </ul>
 </div>
 
 <div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.321 §5.7 Discontinuous Reception</span>
 <blockquote class="spec-quote">When a DRX cycle is configured, the Active Time includes the time while: - onDurationTimer or drx-InactivityTimer or drx-RetransmissionTimer or mac-ContentionResolutionTimer (as described in subclause 5.1.5) is running; or - a Scheduling Request is sent on PUCCH and is pending (as described in subclause 5.4.4); or - an uplink grant for a pending HARQ retransmission can occur and there is data in the corresponding HARQ buffer; or - a PDCCH indicating a new transmission addressed to the C-RNTI of the UE has not been received after successful reception of a Random Access Response for the preamble not selected by the UE …
-<span class="cite">— TS 36.321 v10.10.0 §5.7 · <a href="../specs/4G/ts_136321v101000p.pdf#page=30">PDF p.30</a></span></blockquote>
+<span class="cite">— TS 36.321 v10.10.0 §5.7 · <a href="../../specs/4G/ts_136321v101000p.pdf#page=30">PDF p.30</a></span></blockquote>
 <blockquote class="spec-quote">- If the Short DRX Cycle is used and [(SFN * 10) + subframe number] modulo (shortDRX-Cycle) = (drxStartOffset) modulo (shortDRX-Cycle); or - if the Long DRX Cycle is used and [(SFN * 10) + subframe number] modulo (longDRX-Cycle) = drxStartOffset: - start onDurationTimer. … - if the PDCCH indicates a new transmission (DL or UL): - start or restart drx-InactivityTimer.
-<span class="cite">— TS 36.321 v10.10.0 §5.7 · <a href="../specs/4G/ts_136321v101000p.pdf#page=31">PDF p.31</a></span></blockquote>
+<span class="cite">— TS 36.321 v10.10.0 §5.7 · <a href="../../specs/4G/ts_136321v101000p.pdf#page=31">PDF p.31</a></span></blockquote>
 <p><span class="check ok">일치</span> Short/Long 전이, DRX Command, On Duration, HARQ RTT timer와 drx-RetransmissionTimer의 관계가 책과 같습니다.</p>
 <p><span class="check diff">책에 빠진 디테일</span> 책은 Active Time을 "세 타이머가 도는 시간"으로 설명합니다. spec에는 네 가지가 더 있습니다. ① <b>RA의 contention resolution 타이머</b>가 도는 동안, ② <b>SR을 보내고 기다리는 동안</b>(grant를 놓치면 안 되므로), ③ <b>UL HARQ 재전송 grant가 올 수 있는 시점</b>(UL은 동기식이라 시점이 정해짐), ④ 비경합 RA의 RAR 뒤 첫 PDCCH를 기다리는 동안입니다. 즉 UE가 <b>스스로 뭔가를 요청해 둔 상태면 잠들지 않습니다</b>.</p>
 <p><span class="check diff">책 그림만 보면 오해하기 쉬운 부분</span> 책은 "Active Time에 resource allocation을 받으면 inactivity 타이머를 재시작"이라고 씁니다. spec은 <b>"new transmission"</b>을 알리는 PDCCH만입니다. HARQ 재전송 할당으로는 Active Time이 늘지 않습니다. 그리고 DRX Command MAC CE를 받으면 onDurationTimer와 drx-InactivityTimer를 <b>둘 다 멈춥니다</b>.</p>
-<p><span class="check new">더 알기</span> "Regardless of whether the UE is monitoring PDCCH or not, the UE receives and transmits HARQ feedback"입니다. 잠든 구간이라도 HARQ ACK/NACK은 보냅니다. Rel-10 CA에서는 "The same active time applies to all activated serving cell(s)"(<a href="../specs/4G/ts_136321v101000p.pdf#page=32">PDF p.32</a>)입니다. HARQ RTT Timer는 FDD에서 <b>8 subframe</b>, TDD에서 k + 4입니다(§7.7, <a href="../specs/4G/ts_136321v101000p.pdf#page=49">PDF p.49</a>).</p>
+<p><span class="check new">더 알기</span> "Regardless of whether the UE is monitoring PDCCH or not, the UE receives and transmits HARQ feedback"입니다. 잠든 구간이라도 HARQ ACK/NACK은 보냅니다. Rel-10 CA에서는 "The same active time applies to all activated serving cell(s)"(<a href="../../specs/4G/ts_136321v101000p.pdf#page=32">PDF p.32</a>)입니다. HARQ RTT Timer는 FDD에서 <b>8 subframe</b>, TDD에서 k + 4입니다(§7.7, <a href="../../specs/4G/ts_136321v101000p.pdf#page=49">PDF p.49</a>).</p>
 <pre class="asn">DRX-Config ::= <span class="k">CHOICE</span> { release <span class="k">NULL</span>, setup <span class="k">SEQUENCE</span> {
     <span class="h">onDurationTimer</span>          <span class="k">ENUMERATED</span> {psf1, psf2, … psf100, psf200},     <span class="c">-- PDCCH subframe 수</span>
     <span class="h">drx-InactivityTimer</span>      <span class="k">ENUMERATED</span> {psf1, psf2, … psf1920, psf2560},
@@ -727,14 +727,14 @@ NOTE: The value of Bj can be negative.
         drxShortCycleTimer   <span class="k">INTEGER</span> (1..16)                         <span class="c">-- shortDRX-Cycle의 배수</span>
     } <span class="k">OPTIONAL</span>
 } }</pre>
-<p class="src">— TS 36.331 v10.22.0 MAC-MainConfig · <a href="../specs/4G/ts_136331v102200p.pdf#page=173">PDF p.173–174</a>. "If shortDRX-Cycle is configured, the value of longDRX-Cycle shall be a multiple of the shortDRX-Cycle value."</p>
+<p class="src">— TS 36.331 v10.22.0 MAC-MainConfig · <a href="../../specs/4G/ts_136331v102200p.pdf#page=173">PDF p.173–174</a>. "If shortDRX-Cycle is configured, the value of longDRX-Cycle shall be a multiple of the shortDRX-Cycle value."</p>
 <p><span class="check new">파라미터 단위</span> onDuration과 타이머 단위는 "<b>PDCCH sub-frame</b>"입니다. FDD에서는 1 ms와 같지만 TDD에서는 PDCCH가 있는 subframe(DL, special)만 셉니다. 그래서 같은 psf10이라도 TDD에서는 실제 시간이 더 깁니다.</p>
 </div>
 
 <!-- ============================ 6.8 ============================ -->
 <h2 id="s6-8"><span class="num">6.8</span>Hybrid-ARQ (HARQ)</h2>
 
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=151">p.138–140</a> (Fig 6.10)</span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=151">p.138–140</a> (Fig 6.10)</span>
 <ul>
   <li><b>ARQ</b>(오류 검출 + 재전송 요청)와 <b>FEC</b>(스스로 고침)를 합친 것이 HARQ입니다.</li>
   <li><b>Soft combining</b>: 디코딩에 실패한 coded bit를 버리지 않고 두었다가, 재전송분과 <b>합쳐서</b> 다시 디코딩합니다. 따로는 못 풀어도 합치면 풀릴 수 있습니다.</li>
@@ -747,7 +747,7 @@ NOTE: The value of Bj can be negative.
 
 <h3 id="s6-8-1">6.8.1–6.8.2 상향(UL)과 하향(DL) HARQ</h3>
 
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=153">p.140</a></span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=153">p.140</a></span>
 <table>
   <tr><th></th><th>UL (6.8.1)</th><th>DL (6.8.2)</th></tr>
   <tr><td>재전송 시점</td><td><b>정해진 시점</b> (동기식). process를 round robin으로 써서 시점만 보면 process를 안다</td><td><b>아무 때나</b> (비동기식). 그래서 PDCCH에 <b>process 번호</b>를 넣어야 함</td></tr>
@@ -800,26 +800,26 @@ NOTE: The value of Bj can be negative.
 
 <div class="block ref"><span class="tag">📚 다른 책에서 함께 보기</span>
 <ul>
-  <li><b>참고 A</b> <i>LTE Signaling</i>: 1.9 Hybrid ARQ, 1.9.1 Synchronous HARQ in LTE Uplink, 1.9.2 Asynchronous HARQ in LTE Downlink(<a href="../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=105">p.87–91</a>). 피드백은 4 ms 뒤에 가고 수신 측은 <b>3 ms</b> 안에 디코딩을 끝내야 하며, 송신 측도 피드백을 받고 3 ms 안에 다음 전송을 준비한다는 타이밍 예산을 그림으로 보여 줍니다.</li>
-  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 2.9.6 LTE Hybrid Automatic Repeat Request (HARQ)(<a href="../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=119">p.89</a>).</li>
-  <li><b>참고 C</b> <i>Mobile Network Engineering</i>: 10.2.3 Hybrid-ARQ with Soft Combining(<a href="../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=197">p.176</a>). HARQ가 이동통신에 처음 본격적으로 들어온 것은 <b>3G HSDPA</b>(MAC-hs)입니다. LTE는 그 구조를 UL까지 넓혔습니다.</li>
+  <li><b>참고 A</b> <i>LTE Signaling</i>: 1.9 Hybrid ARQ, 1.9.1 Synchronous HARQ in LTE Uplink, 1.9.2 Asynchronous HARQ in LTE Downlink(<a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=105">p.87–91</a>). 피드백은 4 ms 뒤에 가고 수신 측은 <b>3 ms</b> 안에 디코딩을 끝내야 하며, 송신 측도 피드백을 받고 3 ms 안에 다음 전송을 준비한다는 타이밍 예산을 그림으로 보여 줍니다.</li>
+  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 2.9.6 LTE Hybrid Automatic Repeat Request (HARQ)(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=119">p.89</a>).</li>
+  <li><b>참고 C</b> <i>Mobile Network Engineering</i>: 10.2.3 Hybrid-ARQ with Soft Combining(<a href="../../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=197">p.176</a>). HARQ가 이동통신에 처음 본격적으로 들어온 것은 <b>3G HSDPA</b>(MAC-hs)입니다. LTE는 그 구조를 UL까지 넓혔습니다.</li>
 </ul>
 </div>
 
 <div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.321 §5.4.2 · §5.3.2 · TS 36.213</span>
 <blockquote class="spec-quote">The sequence of redundancy versions is 0, 2, 3, 1. … Non-adaptive retransmission is performed on the same resource and with the same MCS as was used for the last made transmission attempt. … - else if the HARQ entity requests a non-adaptive retransmission: - if HARQ_FEEDBACK = NACK: - generate a transmission as described below. NOTE: When receiving a HARQ ACK alone, the UE keeps the data in the HARQ buffer.
-<span class="cite">— TS 36.321 v10.10.0 §5.4.2.2 HARQ process · <a href="../specs/4G/ts_136321v101000p.pdf#page=24">PDF p.24–25</a></span></blockquote>
+<span class="cite">— TS 36.321 v10.10.0 §5.4.2.2 HARQ process · <a href="../../specs/4G/ts_136321v101000p.pdf#page=24">PDF p.24–25</a></span></blockquote>
 <p><span class="check ok">일치</span> UL 동기식/비적응형 기본, PDCCH가 오면 적응형, DL 비동기식이라는 설명이 spec과 같습니다.</p>
 <p><span class="check diff">책에 빠진 디테일</span> <b>"HARQ ACK alone"이면 버퍼를 비우지 않습니다.</b> PHICH의 ACK는 "성공"이 아니라 "<b>지금은 다시 보내지 마</b>"(suspend)라는 뜻입니다. eNB는 나중에 같은 process에 NDI를 토글하지 않은 PDCCH를 보내 <b>적응형 재전송</b>을 시킬 수 있습니다. 활주로가 붐빌 때 "일단 대기"시켰다가 다른 활주로로 다시 부르는 셈입니다. 버퍼는 <b>최대 전송 횟수</b>(<code>maxHARQ-Tx</code>, Msg3는 <code>maxHARQ-Msg3Tx</code>)에 닿거나 새 데이터가 올 때 비워집니다.</p>
 <blockquote class="spec-quote">- if the HARQ process is associated with a transmission indicated with a Temporary C-RNTI and the Contention Resolution is not yet successful …; or - if timeAlignmentTimer is stopped or expired: - do not indicate the generated positive or negative acknowledgement to the physical layer.
-<span class="cite">— TS 36.321 v10.10.0 §5.3.2.2 (DL) · <a href="../specs/4G/ts_136321v101000p.pdf#page=21">PDF p.21</a></span></blockquote>
+<span class="cite">— TS 36.321 v10.10.0 §5.3.2.2 (DL) · <a href="../../specs/4G/ts_136321v101000p.pdf#page=21">PDF p.21</a></span></blockquote>
 <p><span class="check new">더 알기</span> DL에서도 ACK/NACK을 보내지 않는 경우가 있습니다. <b>UL 동기가 깨졌을 때</b>(6.10절)와, 아직 경합이 해결되지 않은 Temporary C-RNTI 할당일 때입니다. 남의 것일 수도 있는 데이터에 ACK를 보내면 다른 UE의 PUCCH를 방해하기 때문입니다. 그리고 Rel-10은 HARQ entity가 serving cell마다 있습니다.</p>
-<p><span class="check new">숫자로 보기</span> process 수는 PHY spec이 정합니다. "For FDD, there shall be a maximum of 8 downlink HARQ processes per serving cell"(<a href="../specs/4G/ts_136213v101300p.pdf#page=24">36.213 PDF p.24</a>). "For FDD and transmission mode 1, there shall be 8 uplink HARQ processes per serving cell for non-subframe bundling operation … and 4 uplink HARQ processes for subframe bundling operation. For FDD and transmission mode 2, there shall be 16 uplink HARQ processes"(<a href="../specs/4G/ts_136213v101300p.pdf#page=77">PDF p.77</a>). 16개는 Rel-10에서 새로 생긴 <b>UL MIMO</b>(한 subframe에 TB 2개) 때문입니다.</p>
+<p><span class="check new">숫자로 보기</span> process 수는 PHY spec이 정합니다. "For FDD, there shall be a maximum of 8 downlink HARQ processes per serving cell"(<a href="../../specs/4G/ts_136213v101300p.pdf#page=24">36.213 PDF p.24</a>). "For FDD and transmission mode 1, there shall be 8 uplink HARQ processes per serving cell for non-subframe bundling operation … and 4 uplink HARQ processes for subframe bundling operation. For FDD and transmission mode 2, there shall be 16 uplink HARQ processes"(<a href="../../specs/4G/ts_136213v101300p.pdf#page=77">PDF p.77</a>). 16개는 Rel-10에서 새로 생긴 <b>UL MIMO</b>(한 subframe에 TB 2개) 때문입니다.</p>
 </div>
 
 <h3 id="s6-8-3">6.8.3 TTI Bundling</h3>
 
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=153">p.140–142</a> (Fig 6.11)</span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=153">p.140–142</a> (Fig 6.11)</span>
 <ul>
   <li>셀 가장자리 UE는 전력을 더 올릴 수 없으면 <b>전송 시간을 늘려</b> bit당 에너지를 키워야 합니다. RLC에서 PDU를 잘게 만들면 header 오버헤드가 커지므로 MAC 방식이 낫습니다.</li>
   <li>같은 TB를 <b>연속 4 subframe</b>에 보냅니다. 번들 안의 재전송은 피드백 없이 자동이고 <b>비적응형</b>입니다. 피드백은 <b>4번째 subframe 기준 하나</b>만 받습니다(그 subframe에 실제로 보냈든 안 보냈든).</li>
@@ -834,20 +834,20 @@ NOTE: The value of Bj can be negative.
 
 <div class="block ref"><span class="tag">📚 다른 책에서 함께 보기</span>
 <ul>
-  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 7.4.3 TTI Bundling(<a href="../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=518">p.488</a>). Rel-8/9/10의 TTI bundling은 <b>QPSK, 최대 3 PRB</b>로 제한된다는 PHY 쪽 조건과, 경로손실과 자원 여유로 대상 UE를 고르는 실무 기준을 설명합니다. 실내 VoLTE 커버리지 개선 효과 그림도 있습니다.</li>
+  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 7.4.3 TTI Bundling(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=518">p.488</a>). Rel-8/9/10의 TTI bundling은 <b>QPSK, 최대 3 PRB</b>로 제한된다는 PHY 쪽 조건과, 경로손실과 자원 여유로 대상 UE를 고르는 실무 기준을 설명합니다. 실내 VoLTE 커버리지 개선 효과 그림도 있습니다.</li>
 </ul>
 </div>
 
 <div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.321 §5.4.2.1 · §7.5</span>
 <blockquote class="spec-quote">Within a bundle HARQ retransmissions are non-adaptive and triggered without waiting for feedback from previous transmissions according to TTI_BUNDLE_SIZE. The HARQ feedback of a bundle is only received for the last TTI of the bundle (i.e the TTI corresponding to TTI_BUNDLE_SIZE), regardless of whether a transmission in that TTI takes place or not (e.g. when a measurement gap occurs). A retransmission of a TTI bundle is also a TTI bundle. TTI bundling is not supported when the UE is configured with one or more SCells with configured uplink. … For transmission of Msg3 during Random Access … TTI bundling does not apply.
-<span class="cite">— TS 36.321 v10.10.0 §5.4.2.1 HARQ entity · <a href="../specs/4G/ts_136321v101000p.pdf#page=23">PDF p.23</a> · "The parameter TTI_BUNDLE_SIZE is 4" (§7.5, <a href="../specs/4G/ts_136321v101000p.pdf#page=48">PDF p.48</a>)</span></blockquote>
+<span class="cite">— TS 36.321 v10.10.0 §5.4.2.1 HARQ entity · <a href="../../specs/4G/ts_136321v101000p.pdf#page=23">PDF p.23</a> · "The parameter TTI_BUNDLE_SIZE is 4" (§7.5, <a href="../../specs/4G/ts_136321v101000p.pdf#page=48">PDF p.48</a>)</span></blockquote>
 <p><span class="check ok">일치</span> "마지막 TTI 기준 피드백, 실제로 보냈는지와 무관"까지 책과 같습니다. spec은 그 예로 measurement gap을 듭니다.</p>
 <p><span class="check diff">책에 빠진 디테일</span> Rel-10 제약 두 가지입니다. ① <b>UL SCell(CA)과 함께 쓸 수 없습니다</b>. 셀 가장자리용 기능과 고속용 기능은 동시에 켜지 않습니다. ② <b>Msg3</b>(RA 중 첫 UL 메시지)에는 쓰지 않습니다. 아직 UE 설정을 모르는 단계이기 때문입니다. 그리고 번들의 재전송도 다시 번들입니다.</p>
 </div>
 
 <h3 id="s6-8-4">6.8.4 Measurement Gap</h3>
 
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=155">p.142–143</a></span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=155">p.142–143</a></span>
 <p>CONNECTED에서 데이터를 주고받느라 바쁜 UE는 다른 주파수나 RAT를 측정할 틈이 없습니다(예: UL HARQ process 8개가 모두 사용 중). 그래서 eNB가 <b>measurement gap</b>을 줍니다. 그동안 UE는 송수신하지 않고 서빙 주파수를 떠납니다. HARQ 규칙은 이렇습니다.</p>
 <ul>
   <li><b>피드백을 gap 때문에 못 받으면 → ACK로 간주</b>합니다. 자동 재전송을 하지 않고 다음 할당을 기다립니다.</li>
@@ -862,9 +862,9 @@ NOTE: The value of Bj can be negative.
 
 <div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.321 §5.4.2.2 · Annex A</span>
 <blockquote class="spec-quote">- if there is a measurement gap at the time of the HARQ feedback reception for this transmission and if the MAC PDU was not obtained from the Msg3 buffer: - set HARQ_FEEDBACK to ACK at the time of the HARQ feedback reception for this transmission. … NOTE: When no UL-SCH transmission can be made due to the occurrence of a measurement gap, no HARQ feedback can be received and a non-adaptive retransmission follows.
-<span class="cite">— TS 36.321 v10.10.0 §5.4.2.2 · <a href="../specs/4G/ts_136321v101000p.pdf#page=25">PDF p.25</a></span></blockquote>
+<span class="cite">— TS 36.321 v10.10.0 §5.4.2.2 · <a href="../../specs/4G/ts_136321v101000p.pdf#page=25">PDF p.25</a></span></blockquote>
 <blockquote class="spec-quote">In a subframe that is part of a measurement gap, the UE shall not perform the transmission of HARQ feedback and CQI/PMI/RI/PTI, and SRS shall not be reported.
-<span class="cite">— TS 36.321 v10.10.0 Annex A Handling of measurement gaps · <a href="../specs/4G/ts_136321v101000p.pdf#page=50">PDF p.50</a></span></blockquote>
+<span class="cite">— TS 36.321 v10.10.0 Annex A Handling of measurement gaps · <a href="../../specs/4G/ts_136321v101000p.pdf#page=50">PDF p.50</a></span></blockquote>
 <p><span class="check ok">일치</span> "피드백 못 받음 = ACK", "전송 못 함 = 비적응형 재전송"이 책과 같습니다.</p>
 <p><span class="check diff">책에 빠진 디테일</span> <b>Msg3는 예외</b>입니다("if the MAC PDU was not obtained from the Msg3 buffer"). RA 중의 Msg3는 gap이 있어도 ACK로 치지 않습니다. 그리고 RA는 gap을 무시하기도 합니다. RAR과 contention resolution은 "<i>regardless of the possible occurrence of a measurement gap</i>" 감시합니다(§5.1.4, §5.1.5). 접속을 끝내는 것이 측정보다 급하기 때문입니다. SR도 gap 안에서는 보내지 않습니다(6.5.2절 인용).</p>
 </div>
@@ -872,7 +872,7 @@ NOTE: The value of Bj can be negative.
 <!-- ============================ 6.9 ============================ -->
 <h2 id="s6-9"><span class="num">6.9</span>Random Access (RA) 절차</h2>
 
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=156">p.143–145</a> (Fig 6.12)</span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=156">p.143–145</a> (Fig 6.12)</span>
 <p>RA는 UL 자원이 없는데 보낼 데이터가 있거나, <b>UL 동기가 맞지 않을 때</b> 씁니다. 성공하면 UL timing이 맞춰지고 자원을 받을 수 있습니다. 전용 preamble은 동기가 깨진 UE에게 DL 데이터가 왔을 때나 <b>핸드오버</b> 때 줍니다.</p>
 <ul>
   <li><b>경합 기반(contention-based)</b>: UE가 preamble을 무작위로 고릅니다. 둘 이상이 같은 preamble을 고를 수 있어서 <b>contention resolution</b>이 필요합니다.</li>
@@ -919,17 +919,17 @@ NOTE: The value of Bj can be negative.
 
 <div class="block ref"><span class="tag">📚 다른 책에서 함께 보기</span>
 <ul>
-  <li><b>참고 A</b> <i>LTE Signaling</i>: 1.8.16 UE Random Access(<a href="../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=100">p.82</a>). RA를 하는 여섯 경우(초기 접속, RRC 재수립, 핸드오버, DL 데이터 도착 + 비동기, UL 데이터 + 비동기, <b>PUCCH SR 자원이 없을 때</b>)를 나열합니다. 3.1.1 Random Access and RRC Connection Setup Procedure(<a href="../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=238">p.220</a>)는 실제 로그로 4단계를 따라갑니다.</li>
-  <li><b>참고 A</b>: 4.4.1.1 Random Accessibility Failures(<a href="../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=325">p.307</a>). "RA 성공률 = RRC Connection Request 수 / MAC RAR 수" KPI를 제안합니다. 2G/3G에서는 보기 어려웠던 RA를 LTE에서는 trace로 볼 수 있다는 관찰입니다.</li>
-  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 2.11.4 Random Access Procedures (RACH)(<a href="../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=124">p.94</a>), 6.5 PRACH Planning(<a href="../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=400">p.370</a>). 이웃 셀끼리 preamble(root sequence)이 겹치지 않게 계획하는 망 설계 작업입니다.</li>
-  <li><b>참고 C</b> <i>Mobile Network Engineering</i>: 11.29.2 Random Access Procedure(<a href="../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=295">p.274</a>). PHY 관점(PRACH 형식, preamble 시퀀스)의 설명입니다.</li>
+  <li><b>참고 A</b> <i>LTE Signaling</i>: 1.8.16 UE Random Access(<a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=100">p.82</a>). RA를 하는 여섯 경우(초기 접속, RRC 재수립, 핸드오버, DL 데이터 도착 + 비동기, UL 데이터 + 비동기, <b>PUCCH SR 자원이 없을 때</b>)를 나열합니다. 3.1.1 Random Access and RRC Connection Setup Procedure(<a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=238">p.220</a>)는 실제 로그로 4단계를 따라갑니다.</li>
+  <li><b>참고 A</b>: 4.4.1.1 Random Accessibility Failures(<a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=325">p.307</a>). "RA 성공률 = RRC Connection Request 수 / MAC RAR 수" KPI를 제안합니다. 2G/3G에서는 보기 어려웠던 RA를 LTE에서는 trace로 볼 수 있다는 관찰입니다.</li>
+  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 2.11.4 Random Access Procedures (RACH)(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=124">p.94</a>), 6.5 PRACH Planning(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=400">p.370</a>). 이웃 셀끼리 preamble(root sequence)이 겹치지 않게 계획하는 망 설계 작업입니다.</li>
+  <li><b>참고 C</b> <i>Mobile Network Engineering</i>: 11.29.2 Random Access Procedure(<a href="../../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=295">p.274</a>). PHY 관점(PRACH 형식, preamble 시퀀스)의 설명입니다.</li>
 </ul>
 </div>
 
 <div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.321 §5.1</span>
 <blockquote class="spec-quote">… the UE shall monitor the PDCCH of the PCell for Random Access Response(s) identified by the RA-RNTI defined below, in the RA Response window which starts at the subframe that contains the end of the preamble transmission [7] plus three subframes and has length ra-ResponseWindowSize subframes. The RA-RNTI associated with the PRACH in which the Random Access Preamble is transmitted, is computed as: RA-RNTI= 1 + t_id+10*f_id. Where t_id is the index of the first subframe of the specified PRACH (0≤ t_id &lt;10), and f_id is the index of the specified PRACH within that subframe, in ascending order of frequency domain (0≤ f_id&lt; 6).
-<span class="cite">— TS 36.321 v10.10.0 §5.1.4 Random Access Response reception · <a href="../specs/4G/ts_136321v101000p.pdf#page=15">PDF p.15</a></span></blockquote>
-<p><span class="check ok">일치</span> "000000이면 경합 기반", "Group B는 메시지가 크고 경로손실이 작을 때", "Msg3 재전송 시도면 처음과 같은 group"이 모두 §5.1.2(<a href="../specs/4G/ts_136321v101000p.pdf#page=14">PDF p.14</a>) 그대로입니다. RAR 하나에 여러 UE의 응답이 들어가므로 UE별 C-RNTI가 아니라 <b>PRACH 위치로 정해지는 RA-RNTI</b>로 PDCCH를 찾습니다.</p>
+<span class="cite">— TS 36.321 v10.10.0 §5.1.4 Random Access Response reception · <a href="../../specs/4G/ts_136321v101000p.pdf#page=15">PDF p.15</a></span></blockquote>
+<p><span class="check ok">일치</span> "000000이면 경합 기반", "Group B는 메시지가 크고 경로손실이 작을 때", "Msg3 재전송 시도면 처음과 같은 group"이 모두 §5.1.2(<a href="../../specs/4G/ts_136321v101000p.pdf#page=14">PDF p.14</a>) 그대로입니다. RAR 하나에 여러 UE의 응답이 들어가므로 UE별 C-RNTI가 아니라 <b>PRACH 위치로 정해지는 RA-RNTI</b>로 PDCCH를 찾습니다.</p>
 <h4>직접 계산해 보기</h4>
 <table>
   <tr><th>항목</th><th>계산</th><th>설명</th></tr>
@@ -940,17 +940,17 @@ NOTE: The value of Bj can be negative.
   <tr><td>preamble 나누기</td><td>numberOfRA-Preambles = 52, sizeOfRA-PreamblesGroupA = 36</td><td>Group A = 0~35, Group B = 36~51, 남는 52~63 = <b>비경합 전용</b></td></tr>
   <tr><td>Backoff</td><td>BI index 5 → 60 ms → 0~60 ms 중 무작위 대기</td><td>Table 7.2-1: 0, 10, 20, 30, 40, 60, 80, 120, 160, 240, 320, 480, 960 ms</td></tr>
 </table>
-<p class="src">— 전력 §5.1.3 · <a href="../specs/4G/ts_136321v101000p.pdf#page=15">PDF p.15</a>, group §5.1.1 · <a href="../specs/4G/ts_136321v101000p.pdf#page=14">PDF p.14</a>, Backoff Table 7.2-1 · <a href="../specs/4G/ts_136321v101000p.pdf#page=47">PDF p.47</a>, RACH-ConfigCommon · <a href="../specs/4G/ts_136331v102200p.pdf#page=184">36.331 PDF p.184</a></p>
+<p class="src">— 전력 §5.1.3 · <a href="../../specs/4G/ts_136321v101000p.pdf#page=15">PDF p.15</a>, group §5.1.1 · <a href="../../specs/4G/ts_136321v101000p.pdf#page=14">PDF p.14</a>, Backoff Table 7.2-1 · <a href="../../specs/4G/ts_136321v101000p.pdf#page=47">PDF p.47</a>, RACH-ConfigCommon · <a href="../../specs/4G/ts_136331v102200p.pdf#page=184">36.331 PDF p.184</a></p>
 <blockquote class="spec-quote">- if the C-RNTI MAC control element was included in Msg3: - if the Random Access procedure was initiated by the MAC sublayer itself and the PDCCH transmission is addressed to the C-RNTI and contains an UL grant for a new transmission; or - if the Random Access procedure was initiated by a PDCCH order and the PDCCH transmission is addressed to the C-RNTI: - consider this Contention Resolution successful …
-<span class="cite">— TS 36.321 v10.10.0 §5.1.5 Contention Resolution · <a href="../specs/4G/ts_136321v101000p.pdf#page=17">PDF p.17</a></span></blockquote>
+<span class="cite">— TS 36.321 v10.10.0 §5.1.5 Contention Resolution · <a href="../../specs/4G/ts_136321v101000p.pdf#page=17">PDF p.17</a></span></blockquote>
 <p><span class="check diff">책에 빠진 디테일</span> 책은 "자기 C-RNTI의 PDCCH를 받으면 성공"이라고만 합니다. spec은 <b>누가 RA를 시작했는지</b>에 따라 조건이 다릅니다. UE가 UL 데이터 때문에 스스로 시작했으면 <b>새 전송용 UL grant</b>여야 합니다. 그래야 "내 Msg3를 받아서 다음 자원을 준다"는 증거가 됩니다. eNB가 DL 데이터 때문에 PDCCH order로 시작했으면 C-RNTI의 <b>아무 PDCCH</b>나 됩니다.</p>
-<p><span class="check new">더 알기</span> Rel-10 spec 첫 문단은 "<i>Preamble transmission on PRACH and reception of a PDCCH order are only supported for PCell</i>"(<a href="../specs/4G/ts_136321v101000p.pdf#page=13">PDF p.13</a>)입니다. CA에서도 RA는 PCell에서만 합니다(SCell RA는 Rel-11 multiple TA에서 등장). 그리고 RAR의 NOTE는 "the eNB should not provide a grant smaller than 56 bits in the Random Access Response"입니다(<a href="../specs/4G/ts_136321v101000p.pdf#page=16">PDF p.16</a>). 56 bit = CCCH SDU 48 bit(아래 UE Contention Resolution Identity와 같은 크기) + subheader 8 bit라서, RRC 연결 요청이 꼭 들어가는 최소 크기로 읽힙니다.</p>
+<p><span class="check new">더 알기</span> Rel-10 spec 첫 문단은 "<i>Preamble transmission on PRACH and reception of a PDCCH order are only supported for PCell</i>"(<a href="../../specs/4G/ts_136321v101000p.pdf#page=13">PDF p.13</a>)입니다. CA에서도 RA는 PCell에서만 합니다(SCell RA는 Rel-11 multiple TA에서 등장). 그리고 RAR의 NOTE는 "the eNB should not provide a grant smaller than 56 bits in the Random Access Response"입니다(<a href="../../specs/4G/ts_136321v101000p.pdf#page=16">PDF p.16</a>). 56 bit = CCCH SDU 48 bit(아래 UE Contention Resolution Identity와 같은 크기) + subheader 8 bit라서, RRC 연결 요청이 꼭 들어가는 최소 크기로 읽힙니다.</p>
 </div>
 
 <!-- ============================ 6.10 ============================ -->
 <h2 id="s6-10"><span class="num">6.10</span>Time Alignment (UL 동기 유지)</h2>
 
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=158">p.145–146</a></span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=158">p.145–146</a></span>
 <ul>
   <li>UE의 UL 신호는 eNB의 <b>정해진 시간 창</b> 안에 도착해야 합니다. 벗어나면 다른 UE에게 간섭이 됩니다.</li>
   <li>eNB가 UL 신호를 재서 얼마나 당길지 계산하고 <b>Timing Advance Command(TAC) MAC CE</b>로 알려 줍니다. UE는 적용하고 <b>timeAlignmentTimer</b>를 시작합니다. 타이머가 도는 동안은 "맞다"고 보고 자원을 씁니다.</li>
@@ -985,17 +985,17 @@ NOTE: The value of Bj can be negative.
 
 <div class="block ref"><span class="tag">📚 다른 책에서 함께 보기</span>
 <ul>
-  <li><b>참고 A</b> <i>LTE Signaling</i>: 4.3.2.3 Timing Advance(<a href="../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=318">p.300</a>). T<sub>s</sub> = 1/(15000 × 2048) s ≈ 32.55 ns, 한 step = 16 T<sub>s</sub> ≈ 0.52 µs, 왕복이므로 거리로는 <b>78 m</b>, RAR 최대값 1282이면 <b>약 100 km</b>라는 계산을 그대로 보여 줍니다. TA를 단말과 기지국 거리 추정에 쓰는 실무 이야기도 있습니다.</li>
-  <li><b>참고 C</b> <i>Mobile Network Engineering</i>: 7.4.1 Guard Period, Timing Advance(<a href="../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=105">p.83</a>). <b>GSM</b>에도 TA가 있었습니다. 6 bit(0~63)이고 한 step이 1 bit 시간이라 최대 232 µs, 셀 반경 <b>35 km</b>가 한계입니다. 책은 1 bit를 "4.69 µs"로 적었지만 GSM bit 시간은 약 3.69 µs이고, 63 × 3.69 ≈ 232 µs가 맞는 계산입니다. 아래 세대별 비교에서 다시 봅니다.</li>
+  <li><b>참고 A</b> <i>LTE Signaling</i>: 4.3.2.3 Timing Advance(<a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=318">p.300</a>). T<sub>s</sub> = 1/(15000 × 2048) s ≈ 32.55 ns, 한 step = 16 T<sub>s</sub> ≈ 0.52 µs, 왕복이므로 거리로는 <b>78 m</b>, RAR 최대값 1282이면 <b>약 100 km</b>라는 계산을 그대로 보여 줍니다. TA를 단말과 기지국 거리 추정에 쓰는 실무 이야기도 있습니다.</li>
+  <li><b>참고 C</b> <i>Mobile Network Engineering</i>: 7.4.1 Guard Period, Timing Advance(<a href="../../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=105">p.83</a>). <b>GSM</b>에도 TA가 있었습니다. 6 bit(0~63)이고 한 step이 1 bit 시간이라 최대 232 µs, 셀 반경 <b>35 km</b>가 한계입니다. 책은 1 bit를 "4.69 µs"로 적었지만 GSM bit 시간은 약 3.69 µs이고, 63 × 3.69 ≈ 232 µs가 맞는 계산입니다. 아래 세대별 비교에서 다시 봅니다.</li>
 </ul>
 </div>
 
 <div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.321 §5.2 · TS 36.213 §4.2.3</span>
 <blockquote class="spec-quote">- when a Timing Advance Command is received in a Random Access Response message: - if the Random Access Preamble was not selected by UE MAC: - apply the Timing Advance Command; - start or restart timeAlignmentTimer. - else, if the timeAlignmentTimer is not running: - apply the Timing Advance Command; - start timeAlignmentTimer; - when the contention resolution is considered not successful …, stop timeAlignmentTimer. - else: - ignore the received Timing Advance Command. - when timeAlignmentTimer expires: - flush all HARQ buffers; - notify RRC to release PUCCH/SRS; - clear any configured downlink assignments and uplink grants.
-<span class="cite">— TS 36.321 v10.10.0 §5.2 Maintenance of Uplink Time Alignment · <a href="../specs/4G/ts_136321v101000p.pdf#page=18">PDF p.18</a></span></blockquote>
+<span class="cite">— TS 36.321 v10.10.0 §5.2 Maintenance of Uplink Time Alignment · <a href="../../specs/4G/ts_136321v101000p.pdf#page=18">PDF p.18</a></span></blockquote>
 <p><span class="check ok">일치</span> 책 6.10절의 모든 문장이 이 bullet과 하나씩 대응합니다. 특히 "경합에서 지면 타이머 정지", "타이머가 돌던 UE는 경합 기반 RAR의 TA 무시"가 그대로입니다.</p>
 <blockquote class="spec-quote">In case of random access response, 11-bit timing advance command [8], TA, indicates NTA values by index values of TA = 0, 1, 2, ..., 1282, where an amount of the time alignment is given by NTA = TA ×16. … In other cases, 6-bit timing advance command [8], TA, indicates adjustment of the current NTA value, NTA,old, to the new NTA value, NTA,new, by index values of TA = 0, 1, 2,..., 63, where NTA,new = NTA,old + (TA −31)×16. … For a timing advance command received on subframe n, the corresponding adjustment of the timing shall apply from the beginning of subframe n+6.
-<span class="cite">— TS 36.213 v10.13.0 §4.2.3 Transmission timing adjustments · <a href="../specs/4G/ts_136213v101300p.pdf#page=10">PDF p.10</a></span></blockquote>
+<span class="cite">— TS 36.213 v10.13.0 §4.2.3 Transmission timing adjustments · <a href="../../specs/4G/ts_136213v101300p.pdf#page=10">PDF p.10</a></span></blockquote>
 <p><span class="check diff">책에 빠진 디테일</span> 책은 TA의 <b>단위와 두 종류</b>를 말하지 않습니다. RAR의 TA(11 bit)는 <b>절대값</b>이고, MAC CE의 TA(6 bit)는 <b>상대값</b>(31이 "변화 없음")입니다. 그리고 적용은 받은 subframe n이 아니라 <b>n+6</b>부터입니다. 만료 시에는 HARQ 버퍼도 모두 비웁니다.</p>
 <h4>직접 계산해 보기</h4>
 <table>
@@ -1005,13 +1005,13 @@ NOTE: The value of Bj can be negative.
   <tr><td>MAC CE TA = 35</td><td>(35 − 31) × 16 T<sub>s</sub> = 64 T<sub>s</sub> ≈ 2.08 µs 더 일찍</td><td>UE가 약 <b>312 m 멀어짐</b> (4 × 78 m)</td></tr>
   <tr><td>MAC CE TA = 28</td><td>(28 − 31) × 16 T<sub>s</sub> ≈ −1.56 µs</td><td>약 234 m 가까워짐 → 덜 일찍 보냄</td></tr>
 </table>
-<p><span class="check new">더 알기</span> <code>TimeAlignmentTimer ::= ENUMERATED {sf500, sf750, sf1280, sf1920, sf2560, sf5120, sf10240, infinity}</code>입니다(<a href="../specs/4G/ts_136331v102200p.pdf#page=198">36.331 PDF p.198</a>). SIB2의 <code>timeAlignmentTimerCommon</code>과 전용 <code>timeAlignmentTimerDedicated</code> 두 가지가 있습니다. Rel-10은 타이머가 <b>하나</b>였지만, 최신 spec은 "<i>The MAC entity has a configurable timer timeAlignmentTimer per TAG</i>"입니다(<a href="../specs/4G/ts_136321v190300p.pdf#page=39">v19.3.0 §5.2, PDF p.39</a>). Rel-11에서 CA 셀들이 서로 다른 위치(예: 원격 RRH)에 있을 수 있게 되면서 <b>TA Group(TAG)</b>마다 따로 맞추게 된 것입니다.</p>
+<p><span class="check new">더 알기</span> <code>TimeAlignmentTimer ::= ENUMERATED {sf500, sf750, sf1280, sf1920, sf2560, sf5120, sf10240, infinity}</code>입니다(<a href="../../specs/4G/ts_136331v102200p.pdf#page=198">36.331 PDF p.198</a>). SIB2의 <code>timeAlignmentTimerCommon</code>과 전용 <code>timeAlignmentTimerDedicated</code> 두 가지가 있습니다. Rel-10은 타이머가 <b>하나</b>였지만, 최신 spec은 "<i>The MAC entity has a configurable timer timeAlignmentTimer per TAG</i>"입니다(<a href="../../specs/4G/ts_136321v190300p.pdf#page=39">v19.3.0 §5.2, PDF p.39</a>). Rel-11에서 CA 셀들이 서로 다른 위치(예: 원격 RRH)에 있을 수 있게 되면서 <b>TA Group(TAG)</b>마다 따로 맞추게 된 것입니다.</p>
 </div>
 
 <!-- ============================ 6.11 ============================ -->
 <h2 id="s6-11"><span class="num">6.11</span>MAC PDU 형식</h2>
 
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=159">p.146–148</a> (Fig 6.13–6.15)</span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=159">p.146–148</a> (Fig 6.13–6.15)</span>
 <ul>
   <li>MAC PDU, SDU, CE, subheader의 크기는 모두 <b>8 bit의 배수</b>입니다(CPU가 byte 단위로 처리하므로).</li>
   <li>MAC PDU = <b>MAC header</b>(subheader들) + <b>MAC payload</b>(MAC CE, MAC SDU, padding). subheader 하나가 payload 요소 하나에 대응하고 순서도 같습니다. 일부 MAC CE는 subheader만 있고 payload가 없습니다.</li>
@@ -1072,14 +1072,14 @@ NOTE: The value of Bj can be negative.
 
 <div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.321 §6.1.2 · §6.2.1</span>
 <blockquote class="spec-quote">A MAC PDU subheader consists of the six header fields R/R/E/LCID/F/L but for the last subheader in the MAC PDU and for fixed sized MAC control elements. … MAC control elements are always placed before any MAC SDU. Padding occurs at the end of the MAC PDU, except when single-byte or two-byte padding is required. … When single-byte or two-byte padding is required, one or two MAC PDU subheaders corresponding to padding are placed at the beginning of the MAC PDU before any other MAC PDU subheader.
-<span class="cite">— TS 36.321 v10.10.0 §6.1.2 · <a href="../specs/4G/ts_136321v101000p.pdf#page=35">PDF p.35–36</a></span></blockquote>
+<span class="cite">— TS 36.321 v10.10.0 §6.1.2 · <a href="../../specs/4G/ts_136321v101000p.pdf#page=35">PDF p.35–36</a></span></blockquote>
 <p><span class="check ok">일치</span> subheader 두 형식, CE가 SDU 앞, F = 0이면 L 7 bit("less than 128 bytes")가 책과 같습니다.</p>
-<p><span class="check diff">책에 빠진 디테일</span> <b>1~2 byte padding의 특별 규칙</b>입니다. 마지막 SDU의 subheader에는 L이 없습니다. 그런데 끝에 1~2 byte가 남는다고 padding을 뒤에 두면, 마지막 SDU에 L을 붙여야 해서 subheader가 1~2 byte 커집니다. 그래서 이때는 padding subheader(R/R/E/LCID = 1 byte)를 <b>맨 앞</b>에 한두 개 넣어 자리를 정확히 채웁니다. Annex B(<a href="../specs/4G/ts_136321v101000p.pdf#page=51">PDF p.51</a>)는 UE Contention Resolution Identity CE 앞에 padding subheader가 1~2개 붙는 경우까지 그림으로 정리합니다.</p>
+<p><span class="check diff">책에 빠진 디테일</span> <b>1~2 byte padding의 특별 규칙</b>입니다. 마지막 SDU의 subheader에는 L이 없습니다. 그런데 끝에 1~2 byte가 남는다고 padding을 뒤에 두면, 마지막 SDU에 L을 붙여야 해서 subheader가 1~2 byte 커집니다. 그래서 이때는 padding subheader(R/R/E/LCID = 1 byte)를 <b>맨 앞</b>에 한두 개 넣어 자리를 정확히 채웁니다. Annex B(<a href="../../specs/4G/ts_136321v101000p.pdf#page=51">PDF p.51</a>)는 UE Contention Resolution Identity CE 앞에 padding subheader가 1~2개 붙는 경우까지 그림으로 정리합니다.</p>
 </div>
 
 <h3 id="s6-11-1">6.11.1 MAC Control Elements</h3>
 
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=161">p.148–149</a> (Table 6.3)</span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=161">p.148–149</a> (Table 6.3)</span>
 <p>MAC CE마다 고유한 LCID 값이 있어서, subheader에 "SDU냐 CE냐"를 따로 표시할 필요가 없습니다.</p>
 <table>
   <tr><th>MAC CE</th><th>방향</th><th>내용 · 크기</th></tr>
@@ -1106,15 +1106,15 @@ NOTE: The value of Bj can be negative.
   <tr><td>11110</td><td>DRX Command</td><td>Long BSR</td></tr>
   <tr><td>11111</td><td>Padding</td><td>Padding</td></tr>
 </table>
-<p class="src">— TS 36.321 v10.10.0 §6.2.1 · <a href="../specs/4G/ts_136321v101000p.pdf#page=45">PDF p.45</a>. 크기: C-RNTI 16 bit, UE Contention Resolution Identity 48 bit, TAC 1 byte(R 2 bit + TA 6 bit), DRX Command 0 bit (§6.1.3, <a href="../specs/4G/ts_136321v101000p.pdf#page=39">PDF p.39–40</a>)</p>
+<p class="src">— TS 36.321 v10.10.0 §6.2.1 · <a href="../../specs/4G/ts_136321v101000p.pdf#page=45">PDF p.45</a>. 크기: C-RNTI 16 bit, UE Contention Resolution Identity 48 bit, TAC 1 byte(R 2 bit + TA 6 bit), DRX Command 0 bit (§6.1.3, <a href="../../specs/4G/ts_136321v101000p.pdf#page=39">PDF p.39–40</a>)</p>
 <p><span class="check ok">일치</span> 책 Table 6.3의 8개 값이 spec과 같습니다. 같은 LCID 값이 DL과 UL에서 다른 뜻인 것도 그대로입니다(11100 = DL에서는 Contention Resolution, UL에서는 Truncated BSR).</p>
 <p><span class="check diff">책에 빠진 디테일</span> Rel-10 spec을 Reference로 삼았지만 Table 6.3에는 <b>Rel-10에서 생긴 CE 두 개</b>가 없습니다. <b>11011 Activation/Deactivation</b>(SCell을 켜고 끄는 1 byte 비트맵, 12장 CA)과 <b>11001 Extended PHR</b>(6.5.3절)입니다. 참고 A의 Rel-8 표에서는 11011이 Reserved였으니, 정확히 이 자리가 Rel-10에서 채워진 것입니다. 그리고 UE Contention Resolution Identity는 "<i>This field contains the uplink CCCH SDU</i>"이고 48 bit입니다. RRC 연결 요청 메시지 크기에 맞춘 값입니다.</p>
-<p><span class="check new">더 알기</span> 이후 CE가 계속 늘어서 5 bit LCID(32개)로는 부족해졌습니다. 최신 LTE spec(v19.3.0)은 LCID <b>"10000"</b>을 "Extended logical channel ID field"로 쓰고, 그 뒤에 6 bit <b>eLCID</b>를 붙입니다. 하향 LCID 표에는 Long DRX Command(11010), 4 octet Activation/Deactivation(11000), Recommended bit rate 같은 값들이 들어찼습니다(<a href="../specs/4G/ts_136321v190300p.pdf#page=131">v19.3.0 §6.2.1, PDF p.131–133</a>). 32 kB가 넘는 SDU를 위한 <b>F2</b> 필드(16 bit L)도 생겼습니다.</p>
+<p><span class="check new">더 알기</span> 이후 CE가 계속 늘어서 5 bit LCID(32개)로는 부족해졌습니다. 최신 LTE spec(v19.3.0)은 LCID <b>"10000"</b>을 "Extended logical channel ID field"로 쓰고, 그 뒤에 6 bit <b>eLCID</b>를 붙입니다. 하향 LCID 표에는 Long DRX Command(11010), 4 octet Activation/Deactivation(11000), Recommended bit rate 같은 값들이 들어찼습니다(<a href="../../specs/4G/ts_136321v190300p.pdf#page=131">v19.3.0 §6.2.1, PDF p.131–133</a>). 32 kB가 넘는 SDU를 위한 <b>F2</b> 필드(16 bit L)도 생겼습니다.</p>
 </div>
 
 <h3 id="s6-11-2">6.11.2 Random Access Response용 MAC PDU</h3>
 
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=162">p.149</a> (Fig 6.16)</span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=162">p.149</a> (Fig 6.16)</span>
 <ul>
   <li>RAR은 <b>여러 UE가 함께</b> 디코딩하므로 일반 MAC PDU와 형식이 다릅니다. MAC header + 0개 이상의 MAC RAR입니다.</li>
   <li>subheader에는 <b>RA preamble ID(RAPID)</b> 또는 <b>Backoff Indicator(BI)</b>가 들어가고, <b>T 필드</b>로 둘을 구분합니다.</li>
@@ -1125,9 +1125,9 @@ NOTE: The value of Bj can be negative.
 
 <div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.321 §6.1.5 · §6.2.2 · §6.2.3</span>
 <blockquote class="spec-quote">A MAC PDU header consists of one or more MAC PDU subheaders; each subheader corresponding to a MAC RAR except for the Backoff Indicator subheader. If included, the Backoff Indicator subheader is only included once and is the first subheader included within the MAC PDU header.
-<span class="cite">— TS 36.321 v10.10.0 §6.1.5 MAC PDU (Random Access Response) · <a href="../specs/4G/ts_136321v101000p.pdf#page=43">PDF p.43</a></span></blockquote>
+<span class="cite">— TS 36.321 v10.10.0 §6.1.5 MAC PDU (Random Access Response) · <a href="../../specs/4G/ts_136321v101000p.pdf#page=43">PDF p.43</a></span></blockquote>
 <blockquote class="spec-quote">Timing Advance Command: … index value TA (0, 1, 2... 1282) … The size of the Timing Advance Command field is 11 bits; UL Grant: … The size of the UL Grant field is 20 bits; Temporary C-RNTI: … The size of the Temporary C-RNTI field is 16 bits.
-<span class="cite">— TS 36.321 v10.10.0 §6.2.3 MAC payload for Random Access Response · <a href="../specs/4G/ts_136321v101000p.pdf#page=46">PDF p.46</a></span></blockquote>
+<span class="cite">— TS 36.321 v10.10.0 §6.2.3 MAC payload for Random Access Response · <a href="../../specs/4G/ts_136321v101000p.pdf#page=46">PDF p.46</a></span></blockquote>
 <p><span class="check ok">일치</span> 구성 요소와 T 필드의 역할이 책과 같습니다(T = 0이면 BI, T = 1이면 RAPID).</p>
 <p><span class="check diff">책에 빠진 디테일</span> BI subheader는 <b>있으면 딱 한 번, 맨 앞</b>입니다. 셀 전체에 하는 "모두 잠시 대기" 공지이기 때문입니다. RAR 한 개의 크기는 R 1 + TA 11 + grant 20 + TC-RNTI 16 = <b>48 bit = 6 byte</b>이고, subheader는 E/T/RAPID(1 + 1 + 6 bit) = 1 byte입니다. 그래서 응답 하나당 7 byte씩 늘어납니다. 위 비유 그림 두 번째 줄의 모양입니다.</p>
 </div>
@@ -1148,20 +1148,20 @@ NOTE: The value of Bj can be negative.
   <tr><td><b>MAC PDU</b></td><td>MAC-d/c/hs/e 등 entity별 형식</td><td>header 모아서 앞에, LCID 5 bit</td><td><b>subPDU</b>(subheader + 짐), LCID <b>6 bit</b> + eLCID, UL CE는 뒤</td></tr>
 </table>
 <blockquote class="spec-quote">One HARQ entity is capable of supporting multiple instances (HARQ process) of stop and wait HARQ protocols.
-<span class="cite">— TS 25.321 v19.0.0 §4.2.4.3 MAC-hs entity – UTRAN Side · <a href="../specs/3G/ts_125321v190000p.pdf#page=34">PDF p.34</a></span></blockquote>
+<span class="cite">— TS 25.321 v19.0.0 §4.2.4.3 MAC-hs entity – UTRAN Side · <a href="../../specs/3G/ts_125321v190000p.pdf#page=34">PDF p.34</a></span></blockquote>
 <blockquote class="spec-quote">The Scheduling Information is located at the end of the MAC-e or MAC-i PDU and is used to provide the serving Node B with a better view of the amount of system resources needed by the UE and the amount of resources it can actually make use of.
-<span class="cite">— TS 25.321 v19.0.0 §9.2.5.3.2 Scheduling Information · <a href="../specs/3G/ts_125321v190000p.pdf#page=99">PDF p.99</a></span></blockquote>
+<span class="cite">— TS 25.321 v19.0.0 §9.2.5.3.2 Scheduling Information · <a href="../../specs/3G/ts_125321v190000p.pdf#page=99">PDF p.99</a></span></blockquote>
 <p>3G HSUPA의 SI는 "<b>얼마나 필요한가</b>"(TEBS = BSR)와 "<b>실제로 얼마나 쓸 수 있나</b>"(UPH = PHR)를 한 문장에 담았습니다. LTE는 이 둘을 BSR과 PHR이라는 두 MAC CE로 나누고, 트리거도 따로 두었습니다(참고 B 2.9.5.3이 이 연결을 짚습니다).</p>
 <blockquote class="spec-quote">MAC CEs are placed together. DL MAC subPDU(s) with MAC CE(s) is placed before any MAC subPDU with MAC SDU and MAC subPDU with padding … UL MAC subPDU(s) with MAC CE(s) is placed after all the MAC subPDU(s) with MAC SDU and before the MAC subPDU with padding in the MAC PDU …
-<span class="cite">— TS 38.321 v19.4.0 §6.1.2 · <a href="../specs/5G/ts_138321v190400p.pdf#page=242">PDF p.242</a> ("A MAC PDU consists of one or more MAC subPDUs" · <a href="../specs/5G/ts_138321v190400p.pdf#page=240">PDF p.240</a>)</span></blockquote>
+<span class="cite">— TS 38.321 v19.4.0 §6.1.2 · <a href="../../specs/5G/ts_138321v190400p.pdf#page=242">PDF p.242</a> ("A MAC PDU consists of one or more MAC subPDUs" · <a href="../../specs/5G/ts_138321v190400p.pdf#page=240">PDF p.240</a>)</span></blockquote>
 <p><span class="check new">더 알기</span> NR이 MAC PDU를 바꾼 이유는 <b>처리 속도</b>입니다. LTE처럼 header가 앞에 모여 있으면, 마지막 subheader까지 다 읽어야 첫 SDU의 위치를 확정할 수 있습니다. NR은 subheader 바로 뒤에 짐이 오므로 <b>도착하는 대로 하나씩</b> 풀 수 있습니다. 그리고 UL CE를 뒤로 보낸 것은 BSR처럼 "PDU를 다 만든 뒤의 버퍼 상태"를 담는 CE를 마지막에 계산해 넣기 위해서입니다. 4G의 "제어를 먼저 읽게 앞에"라는 원칙(책 6.11)이 5G UL에서는 뒤집혔습니다.</p>
 <blockquote class="spec-quote">RA-RNTI = 1 + s_id + 14 × t_id + 14 × 80 × f_id + 14 × 80 × 8 × ul_carrier_id where s_id is the index of the first OFDM symbol of the PRACH occasion (0 ≤ s_id &lt; 14), t_id is the index of the first slot of the PRACH occasion in a system frame (0 ≤ t_id &lt; 80) …
-<span class="cite">— TS 38.321 v19.4.0 §5.1.3 · <a href="../specs/5G/ts_138321v190400p.pdf#page=48">PDF p.48</a></span></blockquote>
-<p>LTE의 1 + t_id + 10·f_id와 뼈대가 같습니다. 다만 NR은 subframe 대신 <b>slot(최대 80개)과 symbol(14개)</b>, 그리고 SUL(보조 상향) 여부까지 넣어 PRACH 위치를 구분합니다. 2-step RA는 preamble과 PUSCH 데이터를 한 번에 보내는 <b>MSGA</b>, 응답을 <b>MSGB</b>(MSGB-RNTI)로 받아 왕복을 반으로 줄입니다(<a href="../specs/5G/ts_138321v190400p.pdf#page=50">PDF p.50</a>).</p>
+<span class="cite">— TS 38.321 v19.4.0 §5.1.3 · <a href="../../specs/5G/ts_138321v190400p.pdf#page=48">PDF p.48</a></span></blockquote>
+<p>LTE의 1 + t_id + 10·f_id와 뼈대가 같습니다. 다만 NR은 subframe 대신 <b>slot(최대 80개)과 symbol(14개)</b>, 그리고 SUL(보조 상향) 여부까지 넣어 PRACH 위치를 구분합니다. 2-step RA는 preamble과 PUSCH 데이터를 한 번에 보내는 <b>MSGA</b>, 응답을 <b>MSGB</b>(MSGB-RNTI)로 받아 왕복을 반으로 줄입니다(<a href="../../specs/5G/ts_138321v190400p.pdf#page=50">PDF p.50</a>).</p>
 <blockquote class="spec-quote">There are two types of transmission without dynamic grant: - configured grant Type 1 where an uplink grant is provided by RRC, and stored as configured uplink grant; - configured grant Type 2 where an uplink grant is provided by PDCCH, and stored or cleared as configured uplink grant based on L1 signalling indicating configured uplink grant activation or deactivation.
-<span class="cite">— TS 38.321 v19.4.0 §5.8.2 · <a href="../specs/5G/ts_138321v190400p.pdf#page=123">PDF p.123</a></span></blockquote>
-<p>Type 2가 LTE SPS의 직계 후손입니다. Type 1은 PDCCH 활성화조차 없이 RRC 설정만으로 바로 쓰므로 URLLC처럼 지연에 민감한 서비스용입니다. SR도 "The MAC entity may be configured with zero, one, or more SR configurations"(<a href="../specs/5G/ts_138321v190400p.pdf#page=89">PDF p.89</a>)로 늘었습니다. 급한 channel은 짧은 주기의 SR로, 느긋한 channel은 긴 주기의 SR로 나눌 수 있습니다. 그 밖에 NR MAC에는 LTE에 없던 <b>BWP 전환</b>(§5.15, <a href="../specs/5G/ts_138321v190400p.pdf#page=136">PDF p.136</a>)과 <b>Beam Failure Detection and Recovery</b>(§5.17, <a href="../specs/5G/ts_138321v190400p.pdf#page=142">PDF p.142</a>)가 들어왔습니다. 빔을 쓰는 고주파 때문에 MAC이 "빔을 잃었다"까지 처리하게 된 것입니다.</p>
-<p><b>이야기로 읽기:</b> 4G MAC의 뼈대인 "eNB가 매 TTI 스케줄, UE는 BSR/SR/PHR로 사정을 알리고 LCP로 나눠 담는다"는 5G까지 그대로입니다. 바뀐 것은 ① 고정 타이밍(동기 UL HARQ, 단일 TA, 단일 SR)이 <b>모두 유연한 설정</b>으로 바뀐 것, ② 하드웨어 처리 속도를 위한 <b>PDU 구조 변경</b>, ③ 빔·BWP 같은 <b>새 무선 환경</b>을 MAC이 떠안은 것입니다. LTE도 최신 Release에서 eMTC/NB-IoT와 short TTI용 <b>비동기 UL HARQ</b>를 받아들였습니다("Uplink HARQ operation is asynchronous for NB-IoT UEs, BL UEs or UEs in enhanced coverage …", <a href="../specs/4G/ts_136321v190300p.pdf#page=49">36.321 v19.3.0 PDF p.49</a>).</p>
+<span class="cite">— TS 38.321 v19.4.0 §5.8.2 · <a href="../../specs/5G/ts_138321v190400p.pdf#page=123">PDF p.123</a></span></blockquote>
+<p>Type 2가 LTE SPS의 직계 후손입니다. Type 1은 PDCCH 활성화조차 없이 RRC 설정만으로 바로 쓰므로 URLLC처럼 지연에 민감한 서비스용입니다. SR도 "The MAC entity may be configured with zero, one, or more SR configurations"(<a href="../../specs/5G/ts_138321v190400p.pdf#page=89">PDF p.89</a>)로 늘었습니다. 급한 channel은 짧은 주기의 SR로, 느긋한 channel은 긴 주기의 SR로 나눌 수 있습니다. 그 밖에 NR MAC에는 LTE에 없던 <b>BWP 전환</b>(§5.15, <a href="../../specs/5G/ts_138321v190400p.pdf#page=136">PDF p.136</a>)과 <b>Beam Failure Detection and Recovery</b>(§5.17, <a href="../../specs/5G/ts_138321v190400p.pdf#page=142">PDF p.142</a>)가 들어왔습니다. 빔을 쓰는 고주파 때문에 MAC이 "빔을 잃었다"까지 처리하게 된 것입니다.</p>
+<p><b>이야기로 읽기:</b> 4G MAC의 뼈대인 "eNB가 매 TTI 스케줄, UE는 BSR/SR/PHR로 사정을 알리고 LCP로 나눠 담는다"는 5G까지 그대로입니다. 바뀐 것은 ① 고정 타이밍(동기 UL HARQ, 단일 TA, 단일 SR)이 <b>모두 유연한 설정</b>으로 바뀐 것, ② 하드웨어 처리 속도를 위한 <b>PDU 구조 변경</b>, ③ 빔·BWP 같은 <b>새 무선 환경</b>을 MAC이 떠안은 것입니다. LTE도 최신 Release에서 eMTC/NB-IoT와 short TTI용 <b>비동기 UL HARQ</b>를 받아들였습니다("Uplink HARQ operation is asynchronous for NB-IoT UEs, BL UEs or UEs in enhanced coverage …", <a href="../../specs/4G/ts_136321v190300p.pdf#page=49">36.321 v19.3.0 PDF p.49</a>).</p>
 </div>
 
 <!-- ============================ summary ============================ -->

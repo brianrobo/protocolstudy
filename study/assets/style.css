@@ -14,6 +14,7 @@
   --ok: #1e7a45;        --ok-bg: #dff3e6;
   --diff-bg: #fde8e4;
   --new: #2f5fb3;       --new-bg: #e8f0fd;
+  --track: #2f6fb3;     --track-bg: #eef4fb;   /* 트랙 색: 무선=파랑, 보안=청록 (theme.js가 data-track을 붙임) */
   --radius: 12px;
   --mono: "Cascadia Code", Consolas, "D2Coding", monospace;
   color-scheme: light;
@@ -34,8 +35,13 @@
   --ok: #6fd49a;        --ok-bg: #1c3326;
   --diff-bg: #3b2220;
   --new: #8fb6f5;       --new-bg: #1d2a40;
+  --track: #72aaeb;     --track-bg: #1b2636;
   color-scheme: dark;
 }
+:root[data-track="security"] { --track: #0f7f86; --track-bg: #e6f5f5; }
+:root[data-theme="dark"][data-track="security"] { --track: #4fc3c9; --track-bg: #15292b; }
+:root[data-track="home"] { --track: #5f6670; --track-bg: #f3f1ec; }
+:root[data-theme="dark"][data-track="home"] { --track: #9aa1ab; --track-bg: #272a32; }
 /* 삽화(SVG)는 색이 그림에 박혀 있으므로, 다크 모드에서도 밝은 '종이' 위에 그대로 보여 줍니다 */
 :root[data-theme="dark"] figure.illu { background: #ebe8e1; border-color: #4a4e57; }
 :root[data-theme="dark"] figure.illu figcaption { color: #4b5059; }
@@ -180,3 +186,49 @@ details.quiz[open] summary { margin-bottom: 8px; }
   .pager { flex-wrap: wrap; gap: 10px; }
   .theme-toggle { top: auto; bottom: 14px; right: 12px; padding: 8px 11px; font-size: 12.5px; opacity: .92; }
 }
+
+/* ── 사이트 공통 머리줄 (theme.js가 넣음): 홈 · 무선 프로토콜 · LTE Security ── */
+.sitebar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 150px 8px 18px; border-bottom: 3px solid var(--track); background: var(--paper); font-size: 14px; }
+.sitebar a { text-decoration: none; color: var(--muted); padding: 5px 11px; border-radius: 99px; font-weight: 600; white-space: nowrap; }
+.sitebar a:hover { background: var(--hover); }
+.sitebar a.on { background: var(--track-bg); color: var(--track); }
+nav.toc { top: 0; }
+.chapter-head { border-bottom-color: var(--track); }
+nav.toc .home { color: var(--track); }
+
+/* ── 목차 페이지 공통: 장 카드 ── */
+main.wide { max-width: 1000px; margin: 0 auto; }
+.chapters { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin: 14px 0; }
+.ch { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; text-decoration: none; color: var(--ink); display: block; }
+.ch .n { font-size: 13px; color: var(--muted); }
+.ch .t { font-weight: 700; font-size: 17px; margin: 2px 0 6px; }
+.ch .s { font-size: 13px; color: var(--muted); line-height: 1.5; }
+.ch .x { font-size: 12.5px; color: var(--track); margin-top: 6px; }
+.ch.ready { border: 2px solid var(--track); }
+.ch.ready .badge { background: var(--track); color: var(--paper); }
+.badge { float: right; font-size: 12px; padding: 1px 8px; border-radius: 99px; background: var(--th-bg); color: var(--muted); }
+a.ch.ready:hover { background: var(--track-bg); }
+.part { font-size: 14px; color: var(--muted); margin: 26px 0 0; font-weight: 700; letter-spacing: .04em; }
+
+/* ── 홈: 트랙 카드 ── */
+.tracks { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin: 20px 0; }
+.track { display: block; text-decoration: none; color: var(--ink); background: var(--paper); border: 2px solid var(--tc); border-radius: 16px; padding: 20px 22px; }
+.track:hover { background: var(--tb); }
+.track .ic { font-size: 30px; line-height: 1; }
+.track .t { font-size: 21px; font-weight: 800; margin: 8px 0 2px; }
+.track .bk { font-size: 13px; color: var(--muted); }
+.track .d { font-size: 14.5px; margin: 10px 0; line-height: 1.6; }
+.track .bar { height: 8px; border-radius: 99px; background: var(--th-bg); overflow: hidden; }
+.track .bar i { display: block; height: 100%; background: var(--tc); }
+.track .pg { font-size: 13px; color: var(--tc); font-weight: 700; margin-top: 6px; }
+.track.radio { --tc: #2f6fb3; --tb: #eef4fb; }  .track.security { --tc: #0f7f86; --tb: #e6f5f5; }
+:root[data-theme="dark"] .track.radio { --tc: #72aaeb; --tb: #1b2636; }  :root[data-theme="dark"] .track.security { --tc: #4fc3c9; --tb: #15292b; }
+
+/* ── 보안 노트 전용 블록: 공격 → 방어 ── */
+.block.attack { background: var(--diff-bg); border-color: var(--key); }  .block.attack > .tag { color: var(--key); }
+.legend .l-attack { background: var(--diff-bg); color: var(--key); }
+/* 다른 트랙으로 가는 링크 (무선 ↔ 보안) */
+a.xlink { display: inline-block; text-decoration: none; font-weight: 600; font-size: .92em; padding: 1px 9px; border-radius: 99px; border: 1px solid currentColor; white-space: nowrap; }
+a.xlink.to-security { color: #0f7f86; }  a.xlink.to-radio { color: #2f6fb3; }
+:root[data-theme="dark"] a.xlink.to-security { color: #4fc3c9; }  :root[data-theme="dark"] a.xlink.to-radio { color: #72aaeb; }
+@media (max-width: 600px) { .sitebar { padding: 7px 10px; font-size: 13px; gap: 2px; } .sitebar a { padding: 5px 8px; } }

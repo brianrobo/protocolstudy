@@ -18,6 +18,11 @@
 
   apply(current());
 
+  /* 트랙: 주소로 판단 (/radio/ = 무선 프로토콜, /security/ = LTE Security, 그 밖 = 홈). 색과 머리줄에 씀 */
+  var path = location.pathname;
+  var track = /\/radio\//.test(path) ? "radio" : /\/security\//.test(path) ? "security" : "home";
+  root.setAttribute("data-track", track);
+
   // 사용자가 직접 고르지 않았다면 OS 설정이 바뀔 때 따라감
   if (media && media.addEventListener) {
     media.addEventListener('change', function () { if (!saved()) apply(current()); });
@@ -35,10 +40,24 @@
     });
     document.body.appendChild(btn);
     updateButton();
+    siteBar();
     wrapTables();
     tocToggle();
     fixLinksOnline();
   });
+
+  /* 모든 페이지 맨 위: 홈 · 무선 프로토콜 · LTE Security 이동 줄 */
+  function siteBar() {
+    var up = track === "home" ? "" : "../";
+    var items = [["home", up + "index.html", "🏠 홈"], ["radio", up + "radio/index.html", "📡 무선 프로토콜"], ["security", up + "security/index.html", "🔐 LTE Security"]];
+    var bar = document.createElement("div"); bar.className = "sitebar";
+    for (var i = 0; i < items.length; i++) {
+      var a = document.createElement("a"); a.href = items[i][1]; a.textContent = items[i][2];
+      if (items[i][0] === track) a.className = "on";
+      bar.appendChild(a);
+    }
+    document.body.insertBefore(bar, document.body.firstChild);
+  }
 
   /* 스마트폰: 표를 감싸서 표만 옆으로 밀리게 함 */
   function wrapTables() {

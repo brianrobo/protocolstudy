@@ -15,7 +15,7 @@ let id = 0; const wait = {};
 ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id && wait[m.id]) wait[m.id](m.result); };
 const send = (method, params = {}) => new Promise(r => { wait[++id] = r; ws.send(JSON.stringify({ id, method, params })); });
 await send('Emulation.setDeviceMetricsOverride', { width: W, height: 800, deviceScaleFactor: 2, mobile: true });
-const pages = readdirSync(`${root}/study`).filter(f => f.endsWith('.html'));
+const pages = readdirSync(`${root}/study`, { recursive: true }).map(f => String(f).replace(/\\/g, '/')).filter(f => f.endsWith('.html')).sort();
 for (const p of pages) {
   await send('Page.navigate', { url: `file:///${root}/study/${p}` }); await sleep(1200);
   const r = await send('Runtime.evaluate', { returnByValue: true, expression: `(() => {

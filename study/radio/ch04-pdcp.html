@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ch.4 PDCP — LTE 학습 노트</title>
-<link rel="stylesheet" href="assets/style.css">
-<script src="assets/theme.js"></script>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/theme.js"></script>
 </head>
 <body>
 <div class="layout">
 <nav class="toc">
-  <a class="home" href="index.html">← 학습 노트 목차</a>
+  <a class="home" href="index.html">← 무선 프로토콜 목차</a>
   <ol>
     <li><a href="#intro">4.0 PDCP는 어디에 있나</a></li>
     <li><a href="#s4-1">4.1 기능과 구조</a></li>
@@ -48,19 +48,19 @@
 <div class="block spec" style="margin-top:0"><span class="tag">📜 이 장에서 쓰는 spec</span>
 <table>
   <tr><th>Spec</th><th>내용</th><th>역할</th></tr>
-  <tr><td><a href="../specs/4G/ts_136323v100300p.pdf">TS 36.323</a> v10.3.0 <span class="src">/ <a href="../specs/4G/ts_136323v190000p.pdf">v19.0.0</a></span></td><td>E-UTRA PDCP specification</td><td>이 장의 <b>원본</b>입니다. 책 4장 Reference [1]. v10.3.0이 Rel-10의 마지막 판입니다</td></tr>
-  <tr><td><a href="../specs/4G/ts_133401v100700p.pdf">TS 33.401</a> v10.7.0</td><td>3GPP SAE Security architecture</td><td>EEA/EIA 알고리즘, 입력값(KEY, COUNT, BEARER…), replay 방지, KeNB refresh</td></tr>
-  <tr><td><a href="../specs/4G/ts_136331v102200p.pdf">TS 36.331</a> v10.22.0 <span class="src">/ <a href="../specs/4G/ts_136331v190400p.pdf">v19.4.0</a></span></td><td>RRC</td><td><code>PDCP-Config</code>, <code>SecurityAlgorithmConfig</code>, Integrity 실패 시 re-establishment</td></tr>
-  <tr><td><a href="../specs/5G/ts_138323v190100p.pdf">TS 38.323</a> v19.1.0</td><td>NR PDCP</td><td>세대 비교: 5G에서 무엇이 바뀌었나</td></tr>
-  <tr><td><a href="../specs/5G/ts_137324v190000p.pdf">TS 37.324</a> v19.0.0</td><td>SDAP</td><td>5G에서 PDCP 위에 새로 생긴 층</td></tr>
-  <tr><td><a href="../specs/3G/ts_125323v190000p.pdf">TS 25.323</a> v19.0.0</td><td>UMTS PDCP</td><td>세대 비교: 3G PDCP에는 보안이 없었다</td></tr>
+  <tr><td><a href="../../specs/4G/ts_136323v100300p.pdf">TS 36.323</a> v10.3.0 <span class="src">/ <a href="../../specs/4G/ts_136323v190000p.pdf">v19.0.0</a></span></td><td>E-UTRA PDCP specification</td><td>이 장의 <b>원본</b>입니다. 책 4장 Reference [1]. v10.3.0이 Rel-10의 마지막 판입니다</td></tr>
+  <tr><td><a href="../../specs/4G/ts_133401v100700p.pdf">TS 33.401</a> v10.7.0</td><td>3GPP SAE Security architecture</td><td>EEA/EIA 알고리즘, 입력값(KEY, COUNT, BEARER…), replay 방지, KeNB refresh</td></tr>
+  <tr><td><a href="../../specs/4G/ts_136331v102200p.pdf">TS 36.331</a> v10.22.0 <span class="src">/ <a href="../../specs/4G/ts_136331v190400p.pdf">v19.4.0</a></span></td><td>RRC</td><td><code>PDCP-Config</code>, <code>SecurityAlgorithmConfig</code>, Integrity 실패 시 re-establishment</td></tr>
+  <tr><td><a href="../../specs/5G/ts_138323v190100p.pdf">TS 38.323</a> v19.1.0</td><td>NR PDCP</td><td>세대 비교: 5G에서 무엇이 바뀌었나</td></tr>
+  <tr><td><a href="../../specs/5G/ts_137324v190000p.pdf">TS 37.324</a> v19.0.0</td><td>SDAP</td><td>5G에서 PDCP 위에 새로 생긴 층</td></tr>
+  <tr><td><a href="../../specs/3G/ts_125323v190000p.pdf">TS 25.323</a> v19.0.0</td><td>UMTS PDCP</td><td>세대 비교: 3G PDCP에는 보안이 없었다</td></tr>
 </table>
 </div>
 
 <!-- ============================ intro ============================ -->
 <h2 id="intro"><span class="num">4.0</span>PDCP는 어디에 있나</h2>
 
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=101">p.87</a></span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=101">p.87</a></span>
 <p>PDCP는 <b>RLC 위</b>에 있습니다. 위쪽 이웃은 User plane에서는 <b>IP</b>, Control plane에서는 <b>RRC</b>입니다. 이름(Packet Data <b>Convergence</b> Protocol)은 UMTS 시절 주된 일이 <b>IP 헤더 압축</b>이었던 데서 왔습니다.</p>
 <p>LTE에서는 여기에 <b>보안</b>(Integrity protection과 Ciphering)이 더해졌습니다. 보안 출력이 패킷마다 달라지도록 <b>PDCP SN</b>(Sequence Number)을 새로 넣었고, 이 번호 덕분에 핸드오버 때 <b>재전송 같은 ARQ 기능</b>도 할 수 있게 되었습니다.</p>
 <ul>
@@ -83,24 +83,24 @@
 
 <div class="block ref"><span class="tag">📚 다른 책에서 함께 보기</span>
 <ul>
-  <li><b>참고 A</b> <i>LTE Signaling</i>: 1.12.7 Packet Data Convergence Protocol(<a href="../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=133">p.115</a>). PDCP 기능을 한 쪽 반으로 요약하고 ROHC profile 표를 싣습니다. 다만 PDU 형식 설명에 틀린 곳이 있습니다(4.7절에서 짚습니다).</li>
-  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 2.4 LTE PDCP Layer(<a href="../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=82">p.53</a>)와 <b>2.4.6 PDCP in LTE versus HSPA</b>(<a href="../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=85">p.56</a>). Table 2.2가 "3G PDCP는 RNC에, 4G PDCP는 eNB에", "3G PDCP는 보안을 안 하고 4G PDCP는 한다"를 한눈에 비교합니다.</li>
-  <li><b>참고 C</b> <i>Mobile Network Engineering</i>: 11.23 Radio Protocol Architecture(<a href="../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=259">p.238</a>). PDCP, RLC, MAC, PHY의 역할을 한 줄씩 정리합니다. User plane 쪽에는 PDCP 일을 "헤더 압축"으로만 적어 두었지만, LTE에서는 User plane도 PDCP가 암호화합니다(4.3.2절).</li>
+  <li><b>참고 A</b> <i>LTE Signaling</i>: 1.12.7 Packet Data Convergence Protocol(<a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=133">p.115</a>). PDCP 기능을 한 쪽 반으로 요약하고 ROHC profile 표를 싣습니다. 다만 PDU 형식 설명에 틀린 곳이 있습니다(4.7절에서 짚습니다).</li>
+  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 2.4 LTE PDCP Layer(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=82">p.53</a>)와 <b>2.4.6 PDCP in LTE versus HSPA</b>(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=85">p.56</a>). Table 2.2가 "3G PDCP는 RNC에, 4G PDCP는 eNB에", "3G PDCP는 보안을 안 하고 4G PDCP는 한다"를 한눈에 비교합니다.</li>
+  <li><b>참고 C</b> <i>Mobile Network Engineering</i>: 11.23 Radio Protocol Architecture(<a href="../../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=259">p.238</a>). PDCP, RLC, MAC, PHY의 역할을 한 줄씩 정리합니다. User plane 쪽에는 PDCP 일을 "헤더 압축"으로만 적어 두었지만, LTE에서는 User plane도 PDCP가 암호화합니다(4.3.2절).</li>
 </ul>
 </div>
 
 <div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.323 §4.2.1 · §4.3.1 · §4.4</span>
 <blockquote class="spec-quote">Each RB (i.e. DRB and SRB, <b>except for SRB0</b>) is associated with one PDCP entity. Each PDCP entity is associated with one or two (one for each direction) RLC entities depending on the RB characteristic (i.e. uni-directional or bi-directional) and RLC mode.
-<span class="cite">— TS 36.323 v10.3.0 §4.2.1 PDCP structure · <a href="../specs/4G/ts_136323v100300p.pdf#page=8">PDF p.8</a></span></blockquote>
+<span class="cite">— TS 36.323 v10.3.0 §4.2.1 PDCP structure · <a href="../../specs/4G/ts_136323v100300p.pdf#page=8">PDF p.8</a></span></blockquote>
 <p><span class="check ok">일치</span> "bearer 하나에 PDCP entity 하나, RLC는 하나 또는 방향별로 둘"이 책과 같습니다.</p>
-<p><span class="check diff">책에 빠진 디테일</span> <b>SRB0는 PDCP를 거치지 않습니다.</b> SRB0는 RRCConnectionRequest처럼 <b>보안이 켜지기 전</b> CCCH로 오가는 메시지용입니다. 그래서 번호도 암호도 필요 없습니다. §4.4도 "PDCP is used for SRBs and DRBs mapped on DCCH and DTCH type of logical channels. PDCP is not used for any other type of logical channels"라고 못 박습니다(<a href="../specs/4G/ts_136323v100300p.pdf#page=11">PDF p.11</a>).</p>
-<p><span class="check new">더 알기</span> "The maximum supported size of a PDCP SDU is <b>8188 octets</b>."(§4.3.1, <a href="../specs/4G/ts_136323v100300p.pdf#page=10">PDF p.10</a>) 일반 IP 패킷(1500 B)보다 훨씬 커서, 터널 헤더가 붙은 큰 패킷도 쪼개지 않고 받을 수 있습니다.</p>
+<p><span class="check diff">책에 빠진 디테일</span> <b>SRB0는 PDCP를 거치지 않습니다.</b> SRB0는 RRCConnectionRequest처럼 <b>보안이 켜지기 전</b> CCCH로 오가는 메시지용입니다. 그래서 번호도 암호도 필요 없습니다. §4.4도 "PDCP is used for SRBs and DRBs mapped on DCCH and DTCH type of logical channels. PDCP is not used for any other type of logical channels"라고 못 박습니다(<a href="../../specs/4G/ts_136323v100300p.pdf#page=11">PDF p.11</a>).</p>
+<p><span class="check new">더 알기</span> "The maximum supported size of a PDCP SDU is <b>8188 octets</b>."(§4.3.1, <a href="../../specs/4G/ts_136323v100300p.pdf#page=10">PDF p.10</a>) 일반 IP 패킷(1500 B)보다 훨씬 커서, 터널 헤더가 붙은 큰 패킷도 쪼개지 않고 받을 수 있습니다.</p>
 </div>
 
 <!-- ============================ 4.1 ============================ -->
 <h2 id="s4-1"><span class="num">4.1</span>PDCP 기능과 구조</h2>
 
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=101">p.87–89</a> (Fig 4.1)</span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=101">p.87–89</a> (Fig 4.1)</span>
 <p>PDCP를 쓰는 radio bearer는 세 종류입니다: <b>SRB</b>(시그널링, AM RLC), <b>AM DRB</b>(데이터, AM RLC), <b>UM DRB</b>(데이터, UM RLC). 종류에 따라 하는 일이 다릅니다.</p>
 <table>
   <tr><th>기능</th><th class="c">SRB</th><th class="c">AM DRB</th><th class="c">UM DRB</th></tr>
@@ -160,10 +160,10 @@
 
 <div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.323 §4.4 Functions · §5.5.4</span>
 <blockquote class="spec-quote">The Packet Data Convergence Protocol supports the following functions: header compression and decompression of IP data flows using the ROHC protocol; transfer of data (user plane or control plane); maintenance of PDCP SNs; <b>in-sequence delivery of upper layer PDUs at re-establishment of lower layers</b>; <b>duplicate elimination of lower layer SDUs at re-establishment of lower layers</b> for radio bearers mapped on RLC AM; ciphering and deciphering of user plane data and control plane data; integrity protection and integrity verification of control plane data; <b>for RNs, integrity protection and integrity verification of user plane data</b>; timer based discard; duplicate discarding.
-<span class="cite">— TS 36.323 v10.3.0 §4.4 Functions · <a href="../specs/4G/ts_136323v100300p.pdf#page=11">PDF p.11</a></span></blockquote>
+<span class="cite">— TS 36.323 v10.3.0 §4.4 Functions · <a href="../../specs/4G/ts_136323v100300p.pdf#page=11">PDF p.11</a></span></blockquote>
 <p><span class="check ok">일치</span> 책의 기능 목록이 이 문장과 같습니다. 책이 "handover support functions"로 묶은 것을 spec은 "<b>at re-establishment of lower layers</b>"라는 조건으로 표현합니다. 핸드오버 때 RLC가 re-establish되면서 순서와 중복을 보장하지 못하는 순간을 PDCP가 메운다는 뜻입니다.</p>
 <blockquote class="spec-quote">Interspersed ROHC feedback packets are not associated with a PDCP SDU. They are not associated with a PDCP SN and are not ciphered.
-<span class="cite">— TS 36.323 v10.3.0 §5.5.4 Header compression · <a href="../specs/4G/ts_136323v100300p.pdf#page=19">PDF p.19</a></span></blockquote>
+<span class="cite">— TS 36.323 v10.3.0 §5.5.4 Header compression · <a href="../../specs/4G/ts_136323v100300p.pdf#page=19">PDF p.19</a></span></blockquote>
 <p><span class="check ok">일치</span> 책의 "control unit의 정보에는 번호, 압축, 보안을 적용하지 않는다"가 이 문장입니다. §5.6도 "ciphering is not applicable to PDCP Control PDUs"라고 따로 적습니다.</p>
 <p><span class="check new">Rel-10 확장</span> 목록에 <b>RN(Relay Node)</b>이 보입니다. Rel-10에서 relay가 생기면서, DeNB와 RN 사이의 User plane에는 <b>integrity를 걸 수 있게</b> 되었습니다(13장 Relay). 일반 UE의 DRB에는 여전히 integrity가 없습니다.</p>
 </div>
@@ -171,7 +171,7 @@
 <!-- ============================ 4.2 ============================ -->
 <h2 id="s4-2"><span class="num">4.2</span>Header Compression — ROHC</h2>
 
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=103">p.89–91</a> (Fig 4.2, Table 4.1)</span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=103">p.89–91</a> (Fig 4.2, Table 4.1)</span>
 <p>IP 패킷 헤더는 수십 바이트입니다. RTP/UDP/IPv6를 쓰는 VoIP는 헤더가 <b>60 B</b>인데 음성 payload는 <b>20~30 B</b>뿐입니다. 헤더가 내용보다 큽니다.</p>
 <p><b>기본 아이디어:</b> 같은 IP flow의 패킷들은 헤더 대부분이 똑같습니다. 그래서 다음과 같이 보냅니다.</p>
 <ol>
@@ -229,17 +229,17 @@
 
 <div class="block ref"><span class="tag">📚 다른 책에서 함께 보기</span>
 <ul>
-  <li><b>참고 B</b> <i>4G-LTE Networks</i>: <b>7.4.5 Robust Header Compression (ROHC)</b>(<a href="../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=522">p.492</a>). VoLTE 장에서 RTP/UDP/IP 헤더의 필드를 <b>고정(static)</b>, <b>추론 가능(inferred)</b>, <b>변함(changing)</b>으로 나눈 그림(Fig 7.32)이 있습니다. 매 패킷 바뀌는 것은 RTP SN(+1씩), RTP timestamp(일정하게 증가), UDP checksum, IPv4 ID 정도라는 설명이 "왜 1~3 B로 줄어드는가"를 보여 줍니다.</li>
-  <li><b>참고 A</b> <i>LTE Signaling</i>: 1.12.7의 Table 1.22(<a href="../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=134">p.116</a>). 책 Table 4.1과 같은 profile 목록인데, <b>profile 번호(0x0000~0x0104)</b>까지 실려 있습니다.</li>
+  <li><b>참고 B</b> <i>4G-LTE Networks</i>: <b>7.4.5 Robust Header Compression (ROHC)</b>(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=522">p.492</a>). VoLTE 장에서 RTP/UDP/IP 헤더의 필드를 <b>고정(static)</b>, <b>추론 가능(inferred)</b>, <b>변함(changing)</b>으로 나눈 그림(Fig 7.32)이 있습니다. 매 패킷 바뀌는 것은 RTP SN(+1씩), RTP timestamp(일정하게 증가), UDP checksum, IPv4 ID 정도라는 설명이 "왜 1~3 B로 줄어드는가"를 보여 줍니다.</li>
+  <li><b>참고 A</b> <i>LTE Signaling</i>: 1.12.7의 Table 1.22(<a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=134">p.116</a>). 책 Table 4.1과 같은 profile 목록인데, <b>profile 번호(0x0000~0x0104)</b>까지 실려 있습니다.</li>
 </ul>
 </div>
 
 <div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.323 §5.5 · TS 36.331 PDCP-Config</span>
 <blockquote class="spec-quote">Table 5.5.1.1: Supported header compression protocols and profiles — 0x0000 No compression (RFC 4995); 0x0001 RTP/UDP/IP; 0x0002 UDP/IP; 0x0003 ESP/IP (RFC 3095, RFC 4815); 0x0004 IP (RFC 3843, RFC 4815); 0x0006 TCP/IP (RFC 4996); 0x0101 RTP/UDP/IP; 0x0102 UDP/IP; 0x0103 ESP/IP; 0x0104 IP (RFC 5225)
-<span class="cite">— TS 36.323 v10.3.0 §5.5.1 · <a href="../specs/4G/ts_136323v100300p.pdf#page=18">PDF p.18</a></span></blockquote>
+<span class="cite">— TS 36.323 v10.3.0 §5.5.1 · <a href="../../specs/4G/ts_136323v100300p.pdf#page=18">PDF p.18</a></span></blockquote>
 <p><span class="check ok">일치</span> 책 Table 4.1의 열 가지 profile과 같습니다. spec은 <b>profile 번호</b>를 붙여 둡니다. 0x00<b>01</b>(ROHC v1 RTP)과 0x01<b>01</b>(ROHCv2 RTP)처럼 <b>아래 8비트가 같은 쌍</b>이 v1과 v2입니다.</p>
 <blockquote class="spec-quote">MAX_CID (M): This is the maximum CID value that can be used. One CID value shall always be reserved for uncompressed flows. … LARGE_CIDS: This value is not configured by upper layers, but rather it is inferred from the configured value of MAX_CID according to the following rule: If MAX_CID &gt; 15 then LARGE_CIDS = TRUE else LARGE_CIDS = FALSE. … The ROHC channel is a unidirectional channel, i.e. there is one channel for the downlink, and one for the uplink.
-<span class="cite">— TS 36.323 v10.3.0 §5.5.3 Protocol parameters · <a href="../specs/4G/ts_136323v100300p.pdf#page=18">PDF p.18</a></span></blockquote>
+<span class="cite">— TS 36.323 v10.3.0 §5.5.3 Protocol parameters · <a href="../../specs/4G/ts_136323v100300p.pdf#page=18">PDF p.18</a></span></blockquote>
 <pre class="asn">PDCP-Config ::= <span class="k">SEQUENCE</span> {                                <span class="c">-- DRB-ToAddMod 안에만 있음 (4.5절)</span>
     discardTimer      <span class="k">ENUMERATED</span> {ms50, ms100, ms150, ms300, ms500, ms750, ms1500, infinity} OPTIONAL,
     rlc-AM            <span class="k">SEQUENCE</span> { <span class="h">statusReportRequired</span> <span class="k">BOOLEAN</span> }   OPTIONAL, <span class="c">-- 4.6.3절</span>
@@ -255,7 +255,7 @@
     ...,
     [[ rn-IntegrityProtection-r10  <span class="k">ENUMERATED</span> {enabled}  OPTIONAL ]]   <span class="c">-- Rel-10 relay용</span>
 }</pre>
-<p class="src">— TS 36.331 v10.22.0 §6.3.2 PDCP-Config · <a href="../specs/4G/ts_136331v102200p.pdf#page=176">PDF p.176</a> (field descriptions 포함)</p>
+<p class="src">— TS 36.331 v10.22.0 §6.3.2 PDCP-Config · <a href="../../specs/4G/ts_136331v102200p.pdf#page=176">PDF p.176</a> (field descriptions 포함)</p>
 <p><span class="check ok">일치</span> 목록에 <b>profile0x0000이 없습니다</b>. field description이 그 이유를 말합니다: "<i>Profile 0x0000 shall always be supported when the use of ROHC is configured.</i>" 책의 "uncompressed profile은 필수"와 같은 내용입니다.</p>
 <p><span class="check new">더 알기</span> 같은 설명에 "<i>If support of two ROHC profile identifiers with the same 8 LSB's is signalled, only the profile corresponding to the highest value shall be applied.</i>"가 있습니다. v1과 v2를 둘 다 켜면 <b>v2(0x01xx)가 이깁니다</b>. 또 maxCID 기본값이 15이므로, 따로 정하지 않으면 <b>small CID</b>(LARGE_CIDS = FALSE)를 씁니다. MAX_CID개 context가 다 차면 새 flow는 기존 CID를 재사용하거나 <b>압축하지 않고</b> 보냅니다(§5.5.4 NOTE).</p>
 </div>
@@ -263,7 +263,7 @@
 <!-- ============================ 4.3 ============================ -->
 <h2 id="s4-3"><span class="num">4.3</span>Security와 COUNT</h2>
 
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=105">p.91</a></span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=105">p.91</a></span>
 <p>보안 설정은 <b>RRC</b>가 하고, 실제 실행은 <b>PDCP</b>가 합니다. RRC가 보안 활성화를 알리면 PDCP는 그 뒤의 모든 PDCP SDU에 보안을 적용합니다.</p>
 <p>PDCP가 관리하는 보안 입력값이 <b>COUNT</b>입니다.</p>
 <ul>
@@ -295,21 +295,21 @@
 
 <div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.323 §6.3.5 COUNT · §5.1.1 NOTE · TS 33.401</span>
 <blockquote class="spec-quote">The COUNT value is composed of a HFN and the PDCP SN. The length of the PDCP SN is configured by upper layers. … The size of the HFN part in bits is equal to 32 minus the length of the PDCP SN. NOTE: When performing comparison of values related to COUNT, the UE takes into account that COUNT is a 32-bit value, which may wrap around (e.g., COUNT value of 2<sup>32</sup> - 1 is less than COUNT value of 0).
-<span class="cite">— TS 36.323 v10.3.0 §6.3.5 COUNT · <a href="../specs/4G/ts_136323v100300p.pdf#page=24">PDF p.24</a></span></blockquote>
-<p><span class="check ok">일치</span> 32 bit, HFN = 32 − SN 길이, SN은 아래쪽입니다. §7.3의 Maximum_PDCP_SN은 4095(12 bit), 127(7 bit), 31(5 bit)입니다(<a href="../specs/4G/ts_136323v100300p.pdf#page=26">PDF p.26</a>).</p>
+<span class="cite">— TS 36.323 v10.3.0 §6.3.5 COUNT · <a href="../../specs/4G/ts_136323v100300p.pdf#page=24">PDF p.24</a></span></blockquote>
+<p><span class="check ok">일치</span> 32 bit, HFN = 32 − SN 길이, SN은 아래쪽입니다. §7.3의 Maximum_PDCP_SN은 4095(12 bit), 127(7 bit), 31(5 bit)입니다(<a href="../../specs/4G/ts_136323v100300p.pdf#page=26">PDF p.26</a>).</p>
 <blockquote class="spec-quote">NOTE: Associating more than half of the PDCP SN space of contiguous PDCP SDUs with PDCP SNs, when e.g., the PDCP SDUs are discarded or transmitted without acknowledgement, may cause <b>HFN desynchronization problem</b>. How to prevent HFN desynchronization problem is left up to UE implementation.
-<span class="cite">— TS 36.323 v10.3.0 §5.1.1 UL Data Transfer Procedures · <a href="../specs/4G/ts_136323v100300p.pdf#page=12">PDF p.12</a></span></blockquote>
-<p><span class="check diff">책에 빠진 디테일</span> 책은 "HFN은 양쪽이 내부에서 유지한다"까지만 말합니다. 그런데 HFN은 헤더에 없으므로, 수신 측은 <b>받은 SN이 작아졌는지</b>를 보고 HFN을 올립니다(UM 수신 절차 §5.1.2.1.3: "if received PDCP SN &lt; Next_PDCP_RX_SN: increment RX_HFN by one", <a href="../specs/4G/ts_136323v100300p.pdf#page=13">PDF p.13</a>). 그래서 패킷을 <b>한 바퀴 이상 통째로 잃으면</b> 수신 측은 wrap을 눈치채지 못하고 HFN이 어긋납니다.</p>
+<span class="cite">— TS 36.323 v10.3.0 §5.1.1 UL Data Transfer Procedures · <a href="../../specs/4G/ts_136323v100300p.pdf#page=12">PDF p.12</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> 책은 "HFN은 양쪽이 내부에서 유지한다"까지만 말합니다. 그런데 HFN은 헤더에 없으므로, 수신 측은 <b>받은 SN이 작아졌는지</b>를 보고 HFN을 올립니다(UM 수신 절차 §5.1.2.1.3: "if received PDCP SN &lt; Next_PDCP_RX_SN: increment RX_HFN by one", <a href="../../specs/4G/ts_136323v100300p.pdf#page=13">PDF p.13</a>). 그래서 패킷을 <b>한 바퀴 이상 통째로 잃으면</b> 수신 측은 wrap을 눈치채지 못하고 HFN이 어긋납니다.</p>
 <p><b>숫자 예:</b> 7-bit SN의 UM DRB로 VoIP를 20 ms마다 보낸다고 합시다. SN은 128개(0~127)이므로 <b>128 × 20 ms = 2.56초</b>에 한 바퀴 돕니다. 페이딩으로 2.56초 이상 연속으로 잃으면 수신 측 HFN이 1 모자라게 됩니다. 그 뒤로는 <b>COUNT가 틀려 복호가 계속 실패</b>합니다. 4.3.2절에서 책이 말하는 "ciphering failure가 계속되는" 상황이 바로 이것입니다.</p>
 <blockquote class="spec-quote">RRC integrity protection shall be provided by the PDCP layer between UE and eNB and no layers below PDCP shall be integrity protected. Replay protection shall be activated when integrity protection is activated (except for when the selected integrity protection algorithm is EIA0 …). Replay protection shall ensure that the receiver only accepts each particular incoming PDCP COUNT value once using the same AS security context.
-<span class="cite">— TS 33.401 v10.7.0 §7.4.1 RRC integrity mechanisms · <a href="../specs/4G/ts_133401v100700p.pdf#page=45">PDF p.45–46</a></span></blockquote>
+<span class="cite">— TS 33.401 v10.7.0 §7.4.1 RRC integrity mechanisms · <a href="../../specs/4G/ts_133401v100700p.pdf#page=45">PDF p.45–46</a></span></blockquote>
 <p><span class="check ok">일치</span> 책의 "COUNT가 replay attack을 막는다"를 33.401이 "같은 보안 context에서 <b>같은 COUNT는 한 번만</b> 받아들인다"로 정의합니다.</p>
-<p><span class="check new">더 알기</span> 그럼 32 bit COUNT를 다 쓰면? 33.401은 "<i>local K<sub>eNB</sub> refresh (performed when PDCP COUNTs are about to wrap around)</i>"를 정해 둡니다(§7.2.9.1, <a href="../specs/4G/ts_133401v100700p.pdf#page=44">PDF p.44</a>). <b>intra-cell handover</b>로 키를 새로 만들고 COUNT를 처음부터 다시 씁니다. 같은 키로 같은 COUNT를 두 번 쓰지 않는 것이 핵심 규칙입니다.</p>
+<p><span class="check new">더 알기</span> 그럼 32 bit COUNT를 다 쓰면? 33.401은 "<i>local K<sub>eNB</sub> refresh (performed when PDCP COUNTs are about to wrap around)</i>"를 정해 둡니다(§7.2.9.1, <a href="../../specs/4G/ts_133401v100700p.pdf#page=44">PDF p.44</a>). <b>intra-cell handover</b>로 키를 새로 만들고 COUNT를 처음부터 다시 씁니다. 같은 키로 같은 COUNT를 두 번 쓰지 않는 것이 핵심 규칙입니다.</p>
 </div>
 
 <h3 id="s4-3-1">4.3.1 Integrity Protection — 봉인 도장</h3>
 
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=105">p.91–92</a> (Fig 4.3)</span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=105">p.91–92</a> (Fig 4.3)</span>
 <p>Integrity protection은 전달 중에 패킷이 <b>바뀌거나 끼워 넣어졌는지</b>를 알아내는 기능입니다. <b>MAC-I</b>(Message Authentication Code for Integrity)라는 <b>4 B</b> 코드를 씁니다. 입력은 다섯 가지입니다.</p>
 <ul>
   <li><b>KEY</b>: AS에서 만든 integrity 키</li>
@@ -360,30 +360,31 @@
 
 <div class="block ref"><span class="tag">📚 다른 책에서 함께 보기</span>
 <ul>
-  <li><b>참고 A</b> <i>LTE Signaling</i>: 1.7 LTE Security(<a href="../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=52">p.34</a>). <b>키 계층</b>(K<sub>ASME</sub> → K<sub>eNB</sub> → K<sub>RRCint</sub>, K<sub>RRCenc</sub>, K<sub>UPenc</sub>)을 그림으로 설명합니다. NAS 메시지는 NAS에서 한 번, 그것을 실은 RRC가 PDCP에서 또 한 번 암호화되는 <b>"이중 암호화"</b>도 짚습니다.</li>
-  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 1.8.3.2 Integrity and Ciphering(<a href="../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=67">p.38</a>). EPS 보안의 기본을 운용자 시점에서 정리합니다.</li>
+  <li><b>참고 A</b> <i>LTE Signaling</i>: 1.7 LTE Security(<a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=52">p.34</a>). <b>키 계층</b>(K<sub>ASME</sub> → K<sub>eNB</sub> → K<sub>RRCint</sub>, K<sub>RRCenc</sub>, K<sub>UPenc</sub>)을 그림으로 설명합니다. NAS 메시지는 NAS에서 한 번, 그것을 실은 RRC가 PDCP에서 또 한 번 암호화되는 <b>"이중 암호화"</b>도 짚습니다.</li>
+  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 1.8.3.2 Integrity and Ciphering(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=67">p.38</a>). EPS 보안의 기본을 운용자 시점에서 정리합니다.</li>
+  <li><b>참고 D</b> <i>LTE Security</i>: 8.3.2 RRC Signalling and User Plane Protection(<a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=152">p.138–140</a>). 보안을 RRC나 사용자 평면이 아니라 <b>PDCP 한 곳에</b> 둔 덕분에 신호와 데이터가 같은 구조를 씁니다. 같은 키와 bearer에서 <b>COUNT를 두 번 쓰면 keystream이 반복</b>되므로, 큰 데이터 전송에서는 eNB가 <b>셀 안 Handover(intra-cell handover)</b>로 키를 새로 바꿀 수 있다고 설명합니다. 또 무결성 검사 실패가 Re-establishment를 부르는 것은 가짜 메시지로 복구 절차를 유발하는 DoS 여지를 주지만, 지속되지 않고 전파 방해(jamming)보다 나쁘지 않아서 3GPP는 "context가 어긋났을 때 복구할 수 있는 것"을 더 중요하게 봤다고 합니다.</li>
 </ul>
 </div>
 
 <div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.323 §5.7 · TS 33.401 · TS 36.331 §5.3.7.2</span>
 <blockquote class="spec-quote">The integrity protection function includes both integrity protection and integrity verification and is performed in PDCP for PDCP entities associated with SRBs. The data unit that is integrity protected is <b>the PDU header and the data part of the PDU before ciphering</b>. … BEARER (defined as the radio bearer identifier in [6]. It will use the value <b>RB identity −1</b> as in [3]); KEY (K<sub>RRCint</sub>). … If the calculated X-MAC corresponds to the received MAC-I, integrity protection is verified successfully.
-<span class="cite">— TS 36.323 v10.3.0 §5.7 Integrity Protection and Verification · <a href="../specs/4G/ts_136323v100300p.pdf#page=19">PDF p.19–20</a></span></blockquote>
+<span class="cite">— TS 36.323 v10.3.0 §5.7 Integrity Protection and Verification · <a href="../../specs/4G/ts_136323v100300p.pdf#page=19">PDF p.19–20</a></span></blockquote>
 <blockquote class="spec-quote">The input parameters to the integrity algorithm are a 128-bit integrity key named KEY, a 32-bit COUNT, a <b>5-bit bearer identity</b> called BEARER, the 1-bit direction of the transmission i.e. DIRECTION, and the message itself i.e MESSAGE. The DIRECTION bit shall be 0 for uplink and 1 for downlink.
-<span class="cite">— TS 33.401 v10.7.0 Annex B.2.1 Inputs and outputs · <a href="../specs/4G/ts_133401v100700p.pdf#page=79">PDF p.79</a></span></blockquote>
-<p><span class="check ok">일치</span> 다섯 입력이 책과 같습니다. 실패하면 RRC는 "<i>upon integrity check failure indication from lower layers</i>" 조건으로 re-establishment를 시작합니다(36.331 §5.3.7.2, <a href="../specs/4G/ts_136331v102200p.pdf#page=55">PDF p.55</a>).</p>
-<p><span class="check diff">책보다 정확한 설명</span> 책은 DRB에 integrity가 없는 이유를 "4 B 오버헤드"로 설명합니다. 33.401은 이것을 <b>보안 구조의 규칙</b>으로 못 박습니다: "<i>User plane packets between the eNB and the UE shall not be integrity protected on the Uu interface.</i>"(§5.1.4.1, <a href="../specs/4G/ts_133401v100700p.pdf#page=18">PDF p.18</a>). 바로 다음 문장이 "RN과 DeNB 사이 S1/X2 메시지를 나르는 user plane은 integrity를 <b>반드시</b> 건다"입니다. 그래서 Rel-10 PDCP에 RN용 integrity가 따로 생겼습니다.</p>
+<span class="cite">— TS 33.401 v10.7.0 Annex B.2.1 Inputs and outputs · <a href="../../specs/4G/ts_133401v100700p.pdf#page=79">PDF p.79</a></span></blockquote>
+<p><span class="check ok">일치</span> 다섯 입력이 책과 같습니다. 실패하면 RRC는 "<i>upon integrity check failure indication from lower layers</i>" 조건으로 re-establishment를 시작합니다(36.331 §5.3.7.2, <a href="../../specs/4G/ts_136331v102200p.pdf#page=55">PDF p.55</a>).</p>
+<p><span class="check diff">책보다 정확한 설명</span> 책은 DRB에 integrity가 없는 이유를 "4 B 오버헤드"로 설명합니다. 33.401은 이것을 <b>보안 구조의 규칙</b>으로 못 박습니다: "<i>User plane packets between the eNB and the UE shall not be integrity protected on the Uu interface.</i>"(§5.1.4.1, <a href="../../specs/4G/ts_133401v100700p.pdf#page=18">PDF p.18</a>). 바로 다음 문장이 "RN과 DeNB 사이 S1/X2 메시지를 나르는 user plane은 integrity를 <b>반드시</b> 건다"입니다. 그래서 Rel-10 PDCP에 RN용 integrity가 따로 생겼습니다.</p>
 <p><span class="check new">더 알기 — 닭과 달걀</span> §5.7 NOTE: "<i>As the RRC message which activates the integrity protection function is itself integrity protected with the configuration included in this RRC message, this message needs first be decoded by RRC before the integrity protection verification could be performed.</i>" SecurityModeCommand는 <b>자기가 알려 주는 알고리즘으로 이미 도장이 찍혀</b> 옵니다. 그래서 UE는 먼저 내용을 읽어 알고리즘을 알아낸 뒤에야 도장을 확인할 수 있습니다(3장 RRC의 보안 활성화).</p>
 <pre class="asn">SecurityAlgorithmConfig ::= <span class="k">SEQUENCE</span> {
     cipheringAlgorithm      <span class="k">ENUMERATED</span> {eea0, eea1, eea2, spare5, …},   <span class="c">-- SRB와 DRB 암호</span>
     integrityProtAlgorithm  <span class="k">ENUMERATED</span> {<span class="h">eia0-v920</span>, eia1, eia2, spare5, …}  <span class="c">-- SRB 도장</span>
 }</pre>
-<p class="src">— TS 36.331 v10.22.0 §6.3.3 SecurityAlgorithmConfig · <a href="../specs/4G/ts_136331v102200p.pdf#page=201">PDF p.201</a>; 알고리즘 정의 TS 33.401 §5.1.3.2 · <a href="../specs/4G/ts_133401v100700p.pdf#page=17">PDF p.17</a></p>
+<p class="src">— TS 36.331 v10.22.0 §6.3.3 SecurityAlgorithmConfig · <a href="../../specs/4G/ts_136331v102200p.pdf#page=201">PDF p.201</a>; 알고리즘 정의 TS 33.401 §5.1.3.2 · <a href="../../specs/4G/ts_133401v100700p.pdf#page=17">PDF p.17</a></p>
 <p><span class="check new">더 알기</span> 128-EEA1/EIA1은 <b>SNOW 3G</b>, 128-EEA2/EIA2는 <b>AES</b> 기반입니다. <b>EIA0</b>(도장 없음)은 Rel-9에서 붙은 값이고, 33.401은 "<i>EIA0 shall only be used for unauthenticated emergency calls</i>"로 USIM 인증이 안 되는 긴급 전화에만 허용합니다. Rel-10 목록에는 ZUC 기반 EEA3/EIA3가 아직 없고 spare 자리만 있습니다.</p>
 </div>
 
 <h3 id="s4-3-2">4.3.2 Ciphering — 암호 잠금</h3>
 
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=106">p.92–93</a> (Fig 4.4)</span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=106">p.92–93</a> (Fig 4.4)</span>
 <p>Ciphering은 송신자와 수신자 사이의 <b>기밀성</b>을 지킵니다. 원문을 <b>ciphering keystream</b>과 <b>XOR</b>합니다. 같은 keystream이 없는 제3자는 원문을 복원할 수 없습니다. Keystream 입력은 KEY, COUNT, BEARER, DIRECTION, 그리고 <b>LENGTH</b>(필요한 keystream 길이)입니다. 수신 측은 같은 keystream으로 한 번 더 XOR해 원문을 되찾습니다.</p>
 <p><b>중요한 점:</b> 수신 측은 <b>복호가 잘못되었는지 알 방법이 없습니다</b>.</p>
 <ul>
@@ -429,16 +430,16 @@
 
 <div class="block ref"><span class="tag">📚 다른 책에서 함께 보기</span>
 <ul>
-  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 2.4.4 PDCP Ciphering(<a href="../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=84">p.55</a>). "Control plane 중 PDCP가 암호화하는 것은 RRC이고, NAS는 NAS 계층에서 따로 암호화한다"를 분명히 적습니다. SNOW 3G와 AES를 예로 듭니다.</li>
-  <li><b>참고 C</b> <i>Mobile Network Engineering</i>: 11.7 LTE Security(<a href="../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=233">p.212</a>). Fig 11.5가 구간별 보호를 정리합니다: 무선 구간 U-plane은 "ciphered using PDCP", S1/X2는 IPsec입니다. PDCP 보안은 <b>UE~eNB 구간만</b> 지킨다는 점이 잘 보입니다.</li>
+  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 2.4.4 PDCP Ciphering(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=84">p.55</a>). "Control plane 중 PDCP가 암호화하는 것은 RRC이고, NAS는 NAS 계층에서 따로 암호화한다"를 분명히 적습니다. SNOW 3G와 AES를 예로 듭니다.</li>
+  <li><b>참고 C</b> <i>Mobile Network Engineering</i>: 11.7 LTE Security(<a href="../../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=233">p.212</a>). Fig 11.5가 구간별 보호를 정리합니다: 무선 구간 U-plane은 "ciphered using PDCP", S1/X2는 IPsec입니다. PDCP 보안은 <b>UE~eNB 구간만</b> 지킨다는 점이 잘 보입니다.</li>
 </ul>
 </div>
 
 <div class="block spec"><span class="tag">📜 Spec 확인 — TS 33.401 Annex B.1 · TS 36.323 §5.6</span>
 <blockquote class="spec-quote">The input parameters to the ciphering algorithm are a 128-bit cipher key named KEY, a 32-bit COUNT, a 5-bit bearer identity BEARER, the 1-bit direction of the transmission i.e. DIRECTION, and the length of the keystream required i.e. LENGTH. … The input parameter LENGTH shall affect only the length of the KEYSTREAM BLOCK, not the actual bits in it.
-<span class="cite">— TS 33.401 v10.7.0 Annex B.1.1 · <a href="../specs/4G/ts_133401v100700p.pdf#page=78">PDF p.78</a></span></blockquote>
+<span class="cite">— TS 33.401 v10.7.0 Annex B.1.1 · <a href="../../specs/4G/ts_133401v100700p.pdf#page=78">PDF p.78</a></span></blockquote>
 <blockquote class="spec-quote">For the control plane, the data unit that is ciphered is the data part of the PDCP PDU … and the MAC-I … For the user plane, the data unit that is ciphered is the data part of the PDCP PDU …; <b>ciphering is not applicable to PDCP Control PDUs</b>. … KEY (the ciphering keys for the control plane and for the user plane are K<sub>RRCenc</sub> and K<sub>UPenc</sub>, respectively).
-<span class="cite">— TS 36.323 v10.3.0 §5.6 Ciphering and Deciphering · <a href="../specs/4G/ts_136323v100300p.pdf#page=19">PDF p.19</a></span></blockquote>
+<span class="cite">— TS 36.323 v10.3.0 §5.6 Ciphering and Deciphering · <a href="../../specs/4G/ts_136323v100300p.pdf#page=19">PDF p.19</a></span></blockquote>
 <p><span class="check ok">일치</span> 입력 다섯 가지와 XOR 구조가 같습니다. 33.401은 XOR을 "bit per bit binary addition"이라고 부릅니다.</p>
 <p><span class="check diff">책 문장만 보면 오해하기 쉬운 부분</span> 책은 "모든 패킷에 적용"이라고 합니다. spec 기준으로 정확히 말하면 다음과 같습니다.</p>
 <ol>
@@ -453,7 +454,7 @@
 <!-- ============================ 4.4 ============================ -->
 <h2 id="s4-4"><span class="num">4.4</span>Data Transfer — 발송 작업대의 순서</h2>
 
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=107">p.93–94</a> (Fig 4.5)</span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=107">p.93–94</a> (Fig 4.5)</span>
 <p><b>송신:</b> 위에서 받은 SDU는 <b>transmission buffer</b>에 쌓입니다. 송신 측은 언제든 SDU에 SN을 줄 수 있고, buffer의 SDU가 모두 SN을 받을 필요는 없습니다. 보낼 때는 SN 순서대로 다음을 차례로 합니다.</p>
 <ol>
   <li>Header compression (DRB)</li>
@@ -493,27 +494,27 @@
 
 <div class="block ref"><span class="tag">📚 다른 책에서 함께 보기</span>
 <ul>
-  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 2.4.5 PDCP In-Order Delivery(<a href="../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=84">p.55</a>). Reordering window가 <b>2048</b>이라는 숫자는 spec과 맞습니다. 그런데 "SN 구멍을 찾으면 PDCP가 status report를 <b>요청</b>한다"는 설명은 Rel-10 spec과 다릅니다. Rel-10에서 status report는 <b>re-establishment 때 한 번</b>, 그것도 설정된 경우에만 보냅니다(4.6.3절 §5.3.1). 요청(polling)은 Rel-13 LWA에서 생긴 <code>P</code> 비트 이야기입니다.</li>
+  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 2.4.5 PDCP In-Order Delivery(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=84">p.55</a>). Reordering window가 <b>2048</b>이라는 숫자는 spec과 맞습니다. 그런데 "SN 구멍을 찾으면 PDCP가 status report를 <b>요청</b>한다"는 설명은 Rel-10 spec과 다릅니다. Rel-10에서 status report는 <b>re-establishment 때 한 번</b>, 그것도 설정된 경우에만 보냅니다(4.6.3절 §5.3.1). 요청(polling)은 Rel-13 LWA에서 생긴 <code>P</code> 비트 이야기입니다.</li>
 </ul>
 </div>
 
 <div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.323 §5.1.1 · §5.1.2.1.2 · §4.5</span>
 <blockquote class="spec-quote">For a PDCP SDU received from upper layers, the UE shall: associate the PDCP SN corresponding to Next_PDCP_TX_SN to this PDCP SDU; … perform header compression of the PDCP SDU (if configured) …; perform integrity protection (if applicable), and ciphering (if applicable) using COUNT based on TX_HFN and the PDCP SN associated with this PDCP SDU …; increment Next_PDCP_TX_SN by one; if Next_PDCP_TX_SN &gt; Maximum_PDCP_SN: set Next_PDCP_TX_SN to 0; increment TX_HFN by one; submit the resulting PDCP Data PDU to lower layer.
-<span class="cite">— TS 36.323 v10.3.0 §5.1.1 UL Data Transfer Procedures · <a href="../specs/4G/ts_136323v100300p.pdf#page=12">PDF p.12</a></span></blockquote>
+<span class="cite">— TS 36.323 v10.3.0 §5.1.1 UL Data Transfer Procedures · <a href="../../specs/4G/ts_136323v100300p.pdf#page=12">PDF p.12</a></span></blockquote>
 <p><span class="check ok">일치</span> 순서(번호 → 압축 → 도장 → 잠금 → 전달)와 HFN 증가 규칙이 책 Fig 4.5와 같습니다. 도장 범위는 §5.7의 "PDU header and the data part of the PDU before ciphering"이 책의 "가상 헤더"입니다.</p>
-<p><span class="check diff">책에 빠진 디테일</span> 책은 "평소에는 reordering을 하지 않는다"고 합니다. 맞는 말이지만, AM DRB 수신 절차(§5.1.2.1.2, <a href="../specs/4G/ts_136323v100300p.pdf#page=12">PDF p.12–13</a>)는 <b>평소에도 항상</b> 두 가지를 검사합니다.</p>
+<p><span class="check diff">책에 빠진 디테일</span> 책은 "평소에는 reordering을 하지 않는다"고 합니다. 맞는 말이지만, AM DRB 수신 절차(§5.1.2.1.2, <a href="../../specs/4G/ts_136323v100300p.pdf#page=12">PDF p.12–13</a>)는 <b>평소에도 항상</b> 두 가지를 검사합니다.</p>
 <ul>
   <li><b>창(window) 검사</b>: Last_Submitted_PDCP_RX_SN에서 Reordering_Window(= <b>2048</b>, SN 공간의 절반) 밖에 있는 오래된 SN은 복호만 하고 버립니다.</li>
   <li><b>중복 검사</b>: "if a PDCP SDU with the same PDCP SN is stored: discard this PDCP SDU".</li>
 </ul>
-<p>평소에는 RLC AM이 순서대로 넘겨 주니 이 검사에 걸리는 일이 거의 없을 뿐입니다. v19 change history에도 Rel-8 CR "PDCP 'in-sequence delivery and duplicate elimination' <b>always on</b>"이 남아 있습니다(<a href="../specs/4G/ts_136323v190000p.pdf#page=57">v19 PDF p.57</a>).</p>
-<p><span class="check new">더 알기</span> §4.5 "Data available for transmission"은 MAC의 <b>BSR</b>(Buffer Status Report, 6장)을 위해 PDCP에 쌓인 양을 어떻게 셀지 정합니다(<a href="../specs/4G/ts_136323v100300p.pdf#page=11">PDF p.11</a>). 아직 처리 안 한 SDU는 SDU 크기로, 처리한 것은 PDU 크기로 셉니다. re-establishment 뒤 AM bearer라면 "다시 보낼 SDU"도 포함합니다. 단말이 "보낼 게 이만큼 있다"고 기지국에 보고하는 숫자가 PDCP에서 시작됩니다.</p>
+<p>평소에는 RLC AM이 순서대로 넘겨 주니 이 검사에 걸리는 일이 거의 없을 뿐입니다. v19 change history에도 Rel-8 CR "PDCP 'in-sequence delivery and duplicate elimination' <b>always on</b>"이 남아 있습니다(<a href="../../specs/4G/ts_136323v190000p.pdf#page=57">v19 PDF p.57</a>).</p>
+<p><span class="check new">더 알기</span> §4.5 "Data available for transmission"은 MAC의 <b>BSR</b>(Buffer Status Report, 6장)을 위해 PDCP에 쌓인 양을 어떻게 셀지 정합니다(<a href="../../specs/4G/ts_136323v100300p.pdf#page=11">PDF p.11</a>). 아직 처리 안 한 SDU는 SDU 크기로, 처리한 것은 PDU 크기로 셉니다. re-establishment 뒤 AM bearer라면 "다시 보낼 SDU"도 포함합니다. 단말이 "보낼 게 이만큼 있다"고 기지국에 보고하는 숫자가 PDCP에서 시작됩니다.</p>
 </div>
 
 <!-- ============================ 4.5 ============================ -->
 <h2 id="s4-5"><span class="num">4.5</span>SDU Discard — 마감 시간이 지난 서류</h2>
 
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=108">p.94–95</a></span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=108">p.94–95</a></span>
 <p>SDU discard는 송신 buffer가 넘치지 않게 하고, bearer의 <b>최대 지연 요구</b>를 지키기 위한 기능입니다.</p>
 <ul>
   <li>위에서 SDU를 받으면 그 SDU의 <b>discard timer</b>를 시작합니다. 한 번 시작하면 <b>만료될 때까지 멈추지 않습니다</b>.</li>
@@ -546,18 +547,18 @@
 
 <div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.323 §5.4 · §7.2 · TS 36.331</span>
 <blockquote class="spec-quote">When the discardTimer expires for a PDCP SDU, or the successful delivery of a PDCP SDU is confirmed by PDCP status report, the UE shall discard the PDCP SDU along with the corresponding PDCP PDU. If the corresponding PDCP PDU has already been submitted to lower layers the discard is indicated to lower layers.
-<span class="cite">— TS 36.323 v10.3.0 §5.4 PDCP discard · <a href="../specs/4G/ts_136323v100300p.pdf#page=17">PDF p.17</a></span></blockquote>
+<span class="cite">— TS 36.323 v10.3.0 §5.4 PDCP discard · <a href="../../specs/4G/ts_136323v100300p.pdf#page=17">PDF p.17</a></span></blockquote>
 <p><span class="check ok">일치</span> 두 가지 폐기 사유(타이머 만료, status report 확인)와 RLC 통보가 책과 같습니다.</p>
 <blockquote class="spec-quote">The transmitting side of each PDCP entity <b>for DRBs</b> shall maintain the following timers: a) discardTimer — The duration of the timer is configured by upper layers [3]. In the transmitter, a new timer is started upon reception of an SDU from upper layer.
-<span class="cite">— TS 36.323 v10.3.0 §7.2 Timers · <a href="../specs/4G/ts_136323v100300p.pdf#page=26">PDF p.26</a></span></blockquote>
-<p><span class="check diff">책과 다른 점</span> 책 4.1절의 "timer-based SDU discard for <b>SRB and DRB</b>"와 달리, spec은 discardTimer를 <b>DRB에만</b> 둡니다. RRC를 봐도 같습니다. <code>PDCP-Config</code>(discardTimer가 들어 있는 곳)는 <code>DRB-ToAddMod</code>에만 있고, <code>SRB-ToAddMod</code>에는 RLC와 logical channel 설정만 있습니다(36.331 v10.22.0 <a href="../specs/4G/ts_136331v102200p.pdf#page=188">PDF p.188</a>). RRC 메시지는 "늦으면 버려도 되는" 데이터가 아니기 때문입니다. 5G의 38.323 §7.3도 "<i>This timer is configured only for DRBs</i>"로 더 분명히 적었습니다.</p>
+<span class="cite">— TS 36.323 v10.3.0 §7.2 Timers · <a href="../../specs/4G/ts_136323v100300p.pdf#page=26">PDF p.26</a></span></blockquote>
+<p><span class="check diff">책과 다른 점</span> 책 4.1절의 "timer-based SDU discard for <b>SRB and DRB</b>"와 달리, spec은 discardTimer를 <b>DRB에만</b> 둡니다. RRC를 봐도 같습니다. <code>PDCP-Config</code>(discardTimer가 들어 있는 곳)는 <code>DRB-ToAddMod</code>에만 있고, <code>SRB-ToAddMod</code>에는 RLC와 logical channel 설정만 있습니다(36.331 v10.22.0 <a href="../../specs/4G/ts_136331v102200p.pdf#page=188">PDF p.188</a>). RRC 메시지는 "늦으면 버려도 되는" 데이터가 아니기 때문입니다. 5G의 38.323 §7.3도 "<i>This timer is configured only for DRBs</i>"로 더 분명히 적었습니다.</p>
 <p><span class="check new">더 알기</span> 핸드오버 때 UM DRB는 남은 SDU를 새 번호로 다시 보내는데, 이때 "<i>without restarting the discardTimer</i>"입니다(§5.2.1.2). 책 4.6.2절의 "discard timer는 다시 시작하지 않는다"와 같은 문장입니다. 마감 시계는 <b>처음 접수한 시각</b> 기준이라 지점을 옮겨도 계속 돕니다.</p>
 </div>
 
 <!-- ============================ 4.6 ============================ -->
 <h2 id="s4-6"><span class="num">4.6</span>Handover — 지점을 옮길 때</h2>
 
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=109">p.95</a></span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=109">p.95</a></span>
 <p>핸드오버 때 RRC의 요청으로 RLC와 함께 PDCP도 <b>re-establish</b>됩니다. 이때 header compression을 리셋하고, 보안 알고리즘과 키를 바꿉니다. bearer 종류마다 다른 것은 세 가지입니다.</p>
 <table>
   <tr><th>항목</th><th>SRB (4.6.1)</th><th>UM DRB (4.6.2)</th><th>AM DRB (4.6.3)</th></tr>
@@ -577,20 +578,20 @@
 
 <h3 id="s4-6-1">4.6.1 SRB — 전부 초기화</h3>
 
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=109">p.95</a></span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=109">p.95</a></span>
 <p>SRB는 송수신 양쪽의 <b>모든 변수와 buffer를 리셋</b>합니다. 옛 셀에서 만든 RRC 메시지는 새 셀에서 의미가 없을 수 있기 때문입니다. NAS 메시지는 NAS가 자체 재전송 장치를 갖고 있습니다. 결국 SRB의 PDCP re-establishment는 <b>PDCP entity를 새로 만드는 것</b>과 같습니다.</p>
 </div>
 
 <div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.323 §5.2.1.3 · §5.2.2.3</span>
 <blockquote class="spec-quote">When upper layers request a PDCP re-establishment, the UE shall: set Next_PDCP_TX_SN, and TX_HFN to 0; discard all stored PDCP SDUs and PDCP PDUs; <b>apply the ciphering and integrity protection algorithms and keys provided by upper layers</b> during the re-establishment procedure. … [DL] discard the PDCP Data PDUs that are received from lower layers due to the re-establishment of the lower layers; set Next_PDCP_RX_SN, and RX_HFN to 0; …
-<span class="cite">— TS 36.323 v10.3.0 §5.2.1.3, §5.2.2.3 Procedures for SRBs · <a href="../specs/4G/ts_136323v100300p.pdf#page=15">PDF p.15–16</a></span></blockquote>
+<span class="cite">— TS 36.323 v10.3.0 §5.2.1.3, §5.2.2.3 Procedures for SRBs · <a href="../../specs/4G/ts_136323v100300p.pdf#page=15">PDF p.15–16</a></span></blockquote>
 <p><span class="check ok">일치</span> 책 설명과 정확히 같습니다.</p>
 <p><span class="check new">더 알기 — COUNT를 0으로 되돌려도 괜찮은 이유</span> 4.3절에서 본 규칙은 "같은 키로 같은 COUNT를 두 번 쓰지 않는다"였습니다. SRB와 UM DRB는 COUNT를 0으로 되돌리니 위험해 보입니다. 그런데 re-establishment 절차마다 "<b>새 키를 적용한다</b>"가 함께 붙어 있습니다. 핸드오버마다 K<sub>eNB</sub>가 새로 만들어지므로(33.401의 K<sub>eNB</sub>* chaining), 같은 키에서 COUNT가 겹치지 않는다고 읽을 수 있습니다. 반대로 AM DRB는 COUNT를 유지하므로, 새 키 아래에서 <b>같은 SDU를 같은 COUNT로</b> 다시 암호화합니다.</p>
 </div>
 
 <h3 id="s4-6-2">4.6.2 UM DRB — 번호는 새로, 서류는 살린다</h3>
 
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=109">p.95–96</a> (Fig 4.6)</span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=109">p.95–96</a> (Fig 4.6)</span>
 <p>UM DRB는 COUNT를 초기화하지만 SDU와 PDU는 <b>버리지 않습니다</b>. 손실에 민감하지 않은 서비스라도, 버리면 QoS가 나빠지니 최소화합니다.</p>
 <ul>
   <li><b>수신 측:</b> RLC re-establishment로 올라온 PDU를 <b>먼저 처리</b>해 SDU로 만들고 SN 순서대로 위로 보낸 다음, PDCP re-establishment를 합니다.</li>
@@ -602,14 +603,14 @@
 
 <div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.323 §5.2.1.2 · §5.2.2.2</span>
 <blockquote class="spec-quote">When upper layers request a PDCP re-establishment, the UE shall: reset the header compression protocol for uplink (if configured); set Next_PDCP_TX_SN, and TX_HFN to 0; apply the ciphering algorithm and key …; for each PDCP SDU <b>already associated with a PDCP SN but for which a corresponding PDU has not previously been submitted to lower layers</b>: consider the PDCP SDUs as received from upper layer; perform transmission of the PDCP SDUs in ascending order of the COUNT value associated to the PDCP SDU prior to the PDCP re-establishment … without restarting the discardTimer.
-<span class="cite">— TS 36.323 v10.3.0 §5.2.1.2 Procedures for DRBs mapped on RLC UM · <a href="../specs/4G/ts_136323v100300p.pdf#page=15">PDF p.15</a></span></blockquote>
+<span class="cite">— TS 36.323 v10.3.0 §5.2.1.2 Procedures for DRBs mapped on RLC UM · <a href="../../specs/4G/ts_136323v100300p.pdf#page=15">PDF p.15</a></span></blockquote>
 <p><span class="check ok">일치</span> COUNT 초기화, 새 SN 부여, discardTimer 유지가 책과 같습니다. 수신 쪽 §5.2.2.2도 "process the PDCP Data PDUs that are received from lower layers due to the re-establishment … reset the header compression … set Next_PDCP_RX_SN, and RX_HFN to 0" 순서입니다. <b>처리 먼저, 초기화 나중</b>이라는 책의 강조가 spec 문장 순서 그대로입니다.</p>
 <p><span class="check diff">책에 빠진 디테일</span> 다시 보내는 대상은 정확히 "<b>SN은 받았지만 아직 RLC에 넘기지 않은</b> SDU"(그리고 아직 SN도 없는 SDU)입니다. <b>이미 RLC UM에 넘긴</b> PDU는 RLC re-establishment 때 RLC가 버리고, PDCP도 다시 보내지 않습니다. 책 Fig 4.6에서 12번이 영영 사라지는 이유입니다. "UM = 다시 보내지 않는다"는 원칙이 핸드오버에서도 지켜집니다.</p>
 </div>
 
 <h3 id="s4-6-3">4.6.3 AM DRB — 잃지 않는 핸드오버</h3>
 
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=111">p.97–99</a> (Fig 4.7)</span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=111">p.97–99</a> (Fig 4.7)</span>
 <p>평소 AM DRB의 무손실은 <b>AM RLC</b>가 status report와 재전송으로 보장합니다. 그런데 핸드오버 순간에는 RLC status report가 <b>최신이 아니고</b>, 직전에 보낸 것도 도착했다는 보장이 없습니다. 그래서 확인 안 된 RLC PDU가 남습니다.</p>
 <ul>
   <li><b>해법:</b> PDCP가 재전송합니다. 핸드오버 전에 RLC 확인을 못 받은 SDU만 핸드오버 뒤에 다시 보냅니다. 책은 이것을 <b>selective retransmission</b>이라 부릅니다.</li>
@@ -687,32 +688,32 @@
 
 <div class="block ref"><span class="tag">📚 다른 책에서 함께 보기</span>
 <ul>
-  <li><b>참고 A</b> <i>LTE Signaling</i>: 2.6.1.3 Step 3(<a href="../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=196">p.178</a>). 실제 X2 핸드오버 로그의 <b>X2AP SN Status Transfer</b> 메시지가 실려 있습니다. e-RAB마다 <code>uL-COUNTvalue</code>, <code>dL-COUNTvalue</code>가 각각 <code>pDCP-SN</code>과 <code>hFN</code>으로 들어 있습니다. 책의 "source eNB가 PDCP 상태 변수를 target으로 넘긴다"가 실제로는 이 메시지입니다.</li>
-  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 2.4.5 PDCP In-Order Delivery(<a href="../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=84">p.55</a>). 핸드오버와 연결 재확립 때 RLC가 리셋되면서 "SN에 구멍"이 생기는 상황을 설명합니다.</li>
+  <li><b>참고 A</b> <i>LTE Signaling</i>: 2.6.1.3 Step 3(<a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=196">p.178</a>). 실제 X2 핸드오버 로그의 <b>X2AP SN Status Transfer</b> 메시지가 실려 있습니다. e-RAB마다 <code>uL-COUNTvalue</code>, <code>dL-COUNTvalue</code>가 각각 <code>pDCP-SN</code>과 <code>hFN</code>으로 들어 있습니다. 책의 "source eNB가 PDCP 상태 변수를 target으로 넘긴다"가 실제로는 이 메시지입니다.</li>
+  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 2.4.5 PDCP In-Order Delivery(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=84">p.55</a>). 핸드오버와 연결 재확립 때 RLC가 리셋되면서 "SN에 구멍"이 생기는 상황을 설명합니다.</li>
 </ul>
 </div>
 
 <div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.323 §5.2.1.1 · §5.3</span>
 <blockquote class="spec-quote">When upper layers request a PDCP re-establishment, the UE shall: reset the header compression protocol for uplink (if configured); apply the ciphering algorithm and key provided by upper layers during the re-establishment procedure; <b>from the first PDCP SDU for which the successful delivery of the corresponding PDCP PDU has not been confirmed by lower layers, perform retransmission or transmission of all the PDCP SDUs already associated with PDCP SNs</b> in ascending order of the COUNT values associated to the PDCP SDU prior to the PDCP re-establishment …
-<span class="cite">— TS 36.323 v10.3.0 §5.2.1.1 Procedures for DRBs mapped on RLC AM · <a href="../specs/4G/ts_136323v100300p.pdf#page=15">PDF p.15</a></span></blockquote>
+<span class="cite">— TS 36.323 v10.3.0 §5.2.1.1 Procedures for DRBs mapped on RLC AM · <a href="../../specs/4G/ts_136323v100300p.pdf#page=15">PDF p.15</a></span></blockquote>
 <p><span class="check diff">책보다 정확한 설명</span> 책은 "확인 못 받은 SDU<b>만</b> 다시 보낸다(selective)"고 합니다. UE 송신 절차의 spec 문장은 "<b>확인 못 받은 첫 SDU부터, 그 뒤의 SN 붙은 SDU 전부</b>"입니다. 예를 들어 11 미확인, 12 확인, 13 미확인이면, 문장대로는 11, 12, 13을 모두 다시 보냅니다. 정말 "골라서" 보내게 해 주는 것은 <b>PDCP status report</b>입니다. §5.4가 "status report로 확인된 SDU는 버린다"고 하기 때문입니다. COUNT 유지와 같은 SN 재전송은 책과 같습니다(§5.2.1.1은 TX 변수를 초기화하지 않습니다).</p>
 <blockquote class="spec-quote">… compile a status report as indicated below <b>after processing the PDCP Data PDUs that are received from lower layers due to the re-establishment</b> … and submit it to lower layers as the first PDCP PDU for the transmission, by: setting the FMS field to the PDCP SN of the first missing PDCP SDU; if there is at least one out-of-sequence PDCP SDU stored, allocating a Bitmap field of length in bits equal to the number of PDCP SNs from and not including the first missing PDCP SDU up to and including the last out-of-sequence PDCP SDUs, <b>rounded up to the next multiple of 8</b>; setting as "0" in the corresponding position in the bitmap field for all PDCP SDUs that have not been received as indicated by lower layers, and <b>optionally PDCP SDUs for which decompression have failed</b>; indicating in the bitmap field as "1" for all other PDCP SDUs.
-<span class="cite">— TS 36.323 v10.3.0 §5.3.1 Transmit operation · <a href="../specs/4G/ts_136323v100300p.pdf#page=16">PDF p.16–17</a></span></blockquote>
+<span class="cite">— TS 36.323 v10.3.0 §5.3.1 Transmit operation · <a href="../../specs/4G/ts_136323v100300p.pdf#page=16">PDF p.16–17</a></span></blockquote>
 <p><span class="check ok">일치</span> "받은 PDU를 먼저 처리하고 그 결과로 보고"가 책과 같고, RRC의 <code>statusReportRequired</code>(AM DRB마다 선택)로 켭니다.</p>
 <p><span class="check diff">책 그림만 보면 오해하기 쉬운 부분</span> 책 Fig 4.7은 status report에 "NACK 12, 14 / <b>ACK 11</b>, 13, 15"라고 적습니다. 실제 PDU에는 <b>11이 따로 없습니다</b>. 수신 규칙(§5.3.2)이 "COUNT가 FMS보다 작은 SDU는 전달 확인된 것"으로 보기 때문에, FMS = 12 하나로 11 이하가 모두 ACK됩니다. 또 bitmap 0에는 "<b>복원(decompression)에 실패한 SDU</b>"를 넣어도 됩니다. ROHC가 깨진 SDU를 재전송으로 살리는 장치입니다.</p>
-<p><span class="check new">더 알기</span> 후속 Release(v19 §5.9)에는 PDCP re-establishment 없이 비슷한 일을 하는 <b>PDCP Data Recovery</b>가 생겼습니다. status report를 보내고 "<i>re-established AM RLC entity</i>"에 넘겼던 PDU를 확인 안 된 것부터 다시 보냅니다. 키와 COUNT는 그대로 두고 RLC만 다시 세울 때 쓰는 절차입니다. v19는 ROHC를 리셋할 때 "<i>start with an IR state in U-mode</i>"(IR = 전체 헤더를 보내는 초기 상태)까지 정해 두었습니다(<a href="../specs/4G/ts_136323v190000p.pdf#page=24">v19 PDF p.24</a>).</p>
+<p><span class="check new">더 알기</span> 후속 Release(v19 §5.9)에는 PDCP re-establishment 없이 비슷한 일을 하는 <b>PDCP Data Recovery</b>가 생겼습니다. status report를 보내고 "<i>re-established AM RLC entity</i>"에 넘겼던 PDU를 확인 안 된 것부터 다시 보냅니다. 키와 COUNT는 그대로 두고 RLC만 다시 세울 때 쓰는 절차입니다. v19는 ROHC를 리셋할 때 "<i>start with an IR state in U-mode</i>"(IR = 전체 헤더를 보내는 초기 상태)까지 정해 두었습니다(<a href="../../specs/4G/ts_136323v190000p.pdf#page=24">v19 PDF p.24</a>).</p>
 </div>
 
 <!-- ============================ 4.7 ============================ -->
 <h2 id="s4-7"><span class="num">4.7</span>PDCP PDU 형식 — 봉투 양식</h2>
 
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=113">p.99</a></span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=113">p.99</a></span>
 <p>PDU는 두 종류입니다. <b>Data PDU</b>는 IP 패킷이나 RRC 메시지를 나릅니다. <b>Control PDU</b>는 ROHC feedback이나 status report 같은 PDCP 제어 정보를 나르고, <b>SRB에는 쓰지 않습니다</b>. 책은 핵심 필드만 그리고, 바이트 정렬용 <b>예약(R) 비트</b>는 생략했습니다.</p>
 </div>
 
 <h3 id="s4-7-1">4.7.1 Data PDU</h3>
 
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=113">p.99–100</a> (Fig 4.8, 4.9)</span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=113">p.99–100</a> (Fig 4.8, 4.9)</span>
 <ul>
   <li>기본 구조는 <b>PDCP SN + Data</b>(SDU 하나)입니다.</li>
   <li><b>SRB</b>: 끝에 <b>MAC-I 4 B</b>가 붙습니다. SN은 <b>5 bit</b>로, RRC 메시지에는 충분합니다.</li>
@@ -722,7 +723,7 @@
 
 <h3 id="s4-7-2">4.7.2 Control PDU</h3>
 
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=114">p.100</a> (Fig 4.10, 4.11)</span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=114">p.100</a> (Fig 4.10, 4.11)</span>
 <ul>
   <li>구조는 <b>D/C 1 bit + PDU Type 3 bit + 제어 정보</b>입니다.</li>
   <li><b>ROHC feedback</b>: ROHC가 만든 feedback을 PDCP가 실어 나릅니다. Control PDU 하나에 <b>standalone feedback 하나</b>입니다. AM, UM DRB 모두 씁니다.</li>
@@ -783,20 +784,20 @@
 
 <div class="block ref"><span class="tag">📚 다른 책에서 함께 보기 — 다른 책의 틀린 설명</span>
 <ul>
-  <li><b>참고 A</b> <i>LTE Signaling</i>: 1.12.7(<a href="../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=135">p.117</a>)은 "7-bit 형식은 <b>RLC TM</b> 프레임 운반용", "D/C는 <b>user plane과 control plane</b>을 구분"이라고 적습니다. 둘 다 spec과 다릅니다. PDCP는 TM RLC 위에서 쓰지 않고(SRB0, BCCH 등에는 PDCP가 없음), 7-bit는 <b>UM DRB</b>용입니다. D/C는 <b>Data PDU와 Control PDU</b>를 구분합니다. Control plane(SRB) PDU에는 D/C 비트가 아예 없습니다.</li>
-  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 2.4.2 PDCP Data and Control SDUs(<a href="../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=83">p.54</a>)는 "12-bit SN은 <b>RLC AM에만</b> 적용"이라고 합니다. spec §6.2.3은 12-bit 형식이 "RLC AM <b>or RLC UM</b>"에 쓰인다고 합니다(책 4.7.1과 같음). 다만 15-bit/18-bit 확장 SN(Rel-11/13)은 AM 전용이 맞습니다.</li>
+  <li><b>참고 A</b> <i>LTE Signaling</i>: 1.12.7(<a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=135">p.117</a>)은 "7-bit 형식은 <b>RLC TM</b> 프레임 운반용", "D/C는 <b>user plane과 control plane</b>을 구분"이라고 적습니다. 둘 다 spec과 다릅니다. PDCP는 TM RLC 위에서 쓰지 않고(SRB0, BCCH 등에는 PDCP가 없음), 7-bit는 <b>UM DRB</b>용입니다. D/C는 <b>Data PDU와 Control PDU</b>를 구분합니다. Control plane(SRB) PDU에는 D/C 비트가 아예 없습니다.</li>
+  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 2.4.2 PDCP Data and Control SDUs(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=83">p.54</a>)는 "12-bit SN은 <b>RLC AM에만</b> 적용"이라고 합니다. spec §6.2.3은 12-bit 형식이 "RLC AM <b>or RLC UM</b>"에 쓰인다고 합니다(책 4.7.1과 같음). 다만 15-bit/18-bit 확장 SN(Rel-11/13)은 AM 전용이 맞습니다.</li>
 </ul>
 </div>
 
 <div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.323 §6.3</span>
 <blockquote class="spec-quote">6.3.2 PDCP SN — Length: 5, 7 or 12 bits … 5: SRBs; 7: DRBs, if configured by upper layers (pdcp-SN-Size); 12: DRBs, if configured by upper layers (pdcp-SN-Size). … 6.3.7 D/C — 0: Control PDU; 1: Data PDU. 6.3.8 PDU type — 000: PDCP status report; 001: Interspersed ROHC feedback packet; 010-111: reserved.
-<span class="cite">— TS 36.323 v10.3.0 §6.3.2, §6.3.7, §6.3.8 · <a href="../specs/4G/ts_136323v100300p.pdf#page=23">PDF p.23–24</a></span></blockquote>
+<span class="cite">— TS 36.323 v10.3.0 §6.3.2, §6.3.7, §6.3.8 · <a href="../../specs/4G/ts_136323v100300p.pdf#page=23">PDF p.23–24</a></span></blockquote>
 <p><span class="check ok">일치</span> SN 길이, D/C, PDU type이 책과 같습니다. 7-bit가 UM 전용인 것은 RRC에서 <code>pdcp-SN-Size</code>가 <code>rlc-UM</code> 안에만 있는 것으로도 확인됩니다(4.2절 ASN.1). AM DRB는 고를 것 없이 12-bit입니다.</p>
 <blockquote class="spec-quote">MAC-I — Length: 32 bits. … For control plane data that are not integrity protected, <b>the MAC-I field is still present and should be padded with padding bits set to 0</b>.
-<span class="cite">— TS 36.323 v10.3.0 §6.3.4 MAC-I · <a href="../specs/4G/ts_136323v100300p.pdf#page=24">PDF p.24</a></span></blockquote>
+<span class="cite">— TS 36.323 v10.3.0 §6.3.4 MAC-I · <a href="../../specs/4G/ts_136323v100300p.pdf#page=24">PDF p.24</a></span></blockquote>
 <p><span class="check diff">책에 빠진 디테일</span> SRB PDU에는 <b>integrity가 아직 꺼져 있어도 MAC-I 4 B 자리가 항상 있습니다</b>. 보안 활성화 전의 SRB1 메시지(예: RRCConnectionSetupComplete)도 끝에 0x00000000 네 바이트를 달고 갑니다. 수신 측이 "보안이 켜졌나"에 따라 형식을 바꿔 읽지 않아도 되게 한 설계입니다.</p>
 <blockquote class="spec-quote">The MSB of the first octet of the type "Bitmap" indicates whether or not the PDCP SDU with the SN (FMS + 1) modulo 4096 has been received and, optionally decompressed correctly. … 0: PDCP SDU with PDCP SN = (FMS + bit position) modulo 4096 is missing in the receiver. … 1: … does not need to be retransmitted.
-<span class="cite">— TS 36.323 v10.3.0 §6.3.10 Bitmap · <a href="../specs/4G/ts_136323v100300p.pdf#page=25">PDF p.25</a></span></blockquote>
+<span class="cite">— TS 36.323 v10.3.0 §6.3.10 Bitmap · <a href="../../specs/4G/ts_136323v100300p.pdf#page=25">PDF p.25</a></span></blockquote>
 <p><span class="check ok">일치</span> 책의 "SN = FMS + bit position"에 spec은 <b>modulo 4096</b>(12-bit SN 공간)을 붙입니다. FMS가 4090 근처면 bitmap이 0번 쪽으로 넘어갑니다. 1의 뜻이 "받았다"가 아니라 "<b>다시 보낼 필요 없다</b>"인 점도 눈여겨볼 만합니다. 받았지만 복원에 실패한 SDU를 0으로 표시할 수 있게 하려는 표현입니다.</p>
 <p><span class="check new">더 알기</span> 모든 PDU는 octet 정렬입니다(§6.2.1). 예약값이나 잘못된 값이 든 PDU는 그냥 버립니다(§5.8). Rel-10에는 RN용 형식(§6.2.8)이 하나 더 있습니다. DRB 12-bit 형식 끝에 MAC-I가 붙은 모양입니다.</p>
 </div>
@@ -807,30 +808,30 @@
 <div class="block spec"><span class="tag">📜 PDCP의 계보: 3G → LTE Rel-10 → LTE 후속 Release → 5G</span>
 <table>
   <tr><th>세대</th><th>Spec</th><th>보안</th><th>SN</th><th>원문 포인트</th></tr>
-  <tr><td><b>3G</b></td><td><a href="../specs/3G/ts_125323v190000p.pdf#page=11">TS 25.323 §5</a></td><td><b>PDCP 밖</b> (암호 RLC/MAC, 도장 RRC)</td><td>lossless relocation용만</td><td>"header compression …; transfer of user data; maintenance of PDCP sequence numbers for radio bearers that are configured to support <b>lossless SRNS Relocation</b>…" 기능 목록에 ciphering이 없습니다. 3G RRC는 "<i>ciphering … at the <b>RLC sequence number</b> indicated in …</i>"처럼 RLC SN으로 COUNT-C를 맞춥니다(<a href="../specs/3G/ts_125331v190001p.pdf#page=160">25.331 PDF p.160</a>).</td></tr>
-  <tr><td><b>4G Rel-8~10</b></td><td><a href="../specs/4G/ts_136323v100300p.pdf#page=11">TS 36.323 v10.3.0</a></td><td><b>PDCP 안</b>: SRB 도장 + 전부 암호</td><td>5 / 7 / 12</td><td>이 책의 내용입니다. 보안이 PDCP로 들어오면서 Control plane(RRC)도 PDCP를 지나게 되었습니다.</td></tr>
-  <tr><td><b>LTE 후속</b></td><td><a href="../specs/4G/ts_136323v190000p.pdf#page=49">TS 36.323 v19.0.0</a></td><td>같음</td><td>5 / 7 / 12 / <b>15</b> / 16(sidelink) / <b>18</b></td><td>RRC에서 <code>pdcp-SN-Size-v1130 {len15bits}</code>(Rel-11), <code>pdcp-SN-Size-v1310 {len18bits}</code>(Rel-13)로 붙었습니다(<a href="../specs/4G/ts_136331v190400p.pdf#page=605">36.331 v19 PDF p.605</a>). 그 밖에 Rel-12 Dual Connectivity split bearer와 <code>t-Reordering-r12</code>, Rel-13 LWA(Wi-Fi 결합), Rel-15 <b>PDCP duplication</b>과 UDC(상향 데이터 압축), Rel-16 EHC(Ethernet 헤더 압축)와 DAPS 핸드오버가 더해졌습니다.</td></tr>
-  <tr><td><b>5G NR</b></td><td><a href="../specs/5G/ts_138323v190100p.pdf#page=16">TS 38.323 v19.1.0</a></td><td>SRB 도장 항상, <b>DRB 도장 선택</b></td><td><b>12 / 18</b> (SRB도 12)</td><td>Reordering은 항상 <code>t-Reordering</code>으로, <b>out-of-order delivery</b> 선택 가능, <b>COUNT는 wrap하지 않음</b>, status report의 FMS가 <b>32-bit FMC</b>(COUNT 전체)로 바뀜, PDCP entity 하나에 RLC entity <b>최대 8개</b>(duplication). 위에 <b>SDAP</b> 층이 새로 생김.</td></tr>
+  <tr><td><b>3G</b></td><td><a href="../../specs/3G/ts_125323v190000p.pdf#page=11">TS 25.323 §5</a></td><td><b>PDCP 밖</b> (암호 RLC/MAC, 도장 RRC)</td><td>lossless relocation용만</td><td>"header compression …; transfer of user data; maintenance of PDCP sequence numbers for radio bearers that are configured to support <b>lossless SRNS Relocation</b>…" 기능 목록에 ciphering이 없습니다. 3G RRC는 "<i>ciphering … at the <b>RLC sequence number</b> indicated in …</i>"처럼 RLC SN으로 COUNT-C를 맞춥니다(<a href="../../specs/3G/ts_125331v190001p.pdf#page=160">25.331 PDF p.160</a>).</td></tr>
+  <tr><td><b>4G Rel-8~10</b></td><td><a href="../../specs/4G/ts_136323v100300p.pdf#page=11">TS 36.323 v10.3.0</a></td><td><b>PDCP 안</b>: SRB 도장 + 전부 암호</td><td>5 / 7 / 12</td><td>이 책의 내용입니다. 보안이 PDCP로 들어오면서 Control plane(RRC)도 PDCP를 지나게 되었습니다.</td></tr>
+  <tr><td><b>LTE 후속</b></td><td><a href="../../specs/4G/ts_136323v190000p.pdf#page=49">TS 36.323 v19.0.0</a></td><td>같음</td><td>5 / 7 / 12 / <b>15</b> / 16(sidelink) / <b>18</b></td><td>RRC에서 <code>pdcp-SN-Size-v1130 {len15bits}</code>(Rel-11), <code>pdcp-SN-Size-v1310 {len18bits}</code>(Rel-13)로 붙었습니다(<a href="../../specs/4G/ts_136331v190400p.pdf#page=605">36.331 v19 PDF p.605</a>). 그 밖에 Rel-12 Dual Connectivity split bearer와 <code>t-Reordering-r12</code>, Rel-13 LWA(Wi-Fi 결합), Rel-15 <b>PDCP duplication</b>과 UDC(상향 데이터 압축), Rel-16 EHC(Ethernet 헤더 압축)와 DAPS 핸드오버가 더해졌습니다.</td></tr>
+  <tr><td><b>5G NR</b></td><td><a href="../../specs/5G/ts_138323v190100p.pdf#page=16">TS 38.323 v19.1.0</a></td><td>SRB 도장 항상, <b>DRB 도장 선택</b></td><td><b>12 / 18</b> (SRB도 12)</td><td>Reordering은 항상 <code>t-Reordering</code>으로, <b>out-of-order delivery</b> 선택 가능, <b>COUNT는 wrap하지 않음</b>, status report의 FMS가 <b>32-bit FMC</b>(COUNT 전체)로 바뀜, PDCP entity 하나에 RLC entity <b>최대 8개</b>(duplication). 위에 <b>SDAP</b> 층이 새로 생김.</td></tr>
 </table>
 <p><b>이야기로 읽기:</b> 3G에서 PDCP는 이름 그대로 "IP를 무선에 맞추는(convergence)" 압축 층이었고, 암호는 RLC가 맡았습니다. 그래서 3G의 COUNT-C는 <b>RLC SN</b>으로 셌습니다. LTE는 보안을 PDCP로 옮기고 <b>PDCP SN</b>을 만들었습니다. RLC는 핸드오버 때 리셋되지만 PDCP SN은 이어 갈 수 있어서, "핸드오버해도 잃지 않는" 기능이 PDCP에 자연스럽게 붙었습니다(4.6.3절). 그 뒤로 PDCP는 "여러 길(DC, CA, Wi-Fi, 복제)로 나눠 보내고 다시 모으는" 층으로 커졌고, 5G에서는 reordering이 PDCP의 <b>기본 업무</b>가 되었습니다.</p>
 </div>
 
 <div class="block spec"><span class="tag">📜 5G NR PDCP — 원문으로 보는 변화</span>
 <blockquote class="spec-quote">Length: <b>12 or 18 bits</b> … 12: SRBs, UM DRBs, AM DRBs …; 18: UM DRBs, AM DRBs …
-<span class="cite">— TS 38.323 v19.1.0 §6.3.2 PDCP SN · <a href="../specs/5G/ts_138323v190100p.pdf#page=45">PDF p.45</a></span></blockquote>
+<span class="cite">— TS 38.323 v19.1.0 §6.3.2 PDCP SN · <a href="../../specs/5G/ts_138323v190100p.pdf#page=45">PDF p.45</a></span></blockquote>
 <p>5-bit와 7-bit가 사라졌습니다. <b>SRB도 12-bit</b>를 쓰고, 18-bit는 UM DRB에도 쓸 수 있습니다(LTE에서 15/18-bit는 AM 전용).</p>
 <blockquote class="spec-quote">The integrity protection is always applied to PDCP Data PDUs of SRBs. … The integrity protection is applied to PDCP Data PDUs of DRBs … <b>for which integrity protection is configured</b>.
-<span class="cite">— TS 38.323 v19.1.0 §5.9 Integrity protection and verification · <a href="../specs/5G/ts_138323v190100p.pdf#page=29">PDF p.29</a></span></blockquote>
-<p>4.3.1절에서 본 "Uu의 user plane은 integrity 금지"(33.401)가 5G에서는 <b>DRB마다 켤 수 있는 선택</b>으로 바뀌었습니다(38.331 <code>PDCP-Config</code>의 <code>integrityProtection ENUMERATED {enabled}</code>, <a href="../specs/5G/ts_138331v190400p.pdf#page=1044">PDF p.1044</a>). 켜면 DRB PDU에도 MAC-I가 붙습니다(§6.3.4).</p>
+<span class="cite">— TS 38.323 v19.1.0 §5.9 Integrity protection and verification · <a href="../../specs/5G/ts_138323v190100p.pdf#page=29">PDF p.29</a></span></blockquote>
+<p>4.3.1절에서 본 "Uu의 user plane은 integrity 금지"(33.401)가 5G에서는 <b>DRB마다 켤 수 있는 선택</b>으로 바뀌었습니다(38.331 <code>PDCP-Config</code>의 <code>integrityProtection ENUMERATED {enabled}</code>, <a href="../../specs/5G/ts_138331v190400p.pdf#page=1044">PDF p.1044</a>). 켜면 DRB PDU에도 MAC-I가 붙습니다(§6.3.4).</p>
 <blockquote class="spec-quote">… if RCVD_COUNT &gt;= RX_NEXT: update RX_NEXT to RCVD_COUNT + 1. <b>if outOfOrderDelivery is configured: deliver the resulting PDCP SDU to upper layers</b> …; if RCVD_COUNT = RX_DELIV: deliver to upper layers in ascending order of the associated COUNT value … if t-Reordering is not running …, and RX_DELIV &lt; RX_NEXT: update RX_REORD to RX_NEXT; start t-Reordering.
-<span class="cite">— TS 38.323 v19.1.0 §5.2.2.1 Actions when a PDCP Data PDU is received from lower layers · <a href="../specs/5G/ts_138323v190100p.pdf#page=22">PDF p.21–22</a></span></blockquote>
+<span class="cite">— TS 38.323 v19.1.0 §5.2.2.1 Actions when a PDCP Data PDU is received from lower layers · <a href="../../specs/5G/ts_138323v190100p.pdf#page=22">PDF p.21–22</a></span></blockquote>
 <p>LTE Rel-10에서는 "핸드오버 때만" 하던 reordering이, NR에서는 <b>항상 동작</b>합니다. NR의 RLC는 순서대로 넘겨 주지 않기 때문입니다(5장에서 다룹니다). 빠진 PDU는 <code>t-Reordering</code>이 만료될 때까지만 기다립니다. TCP처럼 순서가 중요하지 않은 상위 계층은 <code>outOfOrderDelivery</code>로 기다림 자체를 없앨 수 있습니다.</p>
 <blockquote class="spec-quote">NOTE: <b>COUNT does not wrap around.</b>
-<span class="cite">— TS 38.323 v19.1.0 §6.3.5 COUNT · <a href="../specs/5G/ts_138323v190100p.pdf#page=46">PDF p.46</a></span></blockquote>
-<p>LTE의 §6.3.5 NOTE는 "COUNT가 2<sup>32</sup>−1 다음 0으로 돌 수 있으니 비교할 때 조심하라"였습니다. NR은 반대로 <b>절대 돌지 않는다</b>고 선언합니다. 돌기 전에 키를 바꾸라는 뜻입니다(4.3절의 K<sub>eNB</sub> refresh와 같은 생각). 그래서 NR의 수신 변수(RX_NEXT, RX_DELIV)는 SN이 아니라 <b>COUNT 전체</b>로 정의되고, status report도 <b>FMC</b>(First Missing COUNT, 32 bit)를 씁니다(<a href="../specs/5G/ts_138323v190100p.pdf#page=47">§6.3.9, PDF p.47</a>).</p>
+<span class="cite">— TS 38.323 v19.1.0 §6.3.5 COUNT · <a href="../../specs/5G/ts_138323v190100p.pdf#page=46">PDF p.46</a></span></blockquote>
+<p>LTE의 §6.3.5 NOTE는 "COUNT가 2<sup>32</sup>−1 다음 0으로 돌 수 있으니 비교할 때 조심하라"였습니다. NR은 반대로 <b>절대 돌지 않는다</b>고 선언합니다. 돌기 전에 키를 바꾸라는 뜻입니다(4.3절의 K<sub>eNB</sub> refresh와 같은 생각). 그래서 NR의 수신 변수(RX_NEXT, RX_DELIV)는 SN이 아니라 <b>COUNT 전체</b>로 정의되고, status report도 <b>FMC</b>(First Missing COUNT, 32 bit)를 씁니다(<a href="../../specs/5G/ts_138323v190100p.pdf#page=47">§6.3.9, PDF p.47</a>).</p>
 <blockquote class="spec-quote">The SDAP sublayer supports the following functions: transfer of user plane data; mapping between a QoS flow and a DRB for both DL and UL; … marking QoS flow ID in both DL and UL packets; reflective QoS flow to DRB mapping for the UL SDAP data PDUs.
-<span class="cite">— TS 37.324 v19.0.0 §4.4 Functions · <a href="../specs/5G/ts_137324v190000p.pdf#page=10">PDF p.10</a></span></blockquote>
-<p>5G에서는 PDCP 위에 <b>SDAP</b>이 생겼습니다. LTE에서는 EPS bearer와 DRB가 1:1이라 "어느 bearer로 보낼지"가 단순했습니다. 5G는 PDU session 안의 여러 <b>QoS flow</b>를 DRB에 묶어 담고, 그 표시(QFI)를 SDAP 헤더에 씁니다. 그래서 NR PDCP의 암호화는 "<i>the data part … except the SDAP header</i>"처럼 <b>SDAP 헤더를 빼고</b> 합니다(38.323 §5.8, <a href="../specs/5G/ts_138323v190100p.pdf#page=29">PDF p.29</a>). 기지국이 QoS flow를 보고 처리할 수 있게 하려는 것입니다.</p>
+<span class="cite">— TS 37.324 v19.0.0 §4.4 Functions · <a href="../../specs/5G/ts_137324v190000p.pdf#page=10">PDF p.10</a></span></blockquote>
+<p>5G에서는 PDCP 위에 <b>SDAP</b>이 생겼습니다. LTE에서는 EPS bearer와 DRB가 1:1이라 "어느 bearer로 보낼지"가 단순했습니다. 5G는 PDU session 안의 여러 <b>QoS flow</b>를 DRB에 묶어 담고, 그 표시(QFI)를 SDAP 헤더에 씁니다. 그래서 NR PDCP의 암호화는 "<i>the data part … except the SDAP header</i>"처럼 <b>SDAP 헤더를 빼고</b> 합니다(38.323 §5.8, <a href="../../specs/5G/ts_138323v190100p.pdf#page=29">PDF p.29</a>). 기지국이 QoS flow를 보고 처리할 수 있게 하려는 것입니다.</p>
 </div>
 
 <!-- ============================ summary ============================ -->
