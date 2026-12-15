@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>네트워크 공학 (Keshav) 학습 노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<main class="wide">
+  <header class="chapter-head">
+    <div class="kicker">STUDY NOTES · S. Keshav, An Engineering Approach to Computer Networking (Addison-Wesley, 1997)</div>
+    <h1>네트워크 공학 학습 노트</h1>
+    <p><b>전화망, 인터넷, ATM</b> 세 가지 망을 나란히 놓고, 설계자가 <b>어떤 제약 아래에서 무엇을 내주고 무엇을 얻었는지</b>를 공부합니다. 다른 네 노트가 "LTE는 이렇게 정했다"를 본다면, 이 노트는 "그런 결정은 보통 어떤 원리에서 나오나"를 봅니다. 교재는 저자가 공개한 <b>강의 슬라이드 16장</b>입니다.</p>
+    <div class="legend">
+      <span class="l-book">📖 ① 슬라이드 내용과 풀이</span>
+      <span class="l-analogy">🏠 ② 일상 비유 + 삽화</span>
+      <span class="l-ref">📚 ③ LTE에서는 이렇게 쓰였다</span>
+      <span class="l-why">🤔 왜 이렇게 만들었을까</span>
+    </div>
+  </header>
+
+  <div class="part">PART 1 · 세 가지 망</div>
+  <div class="chapters">
+    <div class="ch"><span class="badge">예정</span><div class="n">1장 · 슬라이드 8장</div><div class="t">Atoms, Bits, and Networks</div><div class="s">정보를 원자가 아니라 비트로 옮긴다는 것 · 흔한 망 기술 · 망을 "공학"으로 본다는 뜻</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">2장 · 슬라이드 28장</div><div class="t">The Telephone Network</div><div class="s">단말 · 전송과 multiplexing · switching · signaling · 셀룰러 통신과 그 문제</div><div class="x">↔ 무선 1장 (회선 교환에서 EPS로)</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">3장 · 슬라이드 20장</div><div class="t">The Internet</div><div class="s">packet과 store-and-forward · addressing · routing · endpoint control · 인터넷이 풀지 못한 숙제</div><div class="x">↔ 무선 1장 (all-IP)</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">4장 · 슬라이드 17장</div><div class="t">ATM Networks</div><div class="s">virtual circuit · 고정 크기의 작은 packet · statistical multiplexing · integrated service</div><div class="x">↔ 무선 1장 (bearer와 QoS)</div></div>
+  </div>
+
+  <div class="part">PART 2 · 생각하는 도구</div>
+  <div class="chapters">
+    <div class="ch"><span class="badge">예정</span><div class="n">5장 · 슬라이드 31장</div><div class="t">Protocol Layering</div><div class="s">peer entity와 protocol · 계층으로 나누는 이유와 그 대가 · OSI 7계층 · 왜 일곱인가</div><div class="x">↔ 무선 1장 (protocol stack), 4~6장 (PDCP/RLC/MAC)</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">6장 · 슬라이드 35장 · <b>먼저 읽기를 권함</b></div><div class="t">System Design</div><div class="s">자원 제약(시간, 공간, 계산, 돈, 노동) · multiplexing · batching · locality · hierarchy · indirection · randomization · soft state · hysteresis · data와 control의 분리</div><div class="x">↔ 모든 노트의 🤔 왜 블록</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">7장 · 슬라이드 59장</div><div class="t">Multiple Access</div><div class="s">FDMA · TDMA · CDMA · FDD와 TDD · 중앙 집중과 분산 · polling과 reservation · CSMA · ALOHA와 slotted ALOHA</div><div class="x">↔ 무선 6장 MAC (scheduling, RACH)</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">8장 · 슬라이드 63장</div><div class="t">Switching</div><div class="s">circuit switching과 packet switching · switch fabric · blocking · buffering 위치와 head-of-line blocking</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">9장 · 슬라이드 64장</div><div class="t">Scheduling</div><div class="s">fairness와 성능 보장 · priority · work-conserving 여부 · weighted round robin과 WFQ · packet drop 전략</div><div class="x">↔ 무선 6장 MAC (logical channel prioritization)</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">10장 · 슬라이드 21장</div><div class="t">Naming and Addressing</div><div class="s">이름과 주소가 둘 다 필요한 이유 · hierarchy · 전화망, 인터넷, ATM의 주소 · name resolution</div><div class="x">↔ Idle 단원 1, 8 (IMSI, GUTI, TA) · 보안 (identity)</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">11장 · 슬라이드 101장</div><div class="t">Routing</div><div class="s">전화망의 routing · distance vector와 link state · link cost 고르기 · hierarchical routing · multicast · 움직이는 단말</div><div class="x">↔ Idle 단원 8, 9 (위치 등록, Paging)</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">12장 · 슬라이드 32장</div><div class="t">Error Control</div><div class="s">CRC · sequence number와 그 크기 · 3-way handshake · timeout과 NACK · go-back-N과 selective retransmission</div><div class="x">↔ 무선 4장 PDCP (SN, COUNT), 5장 RLC (ARQ), 6장 (HARQ)</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">13장 · 슬라이드 57장</div><div class="t">Flow Control</div><div class="s">open loop와 closed loop · leaky bucket · window와 rate · hop-by-hop과 end-to-end · TCP</div><div class="x">↔ 무선 5장 RLC (window), 6장 MAC (BSR, token bucket)</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">14장 · 슬라이드 90장</div><div class="t">Traffic Management</div><div class="s">utility와 경제 원리 · traffic class · 시간 척도별 수단 · signaling · admission control · soft state</div><div class="x">↔ 무선 1장 (QoS, bearer) · Idle 단원 7 (access barring)</div></div>
+  </div>
+
+  <div class="part">PART 3 · 실제</div>
+  <div class="chapters">
+    <div class="ch"><span class="badge">예정</span><div class="n">15장 · 슬라이드 43장</div><div class="t">Common Protocols</div><div class="s">전화망(SDH, SS7) · 인터넷(IP, ICMP, TCP, HTTP) · ATM(AAL, SSCOP) · IP-over-ATM</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">16장 · 슬라이드 14장</div><div class="t">Protocol Implementation</div><div class="s">protocol을 kernel과 user space에 나누는 방법 · interface · upcall · 경험칙</div></div>
+  </div>
+
+  <h2>📚 참고 자료</h2>
+  <h3>교재가 되는 슬라이드</h3>
+  <p>저자가 Cornell 대학 사이트에 직접 올린 자료입니다. 슬라이드 목록 페이지에 "자유롭게 복사하고 다시 써도 된다"는 저자의 안내가 있습니다. 아래 링크는 모두 원본 사이트로 갑니다.</p>
+  <table>
+    <tr><th>장</th><th>슬라이드 원본 (PDF)</th><th>장</th><th>슬라이드 원본 (PDF)</th></tr>
+    <tr><td>1</td><td><a href="https://www.cs.cornell.edu/skeshav/book/slides/atoms_bits_networks/atoms_bits_networks.pdf">Atoms, Bits, and Networks</a></td><td>9</td><td><a href="https://www.cs.cornell.edu/skeshav/book/slides/scheduling/scheduling.pdf">Scheduling</a></td></tr>
+    <tr><td>2</td><td><a href="https://www.cs.cornell.edu/skeshav/book/slides/telephone/telephone.pdf">The Telephone Network</a></td><td>10</td><td><a href="https://www.cs.cornell.edu/skeshav/book/slides/naming_and_addressing/naming_and_addressing.pdf">Naming and Addressing</a></td></tr>
+    <tr><td>3</td><td><a href="https://www.cs.cornell.edu/skeshav/book/slides/internet/internet.pdf">The Internet</a></td><td>11</td><td><a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf">Routing</a></td></tr>
+    <tr><td>4</td><td><a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf">ATM Networks</a></td><td>12</td><td><a href="https://www.cs.cornell.edu/skeshav/book/slides/error_control/error_control.pdf">Error Control</a></td></tr>
+    <tr><td>5</td><td><a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf">Protocol Layering</a></td><td>13</td><td><a href="https://www.cs.cornell.edu/skeshav/book/slides/flow_control/flow_control.pdf">Flow Control</a></td></tr>
+    <tr><td>6</td><td><a href="https://www.cs.cornell.edu/skeshav/book/slides/system_design/system_design.pdf">System Design</a></td><td>14</td><td><a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf">Traffic Management</a></td></tr>
+    <tr><td>7</td><td><a href="https://www.cs.cornell.edu/skeshav/book/slides/multiple_access/multiple_access.pdf">Multiple Access</a></td><td>15</td><td><a href="https://www.cs.cornell.edu/skeshav/book/slides/common_protocols/common_protocols.pdf">Common Protocols</a></td></tr>
+    <tr><td>8</td><td><a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf">Switching</a></td><td>16</td><td><a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_implementation/protocol_implementation.pdf">Protocol Implementation</a></td></tr>
+  </table>
+  <p class="src">전체 목록: <a href="https://www.cs.cornell.edu/skeshav/book/slides/">cs.cornell.edu/skeshav/book/slides</a>. 책 본문(688쪽)은 폴더에 없습니다. 그래서 이 노트는 슬라이드에 적힌 내용까지만 "교재 내용"으로 다루고, 슬라이드가 한 줄로 넘어간 곳을 풀어 쓴 부분은 "이 노트의 풀이"라고 따로 표시합니다. 책이 생기면 ① 블록에 쪽 번호와 함께 보탭니다.</p>
+
+  <h3>읽을 때 알아 둘 점</h3>
+  <table>
+    <tr><th>점</th><th>설명</th></tr>
+    <tr><td>1997년 책입니다</td><td>ATM의 비중이 크고, LTE나 무선 접속망은 나오지 않습니다. 기술의 최신 여부가 아니라 <b>판단하는 틀</b>을 얻으려고 읽습니다.</td></tr>
+    <tr><td>6장부터 읽어도 됩니다</td><td>System Design 장의 설계 기법 목록이 나머지 장과 LTE 노트의 🤔 왜 블록을 묶는 열쇠입니다.</td></tr>
+    <tr><td>③ 블록은 LTE로 잇습니다</td><td>각 절 끝에서 "이 원리가 LTE의 어디에 쓰였나"를 다른 노트의 해당 절로 링크합니다. 이 연결은 책이 아니라 이 노트가 붙인 것입니다.</td></tr>
+  </table>
+
+  <h3>함께 보는 자료</h3>
+  <table>
+    <tr><th>자료</th><th>쓰임</th></tr>
+    <tr><td><a href="../radio/index.html">📡 무선 프로토콜 노트</a></td><td>multiple access, scheduling, error control, flow control이 MAC, RLC, PDCP에서 실제로 어떻게 정해졌는지</td></tr>
+    <tr><td><a href="../idle/index.html">🌙 Idle Mode 노트</a></td><td>hierarchy(Tracking Area), randomization(access barring), hysteresis(셀 재선택)의 실례</td></tr>
+    <tr><td><a href="../security/index.html">🔐 LTE Security 노트</a></td><td>naming과 identity, signaling 보호</td></tr>
+    <tr><td><a href="../ntn/index.html">🛰️ NTN 노트</a></td><td>지연이 아주 길어질 때 error control과 multiple access의 전제가 어떻게 깨지는지</td></tr>
+  </table>
+</main>
+</body>
+</html>

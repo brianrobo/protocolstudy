@@ -57,6 +57,7 @@
 │  ├─ security/          ← 🔐 LTE Security 노트: index.html, chNN-….html
 │  ├─ idle/              ← 🌙 Idle Mode 노트: index.html, uNN-….html
 │  ├─ ntn/               ← 🛰️ NTN 노트: index.html, uNN-….html
+│  ├─ neteng/            ← 🧭 네트워크 공학(Keshav) 노트: index.html, chNN-….html
 │  ├─ _redirects         ← 옛 주소(/ch03-rrc) → /radio/ch03-rrc
 │  └─ assets/ style.css, theme.js   (두 트랙 공통)
 └─ _work/                ← 작업용 (이 가이드, 도구, 추출 텍스트)
@@ -241,8 +242,9 @@ bash _work/mobile.sh radio/ch03-rrc.html light 7000   # 390px 폭 화면을 2배
 | 🔐 LTE Security | `study/security/` | LTE Security 2nd ed. (참고 D와 같은 책) | 청록 | 목차만 있음, 장은 아직 없음 (13절 규칙 필수) |
 | 🌙 Idle Mode | `study/idle/` | TS 36.304 원문 (14절) | 보라 | **10단원 완료** |
 | 🛰️ NTN | `study/ntn/` | TS 38.300 §16.14 + TR 38.821/38.811 (15절) | 자주 | 목차만 있음 |
+| 🧭 네트워크 공학 | `study/neteng/` | Keshav, An Engineering Approach to Computer Networking 슬라이드 (16장) | 갈색 | 목차만 있음 |
 
-트랙 순서(사용자 지정): 무선 프로토콜 → Idle Mode → LTE Security → NTN. 홈 카드와 맨 위 이동 줄 모두 이 순서입니다.
+트랙 순서(사용자 지정): 무선 프로토콜 → Idle Mode → LTE Security → NTN → 네트워크 공학. 홈 카드와 맨 위 이동 줄 모두 이 순서입니다.
 
 - 트랙 판단, 색, 맨 위 이동 줄(🏠 홈 · 📡 · 🔐)은 `theme.js`가 주소(`/radio/`, `/security/`)를 보고 자동으로 넣습니다. 페이지 HTML에는 넣지 않습니다.
 - 장을 끝내면 **세 곳**을 고칩니다: 그 트랙의 `index.html` 카드, `study/index.html`의 진행 막대(`width`, `N / M장`)와 "두 노트가 만나는 곳" 표, 이 가이드의 진행표.
@@ -302,3 +304,11 @@ bash _work/mobile.sh radio/ch03-rrc.html light 7000   # 390px 폭 화면을 2배
 - 겉모습(사용자 요청): 책·spec 내용이 아니라는 것이 보이도록 **점선 테두리 + 바탕색 없음 + 제목 옆 꼬리표 "책·spec 밖의 생각"**. 모두 style.css가 자동으로 넣으므로 HTML에는 `block why`만 쓰면 됩니다.
 - **그림(사용자 요청)**: **모든 `block why`에 `figure.illu` SVG를 하나씩** 넣습니다(사용자: "모든 블록에 삽화와 움직이는 그림도 넣어 줘. 이게 내용 이해 속도를 엄청 높여 준다"). 될 수 있으면 움직이는 그림으로, 움직임이 보탬이 안 되는 곳만 멈춘 그림으로 그립니다. 시간에 따라 벌어지는 일(이동, 타이머, 신호가 오가는 순서, 비용이 쌓이는 모습)은 **움직이는 SVG**가 좋습니다: SVG 안의 SMIL `<animate>`/`<animateTransform>`만 쓰고(JS 없음), `dur` 6~10초 `repeatCount="indefinite"`. 멈춘 첫 장면만 봐도 뜻이 통해야 합니다(숨겨지는 요소는 opacity 0.18 정도로 흐리게 남기고, 결과 숫자는 글자로 적음). figcaption을 "움직이는 그림: …"으로 시작합니다. 본보기: u01의 1.5절 Tracking Area 그림.
 - 이미 만든 무선 1–6장에는 아직 없습니다(사용자가 원하면 추가).
+
+## 17. 다섯 번째 트랙: 네트워크 공학 (Keshav) (2026-12-16 추가)
+
+- 사용자 지시: Keshav의 *An Engineering Approach to Computer Networking*(1997)에 대한 노트를 NTN 옆에 따로 만듭니다. 폴더 `study/neteng/`, 색 갈색(`#a8611b`, dark `#e6a765`), 머리줄 이름 "🧭 네트워크 공학", 상호 링크 클래스 `a.xlink.to-neteng`. 목차만 있고 장은 아직 없습니다.
+- **교재는 저자 공개 슬라이드**입니다(책 PDF는 폴더에 없음). 원본 https://www.cs.cornell.edu/skeshav/book/slides/ , 16장. PC에는 `specs/keshav_slides/chNN_이름.pdf`와 `_text/chNN_이름.txt`(pdftotext -layout, 슬라이드 경계는 form feed)로 받아 두었습니다. 저자가 복사와 재사용을 허락했지만 다른 자료와 같이 PDF는 올리지 않고, 페이지에서는 Cornell 원본으로 링크합니다.
+- 블록: 📖 `block book` = 슬라이드 내용과 풀이(슬라이드 번호 표기), 🏠 비유, 📚 `block ref` = "LTE에서는 이렇게 쓰였다"(다른 트랙 절로 `xlink`), 🤔 왜 블록(§16). 슬라이드에 없는 풀이는 "이 노트의 풀이"라고 구분합니다. 책 본문에 있다고 쓰면 안 됩니다(본 적 없음).
+- 6장 System Design의 설계 기법(multiplexing, batching, locality, hierarchy, indirection, randomization, soft state, hysteresis, data/control 분리 등)이 다른 트랙 왜 블록의 근거로 쓰기 좋습니다. 이 장을 쓴 뒤에는 다른 트랙 왜 블록의 근거 줄에서 `to-neteng` 링크로 이을 수 있습니다.
+- 책 PDF가 생기면 "참고 E"로 등록하고 ① 블록에 쪽 번호를 보탭니다.
