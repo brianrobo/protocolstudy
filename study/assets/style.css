@@ -236,3 +236,12 @@ a.xlink { display: inline-block; text-decoration: none; font-weight: 600; font-s
 a.xlink.to-security { color: #0f7f86; }  a.xlink.to-idle { color: #7a4bb5; }  a.xlink.to-ntn { color: #b0457a; }  a.xlink.to-radio { color: #2f6fb3; }
 :root[data-theme="dark"] a.xlink.to-security { color: #4fc3c9; }  :root[data-theme="dark"] a.xlink.to-idle { color: #b48ff0; }  :root[data-theme="dark"] a.xlink.to-ntn { color: #ee8fbb; }  :root[data-theme="dark"] a.xlink.to-radio { color: #72aaeb; }
 @media (max-width: 600px) { .sitebar { padding: 7px 10px; font-size: 13px; gap: 2px; } .sitebar a { padding: 5px 8px; } }
+
+/* 왜 이렇게 만들었을까 (탄생 배경) 블록 */
+.block.why { background: #e8f6f9; border-color: #0e7490; }  .block.why > .tag { color: #0e7490; }
+.legend .l-why { background: #e8f6f9; color: #0e7490; }
+.block.why .q { font-weight: 700; font-size: 1.06em; margin: 6px 0 10px; }
+.block.why .basis { font-size: .88em; opacity: .85; margin-top: 10px; }
+.block.why ul.think { margin-top: 6px; }  .block.why ul.think li { list-style: '💭 '; }
+:root[data-theme="dark"] .block.why { background: #14282d; border-color: #5cc8dd; }  :root[data-theme="dark"] .block.why > .tag { color: #5cc8dd; }
+:root[data-theme="dark"] .legend .l-why { background: #14282d; color: #5cc8dd; }

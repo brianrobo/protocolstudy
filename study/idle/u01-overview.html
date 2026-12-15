@@ -13,6 +13,7 @@
   <a class="home" href="index.html">← Idle Mode 목차</a>
   <ol>
     <li><a href="#intro">1.0 이 단원에서 읽는 곳</a></li>
+    <li class="sub"><a href="#why-idle">🤔 Idle mode는 왜 필요해졌나</a></li>
     <li><a href="#s1">1.1 Scope — 이 문서가 맡은 범위 (§1)</a></li>
     <li><a href="#s2">1.2 References — 함께 읽는 문서 (§2)</a></li>
     <li><a href="#s3">1.3 Definitions — 용어 (§3.1)</a></li>
@@ -30,6 +31,7 @@
   <p>TS 36.304의 첫 다섯 쪽을 읽습니다. 절차는 아직 나오지 않습니다. 대신 <b>이 문서가 무엇을 맡고 무엇을 다른 문서에 넘기는지</b>, 뒤에서 계속 쓰일 <b>용어</b>, 그리고 Idle 절차 전체를 한 장에 담은 <b>Figure 4.1-1</b>을 봅니다. 비유는 무선 노트 2장의 <b>캠핑</b>을 이어 씁니다(셀 = 캠핑장, camp on = 텐트 치기).</p>
   <div class="legend">
     <span class="l-spec">📜 ① spec 원문과 풀이</span>
+    <span class="l-why">🤔 왜 이렇게 만들었을까</span>
     <span class="l-analogy">🏕️ ② 일상 비유 + 삽화</span>
     <span class="l-book">📖 ③ 책에서는 어떻게 설명하나</span>
     <span class="l-ref">📚 ④ 관련 spec · 다른 세대 · 최신판</span>
@@ -46,6 +48,28 @@
   <tr><td><a href="../../specs/5G/ts_138304v190300p.pdf#page=12">TS 38.304</a> v19.3.0</td><td>§4.1</td><td>5G에서는 무엇이 달라졌나</td></tr>
 </table>
 <p class="src">읽는 요령: spec 문장의 <b>shall</b>은 "반드시 해야 한다", <b>may</b>는 "해도 된다", <b>NOTE</b>는 설명일 뿐 요구사항이 아닙니다. 원문을 인용한 뒤 문장마다 번호를 붙여 풀이합니다.</p>
+</div>
+
+<div class="block why" id="why-idle"><span class="tag">🤔 왜 이렇게 만들었을까 — Idle mode의 탄생 배경</span>
+<p class="q">Q. 단말을 늘 망에 연결해 두면 간단할 텐데, 왜 "연결이 없는 상태"를 따로 만들고 문서 한 권을 썼을까?</p>
+<p>휴대전화는 하루의 대부분을 <b>아무것도 주고받지 않으면서</b> 보냅니다. 그 시간에도 연결을 유지하려면 세 가지 비용이 듭니다.</p>
+<table>
+  <tr><th>비용</th><th>늘 연결해 두면</th><th>Idle mode가 푸는 방법</th></tr>
+  <tr><td><b>배터리</b></td><td>단말이 제어 채널을 계속 듣고, 측정 결과를 계속 보고해야 합니다</td><td>대부분의 시간은 수신기를 끄고, 정해진 순간에만 깨어납니다(DRX)</td></tr>
+  <tr><td><b>망의 자원</b></td><td>기지국이 단말마다 context와 무선 자원을 잡아 두어야 합니다. 조용한 단말이 수백만 대여도 마찬가지입니다</td><td>기지국은 Idle 단말을 아예 모릅니다. 코어만 "대략 어느 지역"인지 기억합니다</td></tr>
+  <tr><td><b>이동 시그널링</b></td><td>셀을 넘을 때마다 Handover를 해야 합니다. 측정 보고, 명령, 응답이 매번 오갑니다</td><td>단말이 <b>혼자 조용히</b> 셀을 바꿉니다. 지역(Tracking Area)이 바뀔 때만 알립니다</td></tr>
+</table>
+<p>그런데 연결을 끊으면 새 문제가 둘 생깁니다. 이 둘이 Idle 절차의 뼈대입니다.</p>
+<ul>
+  <li><b>"망이 단말을 어떻게 찾지?"</b> → 단말이 지역 단위로 위치를 등록하고(Location Registration), 망은 그 지역 전체에 부릅니다(Paging).</li>
+  <li><b>"단말은 어느 셀에 있어야 하지?"</b> → 망이 지시할 수 없으니 <b>단말이 스스로</b> 고릅니다(셀 선택·재선택). 대신 망은 규칙과 파라미터를 방송으로 내려 단말의 선택을 원하는 쪽으로 이끕니다.</li>
+</ul>
+<p>두 번째 답이 문서 한 권이 필요한 이유입니다. 단말이 제각각 판단하면 사업자는 망을 설계할 수 없고, 제조사마다 동작이 달라집니다. 그래서 <b>"혼자 판단하되, 모두 같은 규칙으로"</b> 판단하도록 측정 조건, 비교식, 타이머까지 규격으로 못 박았습니다. 36.304의 문장이 거의 다 "the UE shall …"인 까닭입니다.</p>
+<ul class="think">
+  <li>연결 상태에서는 망이 셀을 정하고(Handover), Idle에서는 단말이 정합니다. 왜 반대로 하지 않았을까요?</li>
+  <li>사물인터넷 단말처럼 하루에 한 번만 보내는 기기라면, Idle 규칙에서 무엇을 더 줄이고 싶을까요? (힌트: 단원 10의 eDRX)</li>
+</ul>
+<p class="basis"><b>근거</b>: 배터리 절약이 RRC_IDLE의 목적이라는 점은 메인 책 p.27에 있습니다. 망이 Idle 단말의 위치를 Tracking Area 묶음으로만 안다는 점은 §4.1 c)에 있습니다. 표의 "망의 자원"과 "이동 시그널링", 그리고 "모두 같은 규칙으로"는 spec에 적힌 문장이 아니라 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <!-- ============================ 1.1 ============================ -->
@@ -68,6 +92,17 @@ NOTE: When the UE is camped on or searching for a cell to camp on belonging to o
   <tr><td>NOTE</td><td>단말이 3G나 2G 셀에 camp 중이면 그 RAT의 문서(25.304, 43.022)를 따릅니다. 즉 <b>"지금 어느 RAT에 있는가"가 어느 문서를 따를지를 정합니다.</b></td></tr>
 </table>
 <p><span class="check new">더 알기</span> 이 문서 제목은 "UE procedures in idle mode"입니다. <b>UE의 동작만</b> 규정하고 eNB나 MME의 동작은 적지 않습니다. 그래서 문장의 주어가 거의 다 "the UE shall …"입니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 문서를 둘로 나눈 이유</span>
+<p class="q">Q. Idle 절차는 하나인데, 왜 AS 문서(36.304)와 NAS 문서(23.122)로 쪼갰을까?</p>
+<p><b>바뀌는 속도가 다르기 때문</b>입니다. 무선 기술은 세대마다 통째로 바뀝니다(GSM → WCDMA → LTE → NR). 측정하는 신호도, 셀을 비교하는 식도 달라집니다. 반면 "어느 사업자를 고를까, 로밍 중에는 무엇을 우선할까, 거절당하면 어떻게 할까"는 가입과 사업자 사이의 약속이라 세대가 바뀌어도 거의 그대로입니다.</p>
+<p>그래서 바뀌는 부분(AS)은 RAT마다 문서를 따로 두고(43.022, 25.304, 36.304, 38.304), 안 바뀌는 부분(NAS)은 <b>한 문서(23.122)를 여러 RAT이 함께</b> 씁니다. §1의 NOTE가 "다른 RAT에 있으면 그 RAT의 문서를 보라"고만 하고 끝낼 수 있는 것도 이 구조 덕분입니다. 2G·3G·4G를 모두 지원하는 단말이라도 PLMN을 고르는 머리는 하나이고, 셀을 살피는 눈만 RAT마다 다릅니다.</p>
+<ul class="think">
+  <li>AS와 NAS를 한 문서에 섞어 썼다면, LTE를 새로 만들 때 무엇을 다시 써야 했을까요?</li>
+  <li>반대로 이렇게 나눠서 생기는 불편은 무엇일까요? (이 노트가 23.122와 24.301을 계속 옆에 펴 놓아야 하는 것이 한 예입니다.)</li>
+</ul>
+<p class="basis"><b>근거</b>: AS/NAS의 분담과 RAT별 문서 구조는 §1과 §2에 있습니다. "바뀌는 속도가 달라서 나눴다"는 설명은 spec에 없는 <b>이 노트의 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — "현장 수칙"과 "본사 규정"은 다른 책</span>
@@ -193,6 +228,24 @@ NOTE: When the UE is camped on or searching for a cell to camp on belonging to o
   <tr><td><b>Hybrid cell</b></td><td>FALSE</td><td>있음</td><td>누구나. 회원은 우대</td></tr>
 </table>
 <p>CSG(Closed Subscriber Group)는 가정용 소형 기지국(Home eNB)처럼 <b>회원만 쓰는 셀</b>을 위한 장치입니다. Hybrid cell은 "indication은 FALSE인데 identity는 있다"는 조합으로 구별합니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 셀의 등급이 다섯이나 되는 이유</span>
+<p class="q">Q. "쓸 수 있는 셀 / 못 쓰는 셀" 둘이면 될 텐데, 왜 Suitable, Acceptable, Restricted, Reserved, Barred로 잘게 나눴을까?</p>
+<p>둘로만 나누면 곤란한 상황이 실제로 있기 때문입니다. 낱말마다 풀려는 문제가 다릅니다.</p>
+<table>
+  <tr><th>낱말</th><th>이것이 없다면 생기는 문제</th></tr>
+  <tr><td><b>Acceptable</b></td><td>가입한 사업자의 전파가 없는 곳에서는 <b>긴급 전화도 걸 수 없습니다.</b> "다른 사업자의 셀이라도 긴급 호만은 받아 준다"는 등급이 따로 필요합니다</td></tr>
+  <tr><td><b>Barred</b></td><td>사업자가 셀을 <b>시험하거나 고치는 동안</b> 단말이 몰려 들어옵니다. 전파는 내보내되 단말은 못 들어오게 막는 스위치가 필요합니다</td></tr>
+  <tr><td><b>Reserved</b></td><td>막아 둔 셀을 <b>사업자 자신의 시험 단말</b>로도 확인할 수 없습니다. "특정 단말만 통과"가 필요합니다</td></tr>
+  <tr><td><b>Restricted</b></td><td>재난이나 행사로 접속이 몰릴 때 셀을 통째로 닫을 수밖에 없습니다. 그러면 단말들이 옆 셀로 몰려 혼잡이 옮겨 갑니다. <b>머무르게는 하되 접속 시도만 일부 줄이는</b> 중간 단계가 필요합니다</td></tr>
+</table>
+<p>정리하면 Suitable과 Acceptable은 <b>사용자 쪽의 필요</b>(정상 서비스, 최소한의 긴급 호)에서 나왔고, 나머지 셋은 <b>사업자 쪽의 운용 필요</b>(공사, 시험, 과부하)에서 나왔습니다.</p>
+<ul class="think">
+  <li>Restricted cell에서 camp는 허용하는 까닭은 무엇일까요? camp까지 막으면 Paging 수신과 재난 경보 수신은 어떻게 될까요?</li>
+  <li>Acceptable cell에서 긴급 호가 아닌 일반 호까지 허용하면 누가 손해를 볼까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 각 낱말의 뜻은 §3.1의 정의 그대로입니다. "없다면 생기는 문제"는 정의에서 끌어낸 <b>이 노트의 해석</b>입니다. 실제 조건은 단원 2(§4.3)와 단원 7(§5.3)에서 원문으로 확인합니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 캠핑장 입구의 팻말</span>
@@ -376,6 +429,23 @@ Registration is not performed by UEs only capable of services that need no regis
 </ul>
 </div>
 
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 위치를 "지역" 단위로만 알리는 이유</span>
+<p class="q">Q. 셀을 바꿀 때마다 알리면 망이 단말을 정확히 알 텐데, 왜 Tracking Area가 바뀔 때만 등록하게 했을까?</p>
+<p>두 가지 비용이 <b>서로 반대로</b> 움직이기 때문입니다.</p>
+<table>
+  <tr><th>등록 단위</th><th>등록 신호 (단말 → 망)</th><th>Paging 신호 (망 → 단말)</th></tr>
+  <tr><td>셀 하나</td><td>아주 많음. 셀을 넘을 때마다 연결을 맺어 알려야 하므로 Idle의 이점이 사라집니다</td><td>아주 적음. 그 셀에만 부르면 됩니다</td></tr>
+  <tr><td>나라 전체</td><td>없음</td><td>아주 많음. 전화 한 통에 전국의 모든 셀에서 불러야 합니다</td></tr>
+  <tr><td><b>Tracking Area의 묶음</b></td><td>가끔</td><td>그 묶음의 셀들에만</td></tr>
+</table>
+<p>등록 영역은 이 둘 사이의 타협점입니다. §4.1의 "<b>at least one</b> tracking area to which the UE is registered"라는 표현은 LTE가 한 걸음 더 나아갔다는 흔적입니다. 단말마다 TA <b>여러 개의 목록</b>(TAI list)을 줄 수 있어서, 사업자가 단말별로 타협점을 옮길 수 있습니다. "if necessary"도 같은 생각입니다. 필요 없는 등록은 한 번이라도 줄입니다.</p>
+<ul class="think">
+  <li>고속열차 승객과 사무실에 앉아 있는 사람에게 같은 크기의 등록 영역을 주면 각각 무엇이 낭비될까요?</li>
+  <li>TA 경계에 서 있는 단말이 두 TA의 셀을 오가면 무슨 일이 생길까요? TAI list는 이것을 어떻게 줄일까요? (단원 8)</li>
+</ul>
+<p class="basis"><b>근거</b>: 등록 조건과 "set of tracking areas"에 Paging을 보낸다는 점은 §4.1에 있습니다. 표의 많고 적음은 수치가 아니라 방향을 보인 <b>이 노트의 해석</b>입니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 여행 첫날부터 이동까지</span>
 <figure class="illu">
 <svg viewBox="0 0 760 210" font-family="Malgun Gothic, sans-serif" font-size="13">
@@ -450,6 +520,17 @@ e) It enables the UE to receive MBMS services.
 <blockquote class="spec-quote">NOTE 3: Cause #15 and cause #12 differ in the fact that cause #12 does not trigger the UE to search for another allowed tracking area on the same PLMN.
 <span class="cite">— TS 24.301 v10.15.0 Annex A.1 · <a href="../../specs/4G/ts_124301v101500p.pdf#page=293">PDF p.293</a></span></blockquote>
 <p><span class="check diff">확인하지 못함</span> 네 cause를 받은 뒤 단말이 정확히 무엇을 하는지(어느 목록에 넣고 어떤 셀을 다시 찾는지)는 TS 23.122와 TS 24.301 본문에 있습니다. 이 단원에서는 cause의 정의까지만 확인했고, 그 뒤 동작은 단원 8에서 원문으로 확인합니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — "limited service"를 굳이 둔 이유</span>
+<p class="q">Q. 쓸 수 있는 셀이 없으면 "서비스 없음"으로 끝내면 될 텐데, 왜 아무 셀에나 camp하는 상태를 따로 정했을까?</p>
+<p><b>긴급 호</b> 때문입니다. 가입한 사업자의 전파가 없거나 등록이 거절된 단말이라도, 근처에 어느 사업자의 셀이든 있으면 긴급 전화는 걸 수 있어야 합니다. 그러려면 단말이 미리 그 셀에 맞춰져 있어야 합니다. 전화를 걸려는 순간부터 셀을 찾기 시작하면 늦습니다. 그래서 "정상 서비스는 못 받지만 <b>긴급 호를 걸 준비는 된</b>" 상태를 규격에 넣었습니다. §4.1 d)의 재난 경보 수신도 같은 맥락입니다.</p>
+<p>예외 cause 네 개도 같은 눈으로 보면 이해됩니다. 넷은 "<b>여기는 안 되지만 다른 곳에서는 정상 서비스가 될 수 있다</b>"는 거절입니다. 이때 바로 limited service로 내려가 버리면, 옆 Tracking Area나 옆 셀에서 받을 수 있었던 정상 서비스를 스스로 버리는 셈입니다.</p>
+<ul class="think">
+  <li>limited service 상태의 단말은 Paging으로 착신을 받을 수 있을까요? 등록이 안 된 단말을 망이 어디에서 부를 수 있을지 생각해 보세요.</li>
+  <li>이 상태에서도 단말은 원래 PLMN의 suitable cell을 계속 찾아야 합니다. 찾는 주기가 짧으면, 또는 길면 무엇이 문제일까요? (단원 4의 §5.2.9)</li>
+</ul>
+<p class="basis"><b>근거</b>: acceptable cell에서 긴급 호를 시도할 수 있다는 점은 §3.1에, 네 cause의 뜻은 TS 24.301 Annex A.1에 있습니다. "긴급 호 때문에 이 상태를 두었다"는 인과는 spec에 적힌 문장이 아니라 <b>이 노트의 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 텐트를 치는 이유, 그리고 "비상 야영"</span>
