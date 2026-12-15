@@ -37,6 +37,7 @@
   <p>단말은 하루의 대부분을 RRC_IDLE로 보냅니다. 전원을 켠 뒤 "어느 통신사, 어느 셀에 자리를 잡고, 어떻게 연락을 기다리는지"를 다루는 장입니다. 이 장의 비유는 하나로 통일합니다. 바로 <b>캠핑</b>입니다.</p>
   <div class="legend">
     <span class="l-book">📖 책 내용</span>
+    <span class="l-why">🤔 왜 이렇게 만들었을까</span>
     <span class="l-analogy">🏕️ 일상 비유</span>
     <span class="l-ref">📚 다른 책</span>
     <span class="l-spec">📜 3GPP spec 확인</span>
@@ -67,6 +68,39 @@
 </ol>
 </div>
 
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — eNB가 잠든 단말을 "잊는" 이유</span>
+<p class="q">Q. 한 번 연결했던 UE의 정보를 eNB가 계속 들고 있으면 다시 연결할 때 빠를 텐데, 왜 IDLE로 보내면서 eNB는 그 UE를 잊게 했을까?</p>
+<p>기억에는 값이 따르기 때문입니다. eNB가 context를 들고 있다는 것은 "이 UE는 <b>내 셀에</b> 있다"를 책임진다는 뜻입니다. 그러면 UE가 옆 셀로 갈 때마다 그 사실을 알려야 하고, context도 옆 eNB로 옮겨야 합니다. UE는 셀 경계마다 송신기를 켜야 하니 잘 수가 없습니다.</p>
+<table>
+  <tr><th>eNB가 모든 단말을 계속 기억한다면</th><th>생기는 문제</th></tr>
+  <tr><td>단말 쪽</td><td>셀을 바꿀 때마다 신호를 보내야 합니다. 배터리 절약이라는 IDLE의 목적이 사라집니다</td></tr>
+  <tr><td>eNB 쪽</td><td>통신하지 않는 단말의 자리까지 잡아 둬야 합니다. 켜져 있는 단말은 통신 중인 단말보다 훨씬 많습니다</td></tr>
+  <tr><td>망 전체</td><td>아무 데이터도 오가지 않는데 이동만으로 신호가 생깁니다</td></tr>
+</table>
+<p>LTE가 고른 타협은 이렇습니다. 잠든 단말의 context는 <b>MME 한 곳</b>에만 남기고, eNB는 지웁니다. 대가는 다시 연결할 때 치릅니다. MME가 context를 eNB에 다시 내려 줘야 해서 연결 설정이 조금 길어집니다. "자주 있는 일(이동)을 싸게, 가끔 있는 일(연결)을 조금 비싸게" 만든 셈입니다.</p>
+<p>이 타협은 뒤에 다시 손봅니다. 5G의 RRC_INACTIVE는 context를 RAN에 남겨 둔 채 재우고, RNA라는 구역 안에서는 알리지 않고 움직이게 합니다(아래 세대별 비교).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 214" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="190" y="26" font-size="12" fill="#5f6670">eNB의 UE context 보관함 · 이 셀 근처에 켜진 단말 12대 (예시)</text>
+  <text x="14" y="62" font-weight="700">모두 기억한다면</text>
+  <text x="14" y="80" font-size="11.5" fill="#5f6670">IDLE이 없는 세계</text>
+  <rect x="190" y="40" width="40" height="40" rx="5" fill="#fff" stroke="#9aa3ad"/><g opacity="0.25"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25" keyTimes="0;0.050;0.070;0.930;1"/><rect x="190" y="40" width="40" height="40" rx="5" fill="#fde8e4" stroke="#c0392b"/><text x="210" y="65" text-anchor="middle" font-size="11" fill="#c0392b">UE</text></g><rect x="236" y="40" width="40" height="40" rx="5" fill="#fff" stroke="#9aa3ad"/><g opacity="0.25"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25" keyTimes="0;0.100;0.120;0.930;1"/><rect x="236" y="40" width="40" height="40" rx="5" fill="#fde8e4" stroke="#c0392b"/><text x="256" y="65" text-anchor="middle" font-size="11" fill="#c0392b">UE</text></g><rect x="282" y="40" width="40" height="40" rx="5" fill="#fff" stroke="#9aa3ad"/><g opacity="0.25"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25" keyTimes="0;0.150;0.170;0.930;1"/><rect x="282" y="40" width="40" height="40" rx="5" fill="#fde8e4" stroke="#c0392b"/><text x="302" y="65" text-anchor="middle" font-size="11" fill="#c0392b">UE</text></g><rect x="328" y="40" width="40" height="40" rx="5" fill="#fff" stroke="#9aa3ad"/><g opacity="0.25"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25" keyTimes="0;0.200;0.220;0.930;1"/><rect x="328" y="40" width="40" height="40" rx="5" fill="#fde8e4" stroke="#c0392b"/><text x="348" y="65" text-anchor="middle" font-size="11" fill="#c0392b">UE</text></g><rect x="374" y="40" width="40" height="40" rx="5" fill="#fff" stroke="#9aa3ad"/><g opacity="0.25"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25" keyTimes="0;0.250;0.270;0.930;1"/><rect x="374" y="40" width="40" height="40" rx="5" fill="#fde8e4" stroke="#c0392b"/><text x="394" y="65" text-anchor="middle" font-size="11" fill="#c0392b">UE</text></g><rect x="420" y="40" width="40" height="40" rx="5" fill="#fff" stroke="#9aa3ad"/><g opacity="0.25"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25" keyTimes="0;0.300;0.320;0.930;1"/><rect x="420" y="40" width="40" height="40" rx="5" fill="#fde8e4" stroke="#c0392b"/><text x="440" y="65" text-anchor="middle" font-size="11" fill="#c0392b">UE</text></g><rect x="466" y="40" width="40" height="40" rx="5" fill="#fff" stroke="#9aa3ad"/><g opacity="0.25"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25" keyTimes="0;0.350;0.370;0.930;1"/><rect x="466" y="40" width="40" height="40" rx="5" fill="#fde8e4" stroke="#c0392b"/><text x="486" y="65" text-anchor="middle" font-size="11" fill="#c0392b">UE</text></g><rect x="512" y="40" width="40" height="40" rx="5" fill="#fff" stroke="#9aa3ad"/><g opacity="0.25"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25" keyTimes="0;0.400;0.420;0.930;1"/><rect x="512" y="40" width="40" height="40" rx="5" fill="#fde8e4" stroke="#c0392b"/><text x="532" y="65" text-anchor="middle" font-size="11" fill="#c0392b">UE</text></g><rect x="558" y="40" width="40" height="40" rx="5" fill="#fff" stroke="#9aa3ad"/><g opacity="0.25"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25" keyTimes="0;0.450;0.470;0.930;1"/><rect x="558" y="40" width="40" height="40" rx="5" fill="#fde8e4" stroke="#c0392b"/><text x="578" y="65" text-anchor="middle" font-size="11" fill="#c0392b">UE</text></g><rect x="604" y="40" width="40" height="40" rx="5" fill="#fff" stroke="#9aa3ad"/><g opacity="0.25"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25" keyTimes="0;0.500;0.520;0.930;1"/><rect x="604" y="40" width="40" height="40" rx="5" fill="#fde8e4" stroke="#c0392b"/><text x="624" y="65" text-anchor="middle" font-size="11" fill="#c0392b">UE</text></g><rect x="650" y="40" width="40" height="40" rx="5" fill="#fff" stroke="#9aa3ad"/><g opacity="0.25"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25" keyTimes="0;0.550;0.570;0.930;1"/><rect x="650" y="40" width="40" height="40" rx="5" fill="#fde8e4" stroke="#c0392b"/><text x="670" y="65" text-anchor="middle" font-size="11" fill="#c0392b">UE</text></g><rect x="696" y="40" width="40" height="40" rx="5" fill="#fff" stroke="#9aa3ad"/><g opacity="0.25"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25" keyTimes="0;0.600;0.620;0.930;1"/><rect x="696" y="40" width="40" height="40" rx="5" fill="#fde8e4" stroke="#c0392b"/><text x="716" y="65" text-anchor="middle" font-size="11" fill="#c0392b">UE</text></g>
+  <text x="746" y="104" text-anchor="end" font-size="12" fill="#c0392b">12칸 모두 사용 · 단말이 셀을 옮기면 context도 따라 옮겨야 함</text>
+  <line x1="14" y1="120" x2="746" y2="120" stroke="#9aa3ad" stroke-dasharray="3 4"/>
+  <text x="14" y="158" font-weight="700">RRC_IDLE을 두면</text>
+  <text x="14" y="176" font-size="11.5" fill="#5f6670">통신할 때만 기억</text>
+  <rect x="190" y="136" width="40" height="40" rx="5" fill="#fff" stroke="#9aa3ad"/><text x="210" y="161" text-anchor="middle" font-size="11" fill="#9aa3ad">잠</text><rect x="236" y="136" width="40" height="40" rx="5" fill="#fff" stroke="#9aa3ad"/><g opacity="1"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="1;1;0.2;0.2" keyTimes="0;0.48;0.5;1"/><rect x="236" y="136" width="40" height="40" rx="5" fill="#edf7f1" stroke="#2e8b57"/><text x="256" y="161" text-anchor="middle" font-size="11" fill="#2e8b57">UE</text></g><rect x="282" y="136" width="40" height="40" rx="5" fill="#fff" stroke="#9aa3ad"/><text x="302" y="161" text-anchor="middle" font-size="11" fill="#9aa3ad">잠</text><rect x="328" y="136" width="40" height="40" rx="5" fill="#fff" stroke="#9aa3ad"/><g opacity="0.2"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.2;0.2;1;1" keyTimes="0;0.5;0.52;1"/><rect x="328" y="136" width="40" height="40" rx="5" fill="#edf7f1" stroke="#2e8b57"/><text x="348" y="161" text-anchor="middle" font-size="11" fill="#2e8b57">UE</text></g><rect x="374" y="136" width="40" height="40" rx="5" fill="#fff" stroke="#9aa3ad"/><text x="394" y="161" text-anchor="middle" font-size="11" fill="#9aa3ad">잠</text><rect x="420" y="136" width="40" height="40" rx="5" fill="#fff" stroke="#9aa3ad"/><text x="440" y="161" text-anchor="middle" font-size="11" fill="#9aa3ad">잠</text><rect x="466" y="136" width="40" height="40" rx="5" fill="#fff" stroke="#9aa3ad"/><g opacity="1"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="1;1;0.2;0.2" keyTimes="0;0.48;0.5;1"/><rect x="466" y="136" width="40" height="40" rx="5" fill="#edf7f1" stroke="#2e8b57"/><text x="486" y="161" text-anchor="middle" font-size="11" fill="#2e8b57">UE</text></g><rect x="512" y="136" width="40" height="40" rx="5" fill="#fff" stroke="#9aa3ad"/><text x="532" y="161" text-anchor="middle" font-size="11" fill="#9aa3ad">잠</text><rect x="558" y="136" width="40" height="40" rx="5" fill="#fff" stroke="#9aa3ad"/><text x="578" y="161" text-anchor="middle" font-size="11" fill="#9aa3ad">잠</text><rect x="604" y="136" width="40" height="40" rx="5" fill="#fff" stroke="#9aa3ad"/><g opacity="0.2"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.2;0.2;1;1" keyTimes="0;0.5;0.52;1"/><rect x="604" y="136" width="40" height="40" rx="5" fill="#edf7f1" stroke="#2e8b57"/><text x="624" y="161" text-anchor="middle" font-size="11" fill="#2e8b57">UE</text></g><rect x="650" y="136" width="40" height="40" rx="5" fill="#fff" stroke="#9aa3ad"/><text x="670" y="161" text-anchor="middle" font-size="11" fill="#9aa3ad">잠</text><rect x="696" y="136" width="40" height="40" rx="5" fill="#fff" stroke="#9aa3ad"/><text x="716" y="161" text-anchor="middle" font-size="11" fill="#9aa3ad">잠</text>
+  <text x="746" y="200" text-anchor="end" font-size="12" fill="#2e8b57">지금 통신 중인 2칸만 사용 · 잠든 10대의 context는 MME에만 남음</text>
+</svg>
+<figcaption>움직이는 그림: 위는 단말이 켜지는 대로 칸이 차서 12칸이 모두 찹니다. 아래는 통신 중인 단말의 칸만 켜지고, 통신이 끝나면 비워집니다. 12대와 2대는 설명을 위한 예입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>짧은 메시지를 몇 초마다 주고받는 앱이 많아지면, "가끔 있는 일을 비싸게"라는 타협은 여전히 좋은 선택일까요?</li>
+  <li>eNB가 UE를 잊었다면, 그 UE에게 온 전화는 누가 어떻게 전달을 시작할까요? (2.5절, 2.9절)</li>
+</ul>
+<p class="basis"><b>근거</b>: eNB에 context가 없어 셀 단위로는 위치를 모른다는 점과 IDLE의 동기가 전력 절약이라는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=43">p.27</a>에, IDLE에서 context가 MME에 저장된다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=50">p.34</a>에 있습니다. RRC_INACTIVE와 RNA는 TS 38.304 §4.1에 있습니다. "기억의 값"을 따져 본 표와 "자주 있는 일을 싸게"라는 풀이는 <b>이 노트의 공학적 해석</b>입니다. 더 깊게: <a class="xlink to-idle" href="../idle/u01-overview.html#why-idle">🌙 Idle 노트 1.0절</a></p>
+</div>
+
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — Camp on = "캠핑장에 텐트 치기"</span>
 <p>3GPP가 고른 단어부터 비유입니다. <b>셀은 캠핑장</b>이고, 단말은 캠핑장에 <b>텐트를 치고</b>(camp on) 대부분의 시간을 <b>텐트 안에서 잡니다</b>(DRX).</p>
 <ul>
@@ -83,6 +117,43 @@
 <div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=43">p.27–29</a> (Table 2.1, Fig 2.1)</span>
 <p>전원을 켜면 <b>PLMN 선택</b>, <b>Cell 선택</b>, NAS의 <b>Attach(위치 등록)</b> 순서로 진행합니다. 등록이 끝나면 IDLE에서도 망이 UE를 찾을 수 있습니다. 그 뒤로는 이동하면서 <b>Cell 재선택</b>, 접근 가능 여부 확인(<b>Access verification</b>), <b>Paging 감시</b>, SI 변경 감시를 계속합니다. 부가 기능으로 CSG(9장), PWS(10장), MBMS(11장), Logged MDT(14장)가 있습니다.</p>
 <p>이 중 <b>핵심 네 가지</b>는 ① PLMN 선택, ② Cell 선택과 재선택, ③ 위치 등록, ④ CSG 지원입니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 순서가 정해진 이유</span>
+<p class="q">Q. 전원을 켜면 가장 센 셀에 바로 camp하고 등록부터 하면 빠를 텐데, 왜 PLMN 선택 → Cell 선택 → 등록의 순서를 지키게 했을까?</p>
+<p>세 단계가 <b>사슬</b>로 이어져 있기 때문입니다. 앞 단계의 결과가 없으면 뒤 단계는 시작할 수 없거나, 시작해도 헛일이 됩니다.</p>
+<table>
+  <tr><th>순서를 바꾼다면</th><th>생기는 문제</th></tr>
+  <tr><td>PLMN을 정하기 전에 camp</td><td>가장 센 셀이 남의 망일 수 있습니다. 등록을 보내고, 거절당하고, 다시 찾습니다. 시간과 배터리, 망의 신호가 모두 낭비됩니다</td></tr>
+  <tr><td>camp하기 전에 등록</td><td>불가능합니다. 등록은 NAS 메시지이고, 그것을 실어 보낼 셀이 아직 없습니다</td></tr>
+  <tr><td>등록 없이 대기</td><td>들을 수는 있습니다. 하지만 망이 UE의 위치를 몰라서 착신을 보낼 곳이 없습니다</td></tr>
+</table>
+<p>한 가지는 조심해서 읽어야 합니다. 이 순서는 <b>결정의 순서</b>이지 <b>측정의 순서</b>가 아닙니다. PLMN을 알려면 AS가 먼저 셀을 잡고 SIB1을 읽어야 합니다. 셀을 "찾는" 일은 맨 처음부터 하지만, 어디에 "머물지"는 PLMN이 정해진 뒤에 정합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 216" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs><marker id="wy2m" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5f6670"/></marker></defs>
+  <text x="380" y="24" text-anchor="middle" font-size="12" fill="#5f6670">각 단계는 다음 단계가 쓸 재료를 만듭니다</text>
+  <g text-anchor="middle">
+    <rect x="14" y="44" width="200" height="84" rx="12" fill="#fdf5e7" stroke="#c27a12"/><rect x="14" y="44" width="200" height="84" rx="12" fill="none" stroke="#c27a12" stroke-width="4" opacity="0.2"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.2;0.2;1;1;0.2" keyTimes="0;0.020;0.040;0.300;1"/></rect>
+    <text x="114" y="70" font-weight="700">① PLMN 선택</text><text x="114" y="92" font-size="12">어느 망인가</text><text x="114" y="113" font-size="11.5" fill="#5f6670">→ PLMN ID를 넘김</text>
+    <rect x="280" y="44" width="200" height="84" rx="12" fill="#eef4fb" stroke="#2f6fb3"/><rect x="280" y="44" width="200" height="84" rx="12" fill="none" stroke="#c27a12" stroke-width="4" opacity="0.2"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.2;0.2;1;1;0.2" keyTimes="0;0.320;0.340;0.620;1"/></rect>
+    <text x="380" y="70" font-weight="700">② Cell 선택</text><text x="380" y="92" font-size="12">어느 셀로 말할까</text><text x="380" y="113" font-size="11.5" fill="#5f6670">→ 신호가 오갈 셀을 넘김</text>
+    <rect x="546" y="44" width="200" height="84" rx="12" fill="#f4effb" stroke="#7a4bb5"/><rect x="546" y="44" width="200" height="84" rx="12" fill="none" stroke="#c27a12" stroke-width="4" opacity="0.2"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.2;0.2;1;1;0.2" keyTimes="0;0.650;0.670;0.970;1"/></rect>
+    <text x="646" y="70" font-weight="700">③ 등록 (Attach)</text><text x="646" y="92" font-size="12">"나 여기 있어요"</text><text x="646" y="113" font-size="11.5" fill="#5f6670">→ 망이 TA 목록을 기억</text>
+  </g>
+  <g stroke="#5f6670" stroke-width="1.6" marker-end="url(#wy2m)"><line x1="216" y1="86" x2="277" y2="86"/><line x1="482" y1="86" x2="543" y2="86"/></g>
+  <line x1="114" y1="150" x2="646" y2="150" stroke="#9aa3ad" stroke-dasharray="4 4"/>
+  <circle cx="114" cy="150" r="7" fill="#c27a12"><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;0 0;266 0;266 0;532 0;532 0" keyTimes="0;0.1;0.3;0.45;0.65;1"/></circle>
+  <g text-anchor="middle" font-size="12" fill="#5f6670"><text x="247" y="178">PLMN을 모르면 후보 셀을 못 정함</text><text x="513" y="178">셀이 없으면 등록을 보낼 길이 없음</text></g>
+  <text x="380" y="206" text-anchor="middle" font-size="12.5" fill="#2e8b57" font-weight="700">등록이 끝나야 망이 이 UE를 Paging으로 부를 수 있습니다</text>
+</svg>
+<figcaption>움직이는 그림: 주황 점이 넘겨받는 재료입니다. 점이 도착해야 다음 상자가 켜집니다. 상자의 문구는 이 노트가 붙인 요약입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>RPLMN부터 시도하는 지름길(2.4절)은 이 사슬의 어느 고리를 짧게 만드는 것일까요?</li>
+  <li>재선택으로 셀이 바뀌면 사슬의 세 단계 중 어디부터 다시 해야 할까요? 항상 그럴까요? (2.5절)</li>
+</ul>
+<p class="basis"><b>근거</b>: 전원을 켠 뒤의 순서와 "등록에 성공하면 RRC_IDLE에서도 망이 UE에 닿을 수 있다"는 설명은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=43">p.27–28</a>에, 네 process의 관계는 TS 36.304 §4.1(Figure 4.1-1)에 있습니다. "순서를 바꾼다면"의 표와 "결정의 순서, 측정의 순서"라는 구분은 <b>이 노트의 공학적 해석</b>입니다. 더 깊게: <a class="xlink to-idle" href="../idle/u01-overview.html#s5">🌙 Idle 노트 1.5절</a></p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 캠핑 여행의 순서</span>
@@ -132,6 +203,45 @@
 <p>중요한 점은 <b>같은 셀도 UE마다 다르게 분류된다</b>는 것입니다. A사 가입자에게는 Suitable인 셀이, B사 가입자에게는 Acceptable일 수 있습니다.</p>
 </div>
 
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 등급은 듣는 쪽이 매긴다</span>
+<p class="q">Q. 셀이 "나는 Suitable cell입니다"라고 방송해 주면 간단할 텐데, 왜 UE가 조건을 하나하나 따져서 등급을 매기게 했을까?</p>
+<p>방송은 모두에게 같은 내용을 보냅니다. 그런데 Suitable인지 아닌지는 <b>셀과 가입자의 관계</b>에 달려 있습니다. IDLE에서는 연결이 없어서 셀은 누가 듣고 있는지조차 모릅니다. 그래서 일을 둘로 나눴습니다. 셀은 <b>사실</b>만 방송하고, UE가 자기가 가진 정보와 맞춰 봅니다.</p>
+<table>
+  <tr><th>조건</th><th>셀이 방송하는 사실</th><th>UE가 가진 것</th></tr>
+  <tr><td>PLMN</td><td>SIB1의 PLMN 목록</td><td>선택한 PLMN, 등록한 PLMN, EPLMN 목록</td></tr>
+  <tr><td>TA</td><td>SIB1의 TAC</td><td>금지 TA 목록 (NAS가 관리)</td></tr>
+  <tr><td>CSG</td><td>CSG ID</td><td>CSG whitelist</td></tr>
+  <tr><td>S 기준</td><td>문턱값 (Q<sub>rxlevmin</sub> 등)</td><td>자기가 잰 값, 자기 power class</td></tr>
+  <tr><td>Barring</td><td>cellBarred, reserved 표시</td><td>자기 Access Class</td></tr>
+</table>
+<p><b>이 방식이 아니라면</b> 셀이 UE마다 답을 따로 줘야 합니다. 그러려면 UE가 먼저 "저는 누구입니다"라고 말해야 하고, 그것은 곧 연결입니다. 셀을 하나 살펴볼 때마다 연결을 맺는다면 IDLE을 만든 뜻이 없어집니다. 사실만 방송하면 UE는 <b>한마디도 송신하지 않고</b> 판정을 끝냅니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 232" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <g stroke="#2f6fb3" stroke-dasharray="5 4" stroke-width="1.4"><animate attributeName="stroke-dashoffset" dur="1.5s" repeatCount="indefinite" values="18;0"/><line x1="300" y1="74" x2="129" y2="118"/><line x1="380" y1="74" x2="380" y2="118"/><line x1="460" y1="74" x2="631" y2="118"/></g>
+  <text x="380" y="30" text-anchor="middle" font-size="12" fill="#5f6670">셀은 누가 듣는지 모른 채 모두에게 같은 내용을 방송합니다</text>
+  <rect x="215" y="44" width="330" height="30" rx="8" fill="#eef4fb" stroke="#2f6fb3"/>
+  <text x="380" y="64" text-anchor="middle"><tspan font-weight="700">SIB1 방송</tspan>: PLMN = A사 · TAC = 7 · notBarred</text>
+  <g text-anchor="middle">
+    <rect x="14" y="120" width="230" height="102" rx="10" fill="#edf7f1" stroke="#2e8b57"/>
+    <text x="129" y="142" font-weight="700">UE 1 · A사 가입자</text><text x="129" y="163" font-size="12">USIM의 PLMN = A사</text><text x="129" y="183" font-size="12">금지 TA 목록: 없음</text>
+    <text x="129" y="208" font-weight="700" fill="#1e7a45" opacity="0.35"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;0.35;1;1;0.35" keyTimes="0;0.150;0.170;0.950;1"/>→ Suitable (Normal service)</text>
+    <rect x="265" y="120" width="230" height="102" rx="10" fill="#fdf5e7" stroke="#c27a12"/>
+    <text x="380" y="142" font-weight="700">UE 2 · B사 가입자</text><text x="380" y="163" font-size="12">USIM의 PLMN = B사</text><text x="380" y="183" font-size="12">A사는 내 망이 아님</text>
+    <text x="380" y="208" font-weight="700" fill="#8a4b00" opacity="0.35"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;0.35;1;1;0.35" keyTimes="0;0.400;0.420;0.950;1"/>→ Acceptable (긴급만)</text>
+    <rect x="516" y="120" width="230" height="102" rx="10" fill="#fdf5e7" stroke="#c27a12"/>
+    <text x="631" y="142" font-weight="700">UE 3 · A사 가입자</text><text x="631" y="163" font-size="12">USIM의 PLMN = A사</text><text x="631" y="183" font-size="12">금지 TA 목록: TAC 7</text>
+    <text x="631" y="208" font-weight="700" fill="#8a4b00" opacity="0.35"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;0.35;1;1;0.35" keyTimes="0;0.650;0.670;0.950;1"/>→ Acceptable (긴급만)</text>
+  </g>
+</svg>
+<figcaption>움직이는 그림: 세 단말이 같은 SIB1을 듣고 저마다 다른 결론을 냅니다. 점선이 아래로 흐르고, 결론이 왼쪽부터 차례로 켜집니다. A사, B사, TAC 7은 설명을 위한 예입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>UE가 가진 목록이 낡았다면(예: 금지 TA가 풀렸는데 UE는 모름) 어떤 일이 생길까요? 2.5절의 "12~24시간 뒤 지움"과 이어 보세요.</li>
+  <li>망 공유로 한 셀이 PLMN을 여섯 개까지 방송할 수 있습니다. "셀이 등급을 알려 주는" 방식이었다면 이것을 어떻게 표현해야 했을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 같은 셀이 UE마다 다른 종류가 된다는 점과 조건표는 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=45">p.29–30</a>(Table 2.2)에 있습니다. 판단 재료가 NAS에서 온다는 점은 TS 36.304 §4.3의 "According to the latest information provided by NAS"에 있습니다. "셀은 사실을, UE는 판정을"이라는 정리와 "연결이 필요해진다"는 추론은 <b>이 노트의 공학적 해석</b>입니다. 더 깊게: <a class="xlink to-idle" href="../idle/u02-as-nas-services.html#s5">🌙 Idle 노트 2.5절</a></p>
+</div>
+
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 캠핑장 등급</span>
 <figure class="illu">
 <svg viewBox="0 0 760 175" font-family="Malgun Gothic, sans-serif" font-size="13">
@@ -174,6 +284,40 @@
   <li><b>CampedOnAnyCell</b>: Acceptable cell에 camp한 상태입니다(긴급 서비스만). 이 상태에서도 <b>지원하는 모든 RAT, 모든 주파수</b>에서 Suitable cell을 <b>주기적으로 찾습니다</b>.</li>
   <li><b>AnyCellSelection</b>: 아무 데도 camp하지 못하고 Acceptable cell을 찾는 중인 상태입니다. Acceptable 조건은 "S 기준 + barred 아님"뿐이라 <b>어떤 PLMN, 어떤 RAT</b>이든 찾습니다.</li>
 </ul>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 조건을 낮춰도 남는 두 가지</span>
+<p class="q">Q. AnyCellSelection에서는 PLMN도 가입 여부도 따지지 않습니다. 그렇게 급하다면 조건을 다 없애면 될 텐데, 왜 "S 기준"과 "barred 아님" 두 가지는 끝까지 남겼을까?</p>
+<p>Suitable의 조건은 성격이 다른 두 묶음입니다.</p>
+<ul>
+  <li><b>계약 조건</b>(USIM, PLMN, TA, CSG): "이 망이 나를 손님으로 받아 주기로 했는가"를 봅니다. 긴급 전화는 이 계약을 <b>면제</b>받는 서비스입니다.</li>
+  <li><b>물리 조건</b>(S 기준, barred 아님): "이 셀과 실제로 통신이 되는가"를 봅니다. 이것은 누가 면제해 줄 수 있는 것이 아닙니다.</li>
+</ul>
+<table>
+  <tr><th>남은 조건까지 없앤다면</th><th>생기는 문제</th></tr>
+  <tr><td>S 기준을 무시</td><td>겨우 들리기만 하는 셀에 머뭅니다. 긴급 전화를 걸어도 내 신호가 기지국에 닿지 않을 수 있습니다. 그 셀에 묶여 있어서 더 나은 셀을 찾을 기회도 늦어집니다</td></tr>
+  <tr><td>barred를 무시</td><td>셀 스스로 "지금은 아무도 받지 못한다"고 알린 곳에 긴급 전화를 겁니다. 실패한 뒤에야 다른 셀을 찾습니다(2.8절)</td></tr>
+</table>
+<p>그래서 Acceptable은 "아무 셀"이 아니라 <b>긴급 전화가 성립하는 최소한</b>입니다. 그리고 이 상태는 어디까지나 임시입니다. CampedOnAnyCell에서도 모든 RAT, 모든 주파수에서 Suitable cell을 계속 찾게 한 것은, 긴급 전화만 되는 상태가 사용자에게는 사실상 "불통"이기 때문입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 184" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="331" y="26" text-anchor="middle" font-size="12" fill="#7a4bb5" font-weight="700">계약 조건: 이 망이 나를 받아 주는가</text>
+  <text x="637" y="26" text-anchor="middle" font-size="12" fill="#2f6fb3" font-weight="700">물리 조건: 통신이 되는가</text>
+  <text x="14" y="61" font-size="12.5" font-weight="700">Suitable cell</text>
+  <rect x="130" y="40" width="96" height="32" rx="16" fill="#f4effb" stroke="#7a4bb5"/><text x="178" y="61" text-anchor="middle" font-size="12">유효한 USIM</text><rect x="232" y="40" width="96" height="32" rx="16" fill="#f4effb" stroke="#7a4bb5"/><text x="280" y="61" text-anchor="middle" font-size="12">PLMN 일치</text><rect x="334" y="40" width="96" height="32" rx="16" fill="#f4effb" stroke="#7a4bb5"/><text x="382" y="61" text-anchor="middle" font-size="12">금지 TA 아님</text><rect x="436" y="40" width="96" height="32" rx="16" fill="#f4effb" stroke="#7a4bb5"/><text x="484" y="61" text-anchor="middle" font-size="12">CSG 멤버</text><rect x="538" y="40" width="96" height="32" rx="16" fill="#eef4fb" stroke="#2f6fb3" stroke-width="2"/><text x="586" y="61" text-anchor="middle" font-size="12">S 기준</text><rect x="640" y="40" width="96" height="32" rx="16" fill="#eef4fb" stroke="#2f6fb3" stroke-width="2"/><text x="688" y="61" text-anchor="middle" font-size="12">not barred</text>
+  <text x="331" y="96" text-anchor="middle" font-size="12" fill="#5f6670">긴급 상황에서는 계약 조건을 내려놓습니다 ↓</text>
+  <text x="14" y="133" font-size="12.5" font-weight="700">Acceptable cell</text>
+  <g opacity="0.25"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;1;1;0.25;0.25" keyTimes="0;0.1;0.35;0.5;1"/><rect x="130" y="112" width="96" height="32" rx="16" fill="#f4effb" stroke="#7a4bb5"/><text x="178" y="133" text-anchor="middle" font-size="12">유효한 USIM</text></g><g opacity="0.25"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;1;1;0.25;0.25" keyTimes="0;0.1;0.35;0.5;1"/><rect x="232" y="112" width="96" height="32" rx="16" fill="#f4effb" stroke="#7a4bb5"/><text x="280" y="133" text-anchor="middle" font-size="12">PLMN 일치</text></g><g opacity="0.25"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;1;1;0.25;0.25" keyTimes="0;0.1;0.35;0.5;1"/><rect x="334" y="112" width="96" height="32" rx="16" fill="#f4effb" stroke="#7a4bb5"/><text x="382" y="133" text-anchor="middle" font-size="12">금지 TA 아님</text></g><g opacity="0.25"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;1;1;0.25;0.25" keyTimes="0;0.1;0.35;0.5;1"/><rect x="436" y="112" width="96" height="32" rx="16" fill="#f4effb" stroke="#7a4bb5"/><text x="484" y="133" text-anchor="middle" font-size="12">CSG 멤버</text></g><rect x="538" y="112" width="96" height="32" rx="16" fill="#eef4fb" stroke="#2f6fb3" stroke-width="2"/><text x="586" y="133" text-anchor="middle" font-size="12">S 기준</text><rect x="640" y="112" width="96" height="32" rx="16" fill="#eef4fb" stroke="#2f6fb3" stroke-width="2"/><text x="688" y="133" text-anchor="middle" font-size="12">not barred</text>
+  <text x="331" y="168" text-anchor="middle" font-size="12" fill="#5f6670">면제됨</text>
+  <text x="637" y="168" text-anchor="middle" font-size="12.5" fill="#1e7a45" font-weight="700">끝까지 남음</text>
+</svg>
+<figcaption>움직이는 그림: 아래 줄에서 계약 조건 네 개가 잠깐 켜졌다가 흐려지고, 물리 조건 두 개만 남습니다. CSG 멤버 조건은 CSG cell일 때만 따집니다. 두 묶음으로 나눈 것은 이 노트의 분류입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>USIM이 없는 단말도 긴급 전화를 걸 수 있습니다. 위의 두 묶음 가운데 어느 쪽이 이것을 가능하게 할까요?</li>
+  <li>CampedOnAnyCell에서 "모든 RAT, 모든 주파수"를 찾는 것은 배터리가 많이 듭니다. 얼마나 자주 찾을지는 누가 정하는 것이 좋을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: Acceptable의 조건이 "S 기준 + barred 아님"뿐이라는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=46">p.30</a>(Table 2.2)과 TS 36.304 §4.3("the minimum set of requirements")에, 어느 PLMN이든 모든 RAT에서 찾는다는 점과 CampedOnAnyCell에서 Suitable cell을 계속 찾는다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=47">p.31</a>과 TS 36.304 §5.2.9에 있습니다. 조건을 "계약"과 "물리"로 가른 것과 표의 가정은 <b>이 노트의 공학적 해석</b>입니다. 더 깊게: <a class="xlink to-idle" href="../idle/u04-cell-selection.html#s9">🌙 Idle 노트 4.9절</a></p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — "정식 텐트 / 임시 대피 / 헤매는 중"</span>
@@ -236,6 +380,45 @@
 <p>등록에 성공하면 그 PLMN이 RPLMN이 되고, 함께 받은 EPLMN 목록은 셀 선택, 재선택, HO에서 RPLMN과 동등하게 취급합니다. 수동 모드에서는 같은 순서로 목록을 보여 주고 사용자가 고릅니다.</p>
 </div>
 
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 목록이 USIM에 들어 있는 이유</span>
+<p class="q">Q. PLMN 우선순위 목록을 단말기 메모리에 넣어 두면 간단할 텐데, 왜 USIM 카드에 넣었을까? 그리고 왜 사용자 목록이 사업자 목록보다 앞에 올까?</p>
+<p>"어느 망을 쓸 것인가"는 단말기의 성질이 아니라 <b>가입(계약)의 성질</b>이기 때문입니다. 로밍 협정은 사업자와 사업자가 맺고, 그 결과는 가입자에게 딸려 있습니다. 가입자를 나타내는 것은 단말기가 아니라 USIM입니다.</p>
+<table>
+  <tr><th>목록이 단말기에 있다면</th><th>생기는 문제</th></tr>
+  <tr><td>단말기를 바꾸면</td><td>목록이 옛 단말기에 남습니다. 새 단말기는 선호 순서를 모릅니다</td></tr>
+  <tr><td>제조사마다 목록이 다르면</td><td>같은 가입자가 단말기에 따라 다른 망에 붙습니다. 로밍 요금도 달라집니다</td></tr>
+  <tr><td>협정이 바뀌면</td><td>사업자는 자기 가입자가 쓰는 모든 단말기 모델을 고쳐야 합니다</td></tr>
+</table>
+<p>순서에도 뜻이 있습니다. 맨 앞은 <b>HPLMN</b>입니다. 내 망이 잡히면 로밍할 까닭이 없습니다. 그다음이 <b>사용자 목록</b>, 그 뒤가 <b>사업자 목록</b>입니다. 요금을 내는 사람이 직접 적은 뜻을 사업자의 추천보다 앞세운 것으로 읽을 수 있습니다. 신호 세기는 목록에 없는 망들 사이에서만 씁니다. 망의 선택은 전파의 문제이기 전에 <b>계약의 문제</b>이기 때문입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 246" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs><marker id="wy5m" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5f6670"/></marker></defs>
+  <g text-anchor="middle" font-size="11.5" fill="#5f6670"><text x="295" y="30">옛 단말기</text><text x="605" y="30">새 단말기</text><text x="450" y="50">단말기를 바꿈</text></g>
+  <text x="14" y="66" font-weight="700">단말기에 저장했다면</text>
+  <text x="14" y="84" font-size="11.5" fill="#5f6670">목록이 옛 단말기에 남음</text>
+  <rect x="230" y="38" width="130" height="64" rx="10" fill="#fff" stroke="#5f6670"/><rect x="540" y="38" width="130" height="64" rx="10" fill="#fff" stroke="#5f6670"/>
+  <line x1="366" y1="56" x2="533" y2="56" stroke="#5f6670" stroke-width="1.4" marker-end="url(#wy5m)"/>
+  <text x="295" y="60" text-anchor="middle" font-size="12">목록: A사 › B사</text>
+  <text x="605" y="60" text-anchor="middle" font-size="12" fill="#c0392b" font-weight="700">목록: ?</text>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;0 0;310 0;310 0;0 0" keyTimes="0;0.15;0.5;0.9;1"/><rect x="270" y="72" width="50" height="22" rx="4" fill="#fdf5e7" stroke="#c27a12"/><text x="295" y="88" text-anchor="middle" font-size="10.5" font-weight="700" fill="#8a4b00">USIM</text></g>
+  <text x="746" y="122" text-anchor="end" font-size="12" fill="#c0392b">새 단말기는 순서를 모름 → 같은 가입자인데 고르는 망이 달라질 수 있음</text>
+  <line x1="14" y1="134" x2="746" y2="134" stroke="#9aa3ad" stroke-dasharray="3 4"/>
+  <text x="14" y="184" font-weight="700">USIM에 저장</text>
+  <text x="14" y="202" font-size="11.5" fill="#5f6670">카드와 함께 이동</text>
+  <rect x="230" y="154" width="130" height="64" rx="10" fill="#fff" stroke="#5f6670"/><rect x="540" y="154" width="130" height="64" rx="10" fill="#fff" stroke="#5f6670"/>
+  <line x1="366" y1="186" x2="533" y2="186" stroke="#5f6670" stroke-width="1.4" marker-end="url(#wy5m)"/>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;0 0;310 0;310 0;0 0" keyTimes="0;0.15;0.5;0.9;1"/><rect x="245" y="166" width="100" height="40" rx="5" fill="#fdf5e7" stroke="#c27a12"/><text x="295" y="182" text-anchor="middle" font-size="10.5" font-weight="700" fill="#8a4b00">USIM</text><text x="295" y="199" text-anchor="middle" font-size="11.5">A사 › B사</text></g>
+  <text x="746" y="238" text-anchor="end" font-size="12" fill="#2e8b57">카드를 옮기면 우선순위 목록도 그대로 따라감</text>
+</svg>
+<figcaption>움직이는 그림: 주황 카드(USIM)가 옛 단말기에서 새 단말기로 옮겨 갑니다. 위에서는 카드만 가고 목록은 남습니다. 아래에서는 목록이 카드에 실려 함께 갑니다. A사, B사는 예입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>사용자가 예전에 적어 둔 목록이 낡아서, 지금은 요금이 비싼 망이 맨 위에 있다면 누가 손해를 볼까요? 이것을 막을 장치가 있어야 할까요?</li>
+  <li>eSIM처럼 카드가 물리적으로 없는 경우에도 "가입에 딸린 정보"와 "단말기에 딸린 정보"의 구분은 그대로 남을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 우선순위 정보가 USIM의 data file(HPLMN Selector, Operator Controlled, User Controlled)에 들어 있고 구조는 TS 31.102가 정한다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=48">p.32–33</a>(Table 2.3)에, 자동 선택의 순서는 TS 23.122 §4.4.3.1.1에 있습니다. 왜 USIM에 두었는지, 왜 사용자 목록이 앞서는지는 이 장이 읽은 책과 spec 부분에 적혀 있지 않습니다. 위 설명과 표는 <b>이 노트의 공학적 해석</b>입니다. 더 깊게: <a class="xlink to-idle" href="../idle/u03-plmn-selection.html#s5">🌙 Idle 노트 3.5절</a></p>
+</div>
+
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 해외 여행지 공항에서 "캠핑 회사" 고르기</span>
 <figure class="illu">
 <svg viewBox="0 0 760 240" font-family="Malgun Gothic, sans-serif" font-size="13">
@@ -281,6 +464,43 @@
   <li><b>TAI</b> = PLMN ID + <b>TAC</b>(Tracking Area Code). 셀은 SIB1로 TAC를 방송합니다.</li>
   <li><b>TAI list</b>(Rel-8): 등록할 때 망이 <b>여러 TA의 목록</b>을 줍니다. UE는 목록 <b>밖의</b> TA에 들어갈 때만 TAU를 해서, 경계에서 TAU가 쏟아지는 것을 줄입니다.</li>
 </ul>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 경계선을 단말마다 다르게 긋는 이유</span>
+<p class="q">Q. TA의 경계를 한 번 잘 그어 두면 될 텐데, 왜 Rel-8은 "단말마다 다른 TA 목록"이라는 번거로운 장치를 넣었을까?</p>
+<p>모두가 같은 경계선을 쓰면 약점이 두 가지 생깁니다. 구역을 크게 잡는 것으로는 둘 다 풀리지 않습니다. 경계가 어디에 있든 경계는 남고, 구역이 커진 만큼 Paging이 늘기 때문입니다.</p>
+<table>
+  <tr><th>고정된 경계의 약점</th><th>무슨 일이 생기나</th><th>TAI list로 푸는 법</th></tr>
+  <tr><td><b>왕복</b></td><td>경계에 걸친 단말이 두 TA의 셀을 오갈 때마다 TAU를 합니다</td><td>방금 떠나온 TA를 새 목록에 함께 넣어 줍니다. 되돌아가도 신고하지 않습니다</td></tr>
+  <tr><td><b>몰림</b></td><td>기차나 고속도로에서 많은 단말이 같은 순간 같은 경계를 넘습니다. TAU가 한꺼번에 쏟아집니다</td><td>같은 곳에서 들어온 단말들에게 서로 다른 목록을 줍니다. 다음 경계가 저마다 달라집니다</td></tr>
+</table>
+<p>2G와 3G에서는 단말이 구역 <b>하나</b>(Location Area, Routing Area)에 등록했고, 경계는 망을 설계할 때 정해져 모두에게 같았습니다. LTE는 TA 자체는 작게 두고, MME가 등록할 때마다 <b>이 단말에게 맞는 묶음</b>을 골라 줍니다. 경계를 지도에 그리는 대신 단말마다 계산해서 주는 쪽으로 바꾼 것입니다. 값은 MME가 치릅니다. 단말마다 목록을 기억하고 골라야 합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 240" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="66" font-weight="700">경계가 모두 같음</text>
+  <text x="14" y="84" font-size="11.5" fill="#5f6670">TA 하나에 등록</text>
+  <rect x="170" y="50" width="285" height="40" fill="#f4effb" stroke="#7a4bb5"/><rect x="455" y="50" width="285" height="40" fill="#edf7f1" stroke="#2e8b57"/>
+  <text x="330" y="75" text-anchor="middle" font-size="11.5" fill="#5f6670">TA 1</text><text x="620" y="75" text-anchor="middle" font-size="11.5" fill="#5f6670">TA 2</text>
+  <line x1="455" y1="44" x2="455" y2="96" stroke="#c0392b" stroke-width="2.5"/>
+  <g opacity="0.25"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25" keyTimes="0;0.570;0.590;0.700;1"/><circle cx="455" cy="26" r="15" fill="#fde8e4" stroke="#c0392b" stroke-width="1.5"/><text x="455" y="30" text-anchor="middle" font-size="11" font-weight="700" fill="#c0392b">6건</text></g>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" from="0 0" to="430 0"/><circle cx="218" cy="62" r="5" fill="#c27a12"/><circle cx="218" cy="78" r="5" fill="#c27a12"/><circle cx="204" cy="62" r="5" fill="#c27a12"/><circle cx="204" cy="78" r="5" fill="#c27a12"/><circle cx="190" cy="62" r="5" fill="#c27a12"/><circle cx="190" cy="78" r="5" fill="#c27a12"/></g>
+  <text x="746" y="112" text-anchor="end" font-size="12" fill="#c0392b">기차가 경계를 넘는 순간 TAU 6건이 한꺼번에</text>
+  <line x1="14" y1="124" x2="746" y2="124" stroke="#9aa3ad" stroke-dasharray="3 4"/>
+  <text x="14" y="184" font-weight="700">경계가 저마다 다름</text>
+  <text x="14" y="202" font-size="11.5" fill="#5f6670">단말별 TAI list</text>
+  <rect x="170" y="168" width="570" height="40" fill="#f3f1ec" stroke="#9aa3ad"/>
+  <g stroke-width="2.5" stroke-dasharray="6 4"><line x1="360" y1="162" x2="360" y2="214" stroke="#7a4bb5"/><line x1="455" y1="162" x2="455" y2="214" stroke="#2f6fb3"/><line x1="550" y1="162" x2="550" y2="214" stroke="#2e8b57"/></g>
+  <g opacity="0.25"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25" keyTimes="0;0.330;0.350;0.460;1"/><circle cx="360" cy="144" r="15" fill="#f4effb" stroke="#7a4bb5" stroke-width="1.5"/><text x="360" y="148" text-anchor="middle" font-size="11" font-weight="700" fill="#7a4bb5">2건</text></g><g opacity="0.25"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25" keyTimes="0;0.580;0.600;0.710;1"/><circle cx="455" cy="144" r="15" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/><text x="455" y="148" text-anchor="middle" font-size="11" font-weight="700" fill="#2f6fb3">2건</text></g><g opacity="0.25"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25" keyTimes="0;0.830;0.850;0.960;1"/><circle cx="550" cy="144" r="15" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.5"/><text x="550" y="148" text-anchor="middle" font-size="11" font-weight="700" fill="#2e8b57">2건</text></g>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" from="0 0" to="430 0"/><circle cx="218" cy="180" r="5" fill="#7a4bb5"/><circle cx="218" cy="196" r="5" fill="#7a4bb5"/><circle cx="204" cy="180" r="5" fill="#2f6fb3"/><circle cx="204" cy="196" r="5" fill="#2f6fb3"/><circle cx="190" cy="180" r="5" fill="#2e8b57"/><circle cx="190" cy="196" r="5" fill="#2e8b57"/></g>
+  <text x="746" y="230" text-anchor="end" font-size="12" fill="#2e8b57">같은 기차여도 TAU가 2건씩 세 번으로 흩어짐</text>
+</svg>
+<figcaption>움직이는 그림: 단말 여섯 대가 탄 기차가 지나갑니다. 위는 모두 같은 경계에서 한꺼번에 신고하고, 아래는 색이 같은 경계에서 두 대씩 신고합니다. 대수와 경계의 위치는 설명을 위한 예입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>목록을 길게 주면 TAU는 줄지만 무엇이 늘어날까요? 거의 움직이지 않는 단말에게는 어떤 목록이 알맞을까요?</li>
+  <li>단말마다 경계가 다르면, 착신이 왔을 때 MME는 Paging을 보낼 셀들을 어떻게 알아낼까요? (2.9절의 S1AP Paging에 무엇이 들어 있었나요?)</li>
+</ul>
+<p class="basis"><b>근거</b>: TAI list가 잦은 TAU의 신호 부하를 줄이려고 Rel-8에 들어왔고 등록할 때 전달된다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=50">p.34</a>에 있습니다. 마지막으로 방문한 TA를 목록에 넣어 ping-pong을 막고, 같은 TA에서 들어온 단말들에게 서로 다른 목록을 주어 TAU가 몰리지 않게 한다는 점은 참고 B 5.3.2.2 Tracking Area List Management(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=316">p.286</a>)에 있습니다. 2G와 3G의 구역 이름은 참고 C 11.8.1을 따랐습니다. "지도에 그리는 대신 계산해서 준다"는 풀이는 <b>이 노트의 공학적 해석</b>입니다. 더 깊게: <a class="xlink to-idle" href="../idle/u08-ta-registration-csg.html#s3">🌙 Idle 노트 8.3절</a></p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — "이 구역 안에서는 신고 없이 자유롭게"</span>
@@ -346,6 +566,35 @@ Squal  = Q<sub>qualmeas</sub>  − (Q<sub>qualmin</sub>  + Q<sub>qualminoffset</
   <li>파라미터는 SIB1의 <code>cellSelectionInfo</code>로 방송됩니다.</li>
 </ul>
 <p><b>CONNECTED를 떠날 때</b>는 보통 마지막 서빙 셀을 고릅니다. 단, RRCConnectionRelease에 <code>redirectedCarrierInfo</code>가 있으면 그 주파수/RAT로 먼저 갑니다(3.12절).</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 세기만으로는 모자란 이유</span>
+<p class="q">Q. RSRP가 높으면 좋은 셀일 텐데, 왜 Rel-9는 RSRQ 조건(Squal)을 더해서 둘 다 넘어야 camp하게 했을까?</p>
+<p>RSRP는 <b>그 셀이 보낸 reference signal만</b> 골라 잰 세기입니다. 같은 주파수에서 다른 셀들이 얼마나 시끄러운지는 이 값에 들어 있지 않습니다. 셀과 셀이 겹치는 자리에서는 내 셀도 세게 들리고 옆 셀도 세게 들립니다. RSRP는 합격인데 실제로는 방송을 제대로 풀지 못하는 자리가 생깁니다. RSRQ는 분모(RSSI)에 간섭이 들어 있어서 이 차이를 잡아냅니다.</p>
+<table>
+  <tr><th>한쪽만 본다면</th><th>놓치는 것</th></tr>
+  <tr><td>RSRP만 (Rel-8)</td><td>세지만 시끄러운 셀에 camp합니다. Paging과 SI를 놓치고, 연결 시도가 실패할 수 있습니다</td></tr>
+  <tr><td>RSRQ만</td><td>조용하지만 아주 약한 셀에 camp합니다. 비율은 좋아도 절대 세기가 모자라서, 내 송신이 기지국에 닿지 않을 수 있습니다</td></tr>
+</table>
+<p>그래서 둘을 <b>AND</b>로 묶었습니다. 세기는 "닿는가"를, 품질은 "알아들을 수 있는가"를 맡습니다. 3G(UTRA FDD)의 S 기준에는 처음부터 품질 조건(CPICH Ec/N0)이 있었습니다. LTE Rel-8은 세기만으로 시작했고, Rel-9에서 품질 조건이 들어왔습니다. Rel-9의 <b>확장 필드</b>로 들어왔기 때문에(아래 spec 확인), 망이 문턱을 방송하고 단말이 지원할 때만 적용됩니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 224" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <g text-anchor="middle" font-size="12.5" font-weight="700"><text x="120" y="34">같은 주파수 이웃 셀의 간섭</text><text x="330" y="34">RSRP: 내 셀 신호의 세기</text><text x="570" y="34">RSRQ: RSRP ÷ RSSI</text></g>
+  <line x1="50" y1="190" x2="710" y2="190" stroke="#5f6670"/>
+  <rect x="90" y="70" width="60" height="120" fill="#c0392b" opacity="0.7"><animate attributeName="height" dur="9s" repeatCount="indefinite" values="120;30;30;120;120" keyTimes="0;0.08;0.2;0.7;1"/><animate attributeName="y" dur="9s" repeatCount="indefinite" values="70;160;160;70;70" keyTimes="0;0.08;0.2;0.7;1"/></rect>
+  <rect x="300" y="70" width="60" height="120" fill="#2f6fb3" opacity="0.8"/>
+  <rect x="540" y="150" width="60" height="40" fill="#7a4bb5" opacity="0.8"><animate attributeName="height" dur="9s" repeatCount="indefinite" values="40;120;120;40;40" keyTimes="0;0.08;0.2;0.7;1"/><animate attributeName="y" dur="9s" repeatCount="indefinite" values="150;70;70;150;150" keyTimes="0;0.08;0.2;0.7;1"/></rect>
+  <g stroke="#c0392b" stroke-width="2" stroke-dasharray="6 4"><line x1="285" y1="130" x2="375" y2="130"/><line x1="525" y1="130" x2="615" y2="130"/></g>
+  <g font-size="11.5" fill="#c0392b"><text x="380" y="134">Qrxlevmin</text><text x="620" y="134">Qqualmin</text></g>
+  <g text-anchor="middle" font-size="12"><text x="120" y="210" fill="#c0392b">커짐</text><text x="330" y="210" fill="#1e7a45">그대로 → Srxlev &gt; 0 통과</text><text x="570" y="210" fill="#c0392b">내려감 → Squal &lt; 0 탈락</text></g>
+</svg>
+<figcaption>움직이는 그림: 이웃 셀의 간섭(빨강)이 커지는 동안 RSRP 막대는 그대로이고 RSRQ 막대만 내려가 문턱 아래로 떨어집니다. 막대의 높이는 개념을 보이기 위한 것이고 실제 dB 값이 아닙니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>RSRQ는 셀에 실린 트래픽에 따라서도 달라집니다. 붐비는 시간에만 Squal이 탈락하는 셀이 있다면, 그것은 이 조건의 좋은 점일까요, 나쁜 점일까요?</li>
+  <li>Q<sub>qualmin</sub>을 너무 높게 잡으면 셀 경계의 단말에게 어떤 일이 생길까요? 2.3절의 상태도를 떠올려 보세요.</li>
+</ul>
+<p class="basis"><b>근거</b>: RSRP는 세기를, RSRQ는 RSSI에 간섭이 들어 있어 품질을 나타내며, RSRP는 높지만 RSRQ가 낮은 셀을 피하려고 Rel-9에서 RSRQ를 넣었다는 설명은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=51">p.35</a>에 있습니다. RSRQ를 지원하지 않거나 문턱이 방송되지 않으면 Srxlev만 쓴다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=51">p.35–36</a>에, 3G의 품질 조건은 TS 25.304 §5.2.3.1.2에 있습니다. "RSRQ만 본다면"의 줄과 "닿는가, 알아들을 수 있는가"라는 풀이는 <b>이 노트의 공학적 해석</b>입니다. Rel-8이 품질 조건 없이 시작한 까닭은 이 장이 읽은 책과 spec 부분에 적혀 있지 않습니다. 더 깊게: <a class="xlink to-idle" href="../idle/u04-cell-selection.html#s4">🌙 Idle 노트 4.4절</a></p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 놀이기구 "키 제한"과 "목소리 핸디캡"</span>
@@ -421,6 +670,38 @@ Squal  = Q<sub>qualmeas</sub>  − (Q<sub>qualmin</sub>  + Q<sub>qualminoffset</
 <p>우선순위는 SI로 방송되기도 하고, <b>RRCConnectionRelease</b>로 <b>UE별 전용(dedicated) 우선순위</b>를 줄 수도 있습니다. 전용 우선순위를 받으면 방송값은 무시하고, CONNECTED 진입, PLMN 선택, 유효시간(T320) 만료 때 버립니다.</p>
 </div>
 
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 잠든 단말의 자리까지 관리하는 이유</span>
+<p class="q">Q. IDLE 단말은 데이터를 쓰지 않으니 어느 주파수에 있든 망에 부담이 없을 텐데, 사업자는 왜 우선순위까지 방송해 가며 IDLE 단말의 자리를 조종할까?</p>
+<p>UE는 <b>camp한 바로 그 셀에서</b> 연결을 시작하기 때문입니다(2.0절의 camp 목적 2번). 지금 IDLE 단말이 흩어져 있는 모양이 곧 <b>조금 뒤 CONNECTED 단말이 흩어질 모양</b>입니다. 자리를 방치하면 단말은 가장 잘 들리는 주파수에 몰립니다. 그 주파수가 붐비면 망은 연결을 맺은 <b>뒤에</b> handover로 단말을 옮겨야 하고, 이것은 단말마다 신호가 듭니다.</p>
+<p>IDLE에서 미리 옮겨 두면 값이 훨씬 쌉니다. 망은 방송 한 번으로 셀의 모든 단말에게 규칙을 알리고, 단말은 자는 틈에 스스로 옮깁니다. 망과 단말 사이에 신호가 오가지 않습니다.</p>
+<table>
+  <tr><th>조종 수단</th><th>누구에게</th><th>알맞은 쓰임</th></tr>
+  <tr><td>방송 우선순위 (SIB)</td><td>셀의 모든 단말</td><td>평소의 정책. "LTE를 3G보다 먼저", "용량이 큰 주파수를 먼저"</td></tr>
+  <tr><td>전용 우선순위 (RRCConnectionRelease)</td><td>단말 하나</td><td>이 단말에게만 다른 규칙. 연결을 끊는 김에 실어 보내므로 따로 신호가 들지 않습니다</td></tr>
+  <tr><td>유효 시간 (T320)</td><td>전용 우선순위에 붙음</td><td>그때의 사정이 끝나면 방송 규칙으로 돌아오게 합니다</td></tr>
+</table>
+<p>앞 세대의 재선택은 "어느 셀이 더 센가"를 견주는 순위 매기기가 중심이었습니다. Rel-8은 그 위에 <b>주파수와 RAT의 층마다 매기는 절대 우선순위</b>를 얹었습니다. 세기는 전파가 정하지만 우선순위는 사업자가 정합니다. 재선택이 "더 좋은 전파를 찾는 일"에서 "사업자가 단말을 배치하는 도구"로 넓어진 것입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 196" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="52" font-weight="700">자리를 방치하면</text>
+  <text x="14" y="70" font-size="11.5" fill="#5f6670">잘 들리는 F1에 몰림</text>
+  <g opacity="0.4"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.4;0.4;1;1;0.4" keyTimes="0;0.080;0.100;0.950;1"/><rect x="170" y="36" width="104" height="36" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="222" y="59" text-anchor="middle" font-size="12">F1에 camp</text></g><text x="279" y="59" text-anchor="middle" fill="#5f6670">›</text><g opacity="0.4"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.4;0.4;1;1;0.4" keyTimes="0;0.230;0.250;0.950;1"/><rect x="284" y="36" width="104" height="36" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="336" y="59" text-anchor="middle" font-size="12">F1에서 연결</text></g><text x="393" y="59" text-anchor="middle" fill="#5f6670">›</text><g opacity="0.4"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.4;0.4;1;1;0.4" keyTimes="0;0.380;0.400;0.950;1"/><rect x="398" y="36" width="104" height="36" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="450" y="59" text-anchor="middle" font-size="12">측정 보고</text></g><text x="507" y="59" text-anchor="middle" fill="#5f6670">›</text><g opacity="0.4"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.4;0.4;1;1;0.4" keyTimes="0;0.530;0.550;0.950;1"/><rect x="512" y="36" width="104" height="36" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="564" y="59" text-anchor="middle" font-size="12">F2로 handover</text></g><text x="621" y="59" text-anchor="middle" fill="#5f6670">›</text><g opacity="0.4"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.4;0.4;1;1;0.4" keyTimes="0;0.680;0.700;0.950;1"/><rect x="626" y="36" width="104" height="36" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="678" y="59" text-anchor="middle" font-size="12">데이터 전송</text></g>
+  <text x="746" y="96" text-anchor="end" font-size="12" fill="#c0392b">연결한 뒤에야 옮김 · 붉은 두 단계가 더 듦</text>
+  <line x1="14" y1="108" x2="746" y2="108" stroke="#9aa3ad" stroke-dasharray="3 4"/>
+  <text x="14" y="140" font-weight="700">우선순위로 유도</text>
+  <text x="14" y="158" font-size="11.5" fill="#5f6670">자는 동안 F2로 옮겨 둠</text>
+  <g opacity="0.4"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.4;0.4;1;1;0.4" keyTimes="0;0.080;0.100;0.950;1"/><rect x="170" y="124" width="104" height="36" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="222" y="147" text-anchor="middle" font-size="12">F2에 camp</text></g><text x="279" y="147" text-anchor="middle" fill="#5f6670">›</text><g opacity="0.4"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.4;0.4;1;1;0.4" keyTimes="0;0.230;0.250;0.950;1"/><rect x="284" y="124" width="104" height="36" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="336" y="147" text-anchor="middle" font-size="12">F2에서 연결</text></g><text x="393" y="147" text-anchor="middle" fill="#5f6670">›</text><g opacity="0.4"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.4;0.4;1;1;0.4" keyTimes="0;0.380;0.400;0.950;1"/><rect x="398" y="124" width="104" height="36" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="450" y="147" text-anchor="middle" font-size="12">데이터 전송</text></g>
+  <text x="746" y="184" text-anchor="end" font-size="12" fill="#2e8b57">camp한 자리에서 바로 서비스</text>
+</svg>
+<figcaption>움직이는 그림: 두 줄이 같은 빠르기로 왼쪽부터 켜집니다. 위는 다섯 단계, 아래는 세 단계 만에 데이터에 이릅니다. 단계의 수는 차이를 보이기 위해 줄여 그린 것입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>모든 단말을 우선순위가 가장 높은 주파수에 모으면 그 주파수가 넘칩니다. 방송 우선순위만으로 단말을 "절반씩" 나눌 수 있을까요? 전용 우선순위는 여기서 어떤 구실을 할까요?</li>
+  <li>IDLE 단말은 자기가 옮겼다는 것을 망에 알리지 않습니다. 사업자는 조종이 뜻대로 되었는지 어떻게 알 수 있을까요? (14장 Logged MDT)</li>
+</ul>
+<p class="basis"><b>근거</b>: 우선순위로 IDLE 단말을 한 주파수에 모으거나 여러 주파수에 나눌 수 있다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=52">p.36</a>에, camp한 셀에서 RRC 연결을 시작한다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=43">p.27</a>에, 전용 우선순위와 유효 시간은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=53">p.37</a>과 TS 36.304 §5.2.4.1에 있습니다. Rel-8이 priority layer 개념을 들여왔다는 점은 참고 B 3.4.1을 따랐습니다. "IDLE의 분포가 곧 연결의 분포"라는 풀이, 연결 뒤 handover와 견준 값, 표의 "알맞은 쓰임"은 <b>이 노트의 공학적 해석</b>입니다. 더 깊게: <a class="xlink to-idle" href="../idle/u05-reselection-priorities.html#s1">🌙 Idle 노트 5.1절</a></p>
+</div>
+
 <h3 id="s2-7-1">2.7.1 측정 규칙 — 배터리를 아끼는 법</h3>
 
 <div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=53">p.37–38</a> (Fig 2.4)</span>
@@ -435,6 +716,43 @@ Squal  = Q<sub>qualmeas</sub>  − (Q<sub>qualmin</sub>  + Q<sub>qualminoffset</
     </ul></li>
   <li>임계값을 SIB3에서 안 주면 P 임계는 ∞, Q 임계는 0입니다. 즉 <b>안 주면 절약하지 말고 항상 측정</b>하라는 뜻입니다.</li>
 </ul>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 기본값이 "아끼지 마라"인 이유</span>
+<p class="q">Q. 배터리가 그렇게 중요하다면, 임계값이 방송되지 않을 때 "측정 생략"을 기본으로 하면 될 텐데, 왜 기본값을 "항상 측정"(S<sub>IntraSearchP</sub> = ∞)으로 정했을까?</p>
+<p>두 가지 실수의 값이 <b>같지 않기</b> 때문입니다.</p>
+<table>
+  <tr><th>실수</th><th>잃는 것</th><th>되돌릴 수 있나</th></tr>
+  <tr><td>할 필요가 없는데 측정함</td><td>배터리를 조금 더 씁니다</td><td>예. 서비스는 그대로입니다</td></tr>
+  <tr><td>해야 하는데 측정하지 않음</td><td>더 좋은 이웃을 보지 못하고 서빙 셀을 붙들고 있다가, S 기준 아래로 떨어집니다. 그 사이의 Paging을 놓칩니다</td><td>아니요. 놓친 착신은 돌아오지 않습니다</td></tr>
+</table>
+<p>값이 빠져 있다는 것은 사업자가 "이 셀에서는 이 정도면 충분하다"는 판단을 <b>아직 알려 주지 않았다</b>는 뜻입니다. 그럴 때 규격은 덜 위험한 쪽을 기본으로 삼았습니다. 절약은 망이 문턱을 <b>명시해서 허락할 때만</b> 합니다. 셀의 크기와 겹치는 정도는 셀마다 달라서, 얼마나 좋아야 "충분히 좋은지"는 그 셀을 설계한 쪽만 알기 때문입니다.</p>
+<p>서빙이 충분히 좋을 때 생략해도 되는 까닭도 같은 저울로 설명됩니다. 그때는 이웃이 조금 더 좋아도 옮겨서 얻을 것이 적고, 당장 끊길 위험도 멉니다. 측정의 값어치가 배터리 값보다 작아지는 구간에서만 쉬게 한 것입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 232" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="150" y="40" width="177" height="160" fill="#edf7f1"/>
+  <rect x="621" y="40" width="79" height="160" fill="#fde8e4"/>
+  <line x1="150" y1="200" x2="700" y2="200" stroke="#1f2328" stroke-width="1.5"/><line x1="150" y1="200" x2="150" y2="36" stroke="#1f2328" stroke-width="1.5"/>
+  <g stroke-dasharray="5 4"><line x1="150" y1="95" x2="700" y2="95" stroke="#2e8b57"/><line x1="150" y1="170" x2="700" y2="170" stroke="#c0392b"/></g>
+  <line x1="150" y1="50" x2="700" y2="190" stroke="#9aa3ad" stroke-width="3"/>
+  <line x1="150" y1="190" x2="700" y2="50" stroke="#2f6fb3" stroke-width="3"/>
+  <g font-size="11.5" text-anchor="end"><text x="142" y="99" fill="#1e7a45">S_IntraSearchP</text><text x="142" y="174" fill="#c0392b">Srxlev = 0</text><text x="142" y="48" fill="#5f6670">세기 ↑</text></g>
+  <text x="152" y="30" font-size="11.5" fill="#1e7a45">서빙이 충분히 좋음: 생략해도 됨</text>
+  <text x="746" y="30" text-anchor="end" font-size="11.5" fill="#c0392b" font-weight="700">측정하지 않았다면: 끊김</text>
+  <text x="704" y="54" font-size="12" fill="#2f6fb3">이웃 셀</text><text x="704" y="194" font-size="12" fill="#5f6670">서빙 셀</text>
+  <circle cx="425" cy="120" r="11" fill="none" stroke="#2e8b57" stroke-width="2.5"/>
+  <text x="425" y="162" text-anchor="middle" font-size="12" fill="#1e7a45" font-weight="700">측정했다면 여기서 재선택</text>
+  <circle cx="150" cy="50" r="7" fill="#9aa3ad" stroke="#fff"><animate attributeName="fill" dur="8s" repeatCount="indefinite" values="#9aa3ad;#9aa3ad;#c0392b;#c0392b" keyTimes="0;0.85;0.86;1"/><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" from="0 0" to="550 140"/></circle>
+  <circle cx="150" cy="50" r="7" fill="#2e8b57" stroke="#fff"><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;275 70;550 0" keyTimes="0;0.5;1"/></circle>
+  <text x="425" y="222" text-anchor="middle" font-size="12" fill="#5f6670">서빙 셀에서 멀어지는 방향 →</text>
+</svg>
+<figcaption>움직이는 그림: 두 점이 서빙 셀에서 멀어집니다. 초록 점은 이웃을 측정하고 있다가 두 선이 만나는 곳에서 이웃 셀로 갈아탑니다. 회색 점은 측정하지 않아 서빙 셀 선을 끝까지 따라가다 붉은 구간에서 끊깁니다. 선의 기울기와 문턱의 위치는 예이고, Q<sub>Hyst</sub>와 T<sub>reselection</sub>은 그리지 않았습니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>S<sub>IntraSearchP</sub>를 아주 낮게 잡으면 배터리는 아끼지만 무엇을 잃을까요? 위 그림에서 초록 구역을 오른쪽으로 넓혀 보세요.</li>
+  <li>"값이 없으면 안전한 쪽"이라는 기본값의 원칙은 이 장의 다른 파라미터에도 보일까요? 반대로 기본값이 "하지 않는다"인 것은 없을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 모든 주파수를 늘 측정하면 배터리 소모가 크므로 서빙 셀이 충분히 좋을 때 덜 급한 측정을 건너뛰게 한다는 설명은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=53">p.37–38</a>에 있습니다. s-IntraSearch가 없으면 S<sub>IntraSearchP</sub>에 infinity를, s-IntraSearchQ가 없으면 0 dB를 쓴다는 점은 TS 36.331 SystemInformationBlockType3의 field description(<a href="../../specs/4G/ts_136331v102200p.pdf#page=154">PDF p.154</a>)에 있습니다. 왜 그 값을 기본으로 삼았는지는 적혀 있지 않습니다. "두 실수의 값이 다르다"는 설명은 <b>이 노트의 공학적 해석</b>입니다. 더 깊게: <a class="xlink to-idle" href="../idle/u05-reselection-priorities.html#s4">🌙 Idle 노트 5.4절</a></p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — "지금 자리가 좋으면 옆 캠핑장 구경은 생략"</span>
@@ -498,6 +816,45 @@ Rn = Qmeas,n − <span class="h">Qoffset</span>    <span class="c">← 이웃 �
   <li><b>낮은 우선순위로:</b> <b>서빙이 Thresh<sub>Serving,Low</sub> 아래로 떨어지고</b>, 그 셀이 <b>Thresh<sub>X,Low</sub></b>를 넘을 때만 갑니다(Fig 2.6).</li>
   <li>Rel-9부터 SIB3에 <code>threshServingLowQ</code>가 있으면 RSRQ(Squal) 기준을 씁니다. 단, E-UTRAN과 UTRA FDD만 해당하고, 나머지 RAT은 RSRP를 씁니다.</li>
 </ul>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 두 문턱 사이의 "가만히 있는" 구간</span>
+<p class="q">Q. 높은 순위 주파수는 문턱만 넘으면 서빙이 좋아도 옮겨 갑니다. 그렇다면 그 문턱 근처에 선 단말은 두 주파수 사이를 오락가락하지 않을까? 무엇이 그것을 막을까?</p>
+<p>올라가는 문과 내려오는 문이 <b>서로 다른 높이</b>에 있기 때문입니다.</p>
+<ul>
+  <li>F1에 있는 단말은 F2 셀이 <b>Thresh<sub>X,High</sub></b>를 넘으면 올라갑니다.</li>
+  <li>F2에 올라간 단말은 그 셀이 <b>Thresh<sub>Serving,Low</sub></b> 아래로 떨어져야 내려옵니다.</li>
+</ul>
+<p>사업자가 앞의 값을 뒤의 값보다 높게 잡으면 두 문턱 사이에 띠가 생깁니다. 이 띠 안에서는 측정값이 흔들려도 단말은 <b>지금 있는 곳에 그대로</b> 있습니다. 켜지는 온도와 꺼지는 온도가 다른 온도 조절기와 같은 원리입니다.</p>
+<table>
+  <tr><th>순위 관계</th><th>ping-pong을 막는 것</th></tr>
+  <tr><td>같은 순위</td><td>Q<sub>Hyst</sub>. 서빙 셀에 가산점을 줘서 "확실히 나을 때만" 옮깁니다</td></tr>
+  <tr><td>다른 순위</td><td><b>두 문턱의 간격</b>. 올라가는 조건과 내려오는 조건이 달라서 생깁니다</td></tr>
+  <tr><td>모든 경우</td><td>T<sub>reselection</sub>과 "1초 이상 camp". 잠깐의 흔들림을 걸러 냅니다</td></tr>
+</table>
+<p>규칙이 대칭이었다면, 곧 문턱 하나로 "넘으면 올라가고 못 넘으면 내려온다"였다면, 그 문턱 근처의 단말은 측정값이 흔들릴 때마다 층을 바꿉니다. 층을 바꿀 때마다 새 셀의 SI를 읽어야 하고, 그동안 Paging을 놓칠 위험도 생깁니다. 비대칭은 번거로워 보이지만, 그 비대칭이 곧 안정 장치입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 236" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="160" y="70" width="580" height="60" fill="#fff6cf"/>
+  <text x="160" y="30" font-size="12" fill="#5f6670">높은 순위 주파수 F2 셀의 Srxlev (시간 →)</text>
+  <line x1="160" y1="70" x2="740" y2="70" stroke="#2e8b57" stroke-width="2" stroke-dasharray="6 4"/>
+  <line x1="160" y1="130" x2="740" y2="130" stroke="#c0392b" stroke-width="2" stroke-dasharray="6 4"/>
+  <line x1="160" y1="100" x2="740" y2="100" stroke="#9aa3ad" stroke-dasharray="2 4"/>
+  <g font-size="11.5" text-anchor="end"><text x="152" y="74" fill="#1e7a45">Thresh_X,High</text><text x="152" y="134" fill="#c0392b">Thresh_Serving,Low</text><text x="152" y="104" fill="#5f6670">문턱이 하나라면</text></g>
+  <polyline points="160,150 220,110 260,120 300,60 350,90 390,80 430,110 470,95 520,145 570,115 610,125 660,55 740,60" fill="none" stroke="#2f6fb3" stroke-width="2.5"/>
+  <g stroke="#fff" stroke-width="1.5"><circle cx="293" cy="70" r="6" fill="#2e8b57"/><circle cx="505" cy="130" r="6" fill="#c0392b"/><circle cx="649" cy="70" r="6" fill="#2e8b57"/></g>
+  <text x="152" y="195" text-anchor="end" font-size="11.5" fill="#5f6670">camp한 주파수</text>
+  <rect x="160" y="180" width="133" height="22" fill="#9aa3ad" opacity="0.8" stroke="#fff"/><text x="226.5" y="196" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">F1</text><rect x="293" y="180" width="212" height="22" fill="#2e8b57" opacity="0.8" stroke="#fff"/><text x="399" y="196" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">F2</text><rect x="505" y="180" width="144" height="22" fill="#9aa3ad" opacity="0.8" stroke="#fff"/><text x="577" y="196" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">F1</text><rect x="649" y="180" width="91" height="22" fill="#2e8b57" opacity="0.8" stroke="#fff"/><text x="694.5" y="196" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">F2</text>
+  <line x1="160" y1="40" x2="160" y2="204" stroke="#c27a12" stroke-width="2"><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" from="0 0" to="580 0"/></line>
+  <text x="450" y="226" text-anchor="middle" font-size="12.5" font-weight="700">문턱이 둘이면 재선택 3번 · 가운데 하나뿐이었다면 5번</text>
+</svg>
+<figcaption>움직이는 그림: 주황 세로선이 시간입니다. 파란 선(F2 셀의 세기)이 위 문턱을 넘을 때만 F2로 올라가고, 아래 문턱 밑으로 떨어질 때만 F1로 내려옵니다. 노란 띠 안의 흔들림에는 움직이지 않습니다. 곡선은 예이고, T<sub>reselection</sub>과 "F1 셀이 Thresh<sub>X,Low</sub>를 넘는다"는 조건은 늘 맞는 것으로 두고 그렸습니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>사업자가 실수로 Thresh<sub>X,High</sub>를 Thresh<sub>Serving,Low</sub>보다 낮게 잡으면 위 그림은 어떻게 바뀔까요?</li>
+  <li>띠를 넓히면 ping-pong은 줄지만 단말은 어떤 값을 치를까요? 그림에서 F2에 머무는 시간이 어떻게 달라지는지 보세요.</li>
+</ul>
+<p class="basis"><b>근거</b>: 높은 순위로는 서빙 품질과 상관없이 Thresh<sub>X,High</sub>만 넘으면 가고, 낮은 순위로는 서빙이 Thresh<sub>Serving,Low</sub> 아래이면서 대상이 Thresh<sub>X,Low</sub>를 넘어야 간다는 규칙, 그리고 T<sub>reselection</sub>과 1초가 ping-pong을 막는 장치라는 설명은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=55">p.39–41</a>과 TS 36.304 §5.2.4.5에 있습니다. "두 문턱의 간격이 hysteresis 구실을 한다"는 설명과 재선택 횟수의 비교는 <b>이 노트의 공학적 해석</b>입니다. §5.2.4.5에는 두 문턱의 크기 관계를 정한 문장이 없으므로, 띠가 생기는지는 사업자의 설정에 달려 있습니다. 더 깊게: <a class="xlink to-idle" href="../idle/u06-reselection-criteria.html#s2">🌙 Idle 노트 6.2절</a> <a class="xlink to-idle" href="../idle/u06-reselection-criteria.html#s3">🌙 Idle 노트 6.3절</a></p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 캠핑장 옮기기의 세 가지 규칙</span>
@@ -568,6 +925,42 @@ Rn = Qmeas,n − <span class="h">Qoffset</span>    <span class="c">← 이웃 �
 </ul>
 </div>
 
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 왕복은 세지 않는 이유</span>
+<p class="q">Q. 재선택 횟수로 속도를 짐작한다면 그냥 다 세면 간단할 텐데, 왜 "같은 두 셀 사이의 왕복"은 빼라는 예외를 붙였을까?</p>
+<p>재선택 횟수는 속도를 <b>대신하는 값</b>일 뿐 속도 그 자체가 아닙니다. 대신하는 값은 엉뚱한 까닭으로도 커집니다. 셀 경계에 가만히 서 있는 단말은 신호가 흔들릴 때마다 A와 B를 오가서, 달리는 단말만큼 횟수가 쌓일 수 있습니다.</p>
+<p>이것을 다 세면 <b>스스로 커지는 고리</b>가 생깁니다. 왕복이 많아 "빠르다"고 판정되고, 빠르다고 판정되면 Q<sub>Hyst</sub>와 T<sub>reselection</sub>이 줄고, 그러면 왕복이 더 쉬워져 횟수가 더 늡니다. ping-pong을 막으려고 넣은 장치를 ping-pong 때문에 스스로 풀어 버리는 꼴입니다.</p>
+<table>
+  <tr><th>세는 방식</th><th>경계에 서 있는 단말</th><th>정말로 달리는 단말</th></tr>
+  <tr><td>모든 재선택을 셈</td><td>"빠름"으로 잘못 판정. 왕복이 더 심해집니다</td><td>"빠름"으로 바르게 판정</td></tr>
+  <tr><td>A→B→A는 세지 않음</td><td>횟수가 쌓이지 않아 Normal로 남습니다</td><td>A→B→C→D로 새 셀을 계속 만나므로 그대로 "빠름"</td></tr>
+</table>
+<p>예외 한 줄이 두 경우를 가릅니다. 달리는 단말은 <b>새 셀</b>을 만나고, 서 있는 단말은 <b>같은 셀</b>로 되돌아옵니다. 대용 지표를 쓸 때는 그 지표가 속는 경우를 찾아 막아야 한다는 것을 보여 주는 예입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 204" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs><marker id="wy11m" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5f6670"/></marker></defs>
+  <text x="252" y="26" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b">예외: 왕복은 세지 않음 → 고리가 끊김</text>
+  <rect x="30" y="40" width="190" height="50" rx="10" fill="#fdf5e7" stroke="#c27a12"/><text x="125" y="70" text-anchor="middle" font-size="12">경계에서 A ↔ B 왕복</text>
+  <rect x="285" y="40" width="190" height="50" rx="10" fill="#eef4fb" stroke="#2f6fb3"/><text x="380" y="70" text-anchor="middle" font-size="12">재선택 횟수가 늘어남</text>
+  <rect x="540" y="40" width="190" height="50" rx="10" fill="#eef4fb" stroke="#2f6fb3"/><text x="635" y="70" text-anchor="middle" font-size="12">High-mobility로 판정</text>
+  <rect x="540" y="140" width="190" height="50" rx="10" fill="#eef4fb" stroke="#2f6fb3"/><text x="635" y="170" text-anchor="middle" font-size="12">QHyst, Treselection을 줄임</text>
+  <rect x="30" y="140" width="190" height="50" rx="10" fill="#fde8e4" stroke="#c0392b"/><text x="125" y="170" text-anchor="middle" font-size="12">왕복이 더 쉬워짐</text>
+  <line x1="222" y1="65" x2="282" y2="65" stroke="#5f6670" stroke-width="2.2" marker-end="url(#wy11m)" opacity="0.35"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;0.35;1;1;0.35" keyTimes="0;0.020;0.040;0.200;1"/></line>
+  <line x1="477" y1="65" x2="537" y2="65" stroke="#5f6670" stroke-width="2.2" marker-end="url(#wy11m)" opacity="0.35"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;0.35;1;1;0.35" keyTimes="0;0.210;0.230;0.390;1"/></line>
+  <line x1="635" y1="92" x2="635" y2="137" stroke="#5f6670" stroke-width="2.2" marker-end="url(#wy11m)" opacity="0.35"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;0.35;1;1;0.35" keyTimes="0;0.400;0.420;0.580;1"/></line>
+  <line x1="538" y1="165" x2="223" y2="165" stroke="#5f6670" stroke-width="2.2" marker-end="url(#wy11m)" opacity="0.35"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;0.35;1;1;0.35" keyTimes="0;0.590;0.610;0.770;1"/></line>
+  <line x1="125" y1="138" x2="125" y2="93" stroke="#5f6670" stroke-width="2.2" marker-end="url(#wy11m)" opacity="0.35"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;0.35;1;1;0.35" keyTimes="0;0.780;0.800;0.960;1"/></line>
+  <g stroke="#c0392b" stroke-width="3.5" stroke-linecap="round"><line x1="244" y1="55" x2="260" y2="75"/><line x1="244" y1="75" x2="260" y2="55"/></g>
+  <text x="381" y="156" text-anchor="middle" font-size="11.5" fill="#5f6670">한 바퀴 돌 때마다 더 심해짐</text>
+</svg>
+<figcaption>움직이는 그림: 화살표가 차례로 켜지며 고리를 한 바퀴 돕니다. 붉은 ✕가 놓인 첫 화살표를 끊으면 뒤의 화살표는 이어지지 않습니다. 고리로 그린 것은 이 노트의 풀이입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>세 셀이 만나는 자리에 선 단말이 A→B→C→A로 돈다면 이 예외로 걸러질까요? 걸러지지 않는다면 무엇이 이 단말을 지켜 줄까요?</li>
+  <li>작은 셀이 촘촘한 도심에서 걷는 사람과, 큰 셀뿐인 시골에서 달리는 차 가운데 누가 재선택을 더 자주 할까요? 횟수가 속도를 대신한다는 가정은 어디서 깨질까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: IDLE에서는 재선택 횟수로 mobility state를 짐작한다는 점과 판정 파라미터는 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=57">p.41–42</a>에 있습니다. 같은 두 셀 사이의 잇단 재선택을 세지 않는다는 문장은 TS 36.304 §5.2.4.3(<a href="../../specs/4G/ts_136304v100900p.pdf#page=20">PDF p.20</a>)에 있습니다. spec은 이 예외의 까닭을 적지 않습니다. "스스로 커지는 고리"라는 설명과 표는 <b>이 노트의 공학적 해석</b>입니다. 더 깊게: <a class="xlink to-idle" href="../idle/u05-reselection-priorities.html#s5">🌙 Idle 노트 5.5절</a></p>
+</div>
+
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 도보 여행자 vs 자동차 여행자</span>
 <p>걸어서 여행하는 사람은 캠핑장을 고를 때 "이틀은 지내 보고(T<sub>reselection</sub> 길게), 확실히 좋아야(QHyst 크게)" 옮겨도 됩니다. 고속도로로 달리는 사람이 그렇게 하면 결정하는 사이에 이미 그 지역을 지나칩니다. 그래서 "최근 1시간에 캠핑장을 몇 번 바꿨나"로 스스로 <b>"나는 빨리 움직이는 중"</b>임을 알아채고, 판단 기준을 느슨하게(빠르게) 바꿉니다. A와 B 캠핑장 사이를 오락가락한 것은 "이동"이 아니므로 한 번으로 칩니다.</p>
 </div>
@@ -596,6 +989,48 @@ Rn = Qmeas,n − <span class="h">Qoffset</span>    <span class="c">← 이웃 �
 <p>Barred 셀을 만나면 <b>같은 주파수의 다른 셀</b>로 갈 수 있는지를 <code>intraFreqReselection</code>(allowed/notAllowed)이 정합니다. notAllowed면 그 주파수 전체를 후보에서 뺍니다. 이 제한은 <b>300초</b> 동안 유지됩니다. 금지 TA나 허용되지 않은 PLMN 때문에 Unsuitable이면, LTE 셀일 때는 <b>그 주파수 전체</b>를, 다른 RAT일 때는 <b>그 셀만</b> 최대 300초 동안 뺍니다.</p>
 </div>
 
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 긴급 전화까지 막는 이유</span>
+<p class="q">Q. 긴급 전화는 가입자가 아니어도 받아 주는 서비스입니다. 그런데 왜 barred 셀만은 "긴급 전화도 안 된다"고 못 박았을까?</p>
+<p>"못 들어간다"에는 두 가지가 있기 때문입니다.</p>
+<table>
+  <tr><th>막는 까닭</th><th>예</th><th>긴급 전화</th></tr>
+  <tr><td><b>자격</b>의 문제: 이 단말을 손님으로 받지 않음</td><td>다른 사업자의 셀, 금지 TA, 회원이 아닌 CSG</td><td>됩니다. 자격은 면제할 수 있습니다(Acceptable cell)</td></tr>
+  <tr><td><b>셀</b>의 문제: 이 셀은 지금 누구도 받지 않음</td><td>cellBarred = barred</td><td>안 됩니다. 면제해 줄 것이 없습니다</td></tr>
+</table>
+<p>barred는 셀이 스스로 "나는 지금 서비스를 하지 않는다"고 알리는 표시입니다. 그런 셀에 긴급 전화를 걸게 두면 실패할 가능성이 크고, 실패한 뒤에 다른 셀을 찾으면 그만큼 늦습니다. 그래서 규격은 한 걸음 앞에서 막았습니다. camp 자체를 못 하게 해서, 단말이 <b>긴급 전화를 누르기 전에 이미</b> 통화가 되는 셀에 가 있게 합니다. 여기서는 막는 것이 곧 보호입니다.</p>
+<p>같은 생각이 <code>intraFreqReselection</code>과 300초에도 이어집니다. 막힌 셀을 만난 단말을 어디로 보낼지(같은 주파수의 옆 셀인지, 다른 주파수인지)를 망이 정해 주고, 한동안 그 셀을 다시 두드리지 않게 합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 230" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs><marker id="wy12m" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5f6670"/></marker></defs>
+  <text x="14" y="58" font-weight="700">barred를 무시했다면</text>
+  <text x="14" y="76" font-size="11.5" fill="#5f6670">셀 A에 camp</text>
+  <circle cx="230" cy="62" r="15" fill="#c27a12"/><text x="230" y="66" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">UE</text>
+  <line x1="248" y1="62" x2="497" y2="62" stroke="#5f6670" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#wy12m)"/>
+  <text x="372" y="52" text-anchor="middle" font-size="11.5" fill="#5f6670">긴급 호</text>
+  <rect x="500" y="40" width="150" height="44" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="575" y="67" text-anchor="middle" font-size="12.5" font-weight="700">셀 A (barred)</text>
+  <circle cx="255" cy="62" r="6" fill="#c0392b"><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;0 0;238 0;238 0" keyTimes="0;0.15;0.5;1"/></circle>
+  <text x="678" y="71" text-anchor="middle" font-size="24" font-weight="700" fill="#c0392b" opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.500;0.520;0.950;1"/>✕</text>
+  <text x="746" y="110" text-anchor="end" font-size="12" fill="#c0392b">긴급 호가 실패한 뒤에야 다른 셀을 찾기 시작함</text>
+  <line x1="14" y1="124" x2="746" y2="124" stroke="#9aa3ad" stroke-dasharray="3 4"/>
+  <text x="14" y="168" font-weight="700">실제 규칙</text>
+  <text x="14" y="186" font-size="11.5" fill="#5f6670">미리 셀 B에 camp</text>
+  <circle cx="230" cy="172" r="15" fill="#c27a12"/><text x="230" y="176" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">UE</text>
+  <line x1="248" y1="172" x2="497" y2="172" stroke="#5f6670" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#wy12m)"/>
+  <text x="372" y="162" text-anchor="middle" font-size="11.5" fill="#5f6670">긴급 호</text>
+  <rect x="500" y="150" width="150" height="44" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="575" y="177" text-anchor="middle" font-size="12.5" font-weight="700">셀 B (notBarred)</text>
+  <circle cx="255" cy="172" r="6" fill="#c0392b"><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;0 0;238 0;238 0" keyTimes="0;0.15;0.5;1"/></circle>
+  <text x="678" y="181" text-anchor="middle" font-size="24" font-weight="700" fill="#2e8b57" opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.500;0.520;0.950;1"/>✓</text>
+  <text x="746" y="220" text-anchor="end" font-size="12" fill="#2e8b57">긴급 호가 처음부터 되는 셀에서 기다림</text>
+</svg>
+<figcaption>움직이는 그림: 붉은 점이 긴급 호입니다. 위에서는 barred 셀에 닿아 ✕가 켜지고, 아래에서는 미리 옮겨 둔 셀에 닿아 ✓가 켜집니다. "barred를 무시했다면"은 규칙이 없다고 가정한 것입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>둘레에 barred 셀 하나밖에 없는 곳이라면, 이 규칙은 긴급 전화를 살릴 수 있는 마지막 기회를 막는 것일까요? 그런 값을 치르고도 이 규칙을 둔 것은 무엇을 더 무겁게 본 것일까요?</li>
+  <li>2.8절의 두 단계(camp 금지, 연결 시도 제한) 가운데 망이 붐빌 때 쓰는 것은 어느 쪽일까요? 그때 긴급 전화는 어떻게 다뤄야 할까요? (3.4.1절)</li>
+</ul>
+<p class="basis"><b>근거</b>: barred 셀에는 camp할 수 없고 긴급 호도 허용되지 않아 다른 셀로 가야 한다는 점, intraFreqReselection과 300초는 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=59">p.43–44</a>에 있고, "not even for emergency calls"는 TS 36.304 §5.3.1에 있습니다. 사업자가 어떤 때 barred를 쓰는지는 책과 이 절에 적혀 있지 않습니다. "자격의 문제와 셀의 문제"라는 구분과 "막는 것이 보호"라는 설명은 <b>이 노트의 공학적 해석</b>입니다. 더 깊게: <a class="xlink to-idle" href="../idle/u07-reservation-access.html#s2">🌙 Idle 노트 7.2절</a></p>
+</div>
+
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — "공사 중" 캠핑장과 "옆 칸으로 가도 되나요?"</span>
 <p>캠핑장 입구에 <b>"공사 중, 출입 금지"</b>(barred) 테이프가 있으면, 응급 상황이라도 그 캠핑장에는 들어가지 않습니다. 대신 표지판에 <b>"같은 단지의 다른 구역은 이용 가능"</b>(intraFreqReselection = allowed)이라고 적혀 있으면 옆 구역으로 갑니다. "단지 전체 이용 불가"(notAllowed)라면 <b>다른 단지</b>(다른 주파수)를 찾아야 합니다. 같은 단지에서 비켜서는 게 간섭 면에서 안 좋을 수 있어서, 망이 이 선택권을 쥐고 있습니다. 한 번 막힌 곳은 <b>5분</b>(300초) 동안 다시 시도하지 않습니다.</p>
 <p><b>"관계자 외 출입 금지"</b>(reserved)는 직원 출입증(AC 11, 15)이 있는 사람만 들어갑니다. 새 셀을 개통하기 전에 사업자가 시험하는 용도로 쓰입니다.</p>
@@ -614,6 +1049,40 @@ Rn = Qmeas,n − <span class="h">Qoffset</span>    <span class="c">← 이웃 �
 <div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=60">p.44–45</a></span>
 <p><b>망 쪽:</b> IDLE UE에게 착신이 오면 MME가 <b>S1AP Paging</b>을 그 UE가 있을 법한 TA들의 eNB로 보냅니다. 이 메시지에는 UE ID(<b>S-TMSI</b> 또는 <b>IMSI</b>)와 TA 목록이 들어 있습니다. eNB는 해당 TA에 속한 자기 셀들에 RRC <b>Paging</b> 메시지를 보냅니다. Paging에는 paging record 목록(UE ID + CN domain)이 들어갑니다.</p>
 <p><b>UE 쪽:</b> UE는 <b>P-RNTI</b>로 표시된 PDCCH를 봅니다. 아무 때나 보는 게 아니라 <b>Paging Frame(PF)</b> 안의 <b>Paging Occasion(PO)</b>에만 봅니다. PO는 <b>IMSI</b>를 이용해 UE마다 흩어지게 배정되고, DRX를 쓰면 <b>DRX 주기당 PO 하나</b>만 보면 됩니다. Paging을 열어 <b>내 ID가 record에 있을 때만</b> 나를 부른 것으로 봅니다. 없으면 무시합니다. 단, SI 변경 알림 같은 다른 용도가 있으면 따릅니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 모두 같은 번호로 부르고 이름은 안에 적는 이유</span>
+<p class="q">Q. UE마다 고유한 번호로 PDCCH를 보내면 자기 것만 골라 들을 텐데, 왜 Paging은 모두가 같은 P-RNTI를 쓰고 이름(S-TMSI)은 메시지 안에 적을까?</p>
+<p>IDLE 단말에게는 <b>셀이 준 번호가 없기</b> 때문입니다. PDCCH에서 단말을 가리키는 C-RNTI는 연결을 맺을 때 그 셀이 줍니다. IDLE에서는 eNB에 context가 없으므로(2.0절) 번호도 없습니다. 셀을 옮길 때마다 번호를 새로 받으려면 그때마다 연결해야 하고, 그러면 IDLE이 아닙니다.</p>
+<p>그래서 무선 구간에서는 <b>모두가 미리 아는 공용 번호 하나</b>(P-RNTI)를 쓰고, 누구를 부르는지는 코어 망이 준 이름(S-TMSI)으로 메시지 안에 적습니다. 이 이름은 셀이 바뀌어도 그대로입니다. 대신 헛수고를 줄이려고 세 번 거릅니다.</p>
+<table>
+  <tr><th>관문</th><th>UE가 보는 것</th><th>드는 수고</th></tr>
+  <tr><td>① 시각</td><td>지금이 내 PO인가</td><td>없음. 다른 시각에는 수신기를 켜지 않습니다</td></tr>
+  <tr><td>② 공용 번호</td><td>PDCCH에 P-RNTI가 있는가</td><td>작음. 없으면 메시지를 읽지 않고 바로 잡니다</td></tr>
+  <tr><td>③ 이름</td><td>Paging 메시지에 내 ID가 있는가</td><td>큼. 메시지를 풀어서 record를 끝까지 봅니다</td></tr>
+</table>
+<p>치르는 값은 "헛깨기"입니다. 같은 PO를 쓰는 다른 단말이 불릴 때에도 나는 ③까지 가서 메시지를 읽어야 합니다. PO를 IMSI로 흩어 놓은 것은 이 헛깨기를 줄이는 구실도 합니다. 그리고 공용 번호 덕분에 Paging 메시지 하나로 <b>모두에게 알릴 것</b>(SI 변경, ETWS)도 같이 실어 보낼 수 있습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 204" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs><marker id="wy13m" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5f6670"/></marker></defs>
+  <text x="14" y="24" font-size="12" fill="#5f6670">PO 한 번에 UE가 거치는 세 관문 · 뒤로 갈수록 드물게 통과합니다</text>
+  <text x="14" y="78" font-weight="700">IDLE UE</text>
+  <text x="14" y="96" font-size="11.5" fill="#5f6670">DRX로 자는 중</text>
+  <g stroke="#5f6670" stroke-width="1.6" marker-end="url(#wy13m)"><line x1="112" y1="82" x2="147" y2="82"/><line x1="322" y1="82" x2="342" y2="82"/><line x1="517" y1="82" x2="537" y2="82"/><line x1="235" y1="152" x2="235" y2="172"/><line x1="430" y1="152" x2="430" y2="172"/><line x1="625" y1="152" x2="625" y2="172"/></g>
+  <rect x="150" y="44" width="170" height="76" rx="10" fill="#f4effb" stroke="#7a4bb5"/><rect x="150" y="44" width="170" height="76" rx="10" fill="none" stroke="#c27a12" stroke-width="4" opacity="0.2"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.2;0.2;1;1;0.2" keyTimes="0;0.100;0.120;0.360;1"/></rect><text x="235" y="75" text-anchor="middle" font-weight="700">① 내 PO인가?</text><text x="235" y="98" text-anchor="middle" font-size="11.5" fill="#5f6670">시각만 봄 (IMSI로 계산)</text><text x="235" y="190" text-anchor="middle" font-size="11.5" fill="#5f6670">다른 UE의 PO: 계속 잠</text>
+  <rect x="345" y="44" width="170" height="76" rx="10" fill="#f4effb" stroke="#7a4bb5"/><rect x="345" y="44" width="170" height="76" rx="10" fill="none" stroke="#c27a12" stroke-width="4" opacity="0.2"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.2;0.2;1;1;0.2" keyTimes="0;0.420;0.440;0.680;1"/></rect><text x="430" y="75" text-anchor="middle" font-weight="700">② P-RNTI가 있나?</text><text x="430" y="98" text-anchor="middle" font-size="11.5" fill="#5f6670">PDCCH만 잠깐 봄</text><text x="430" y="190" text-anchor="middle" font-size="11.5" fill="#5f6670">없음: 메시지를 읽지 않고 잠</text>
+  <rect x="540" y="44" width="170" height="76" rx="10" fill="#f4effb" stroke="#7a4bb5"/><rect x="540" y="44" width="170" height="76" rx="10" fill="none" stroke="#c27a12" stroke-width="4" opacity="0.2"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.2;0.2;1;1;0.2" keyTimes="0;0.740;0.760;0.970;1"/></rect><text x="625" y="75" text-anchor="middle" font-weight="700">③ 내 ID가 있나?</text><text x="625" y="98" text-anchor="middle" font-size="11.5" fill="#5f6670">Paging 메시지를 읽음</text><text x="625" y="190" text-anchor="middle" font-size="11.5" fill="#5f6670">없음: 다시 잠</text>
+  <line x1="150" y1="146" x2="730" y2="146" stroke="#9aa3ad" stroke-dasharray="4 4"/>
+  <circle cx="150" cy="146" r="7" fill="#c27a12"><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" from="0 0" to="580 0"/></circle>
+  <text x="746" y="138" text-anchor="end" font-size="12" font-weight="700" fill="#1e7a45">RRC 연결</text>
+</svg>
+<figcaption>움직이는 그림: 주황 점이 세 관문을 차례로 지납니다. 관문마다 아래로 빠지는 화살표가 "여기서 다시 잠드는 경우"입니다. 대부분의 PO에서는 ②에서 끝납니다. 세 관문으로 나눈 것은 이 노트의 정리입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>한 PO에 배정된 단말이 아주 많아지면 ③의 헛깨기가 늘어납니다. 이것을 줄이려면 어떤 값을 바꿀 수 있을까요? (spec 확인의 nB)</li>
+  <li>이름으로 IMSI 대신 S-TMSI를 주로 쓰는 것은 무엇을 지키려는 것일까요? PO의 위치를 IMSI로 계산하는 것과는 어떤 관계가 있을까요? (세대별 비교의 5G)</li>
+</ul>
+<p class="basis"><b>근거</b>: P-RNTI로 표시된 PDCCH를 PO에서만 보고, 자기 ID가 record에 있을 때만 호출로 본다는 점과 SI 변경 알림 같은 다른 쓰임이 있다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=60">p.44–45</a>에, eNB에 IDLE UE의 context가 없다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=43">p.27</a>에 있습니다. P-RNTI가 모든 단말에 공통인 고정값(FFFE)이라는 점은 TS 36.321 §7.1의 Table 7.1-1(<a href="../../specs/4G/ts_136321v101000p.pdf#page=46">PDF p.46</a>)에 있습니다. "셀이 준 번호가 없어서 공용 번호를 쓴다"는 추론, 세 관문이라는 정리, 헛깨기 설명은 <b>이 노트의 공학적 해석</b>입니다. 더 깊게: <a class="xlink to-idle" href="../idle/u09-broadcast-paging.html#s3">🌙 Idle 노트 9.3절</a></p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — "당신의 안내방송 시간은 매 정각 22분입니다"</span>
