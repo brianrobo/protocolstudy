@@ -49,7 +49,7 @@
   /* 모든 페이지 맨 위: 홈 · 무선 프로토콜 · LTE Security 이동 줄 */
   function siteBar() {
     var up = track === "home" ? "" : "../";
-    var items = [["home", up + "index.html", "🏠 홈"], ["radio", up + "radio/index.html", "📡 무선 프로토콜"], ["security", up + "security/index.html", "🔐 LTE Security"], ["idle", up + "idle/index.html", "🌙 Idle Mode"]];
+    var items = [["home", up + "index.html", "🏠 홈"], ["radio", up + "radio/index.html", "📡 무선 프로토콜"], ["idle", up + "idle/index.html", "🌙 Idle Mode"], ["security", up + "security/index.html", "🔐 LTE Security"]];
     var bar = document.createElement("div"); bar.className = "sitebar";
     for (var i = 0; i < items.length; i++) {
       var a = document.createElement("a"); a.href = items[i][1]; a.textContent = items[i][2];
