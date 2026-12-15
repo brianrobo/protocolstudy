@@ -65,6 +65,27 @@
   <li><b>"단말은 어느 셀에 있어야 하지?"</b> → 망이 지시할 수 없으니 <b>단말이 스스로</b> 고릅니다(셀 선택·재선택). 대신 망은 규칙과 파라미터를 방송으로 내려 단말의 선택을 원하는 쪽으로 이끕니다.</li>
 </ul>
 <p>두 번째 답이 문서 한 권이 필요한 이유입니다. 단말이 제각각 판단하면 사업자는 망을 설계할 수 없고, 제조사마다 동작이 달라집니다. 그래서 <b>"혼자 판단하되, 모두 같은 규칙으로"</b> 판단하도록 측정 조건, 비교식, 타이머까지 규격으로 못 박았습니다. 36.304의 문장이 거의 다 "the UE shall …"인 까닭입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 236" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="62" font-weight="700">늘 연결</text><text x="14" y="80" font-size="11.5" fill="#5f6670">수신기 계속 켬</text>
+  <rect x="170" y="48" width="460" height="34" fill="#fde8e4" stroke="#c0392b"/>
+  <rect x="170" y="48" width="0" height="34" fill="#c0392b" opacity="0.75"><animate attributeName="width" dur="9s" repeatCount="indefinite" from="0" to="460"/></rect>
+  <rect x="660" y="50" width="64" height="30" rx="4" fill="none" stroke="#5f6670" stroke-width="1.5"/><rect x="724" y="59" width="5" height="12" fill="#5f6670"/>
+  <rect x="663" y="53" width="58" height="24" fill="#c0392b"><animate attributeName="width" dur="9s" repeatCount="indefinite" from="58" to="6"/></rect>
+  <text x="692" y="100" text-anchor="middle" font-size="11.5" fill="#c0392b">빨리 닳음</text>
+  <line x1="14" y1="120" x2="746" y2="120" stroke="#9aa3ad" stroke-dasharray="3 4"/>
+  <text x="14" y="162" font-weight="700">Idle (DRX)</text><text x="14" y="180" font-size="11.5" fill="#5f6670">정해진 때만 켬</text>
+  <rect x="170" y="148" width="460" height="34" fill="#edf7f1" stroke="#2e8b57"/>
+  <rect x="170" y="148" width="12" height="34" fill="#2e8b57" opacity="0.35"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.35;0.35;1;0.35;0.35" keyTimes="0;0.000;0.005;0.050;1"/></rect><rect x="258" y="148" width="12" height="34" fill="#2e8b57" opacity="0.35"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.35;0.35;1;0.35;0.35" keyTimes="0;0.181;0.186;0.241;1"/></rect><rect x="346" y="148" width="12" height="34" fill="#2e8b57" opacity="0.35"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.35;0.35;1;0.35;0.35" keyTimes="0;0.373;0.378;0.433;1"/></rect><rect x="434" y="148" width="12" height="34" fill="#2e8b57" opacity="0.35"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.35;0.35;1;0.35;0.35" keyTimes="0;0.564;0.569;0.624;1"/></rect><rect x="522" y="148" width="12" height="34" fill="#2e8b57" opacity="0.35"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.35;0.35;1;0.35;0.35" keyTimes="0;0.755;0.760;0.815;1"/></rect><rect x="610" y="148" width="12" height="34" fill="#2e8b57" opacity="0.35"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.35;0.35;1;0.35;0.35" keyTimes="0;0.947;0.952;0.990;1"/></rect>
+  <rect x="660" y="150" width="64" height="30" rx="4" fill="none" stroke="#5f6670" stroke-width="1.5"/><rect x="724" y="159" width="5" height="12" fill="#5f6670"/>
+  <rect x="663" y="153" width="58" height="24" fill="#2e8b57"><animate attributeName="width" dur="9s" repeatCount="indefinite" from="58" to="50"/></rect>
+  <text x="692" y="200" text-anchor="middle" font-size="11.5" fill="#2e8b57">천천히 닳음</text>
+  <line x1="170" y1="40" x2="170" y2="190" stroke="#c27a12" stroke-width="2"><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" from="0 0" to="460 0"/></line>
+  <line x1="170" y1="212" x2="630" y2="212" stroke="#9aa3ad"/><path d="M622 207 L632 212 L622 217" fill="none" stroke="#9aa3ad"/>
+  <text x="400" y="230" text-anchor="middle" font-size="11.5" fill="#5f6670">시간 (주고받을 데이터가 없는 동안)</text>
+</svg>
+<figcaption>움직이는 그림: 같은 시간 동안 수신기가 켜져 있는 구간입니다. 위는 처음부터 끝까지 켜져 있고, 아래는 초록 칸에서만 잠깐 켜집니다. 배터리 그림의 줄어드는 정도는 수치가 아니라 방향만 보인 것입니다.</figcaption>
+</figure>
 <ul class="think">
   <li>연결 상태에서는 망이 셀을 정하고(Handover), Idle에서는 단말이 정합니다. 왜 반대로 하지 않았을까요?</li>
   <li>사물인터넷 단말처럼 하루에 한 번만 보내는 기기라면, Idle 규칙에서 무엇을 더 줄이고 싶을까요? (힌트: 단원 10의 eDRX)</li>
@@ -98,6 +119,17 @@ NOTE: When the UE is camped on or searching for a cell to camp on belonging to o
 <p class="q">Q. Idle 절차는 하나인데, 왜 AS 문서(36.304)와 NAS 문서(23.122)로 쪼갰을까?</p>
 <p><b>바뀌는 속도가 다르기 때문</b>입니다. 무선 기술은 세대마다 통째로 바뀝니다(GSM → WCDMA → LTE → NR). 측정하는 신호도, 셀을 비교하는 식도 달라집니다. 반면 "어느 사업자를 고를까, 로밍 중에는 무엇을 우선할까, 거절당하면 어떻게 할까"는 가입과 사업자 사이의 약속이라 세대가 바뀌어도 거의 그대로입니다.</p>
 <p>그래서 바뀌는 부분(AS)은 RAT마다 문서를 따로 두고(43.022, 25.304, 36.304, 38.304), 안 바뀌는 부분(NAS)은 <b>한 문서(23.122)를 여러 RAT이 함께</b> 씁니다. §1의 NOTE가 "다른 RAT에 있으면 그 RAT의 문서를 보라"고만 하고 끝낼 수 있는 것도 이 구조 덕분입니다. 2G·3G·4G를 모두 지원하는 단말이라도 PLMN을 고르는 머리는 하나이고, 셀을 살피는 눈만 RAT마다 다릅니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 246" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="40" y="22" width="680" height="66" rx="10" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.5"/>
+  <text x="380" y="50" text-anchor="middle" font-weight="700" fill="#c27a12">NAS — TS 23.122 (한 문서를 모든 세대가 함께 씀)</text>
+  <text x="380" y="72" text-anchor="middle" font-size="12">어느 PLMN을 고를까 · 로밍 우선순위 · 거절당하면 어떻게 할까</text>
+  <text x="380" y="114" text-anchor="middle" font-size="12" fill="#5f6670">▲ 그대로 · ▼ 세대마다 갈아 끼움</text>
+  <g opacity="0.4"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="1;1;0.4;0.4" keyTimes="0;0.230;0.250;1"/><rect x="40" y="132" width="152" height="74" rx="10" fill="#f4effb" stroke="#7a4bb5" stroke-width="1.5"/><text x="116" y="158" text-anchor="middle" font-weight="700" fill="#7a4bb5">2G AS</text><text x="116" y="178" text-anchor="middle" font-size="12">TS 43.022</text><text x="116" y="195" text-anchor="middle" font-size="11.5" fill="#5f6670">GSM의 측정과 셀 비교</text></g><g opacity="0.4"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.4;0.4;1;1;0.4;0.4" keyTimes="0;0.230;0.250;0.480;0.500;1"/><rect x="216" y="132" width="152" height="74" rx="10" fill="#f4effb" stroke="#7a4bb5" stroke-width="1.5"/><text x="292" y="158" text-anchor="middle" font-weight="700" fill="#7a4bb5">3G AS</text><text x="292" y="178" text-anchor="middle" font-size="12">TS 25.304</text><text x="292" y="195" text-anchor="middle" font-size="11.5" fill="#5f6670">WCDMA의 측정과 셀 비교</text></g><g opacity="0.4"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.4;0.4;1;1;0.4;0.4" keyTimes="0;0.480;0.500;0.730;0.750;1"/><rect x="392" y="132" width="152" height="74" rx="10" fill="#f4effb" stroke="#7a4bb5" stroke-width="1.5"/><text x="468" y="158" text-anchor="middle" font-weight="700" fill="#7a4bb5">4G AS</text><text x="468" y="178" text-anchor="middle" font-size="12">TS 36.304</text><text x="468" y="195" text-anchor="middle" font-size="11.5" fill="#5f6670">LTE의 측정과 셀 비교</text></g><g opacity="0.4"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.4;0.4;1;1;1" keyTimes="0;0.730;0.750;0.980;1"/><rect x="568" y="132" width="152" height="74" rx="10" fill="#f4effb" stroke="#7a4bb5" stroke-width="1.5"/><text x="644" y="158" text-anchor="middle" font-weight="700" fill="#7a4bb5">5G AS</text><text x="644" y="178" text-anchor="middle" font-size="12">TS 38.304</text><text x="644" y="195" text-anchor="middle" font-size="11.5" fill="#5f6670">NR의 측정과 셀 비교</text></g>
+  <text x="380" y="234" text-anchor="middle" font-size="11.5" fill="#5f6670">단말이 지금 camp한 RAT의 AS 문서 하나만 적용됩니다 (§1 NOTE)</text>
+</svg>
+<figcaption>움직이는 그림: 아래 칸은 세대가 바뀔 때마다 차례로 켜지고, 위 칸(NAS)은 계속 그대로입니다. 문서 번호는 각 spec의 제목에서 확인한 것이고, "갈아 끼운다"는 표현은 이 노트의 해석입니다.</figcaption>
+</figure>
 <ul class="think">
   <li>AS와 NAS를 한 문서에 섞어 썼다면, LTE를 새로 만들 때 무엇을 다시 써야 했을까요?</li>
   <li>반대로 이렇게 나눠서 생기는 불편은 무엇일까요? (이 노트가 23.122와 24.301을 계속 옆에 펴 놓아야 하는 것이 한 예입니다.)</li>
@@ -241,6 +273,23 @@ NOTE: When the UE is camped on or searching for a cell to camp on belonging to o
   <tr><td><b>Restricted</b></td><td>재난이나 행사로 접속이 몰릴 때 셀을 통째로 닫을 수밖에 없습니다. 그러면 단말들이 옆 셀로 몰려 혼잡이 옮겨 갑니다. <b>머무르게는 하되 접속 시도만 일부 줄이는</b> 중간 단계가 필요합니다</td></tr>
 </table>
 <p>정리하면 Suitable과 Acceptable은 <b>사용자 쪽의 필요</b>(정상 서비스, 최소한의 긴급 호)에서 나왔고, 나머지 셋은 <b>사업자 쪽의 운용 필요</b>(공사, 시험, 과부하)에서 나왔습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="190" y="22" text-anchor="middle" font-weight="700">셀을 통째로 닫으면 (Barred)</text>
+  <rect x="40" y="52" width="140" height="110" rx="12" fill="#fde8e4" stroke="#c0392b"/><text x="110" y="72" text-anchor="middle" font-size="12" fill="#c0392b">셀 A ⛔</text>
+  <rect x="210" y="52" width="140" height="110" rx="12" fill="#eef4fb" stroke="#2f6fb3"><animate attributeName="fill" dur="9s" repeatCount="indefinite" values="#eef4fb;#eef4fb;#fde8e4;#fde8e4" keyTimes="0;0.5;0.65;1"/></rect><text x="280" y="72" text-anchor="middle" font-size="12" fill="#2f6fb3">옆 셀 B</text>
+  <circle cx="70" cy="96" r="8" fill="#c27a12"><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;0 0;170 0;170 0" keyTimes="0;0.2;0.6;1"/></circle><circle cx="106" cy="96" r="8" fill="#c27a12"><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;0 0;170 0;170 0" keyTimes="0;0.2;0.6;1"/></circle><circle cx="142" cy="96" r="8" fill="#c27a12"><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;0 0;170 0;170 0" keyTimes="0;0.2;0.6;1"/></circle><circle cx="70" cy="126" r="8" fill="#c27a12"><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;0 0;170 0;170 0" keyTimes="0;0.2;0.6;1"/></circle><circle cx="106" cy="126" r="8" fill="#c27a12"><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;0 0;170 0;170 0" keyTimes="0;0.2;0.6;1"/></circle><circle cx="142" cy="126" r="8" fill="#c27a12"><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;0 0;170 0;170 0" keyTimes="0;0.2;0.6;1"/></circle>
+  <text x="190" y="186" text-anchor="middle" font-size="12" fill="#c0392b">단말 6대가 모두 B로 → 혼잡이 옮겨 감</text>
+  <line x1="380" y1="14" x2="380" y2="200" stroke="#9aa3ad" stroke-dasharray="3 4"/>
+  <text x="570" y="22" text-anchor="middle" font-weight="700">접속 시도만 줄이면 (Restricted)</text>
+  <rect x="420" y="52" width="140" height="110" rx="12" fill="#eef4fb" stroke="#2f6fb3"/><text x="490" y="176" text-anchor="middle" font-size="12" fill="#2f6fb3">셀 A (camp 유지)</text>
+  <rect x="590" y="52" width="140" height="110" rx="12" fill="#eef4fb" stroke="#2f6fb3"/><text x="660" y="112" text-anchor="middle" font-size="12" fill="#2f6fb3">옆 셀 B (그대로)</text>
+  <circle cx="450" cy="96" r="8" fill="#c27a12"/><circle cx="486" cy="96" r="8" fill="#c27a12"/><g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18" keyTimes="0;0.2;0.25;0.45;1"/><path d="M486 86 L486 62" stroke="#2e8b57" stroke-width="2.5"/><path d="M481 68 L486 60 L491 68" fill="none" stroke="#2e8b57" stroke-width="2.5"/></g><circle cx="522" cy="96" r="8" fill="#c27a12"/><circle cx="450" cy="126" r="8" fill="#c27a12"/><circle cx="486" cy="126" r="8" fill="#c27a12"/><g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18" keyTimes="0;0.55;0.6;0.8;1"/><path d="M486 116 L486 92" stroke="#2e8b57" stroke-width="2.5"/><path d="M481 98 L486 90 L491 98" fill="none" stroke="#2e8b57" stroke-width="2.5"/></g><circle cx="522" cy="126" r="8" fill="#c27a12"/>
+  <text x="570" y="200" text-anchor="middle" font-size="12" fill="#2e8b57">6대가 그대로 머물고, 일부만 접속 시도</text>
+  <text x="380" y="236" text-anchor="middle" font-size="11.5" fill="#5f6670">주황 점 = Idle 단말 · 초록 화살표 = 접속 시도</text>
+</svg>
+<figcaption>움직이는 그림: 왼쪽은 셀 A를 닫자 단말이 모두 옆 셀로 옮겨 가 그 셀이 붉어집니다. 오른쪽은 단말이 제자리에 머물고 일부만 접속을 시도합니다. 단말 수와 접속하는 비율은 설명용입니다.</figcaption>
+</figure>
 <ul class="think">
   <li>Restricted cell에서 camp는 허용하는 까닭은 무엇일까요? camp까지 막으면 Paging 수신과 재난 경보 수신은 어떻게 될까요?</li>
   <li>Acceptable cell에서 긴급 호가 아닌 일반 호까지 허용하면 누가 손해를 볼까요?</li>
@@ -546,6 +595,27 @@ e) It enables the UE to receive MBMS services.
 <p class="q">Q. 쓸 수 있는 셀이 없으면 "서비스 없음"으로 끝내면 될 텐데, 왜 아무 셀에나 camp하는 상태를 따로 정했을까?</p>
 <p><b>긴급 호</b> 때문입니다. 가입한 사업자의 전파가 없거나 등록이 거절된 단말이라도, 근처에 어느 사업자의 셀이든 있으면 긴급 전화는 걸 수 있어야 합니다. 그러려면 단말이 미리 그 셀에 맞춰져 있어야 합니다. 전화를 걸려는 순간부터 셀을 찾기 시작하면 늦습니다. 그래서 "정상 서비스는 못 받지만 <b>긴급 호를 걸 준비는 된</b>" 상태를 규격에 넣었습니다. §4.1 d)의 재난 경보 수신도 같은 맥락입니다.</p>
 <p>예외 cause 네 개도 같은 눈으로 보면 이해됩니다. 넷은 "<b>여기는 안 되지만 다른 곳에서는 정상 서비스가 될 수 있다</b>"는 거절입니다. 이때 바로 limited service로 내려가 버리면, 옆 Tracking Area나 옆 셀에서 받을 수 있었던 정상 서비스를 스스로 버리는 셈입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 226" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="58" font-weight="700">미리 camp 안 함</text><text x="14" y="76" font-size="11.5" fill="#5f6670">"서비스 없음"으로 둠</text>
+  <rect x="190" y="42" width="0" height="34" fill="#c0392b" opacity="0.8"><animate attributeName="width" dur="9s" repeatCount="indefinite" values="0;0;300;300" keyTimes="0;0.1;0.6;1"/></rect>
+  <rect x="190" y="42" width="300" height="34" fill="none" stroke="#c0392b" stroke-dasharray="4 3"/>
+  <text x="340" y="64" text-anchor="middle" font-size="12">셀 찾기 → 측정 → 방송 읽기</text>
+  <rect x="490" y="42" width="110" height="34" fill="#edf7f1" stroke="#2e8b57"/><rect x="490" y="42" width="0" height="34" fill="#2e8b57" opacity="0.8"><animate attributeName="width" dur="9s" repeatCount="indefinite" values="0;0;110;110" keyTimes="0;0.6;0.8;1"/></rect>
+  <text x="545" y="64" text-anchor="middle" font-size="12">긴급 호 접속</text>
+  <text x="746" y="64" text-anchor="end" font-size="12" fill="#c0392b">늦게 연결</text>
+  <line x1="14" y1="100" x2="746" y2="100" stroke="#9aa3ad" stroke-dasharray="3 4"/>
+  <text x="14" y="138" font-weight="700">limited service</text><text x="14" y="156" font-size="11.5" fill="#5f6670">아무 셀에나 미리 camp</text>
+  <rect x="190" y="122" width="110" height="34" fill="#edf7f1" stroke="#2e8b57"/><rect x="190" y="122" width="0" height="34" fill="#2e8b57" opacity="0.8"><animate attributeName="width" dur="9s" repeatCount="indefinite" values="0;0;110;110" keyTimes="0;0.1;0.3;1"/></rect>
+  <text x="245" y="144" text-anchor="middle" font-size="12">긴급 호 접속</text>
+  <text x="746" y="144" text-anchor="end" font-size="12" fill="#2e8b57">바로 연결</text>
+  <line x1="190" y1="30" x2="190" y2="170" stroke="#c27a12" stroke-width="2"/>
+  <text x="190" y="22" text-anchor="middle" font-size="12" fill="#c27a12" font-weight="700">🆘 긴급 전화를 누름</text>
+  <line x1="190" y1="186" x2="620" y2="186" stroke="#9aa3ad"/><path d="M612 181 L622 186 L612 191" fill="none" stroke="#9aa3ad"/>
+  <text x="405" y="208" text-anchor="middle" font-size="11.5" fill="#5f6670">시간</text>
+</svg>
+<figcaption>움직이는 그림: 긴급 전화를 누른 뒤 연결되기까지입니다. 위는 그때부터 셀을 찾느라 붉은 구간만큼 늦고, 아래는 이미 셀에 맞춰져 있어 바로 접속합니다. 막대 길이는 설명용이며 실제 시간이 아닙니다.</figcaption>
+</figure>
 <ul class="think">
   <li>limited service 상태의 단말은 Paging으로 착신을 받을 수 있을까요? 등록이 안 된 단말을 망이 어디에서 부를 수 있을지 생각해 보세요.</li>
   <li>이 상태에서도 단말은 원래 PLMN의 suitable cell을 계속 찾아야 합니다. 찾는 주기가 짧으면, 또는 길면 무엇이 문제일까요? (단원 4의 §5.2.9)</li>
