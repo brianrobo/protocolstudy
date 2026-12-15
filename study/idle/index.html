@@ -31,8 +31,8 @@
   <div class="chapters">
     <a class="ch ready" href="u03-plmn-selection.html"><span class="badge">작성됨</span><div class="n">단원 3 · §5.1</div><div class="t">PLMN 선택</div><div class="s">AS가 NAS에 보고하는 것 · high quality PLMN(RSRP ≥ −110 dBm) · TS 23.122와의 연결</div><div class="x">↔ 무선 2.2절</div></a>
     <div class="ch"><span class="badge">예정</span><div class="n">단원 4 · §5.2.1–§5.2.3, §5.2.6–§5.2.9</div><div class="t">Cell 선택과 Idle 상태도</div><div class="s">상태와 전이(Figure 5.2.2-1) · Initial / Stored information 선택 · S 기준(Srxlev, Squal) · Camped Normally · Any Cell Selection</div><div class="x">↔ 무선 2.3절</div></div>
-    <div class="ch"><span class="badge">예정</span><div class="n">단원 5 · §5.2.4 (앞부분)</div><div class="t">Cell 재선택 ① 우선순위와 측정 규칙</div><div class="s">주파수 우선순위 · 전용 우선순위와 T320 · 언제 이웃을 재나(S<sub>IntraSearch</sub>, S<sub>nonIntraSearch</sub>) · Mobility state와 scaling</div><div class="x">↔ 무선 2.4~2.7절</div></div>
-    <div class="ch"><span class="badge">예정</span><div class="n">단원 6 · §5.2.4 (뒷부분)</div><div class="t">Cell 재선택 ② 평가 기준</div><div class="s">같은 우선순위: R 기준(Q<sub>Hyst</sub>, Q<sub>offset</sub>) · 다른 우선순위: Thresh<sub>X,High/Low</sub> · Treselection · inter-RAT · CSG 셀</div><div class="x">↔ 무선 2.4~2.6절</div></div>
+    <a class="ch ready" href="u05-reselection-priorities.html"><span class="badge">작성됨</span><div class="n">단원 5 · §5.2.4 (앞부분)</div><div class="t">Cell 재선택 ① 우선순위와 측정 규칙</div><div class="s">주파수 우선순위 · 전용 우선순위와 T320 · 언제 이웃을 재나(S<sub>IntraSearch</sub>, S<sub>nonIntraSearch</sub>) · Mobility state와 scaling</div><div class="x">↔ 무선 2.4~2.7절</div></a>
+    <a class="ch ready" href="u06-reselection-criteria.html"><span class="badge">작성됨</span><div class="n">단원 6 · §5.2.4 (뒷부분)</div><div class="t">Cell 재선택 ② 평가 기준</div><div class="s">같은 우선순위: R 기준(Q<sub>Hyst</sub>, Q<sub>offset</sub>) · 다른 우선순위: Thresh<sub>X,High/Low</sub> · Treselection · inter-RAT · CSG 셀</div><div class="x">↔ 무선 2.4~2.6절</div></a>
     <a class="ch ready" href="u07-reservation-access.html"><span class="badge">작성됨</span><div class="n">단원 7 · §5.3</div><div class="t">셀 예약과 접속 제한</div><div class="s">cellBarred · reserved for operator use · Access Class · 긴급 호</div><div class="x">↔ 무선 2.8절, 3.4절 ACB</div></a>
     <div class="ch"><span class="badge">예정</span><div class="n">단원 8 · §5.4–§5.5</div><div class="t">Tracking Area 등록 · CSG 수동 선택</div><div class="s">AS가 TA를 NAS에 알리는 방법 · TS 24.301의 TAU와의 연결 · 수동 CSG 선택</div><div class="x">↔ 무선 2.2절</div></div>
   </div>
@@ -52,6 +52,7 @@
     <tr><td>NAS 쪽</td><td><a href="../../specs/4G/ts_123122v100500p.pdf">TS 23.122</a> v10.5.0 · <a href="../../specs/all_generations/ts_123122v190700p.pdf">v19.7.0</a></td><td>PLMN 선택 규칙. 36.304 §5.1이 가리키는 곳</td></tr>
     <tr><td>파라미터</td><td><a href="../../specs/4G/ts_136331v102200p.pdf">TS 36.331</a> v10.22.0</td><td>SIB1, SIB3~SIB8과 Paging 메시지. 36.304의 변수들이 실제로 방송되는 곳</td></tr>
     <tr><td>Access Class</td><td><a href="../../specs/all_generations/ts_122011v100400p.pdf">TS 22.011</a> v10.4.0</td><td>Access Class의 정의와 접속 제어 요구사항. 단원 7에서 씀</td></tr>
+    <tr><td>측정 요구사항</td><td><a href="../../specs/4G/ts_136133v102200p.pdf">TS 36.133</a> v10.22.0</td><td>측정 주기와 재선택에 걸리는 시간. 단원 5에서 씀</td></tr>
     <tr><td>등록</td><td><a href="../../specs/4G/ts_124301v101500p.pdf">TS 24.301</a> v10.15.0</td><td>Attach, TAU, 타이머</td></tr>
     <tr><td>다른 세대</td><td><a href="../../specs/5G/ts_138304v190300p.pdf">TS 38.304</a> · <a href="../../specs/3G/ts_125304v190100p.pdf">TS 25.304</a> · <a href="../../specs/2G/ts_143022v190100p.pdf">TS 43.022</a></td><td>5G · 3G · 2G의 Idle 절차</td></tr>
   </table>
@@ -61,7 +62,6 @@
     <tr><td><a href="../radio/ch02-idle-mode.html">📡 무선 프로토콜 노트 2장</a> (캠핑 비유)</td><td>같은 내용의 개념 정리. 먼저 읽고 오면 원문이 쉽습니다</td></tr>
     <tr><td>참고 A·B·C</td><td>실제 로그, 재선택 파라미터 실무, 2G/3G와의 비교</td></tr>
   </table>
-  <p class="src">측정 정확도와 재선택 지연 요구사항은 TS 36.133에 있습니다. 필요한 단원에서 받아서 씁니다.</p>
 </main>
 </body>
 </html>
