@@ -55,6 +55,8 @@
 │  ├─ index.html         ← 홈: 두 트랙 카드 + 두 노트가 만나는 곳 표
 │  ├─ radio/             ← 📡 무선 프로토콜 노트: index.html, ch01-introduction.html … ch06-mac.html
 │  ├─ security/          ← 🔐 LTE Security 노트: index.html, chNN-….html
+│  ├─ idle/              ← 🌙 Idle Mode 노트: index.html, uNN-….html
+│  ├─ ntn/               ← 🛰️ NTN 노트: index.html, uNN-….html
 │  ├─ _redirects         ← 옛 주소(/ch03-rrc) → /radio/ch03-rrc
 │  └─ assets/ style.css, theme.js   (두 트랙 공통)
 └─ _work/                ← 작업용 (이 가이드, 도구, 추출 텍스트)
@@ -238,6 +240,9 @@ bash _work/mobile.sh radio/ch03-rrc.html light 7000   # 390px 폭 화면을 2배
 | 📡 무선 프로토콜 | `study/radio/` | Radio Protocols for LTE and LTE-Advanced | 파랑 | 1–6장 완료, 다음 7장 |
 | 🔐 LTE Security | `study/security/` | LTE Security 2nd ed. (참고 D와 같은 책) | 청록 | 목차만 있음, 장은 아직 없음 (13절 규칙 필수) |
 | 🌙 Idle Mode | `study/idle/` | TS 36.304 원문 (14절) | 보라 | 목차만 있음 |
+| 🛰️ NTN | `study/ntn/` | TS 38.300 §16.14 + TR 38.821/38.811 (15절) | 자주 | 목차만 있음 |
+
+트랙 순서(사용자 지정): 무선 프로토콜 → Idle Mode → LTE Security → NTN. 홈 카드와 맨 위 이동 줄 모두 이 순서입니다.
 
 - 트랙 판단, 색, 맨 위 이동 줄(🏠 홈 · 📡 · 🔐)은 `theme.js`가 주소(`/radio/`, `/security/`)를 보고 자동으로 넣습니다. 페이지 HTML에는 넣지 않습니다.
 - 장을 끝내면 **세 곳**을 고칩니다: 그 트랙의 `index.html` 카드, `study/index.html`의 진행 막대(`width`, `N / M장`)와 "두 노트가 만나는 곳" 표, 이 가이드의 진행표.
@@ -273,3 +278,14 @@ bash _work/mobile.sh radio/ch03-rrc.html light 7000   # 390px 폭 화면을 2배
 - 파일 이름: `study/idle/u01-overview.html`처럼 `uNN-짧은이름.html`. 원문 쪽은 `pg`/`hd` 결과 그대로 `../../specs/4G/ts_136304v100900p.pdf#page=N`.
 - 측정 요구사항(TS 36.133)은 아직 안 받음. 재선택 단원에서 필요하면 받습니다.
 - 단원을 끝내면 `study/idle/index.html` 카드, 홈의 진행 막대, 이 가이드를 고칩니다.
+
+## 15. 네 번째 트랙: NTN (2026-12-16 추가)
+
+- 폴더 `study/ntn/`, 색 자주(`#b0457a`, dark `#ee8fbb`), 머리줄 이름 "🛰️ NTN". 트랙 순서의 **맨 끝**(사용자 지시). 목차만 있고 단원은 아직 없습니다.
+- NTN 책이 폴더에 없어서 Idle 트랙처럼 **spec이 교재**입니다. 10단원 구성은 `study/ntn/index.html`. "왜 문제인가"는 TR 38.821(Rel-16)·TR 38.811(Rel-15), "어떻게 정했나"는 TS 38.300 v19.4.0 §16.14(PDF 233–244쪽)에서 읽습니다. 사용자가 NTN 책을 넣으면 ③ 블록에 반영합니다.
+- 블록 순서는 14절과 같습니다: ① `block spec` 📜 원문 + 풀이 → ② `block analogy` 🏠 비유 + SVG → ③ `block book` 📖 **지상망(LTE/NR)에서는 어땠나**(무선 노트의 해당 절과 대비) → ④ `block ref` 📚 관련 spec · TR의 논의 · Release별 변화.
+- 받아 둔 spec: `specs/5G/` ts_138300v190400p, ts_138213v190500p, ts_13810105v190600p(38.101-5), 그리고 기존 38.321/38.331/38.304. `specs/4G/ts_136300v190200p`(IoT NTN: §4.12, §10.2.7, §23.21, Annex P).
+- **TR 38.821 / TR 38.811은 PDF가 없습니다**(ETSI 미발행, Word의 PDF 변환도 실패). 원본은 `specs/_download/ntn/*.doc`, 검색용 본문은 `specs/_text/tr_38821-g20.txt`, `tr_38811-f40.txt`. 페이지에서는 링크 없이 "TR 38.821 §7.2.1"처럼 절 번호로만 인용합니다. txt의 쪽 번호는 목차의 것만 믿습니다.
+- TR은 연구 단계의 **후보**를 적은 문서입니다. TR에 있다고 규격이 된 것이 아니므로, 실제 채택 여부는 반드시 TS(38.300, 38.213, 38.321, 38.331, 38.304)에서 확인하고 표시합니다.
+- `theme.js`의 온라인 링크 변환은 `ts_13810105…`처럼 8자리 번호도 ETSI 주소로 바꿉니다(확인함).
+- 파일 이름 `study/ntn/u01-overview.html` 형식. 상호 링크 클래스 `xlink to-ntn`. 단원을 끝내면 `study/ntn/index.html` 카드, 홈의 진행 막대, 이 가이드를 고칩니다.

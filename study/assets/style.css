@@ -42,6 +42,8 @@
 :root[data-theme="dark"][data-track="security"] { --track: #4fc3c9; --track-bg: #15292b; }
 :root[data-track="idle"] { --track: #7a4bb5; --track-bg: #f4effb; }
 :root[data-theme="dark"][data-track="idle"] { --track: #b48ff0; --track-bg: #241e31; }
+:root[data-track="ntn"] { --track: #b0457a; --track-bg: #fbeef4; }
+:root[data-theme="dark"][data-track="ntn"] { --track: #ee8fbb; --track-bg: #2e1a24; }
 :root[data-track="home"] { --track: #5f6670; --track-bg: #f3f1ec; }
 :root[data-theme="dark"][data-track="home"] { --track: #9aa1ab; --track-bg: #272a32; }
 /* 삽화(SVG)는 색이 그림에 박혀 있으므로, 다크 모드에서도 밝은 '종이' 위에 그대로 보여 줍니다 */
@@ -223,14 +225,14 @@ a.ch.ready:hover { background: var(--track-bg); }
 .track .bar { height: 8px; border-radius: 99px; background: var(--th-bg); overflow: hidden; }
 .track .bar i { display: block; height: 100%; background: var(--tc); }
 .track .pg { font-size: 13px; color: var(--tc); font-weight: 700; margin-top: 6px; }
-.track.radio { --tc: #2f6fb3; --tb: #eef4fb; }  .track.security { --tc: #0f7f86; --tb: #e6f5f5; }  .track.idle { --tc: #7a4bb5; --tb: #f4effb; }
-:root[data-theme="dark"] .track.radio { --tc: #72aaeb; --tb: #1b2636; }  :root[data-theme="dark"] .track.security { --tc: #4fc3c9; --tb: #15292b; }  :root[data-theme="dark"] .track.idle { --tc: #b48ff0; --tb: #241e31; }
+.track.radio { --tc: #2f6fb3; --tb: #eef4fb; }  .track.security { --tc: #0f7f86; --tb: #e6f5f5; }  .track.idle { --tc: #7a4bb5; --tb: #f4effb; }  .track.ntn { --tc: #b0457a; --tb: #fbeef4; }
+:root[data-theme="dark"] .track.radio { --tc: #72aaeb; --tb: #1b2636; }  :root[data-theme="dark"] .track.security { --tc: #4fc3c9; --tb: #15292b; }  :root[data-theme="dark"] .track.idle { --tc: #b48ff0; --tb: #241e31; }  :root[data-theme="dark"] .track.ntn { --tc: #ee8fbb; --tb: #2e1a24; }
 
 /* ── 보안 노트 전용 블록: 공격 → 방어 ── */
 .block.attack { background: var(--diff-bg); border-color: var(--key); }  .block.attack > .tag { color: var(--key); }
 .legend .l-attack { background: var(--diff-bg); color: var(--key); }
 /* 다른 트랙으로 가는 링크 (무선 ↔ 보안) */
 a.xlink { display: inline-block; text-decoration: none; font-weight: 600; font-size: .92em; padding: 1px 9px; border-radius: 99px; border: 1px solid currentColor; white-space: nowrap; }
-a.xlink.to-security { color: #0f7f86; }  a.xlink.to-idle { color: #7a4bb5; }  a.xlink.to-radio { color: #2f6fb3; }
-:root[data-theme="dark"] a.xlink.to-security { color: #4fc3c9; }  :root[data-theme="dark"] a.xlink.to-idle { color: #b48ff0; }  :root[data-theme="dark"] a.xlink.to-radio { color: #72aaeb; }
+a.xlink.to-security { color: #0f7f86; }  a.xlink.to-idle { color: #7a4bb5; }  a.xlink.to-ntn { color: #b0457a; }  a.xlink.to-radio { color: #2f6fb3; }
+:root[data-theme="dark"] a.xlink.to-security { color: #4fc3c9; }  :root[data-theme="dark"] a.xlink.to-idle { color: #b48ff0; }  :root[data-theme="dark"] a.xlink.to-ntn { color: #ee8fbb; }  :root[data-theme="dark"] a.xlink.to-radio { color: #72aaeb; }
 @media (max-width: 600px) { .sitebar { padding: 7px 10px; font-size: 13px; gap: 2px; } .sitebar a { padding: 5px 8px; } }

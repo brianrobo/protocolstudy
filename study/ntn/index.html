@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NTN (위성 통신) 학습 노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<main class="wide">
+  <header class="chapter-head">
+    <div class="kicker">STUDY NOTES · 3GPP NTN (TS 38.300 §16.14 · TR 38.821 · TR 38.811)</div>
+    <h1>NTN (Non-Terrestrial Networks) 학습 노트</h1>
+    <p>기지국이 땅이 아니라 <b>하늘(위성, 고고도 플랫폼)</b>에 있을 때 무엇이 달라지는지를 공부합니다. 이 노트도 교재가 책이 아니라 <b>spec 원문</b>입니다. "왜 문제인가"는 연구 보고서(TR)에서, "그래서 어떻게 정했나"는 규격(TS)에서 읽습니다.</p>
+    <div class="legend">
+      <span class="l-spec">📜 ① spec 원문과 풀이</span>
+      <span class="l-analogy">🏠 ② 일상 비유 + 삽화</span>
+      <span class="l-book">📖 ③ 지상망(LTE/NR)에서는 어땠나</span>
+      <span class="l-ref">📚 ④ 관련 spec · TR의 논의 · Release별 변화</span>
+    </div>
+  </header>
+
+  <div class="part">PART 1 · 전체 그림</div>
+  <div class="chapters">
+    <div class="ch"><span class="badge">예정</span><div class="n">단원 1 · TR 38.811 §4 · TR 38.821 §4 · TS 38.300 §16.14.1</div><div class="t">NTN이란 무엇인가</div><div class="s">GEO · MEO · LEO · HAPS · service link와 feeder link · NTN Gateway · 기준 시나리오</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">단원 2 · TR 38.821 §5 · TS 38.300 §16.14.1</div><div class="t">구조: 위성은 중계기인가 기지국인가</div><div class="s">Transparent payload · Regenerative payload(위성에 gNB 탑재) · 지상망과의 다중 연결과 서비스 연속성</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">단원 3 · TR 38.811 §5.3, §6 · TR 38.821 §6.1</div><div class="t">위성 채널: 긴 지연과 큰 도플러</div><div class="s">전파 지연과 그 변화율 · 도플러 편이 · 채널 모델이 지상과 다른 점 · link budget</div></div>
+  </div>
+
+  <div class="part">PART 2 · 물리 계층과 Layer 2가 바뀌는 곳</div>
+  <div class="chapters">
+    <div class="ch"><span class="badge">예정</span><div class="n">단원 4 · TS 38.300 §16.14.2 · TS 38.213 · TR 38.821 §6.2–§6.3</div><div class="t">타이밍과 동기</div><div class="s">스케줄링 타이밍 오프셋 · UE가 스스로 계산하는 Timing Advance · 주파수 사전 보상 · 위성 궤도 정보(ephemeris) 방송</div><div class="x">↔ 무선 6장 MAC (TA)</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">단원 5 · TR 38.821 §7.2.1 · TS 38.321</div><div class="t">Random Access와 MAC 타이머</div><div class="s">RAR window와 경쟁 해결 타이머를 지연만큼 미루기 · DRX · Scheduling Request · 지연이 MAC에 주는 영향</div><div class="x">↔ 무선 6장 MAC (RACH)</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">단원 6 · TR 38.821 §6.4, §7.2.2–§7.2.4</div><div class="t">HARQ · RLC · PDCP</div><div class="s">HARQ 피드백 끄기와 process 수 · RLC t-Reassembly · PDCP discardTimer와 SN 크기</div><div class="x">↔ 무선 4장 PDCP, 5장 RLC, 6장 HARQ</div></div>
+  </div>
+
+  <div class="part">PART 3 · 움직이는 셀에서의 이동성</div>
+  <div class="chapters">
+    <div class="ch"><span class="badge">예정</span><div class="n">단원 7 · TS 38.300 §16.14.3.1 · TR 38.821 §7.3.1, §7.3.3, §7.4 · TS 38.304</div><div class="t">Idle / Inactive 이동성과 Paging</div><div class="s">Earth-fixed cell과 Earth-moving cell · Tracking Area를 땅에 고정하기 · 셀 재선택에 시간과 위치 쓰기 · Paging</div><div class="x">↔ Idle 단원 4~6, 8, 9</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">단원 8 · TS 38.300 §16.14.3.2–§16.14.3.3 · TR 38.821 §7.3.2</div><div class="t">Connected 이동성</div><div class="s">Handover · 시간/위치 조건의 Conditional Handover · Satellite switch with re-synchronization · 측정 구간(SMTC) 조정</div><div class="x">↔ 무선 3장 RRC (측정, Handover)</div></div>
+    <div class="ch"><span class="badge">예정</span><div class="n">단원 9 · TS 38.300 §16.14.4 이후</div><div class="t">망 쪽 절차</div><div class="s">Feeder link switchover · NG-RAN signalling · AMF 선택 · UE 위치 보고와 위치 검증 · 커버리지 보강</div><div class="x">↔ 보안 (위치 정보의 신뢰)</div></div>
+  </div>
+
+  <div class="part">PART 4 · 넓혀 보기</div>
+  <div class="chapters">
+    <div class="ch"><span class="badge">예정</span><div class="n">단원 10 · TS 36.300 §4.12, §10.2.7, §23.21, Annex P · TS 38.101-5</div><div class="t">IoT NTN · RF · Release별 정리</div><div class="s">LTE 계열(NB-IoT, eMTC)의 위성 지원과 불연속 커버리지 · NTN 주파수 대역과 단말 RF · Rel-15 연구에서 Rel-19까지</div></div>
+  </div>
+
+  <h2>📚 참고 자료</h2>
+  <h3>교재가 되는 spec</h3>
+  <table>
+    <tr><th>역할</th><th>spec</th><th>쓰임</th></tr>
+    <tr><td><b>교재 (규격)</b></td><td><a href="../../specs/5G/ts_138300v190400p.pdf#page=233">TS 38.300</a> v19.4.0 §16.14 <span class="src">(PDF 233–244쪽)</span></td><td>NR NTN의 Stage 2 설명. 정해진 결과를 한곳에서 보는 뼈대</td></tr>
+    <tr><td><b>교재 (연구)</b></td><td>TR 38.821 v16.2.0 <span class="src">(Rel-16)</span></td><td>"Solutions for NR to support NTN". 문제와 해결 후보를 계층별로 정리</td></tr>
+    <tr><td>배경</td><td>TR 38.811 v15.4.0 <span class="src">(Rel-15)</span></td><td>배치 시나리오, 도플러와 지연 수치, 채널 모델</td></tr>
+    <tr><td>물리 절차</td><td><a href="../../specs/5G/ts_138213v190500p.pdf">TS 38.213</a> v19.5.0</td><td>Timing Advance 계산식과 타이밍 오프셋</td></tr>
+    <tr><td>MAC · RRC · Idle</td><td><a href="../../specs/5G/ts_138321v190400p.pdf">TS 38.321</a> · <a href="../../specs/5G/ts_138331v190400p.pdf">TS 38.331</a> · <a href="../../specs/5G/ts_138304v190300p.pdf">TS 38.304</a></td><td>타이머, NTN용 시스템 정보, 셀 재선택</td></tr>
+    <tr><td>RF</td><td><a href="../../specs/5G/ts_13810105v190600p.pdf">TS 38.101-5</a> v19.6.0</td><td>위성 접속 단말의 대역과 RF 요구사항</td></tr>
+    <tr><td>IoT NTN</td><td><a href="../../specs/4G/ts_136300v190200p.pdf">TS 36.300</a> v19.2.0</td><td>NB-IoT, eMTC의 위성 지원 (§23.21, Annex P)</td></tr>
+  </table>
+  <p class="src">TR 38.821과 TR 38.811은 ETSI가 PDF로 내지 않는 3GPP 기술 보고서라서 원문 링크가 없습니다. 3GPP 사이트의 Word 파일에서 뽑은 본문으로 확인하고, 인용할 때 절 번호를 적습니다.</p>
+  <h3>함께 보는 자료</h3>
+  <table>
+    <tr><th>자료</th><th>쓰임</th></tr>
+    <tr><td><a href="../radio/index.html">📡 무선 프로토콜 노트</a></td><td>지상망의 MAC, RLC, PDCP, RRC. NTN은 "여기서 무엇을 고쳤나"로 읽습니다</td></tr>
+    <tr><td><a href="../idle/index.html">🌙 Idle Mode 노트</a></td><td>셀 선택과 재선택의 기본. 단원 7의 바탕</td></tr>
+  </table>
+  <p class="src">NTN을 다룬 책은 아직 폴더에 없습니다. 책이 생기면 ③ 블록에 함께 넣습니다.</p>
+</main>
+</body>
+</html>

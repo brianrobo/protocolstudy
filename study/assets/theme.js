@@ -20,7 +20,7 @@
 
   /* 트랙: 주소로 판단 (/radio/ = 무선 프로토콜, /security/ = LTE Security, 그 밖 = 홈). 색과 머리줄에 씀 */
   var path = location.pathname;
-  var track = /\/radio\//.test(path) ? "radio" : /\/security\//.test(path) ? "security" : /\/idle\//.test(path) ? "idle" : "home";
+  var track = /\/radio\//.test(path) ? "radio" : /\/security\//.test(path) ? "security" : /\/idle\//.test(path) ? "idle" : /\/ntn\//.test(path) ? "ntn" : "home";
   root.setAttribute("data-track", track);
 
   // 사용자가 직접 고르지 않았다면 OS 설정이 바뀔 때 따라감
@@ -49,7 +49,7 @@
   /* 모든 페이지 맨 위: 홈 · 무선 프로토콜 · LTE Security 이동 줄 */
   function siteBar() {
     var up = track === "home" ? "" : "../";
-    var items = [["home", up + "index.html", "🏠 홈"], ["radio", up + "radio/index.html", "📡 무선 프로토콜"], ["idle", up + "idle/index.html", "🌙 Idle Mode"], ["security", up + "security/index.html", "🔐 LTE Security"]];
+    var items = [["home", up + "index.html", "🏠 홈"], ["radio", up + "radio/index.html", "📡 무선 프로토콜"], ["idle", up + "idle/index.html", "🌙 Idle Mode"], ["security", up + "security/index.html", "🔐 LTE Security"], ["ntn", up + "ntn/index.html", "🛰️ NTN"]];
     var bar = document.createElement("div"); bar.className = "sitebar";
     for (var i = 0; i < items.length; i++) {
       var a = document.createElement("a"); a.href = items[i][1]; a.textContent = items[i][2];
@@ -90,9 +90,9 @@
     var links = document.querySelectorAll('a[href^="../"]');
     for (var i = 0; i < links.length; i++) {
       var a = links[i], href = a.getAttribute('href');
-      var m = href.match(/\/ts_(\d{6})v(\d{2})(\d{2})(\d{2})p\.pdf(#.*)?$/);
+      var m = href.match(/\/ts_(\d{6}(?:\d{2})?)v(\d{2})(\d{2})(\d{2})p\.pdf(#.*)?$/);
       if (m) {
-        var n = parseInt(m[1], 10), lo = Math.floor(n / 100) * 100;
+        var n = parseInt(m[1].substring(0, 6), 10), lo = Math.floor(n / 100) * 100;
         a.href = 'https://www.etsi.org/deliver/etsi_ts/' + lo + '_' + (lo + 99) + '/' + m[1] + '/' +
                  m[2] + '.' + m[3] + '.' + m[4] + '_60/ts_' + m[1] + 'v' + m[2] + m[3] + m[4] + 'p.pdf' + (m[5] || '');
         a.target = '_blank'; a.rel = 'noopener';
