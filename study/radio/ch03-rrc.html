@@ -39,6 +39,7 @@
   <p>2장의 단말은 캠핑장에서 잠만 잤습니다. 3장은 단말이 <b>깨어나 기지국과 정식으로 연결</b>되는 이야기입니다. 연결을 맺고, 보안을 걸고, 무선 자원을 설정하고, 셀을 옮기고, 끊기면 복구합니다. 이 장의 비유는 <b>호텔 체인</b>입니다. RRC는 호텔의 <b>프런트 데스크</b>입니다.</p>
   <div class="legend">
     <span class="l-book">📖 책 내용</span>
+    <span class="l-why">🤔 왜 이렇게 만들었을까</span>
     <span class="l-analogy">🏨 일상 비유</span>
     <span class="l-ref">📚 다른 책</span>
     <span class="l-spec">📜 3GPP spec 확인</span>
@@ -54,6 +55,57 @@
 </table>
 </div>
 
+<div class="block why" id="why-rrc"><span class="tag">🤔 왜 이렇게 만들었을까 — 상태는 둘, 주인은 eNB</span>
+<p class="q">Q. UMTS의 RRC는 RNC에 있었고 연결 모드 안에 하위 상태가 넷이나 있었습니다. LTE는 왜 RRC를 기지국(eNB)으로 내리고 상태를 IDLE과 CONNECTED 둘로 줄였을까?</p>
+<p><b>풀려는 문제는 "판단하는 곳이 무선에서 너무 멀다"는 것</b>입니다. UMTS에서는 무선 자원을 정하는 RNC와 실제로 전파를 쏘는 Node B가 다른 장비였습니다. 책 1장은 그 결과를 이렇게 설명합니다. RNC에서 만든 RLC PDU가 Node B를 거쳐야 단말에 닿으므로 왕복 시간이 길고, 재전송이 늦어지고, 속도가 떨어집니다. LTE는 무선 접속망을 <b>eNB 하나</b>로 만들고, RRC와 그 아래 계층을 모두 거기에 넣었습니다.</p>
+<p><b>상태를 줄인 것</b>은 이 노트가 보기에 "연결을 빨리 맺을 수 있으면 중간 상태가 필요 없다"는 계산입니다. UMTS의 CELL_FACH, CELL_PCH, URA_PCH는 "연결은 유지하되 자원과 전력은 아끼는" 중간 단계였습니다. 단계가 많으면 단계 사이를 오가는 신호와 타이머 조정도 늘어납니다. LTE는 IDLE에서 CONNECTED로 가는 시간을 <b>100 ms 이하</b>로 잡았습니다(책 1장). 이만큼 빠르면 "쓸 때 연결하고 안 쓰면 끊는다"로 충분하고, 연결 중의 절전은 MAC의 DRX(6장)가 맡습니다.</p>
+<table>
+  <tr><th>고른 것</th><th>얻은 것</th><th>치른 값</th></tr>
+  <tr><td>RRC를 eNB에 둠</td><td>측정, 스케줄링, 재전송, 설정 변경을 한 장비가 빠르게 판단합니다</td><td>eNB가 바뀔 때마다 단말 정보(context)와 <b>키를 옮겨야</b> 합니다(3.5절, 3.8절). 보안의 끝점이 바깥에 놓인 기지국이 됩니다</td></tr>
+  <tr><td>상태 둘</td><td>상태 전이 규칙과 타이머가 단순해집니다</td><td>IDLE에서 깨어날 때마다 연결 설정, 보안, bearer 설정을 <b>처음부터</b> 다시 합니다(3.4~3.6절)</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 226" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="20" y="10" width="350" height="206" rx="10" fill="#fdf5e7" stroke="#c27a12"/>
+  <text x="195" y="32" text-anchor="middle" font-weight="700" fill="#8a4b00">UMTS: RRC는 RNC에</text>
+  <line x1="106" y1="64" x2="274" y2="64" stroke="#9aa3ad" stroke-width="2"/>
+  <rect x="36" y="46" width="70" height="36" rx="8" fill="#fff" stroke="#5f6670"/><text x="71" y="69" text-anchor="middle" font-weight="700">UE</text>
+  <rect x="150" y="46" width="80" height="36" rx="8" fill="#fff" stroke="#5f6670"/><text x="190" y="69" text-anchor="middle" font-weight="700">Node B</text>
+  <rect x="274" y="46" width="80" height="36" rx="8" fill="#fff" stroke="#c27a12" stroke-width="2"/><text x="314" y="69" text-anchor="middle" font-weight="700">RNC</text>
+  <text x="190" y="100" text-anchor="middle" font-size="11" fill="#5f6670">PHY</text>
+  <text x="314" y="100" text-anchor="middle" font-size="11" fill="#5f6670">RRC · RLC · MAC</text>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;168 0;0 0"/><circle cx="106" cy="64" r="6" fill="#c0392b"/></g>
+  <text x="195" y="126" text-anchor="middle" font-size="12">제어와 재전송이 Node B를 거쳐 RNC까지 왕복</text>
+  <g font-size="10.5" text-anchor="middle">
+    <rect x="30" y="140" width="78" height="24" rx="12" fill="#fff" stroke="#c27a12"/><text x="69" y="156">CELL_DCH</text>
+    <rect x="112" y="140" width="78" height="24" rx="12" fill="#fff" stroke="#c27a12"/><text x="151" y="156">CELL_FACH</text>
+    <rect x="194" y="140" width="78" height="24" rx="12" fill="#fff" stroke="#c27a12"/><text x="233" y="156">CELL_PCH</text>
+    <rect x="276" y="140" width="78" height="24" rx="12" fill="#fff" stroke="#c27a12"/><text x="315" y="156">URA_PCH</text>
+  </g>
+  <text x="195" y="192" text-anchor="middle" font-size="12">연결 모드 안에 하위 상태 4개 (+ Idle)</text>
+  <rect x="390" y="10" width="350" height="206" rx="10" fill="#edf7f1" stroke="#2e8b57"/>
+  <text x="565" y="32" text-anchor="middle" font-weight="700" fill="#1e7a45">LTE: RRC는 eNB에</text>
+  <line x1="476" y1="64" x2="560" y2="64" stroke="#9aa3ad" stroke-width="2"/>
+  <rect x="406" y="46" width="70" height="36" rx="8" fill="#fff" stroke="#5f6670"/><text x="441" y="69" text-anchor="middle" font-weight="700">UE</text>
+  <rect x="560" y="46" width="160" height="36" rx="8" fill="#fff" stroke="#2e8b57" stroke-width="2"/><text x="640" y="69" text-anchor="middle" font-weight="700">eNB</text>
+  <text x="640" y="100" text-anchor="middle" font-size="11" fill="#5f6670">RRC · PDCP · RLC · MAC · PHY</text>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;84 0;0 0;84 0;0 0"/><circle cx="476" cy="64" r="6" fill="#2e8b57"/></g>
+  <text x="565" y="126" text-anchor="middle" font-size="12">판단하는 곳이 무선 바로 옆 (왕복이 짧음)</text>
+  <g font-size="10.5" text-anchor="middle">
+    <rect x="430" y="140" width="130" height="24" rx="12" fill="#fff" stroke="#2e8b57"/><text x="495" y="156">RRC_CONNECTED</text>
+    <rect x="580" y="140" width="110" height="24" rx="12" fill="#fff" stroke="#2e8b57"/><text x="635" y="156">RRC_IDLE</text>
+  </g>
+  <text x="565" y="192" text-anchor="middle" font-size="12">상태 2개 · 연결 중 절전은 DRX로</text>
+</svg>
+<figcaption>움직이는 그림: 같은 시간에 점이 왕복하는 횟수를 비교합니다. 거리와 횟수는 구조 차이를 보여 주는 예시이며 실제 지연 비율이 아닙니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>5G NR은 상태를 다시 셋으로 늘렸습니다(RRC_INACTIVE, 이 장 끝의 세대별 비교). "상태 둘"에서 무엇이 아쉬웠기에 하나를 더 넣었을까요?</li>
+  <li>RRC와 암호화의 끝점이 건물 옥상의 기지국으로 내려왔습니다. 누군가 기지국 하나를 뜯어 열었을 때 피해가 그 기지국에서 멈추게 하려면 무엇이 필요할까요? (3.5절에서 이어집니다)</li>
+</ul>
+<p class="basis"><b>근거</b>: 상태가 둘이고 UTRAN보다 단순하다는 것은 책 3장 도입부(<a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=62">p.47–48</a>)에, Node B와 RNC 두 장비 때문에 RLC 왕복이 길었다는 것은 책 1장(<a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=30">p.15</a>)에, 연결 설정 100 ms 목표는 책 1장(<a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=27">p.12</a>)에 있습니다. RRC가 eNB로 내려오면서 보안의 끝점도 바깥에 놓인 기지국이 되었고 그래서 eNB에 플랫폼 보안 요구 사항을 두었다는 것은 참고 D <i>LTE Security</i> 6.3절(<a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=114">p.100–101</a>)에 있습니다. "연결이 빨라졌으니 중간 상태가 필요 없어졌다"와 "DRX가 그 자리를 채운다"로 묶은 것은 책에 그렇게 적혀 있지 않은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <!-- ============================ intro ============================ -->
 <h2 id="intro"><span class="num">3.0</span>RRC는 왜 따로 있나</h2>
 
@@ -67,6 +119,37 @@
   <li><b>대신 느립니다</b>: 아래 계층을 모두 거쳐야 하므로 MAC/PHY 제어보다 지연이 깁니다.</li>
 </ul>
 <p>RRC 상태는 <b>RRC_IDLE과 RRC_CONNECTED 두 개뿐</b>입니다. UTRAN은 연결 모드 안에 CELL_DCH, CELL_FACH, CELL_PCH, URA_PCH 네 하위 상태가 있어 복잡했습니다. 그리고 RRC 상태는 NAS의 ECM 상태와 함께 움직입니다. RRC 연결이 생기면 <b>ECM-CONNECTED</b>, 끊기면 <b>ECM-IDLE</b>입니다. NAS 시그널링 연결은 "RRC 연결 + S1 연결"을 이어 붙인 것이기 때문입니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 제어 신호를 세 계층에 나눠 실은 이유</span>
+<p class="q">Q. 제어는 모두 RRC 메시지로 보내면 형식도 하나이고 보안도 걸리니 깔끔할 텐데, 왜 PHY(PDCCH)와 MAC CE로도 제어를 보낼까?</p>
+<p><b>무선 채널이 RRC 메시지보다 빨리 변하기 때문</b>입니다. RRC 메시지는 PDCP, RLC, MAC, PHY를 모두 지나고, 깨지면 재전송까지 기다립니다. 그래서 확실하지만 느립니다. 반면 "이번 1 ms에 어느 자원을 누구에게 줄까"는 1 ms 안에 전해져야 뜻이 있습니다. 책이 꼽은 RRC의 네 특징(확장성, 보안, 신뢰성, 긴 지연)은 한 묶음입니다. 앞의 셋을 얻으려고 넷째를 내준 것입니다.</p>
+<table>
+  <tr><th>한쪽으로 몰았다면</th><th>생기는 문제</th></tr>
+  <tr><td>전부 RRC 메시지로</td><td>스케줄링과 전력 제어가 채널 변화를 따라가지 못합니다. 메시지가 도착했을 때는 이미 상황이 바뀌어 있습니다</td></tr>
+  <tr><td>전부 PHY/MAC 신호로</td><td>보안이 없어 위조에 약하고, 필드를 늘리기 어렵고, 한 번 잘못 받으면 틀린 설정이 그대로 남습니다</td></tr>
+</table>
+<p>그래서 역할을 나눕니다. <b>RRC는 천천히 바뀌는 "틀"</b>(bearer, DRX 값, 측정 조건, 셀 이동)을 정하고, <b>MAC과 PHY는 그 틀 안에서 순간순간의 판단</b>(자원 할당, timing advance, 전력)을 전합니다. 보안이 없는 빠른 신호는 "틀 안의 값"만 바꾸므로, 잘못 받아도 피해가 그 순간에 그칩니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 206" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="150" y="20" font-size="12" fill="#5f6670">eNB</text><text x="620" y="20" font-size="12" fill="#5f6670" text-anchor="end">UE</text>
+  <g font-weight="700"><text x="20" y="51" fill="#1e7a45">PHY (PDCCH)</text><text x="20" y="101" fill="#2f6fb3">MAC CE</text><text x="20" y="151" fill="#7a4bb5">RRC 메시지</text></g>
+  <rect x="150" y="32" width="470" height="30" rx="6" fill="#edf7f1" stroke="#2e8b57"/>
+  <rect x="150" y="82" width="470" height="30" rx="6" fill="#eef4fb" stroke="#2f6fb3"/>
+  <rect x="150" y="132" width="470" height="30" rx="6" fill="#f4effb" stroke="#7a4bb5"/>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;450 0;0 0;450 0;0 0;450 0;0 0;450 0;0 0"/><circle cx="160" cy="47" r="6" fill="#2e8b57"/></g>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;440 0;0 0;440 0;0 0"/><rect x="156" y="89" width="18" height="16" rx="3" fill="#2f6fb3"/></g>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;426 0;0 0"/><rect x="156" y="138" width="32" height="18" rx="3" fill="#7a4bb5"/><path d="M156 138 L172 149 L188 138" fill="none" stroke="#fff" stroke-width="1.5"/></g>
+  <g font-size="11.5" fill="#5f6670"><text x="632" y="51">1 ms마다 · 짧음</text><text x="632" y="101">필요할 때 · 몇 ms</text><text x="632" y="151">가끔 · 수십 ms</text></g>
+  <text x="385" y="190" text-anchor="middle" font-size="12">같은 시간 동안 PHY 신호는 8번, MAC CE는 4번, RRC 메시지는 2번 오갑니다 (횟수는 예시)</text>
+</svg>
+<figcaption>움직이는 그림: 세 가지 제어 신호가 eNB와 UE 사이를 오가는 빠르기를 비교합니다. 횟수와 시간은 예시입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>Timing advance 명령은 MAC CE로, DRX 주기 값은 RRC로 보냅니다. 두 정보는 "얼마나 자주 바뀌는가"와 "틀리면 얼마나 오래 피해가 남는가"에서 어떻게 다를까요?</li>
+  <li>MAC CE와 PDCCH에는 무결성 보호가 없습니다. 공격자가 가짜 MAC CE를 끼워 넣을 수 있다면 최악의 피해는 무엇일까요? 그 피해를 RRC 설정으로 어디까지 묶어 둘 수 있을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: PHY, MAC, RRC 세 계층이 제어 신호를 보낸다는 것과 RRC 메시지의 네 특징은 책 3장 도입부(<a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=62">p.47–48</a>)에 있습니다. "RRC는 틀, MAC/PHY는 틀 안의 순간 판단"이라는 정리와 표의 두 가정, 그림의 횟수는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏨 일상 비유 — 손짓, 무전, 서면 계약서</span>
@@ -119,6 +202,50 @@
 </table>
 <p>BCCH, PCCH, SRB0의 설정은 spec에 <b>고정</b>되어 있습니다. 그래서 연결이 없어도 시스템 정보와 Paging을 읽고 연결 설정을 시작할 수 있습니다. 이들은 TM RLC를 쓰고 PDCP를 건너뛰므로 AS 보안이 없고, 신뢰성은 RRC의 <b>반복 전송</b>으로 확보합니다(Table 3.1).</p>
 <p>응답이 필요한 메시지와 그 응답에는 <b>RRC transaction identifier</b>가 들어가서 어떤 절차에 속하는지 짝을 맞춥니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 창구가 셋인 이유</span>
+<p class="q">Q. RRC 메시지를 실을 창구(SRB)는 하나면 될 텐데, 왜 SRB0, SRB1, SRB2 셋으로 나눴을까?</p>
+<p>세 창구는 <b>서로 다른 세 가지 문제</b>를 풉니다.</p>
+<ul>
+  <li><b>SRB0 — "닭과 달걀" 문제</b>: 전용 창구를 열려면 설정 메시지를 받아야 하는데, 그 메시지를 받을 창구가 아직 없습니다. 그래서 설정이 spec에 고정되어 누구나 바로 쓸 수 있는 창구가 하나 있어야 합니다. 대신 보안도 재전송(ARQ)도 없습니다.</li>
+  <li><b>SRB1 — 믿을 수 있는 전용 창구</b>: 연결된 뒤의 RRC 메시지는 AM RLC로 확실하게, 보안을 걸어 보냅니다.</li>
+  <li><b>SRB2 — 급한 것과 덜 급한 것의 분리</b>: NAS 메시지는 길 수 있고 대개 급하지 않습니다. 같은 줄에 세우면 긴 NAS 메시지 뒤에서 Handover 명령이 기다리게 됩니다. 줄을 나누고 우선순위를 다르게 주면(기본 설정에서 SRB1은 1, SRB2는 3) MAC이 SRB1을 먼저 내보냅니다.</li>
+</ul>
+<table>
+  <tr><th>이것이 없다면</th><th>생기는 문제</th></tr>
+  <tr><td>SRB0이 없다면</td><td>연결을 요청할 길이 없습니다. 연결이 끊겼을 때 다시 잇자고 말할 길도 없습니다</td></tr>
+  <tr><td>SRB1과 SRB2를 합쳤다면</td><td>신호가 나빠지는 셀 경계에서 긴 NAS 메시지를 보내는 사이 Handover 명령이 늦어져 연결이 끊길 수 있습니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 226" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs><clipPath id="w3-srb-c1"><rect x="20" y="34" width="600" height="44"/></clipPath><clipPath id="w3-srb-c2"><rect x="20" y="118" width="600" height="80"/></clipPath></defs>
+  <text x="20" y="24" font-weight="700" fill="#c0392b">창구가 하나라면</text>
+  <rect x="20" y="34" width="600" height="44" rx="6" fill="#fde8e4" stroke="#c0392b"/>
+  <text x="30" y="61" font-size="11.5" fill="#5f6670">한 줄 대기</text>
+  <g clip-path="url(#w3-srb-c1)">
+    <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;230 0"/><rect x="400" y="42" width="200" height="28" rx="4" fill="#c27a12"/><text x="500" y="61" text-anchor="middle" font-size="11.5" fill="#fff">긴 NAS 메시지</text>
+    <rect x="276" y="42" width="116" height="28" rx="4" fill="#7a4bb5"/><text x="334" y="61" text-anchor="middle" font-size="11.5" fill="#fff">Handover 명령</text></g>
+  </g>
+  <text x="632" y="52" font-size="11.5" fill="#c0392b">Handover 명령이</text><text x="632" y="68" font-size="11.5" fill="#c0392b">뒤에서 기다림</text>
+  <text x="20" y="108" font-weight="700" fill="#1e7a45">SRB1과 SRB2로 나누면</text>
+  <rect x="20" y="118" width="600" height="36" rx="6" fill="#f4effb" stroke="#7a4bb5"/>
+  <rect x="20" y="162" width="600" height="36" rx="6" fill="#fdf5e7" stroke="#c27a12"/>
+  <text x="30" y="141" font-size="11.5" fill="#5f6670">SRB1 (priority 1)</text><text x="30" y="185" font-size="11.5" fill="#5f6670">SRB2 (priority 3)</text>
+  <g clip-path="url(#w3-srb-c2)">
+    <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;350 0;350 0" keyTimes="0;0.35;1"/><rect x="276" y="122" width="116" height="28" rx="4" fill="#7a4bb5"/><text x="334" y="141" text-anchor="middle" font-size="11.5" fill="#fff">Handover 명령</text></g>
+    <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;20 0;230 0" keyTimes="0;0.35;1"/><rect x="400" y="166" width="200" height="28" rx="4" fill="#c27a12"/><text x="500" y="185" text-anchor="middle" font-size="11.5" fill="#fff">긴 NAS 메시지</text></g>
+  </g>
+  <text x="632" y="141" font-size="11.5" fill="#1e7a45">먼저 나감</text><text x="632" y="185" font-size="11.5" fill="#8a4b00">남는 자원으로</text>
+  <text x="20" y="218" font-size="11.5" fill="#5f6670">오른쪽 끝이 무선 구간입니다. 메시지 크기와 빠르기는 예시입니다.</text>
+</svg>
+<figcaption>움직이는 그림: 위는 한 줄이라 Handover 명령이 NAS 메시지 뒤에 묶여 있고, 아래는 SRB1의 Handover 명령이 먼저 빠져나갑니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>SRB0으로 가는 RRCConnectionRequest와 RRCConnectionReject에는 보안이 없습니다. 가짜 기지국이 Reject를 보낸다면 단말은 구별할 수 있을까요? 구별할 수 없다면 피해를 줄이는 장치는 무엇일까요?</li>
+  <li>SRB2는 "보안이 켜진 뒤에만" 만듭니다. SRB1은 보안 전에도 쓰는데 왜 SRB2에는 이 조건을 붙였을까요? SRB2가 주로 무엇을 싣는지 생각해 보세요.</li>
+</ul>
+<p class="basis"><b>근거</b>: 세 SRB의 쓰임과 "SRB2는 SRB1보다 우선순위가 낮고 보안 활성화 뒤에 설정한다"는 TS 36.331 §4.2.2(<a href="../../specs/4G/ts_136331v102200p.pdf#page=22">PDF p.22</a>)에, 기본 우선순위 값(SRB1 = 1, SRB2 = 3)은 §9.2.1.1–9.2.1.2(<a href="../../specs/4G/ts_136331v102200p.pdf#page=262">PDF p.262</a>)에, SRB0 설정이 고정이라는 것은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=63">p.48–50</a>에 있습니다. "긴 NAS 메시지가 Handover 명령을 막는다"는 설명은 spec에 이유로 적혀 있지 않은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏨 일상 비유 — 호텔의 세 창구와 두 안내 수단</span>
@@ -182,6 +309,52 @@
 <p>SIB9는 HeNB(9장), SIB10~12는 PWS(10장), SIB13은 MBMS(11장)에서 다룹니다.</p>
 </div>
 
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 쉬지 않고 방송하고, 여러 블록으로 쪼갠 이유</span>
+<p class="q">Q. 셀 정보는 단말이 연결한 뒤에 하나씩 알려 주면 될 텐데 왜 쉬지 않고 방송할까? 방송한다 해도 한 덩어리로 보내면 간단할 텐데 왜 MIB와 여러 SIB로 쪼갰을까?</p>
+<p><b>방송하는 이유</b>는 순서 때문입니다. 연결하려면 Random Access 설정을 알아야 하는데 그 설정이 SIB2에 있습니다. 또 IDLE 단말은 연결 없이 셀을 고르고 옮겨야 합니다. "연결해야 받는 정보"로는 연결 자체를 시작할 수 없습니다.</p>
+<p><b>쪼갠 이유</b>는 단말마다 필요한 부분이 다르고, 정보마다 급한 정도가 다르기 때문입니다. spec은 "꼭 갖고 있어야 하는 시스템 정보"를 상태별로 다르게 정합니다. CONNECTED 단말은 MIB, SIB1, SIB2면 되고, IDLE 단말은 재선택에 쓰는 SIB3~SIB8까지(지원하는 RAT에 따라) 필요합니다.</p>
+<table>
+  <tr><th>한 덩어리였다면</th><th>생기는 문제</th></tr>
+  <tr><td>모든 내용을 가장 급한 정보의 주기로 보내야 함</td><td>GERAN 이웃 목록처럼 가끔 봐도 되는 정보까지 자주 방송해 하향 자원을 씁니다</td></tr>
+  <tr><td>필요한 한 줄을 찾으려면 전부 받아야 함</td><td>단말이 오래 깨어 있어야 하고, 셀 경계에서는 큰 블록 하나를 받는 데 실패하기 쉽습니다</td></tr>
+  <tr><td>한 항목만 바뀌어도 전체가 바뀜</td><td>모든 단말이 전부 다시 읽습니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 232" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <g font-weight="700" text-anchor="middle" font-size="12.5">
+    <rect x="20" y="16" width="80" height="46" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="60" y="35">MIB</text>
+    <rect x="110" y="16" width="100" height="46" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="160" y="35">SIB1</text>
+    <rect x="220" y="16" width="100" height="46" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="270" y="35">SIB2</text>
+    <rect x="330" y="16" width="130" height="46" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="395" y="35">SIB3~5</text>
+    <rect x="470" y="16" width="130" height="46" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="535" y="35">SIB6~8</text>
+    <rect x="610" y="16" width="130" height="46" rx="8" fill="#f3f1ec" stroke="#9aa3ad"/><text x="675" y="35">SIB9~13</text>
+  </g>
+  <g font-size="10.5" text-anchor="middle" fill="#5f6670">
+    <text x="60" y="53">대역폭 · SFN</text><text x="160" y="53">접속 · 스케줄</text><text x="270" y="53">공통 설정 · ACB</text><text x="395" y="53">LTE 재선택</text><text x="535" y="53">3G · 2G 재선택</text><text x="675" y="53">HeNB · 경보 · MBMS</text>
+  </g>
+  <g stroke="#2f6fb3" stroke-width="2.5" opacity="1"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="1;1;0.18;0.18;1" keyTimes="0;0.30;0.34;0.96;1"/>
+    <line x1="130" y1="150" x2="60" y2="62"/><line x1="130" y1="150" x2="160" y2="62"/><line x1="130" y1="150" x2="270" y2="62"/></g>
+  <g stroke="#2e8b57" stroke-width="2.5" opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18;0.18" keyTimes="0;0.30;0.34;0.63;0.67;1"/>
+    <line x1="380" y1="150" x2="60" y2="62"/><line x1="380" y1="150" x2="160" y2="62"/><line x1="380" y1="150" x2="270" y2="62"/><line x1="380" y1="150" x2="395" y2="62"/></g>
+  <g stroke="#7a4bb5" stroke-width="2.5" opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18" keyTimes="0;0.63;0.67;0.96;1"/>
+    <line x1="630" y1="150" x2="60" y2="62"/><line x1="630" y1="150" x2="160" y2="62"/><line x1="630" y1="150" x2="270" y2="62"/><line x1="630" y1="150" x2="395" y2="62"/><line x1="630" y1="150" x2="535" y2="62"/></g>
+  <g text-anchor="middle" font-size="12">
+    <rect x="40" y="150" width="180" height="30" rx="15" fill="#eef4fb" stroke="#2f6fb3"/><text x="130" y="170" font-weight="700">CONNECTED 단말</text>
+    <rect x="290" y="150" width="180" height="30" rx="15" fill="#edf7f1" stroke="#2e8b57"/><text x="380" y="170" font-weight="700">IDLE 단말 (LTE만)</text>
+    <rect x="530" y="150" width="200" height="30" rx="15" fill="#f4effb" stroke="#7a4bb5"/><text x="630" y="170" font-weight="700">IDLE 단말 (3G · 2G 지원)</text>
+    <text x="130" y="200" fill="#5f6670">MIB · SIB1 · SIB2</text><text x="380" y="200" fill="#5f6670">+ SIB3~5</text><text x="630" y="200" fill="#5f6670">+ SIB6~8</text>
+  </g>
+  <text x="380" y="224" text-anchor="middle" font-size="11.5" fill="#5f6670">SIB9~13은 그 기능을 지원하는 단말만 읽습니다</text>
+</svg>
+<figcaption>움직이는 그림: 세 종류의 단말이 차례로 "내가 꼭 갖고 있어야 하는 블록"에 선을 긋습니다. 쪼개 두었기 때문에 필요한 것만 읽습니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>SIB1은 "셀 접속 정보"와 "다른 SIB의 스케줄"이라는 성격이 다른 두 가지를 함께 담습니다. 왜 이 둘을 한 블록에 넣었을까요? 단말이 이 셀을 포기할지 정하는 시점을 생각해 보세요.</li>
+  <li>아무도 읽지 않는 시간에도 방송은 계속 나갑니다. 5G NR은 일부 SIB를 요청할 때만 보내는 on-demand 방식을 넣었습니다(이 장 끝의 비교). LTE에서 같은 방식을 쓰지 않은 데는 어떤 계산이 있었을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 블록별 내용은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=65">p.50–53</a>(Table 3.3)에, 상태별로 꼭 필요한 시스템 정보는 TS 36.331 §5.2.2.3(<a href="../../specs/4G/ts_136331v102200p.pdf#page=28">PDF p.28</a>)에 있습니다. 표의 세 가지 문제와 "쪼갠 이유"는 spec과 책이 이유로 적어 둔 것이 아니라 <b>이 노트의 공학적 해석</b>입니다. <a class="xlink to-idle" href="../idle/u09-broadcast-paging.html">🌙 Idle 노트 단원 9</a></p>
+</div>
+
 <h3 id="s3-2-1">3.2.1 스케줄링 — 언제 어디서 읽나</h3>
 
 <div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=68">p.53–54</a> (Fig 3.1)</span>
@@ -191,6 +364,51 @@
   <li>나머지 SIB는 <b>SI 메시지</b>에 담깁니다. 주기가 같은 SIB끼리 한 SI 메시지에 묶을 수 있고, 어떤 SIB가 어느 SI 메시지에 들어가는지는 <b>SIB1이 알려 줍니다</b>. 그래서 SIB1을 먼저 읽어야 합니다.</li>
   <li>SI 메시지는 <b>SI-window</b>라는 시간 창 안에서 동적으로 스케줄됩니다. SI 메시지마다 자기 창이 있고 창끼리 겹치지 않습니다. 단말은 창 안에서 PDCCH의 <b>SI-RNTI</b>를 찾아 읽습니다. SIB1과 모든 SI 메시지가 SI-RNTI 하나를 씁니다.</li>
 </ul>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — MIB는 작고 고정, 나머지는 동적</span>
+<p class="q">Q. MIB에 정보를 넉넉히 담으면 한 번에 끝날 텐데 왜 그렇게 작게 만들고 시각까지 못 박았을까? 반대로 다른 SI는 왜 시각을 정해 두지 않고 SI-window 안에서 그때그때 스케줄할까?</p>
+<p><b>MIB는 "아무것도 모르는 단말"이 읽는 첫 메시지</b>입니다. 이 단말은 셀의 대역폭조차 모릅니다. 대역폭이 바로 MIB 안에 들어 있기 때문입니다. 그러니 MIB의 자리와 형식은 망이 정할 수 없고 spec이 미리 정해 두어야 합니다. 책도 BCH는 정해진 설정과 고정 스케줄만 쓴다고 설명합니다.</p>
+<p><b>작은 이유</b>는 고정된 것의 값이 비싸기 때문입니다. MIB는 모든 셀이, 손님이 있든 없든, 10 ms마다 영원히 보냅니다. 그리고 셀 가장자리의 단말도 받아야 합니다. 1 bit를 더하면 그 비용을 모든 셀이 계속 냅니다. 그래서 MIB에는 "다음 단계를 읽는 데 꼭 필요한 것"만 넣습니다. ASN.1로 세어 보면 대역폭 3 + PHICH 설정 3 + SFN 8 + 여유 10 = <b>24 bit</b>입니다.</p>
+<p><b>나머지가 동적인 이유</b>는 크기가 셀마다 다르기 때문입니다. 이웃 주파수가 둘인 셀과 스무 개인 셀의 SIB5는 길이가 다릅니다. 자리를 고정하면 가장 큰 경우에 맞춰 비워 두어야 합니다. PDCCH(SI-RNTI)로 그때그때 자원을 알려 주면 eNB가 필요한 만큼만, 다른 트래픽을 피해서 보냅니다. 대신 단말이 무한정 기다리지 않도록 <b>SI-window</b>라는 시간 울타리를 칩니다.</p>
+<table>
+  <tr><th>반대로 했다면</th><th>생기는 문제</th></tr>
+  <tr><td>MIB도 동적 스케줄</td><td>스케줄을 읽으려면 대역폭을 알아야 하는데, 대역폭이 MIB에 있습니다. 시작할 수가 없습니다</td></tr>
+  <tr><td>모든 SI를 고정 자리에</td><td>셀마다 다른 크기를 가장 큰 경우에 맞춰야 해서 자원을 버립니다. 새 SIB를 추가할 자리도 없습니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 214" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <g opacity="1"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="1;1;0.35;0.35;1" keyTimes="0;0.30;0.34;0.96;1"/>
+    <rect x="20" y="14" width="220" height="104" rx="10" fill="#eef4fb" stroke="#2f6fb3"/>
+    <text x="130" y="36" text-anchor="middle" font-weight="700" fill="#2f6fb3">① MIB</text>
+    <g font-size="11.5"><text x="32" y="60">미리 아는 것: <tspan font-weight="700">없음</tspan></text><text x="32" y="82">→ 자리와 형식을 spec이 고정</text><text x="32" y="104">얻는 것: 대역폭, PHICH, SFN</text></g></g>
+  <g opacity="0.35"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.35;0.35;1;1;0.35;0.35" keyTimes="0;0.30;0.34;0.63;0.67;1"/>
+    <rect x="270" y="14" width="220" height="104" rx="10" fill="#f4effb" stroke="#7a4bb5"/>
+    <text x="380" y="36" text-anchor="middle" font-weight="700" fill="#7a4bb5">② SIB1</text>
+    <g font-size="11.5"><text x="282" y="60">아는 것: 대역폭, SFN</text><text x="282" y="82">→ 시각은 고정, 자원은 PDCCH</text><text x="282" y="104">얻는 것: 다른 SI의 스케줄</text></g></g>
+  <g opacity="0.35"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.35;0.35;1;1;0.35" keyTimes="0;0.63;0.67;0.96;1"/>
+    <rect x="520" y="14" width="220" height="104" rx="10" fill="#fdf5e7" stroke="#c27a12"/>
+    <text x="630" y="36" text-anchor="middle" font-weight="700" fill="#8a4b00">③ SI 메시지</text>
+    <g font-size="11.5"><text x="532" y="60">아는 것: SI-window 위치</text><text x="532" y="82">→ 창 안에서 동적 스케줄</text><text x="532" y="104">얻는 것: SIB2 이후 전부</text></g></g>
+  <g stroke="#5f6670" stroke-width="2"><line x1="242" y1="66" x2="262" y2="66"/><line x1="492" y1="66" x2="512" y2="66"/></g>
+  <polygon points="262,61 270,66 262,71" fill="#5f6670"/><polygon points="512,61 520,66 512,71" fill="#5f6670"/>
+  <text x="20" y="146" font-size="12" font-weight="700">MIB 한 개의 내용 (24 bit)</text>
+  <g font-size="11" text-anchor="middle">
+    <rect x="20" y="156" width="42" height="26" fill="#eef4fb" stroke="#2f6fb3"/><text x="41" y="173">3</text>
+    <rect x="62" y="156" width="42" height="26" fill="#f4effb" stroke="#7a4bb5"/><text x="83" y="173">3</text>
+    <rect x="104" y="156" width="112" height="26" fill="#edf7f1" stroke="#2e8b57"/><text x="160" y="173">SFN 8</text>
+    <rect x="216" y="156" width="140" height="26" fill="#f3f1ec" stroke="#9aa3ad"/><text x="286" y="173">spare 10</text>
+  </g>
+  <g font-size="11" fill="#5f6670"><text x="20" y="200">대역폭</text><text x="62" y="200">PHICH</text></g>
+  <text x="372" y="173" font-size="12">= 24 bit. 40 ms 안에 같은 내용을 4번 보냅니다</text>
+</svg>
+<figcaption>움직이는 그림: 단말이 ① → ② → ③ 순서로 읽어 가며, 앞 단계에서 얻은 것으로 다음 단계를 찾습니다. 아는 것이 늘수록 망이 정할 수 있는 것도 늘어납니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>SFN은 10 bit인데 MIB에는 8 bit만 있습니다. 나머지 2 bit를 단말은 어디서 알아낼까요? "40 ms 안에 4번 반복"과 관련지어 생각해 보세요.</li>
+  <li>SIB1은 시각(subframe 5)은 고정인데 주파수 자원은 PDCCH로 알려 줍니다. MIB처럼 전부 고정하지도, SI 메시지처럼 전부 동적으로 하지도 않은 까닭은 무엇일까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: MIB와 SIB1의 고정 스케줄, SI 메시지의 동적 스케줄은 TS 36.331 §5.2.1.2(<a href="../../specs/4G/ts_136331v102200p.pdf#page=25">PDF p.25</a>)에, MIB의 필드와 크기는 §6.2.2 MasterInformationBlock(<a href="../../specs/4G/ts_136331v102200p.pdf#page=119">PDF p.119</a>)에, BCH는 정해진 설정과 고정 스케줄만 쓰고 DL-SCH는 유연하게 스케줄한다는 것은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=68">p.53–54</a>에 있습니다. "1 bit의 값이 비싸서 작다", "셀마다 크기가 달라서 동적이다"는 <b>이 노트의 공학적 해석</b>입니다. <a class="xlink to-idle" href="../idle/u09-broadcast-paging.html">🌙 Idle 노트 단원 9</a></p>
 </div>
 
 <div class="block analogy"><span class="tag">🏨 일상 비유 — 로비 안내판의 세 가지 게시물</span>
@@ -240,6 +458,46 @@
 <p>또 하나의 방법은 SIB1의 <b>systemInfoValueTag</b>입니다. SI 메시지가 바뀔 때마다 값이 1씩 올라가므로, 커버리지 밖에서 돌아온 단말은 저장한 값과 비교해 옛 정보를 계속 써도 되는지 압니다. 단, value tag는 SI 메시지의 변경만 반영하고 MIB와 SIB1의 변경은 반영하지 않습니다.</p>
 </div>
 
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 바로 바꾸지 않고 예고하는 이유</span>
+<p class="q">Q. 설정을 바꿀 일이 생기면 새 내용을 바로 방송하면 될 텐데, 왜 한 주기 전에 예고하고 정해진 경계에서만 바꿀까?</p>
+<p><b>단말은 안내판을 계속 보고 있지 않기 때문</b>입니다. 한 번 읽은 시스템 정보는 저장해 두고 씁니다. 배터리를 아끼려는 것입니다. 그래서 망이 예고 없이 바꾸면 단말은 바뀐 줄 모르고 옛 설정으로 송신합니다. 예를 들어 Random Access 자원이 바뀌었는데 옛 자원으로 preamble을 쏘면, 접속이 안 될 뿐 아니라 다른 단말의 전송을 방해합니다.</p>
+<p>해법은 두 가지를 묶은 것입니다. <b>① 모든 단말이 같은 순간에 바꾸도록 경계를 정하고</b>, <b>② 그 전에 잠든 단말까지 다 들을 수 있는 수단(Paging)으로 예고합니다</b>. 예고에 "무엇이 바뀌는지"를 넣지 않은 것은 Paging 메시지를 작게 유지하려는 선택으로 읽을 수 있습니다. 대신 단말은 전부 다시 읽습니다.</p>
+<table>
+  <tr><th>이것이 없다면</th><th>생기는 문제</th></tr>
+  <tr><td>경계가 없다면</td><td>단말마다 새 정보를 읽는 시각이 달라, 망과 단말의 설정이 어긋나는 구간이 단말마다 제각각 생깁니다</td></tr>
+  <tr><td>예고가 없다면</td><td>단말은 바뀐 것을 알 방법이 없어 주기적으로 전부 다시 읽어야 합니다. 배터리가 줄어듭니다</td></tr>
+</table>
+<p>치른 값은 <b>느림</b>입니다. 바꾸기로 한 뒤 실제로 바뀌기까지 modification period 하나(수 초)를 기다립니다. 그래서 기다릴 수 없는 재난 경보는 이 규칙을 따르지 않고 따로 표시합니다(10장).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 236" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="20" y="24" font-weight="700" fill="#c0392b">예고 없이 바로 바꾸면</text>
+  <g font-size="11" fill="#5f6670"><text x="60" y="49">UE 1</text><text x="60" y="65">UE 2</text><text x="60" y="81">UE 3</text><text x="60" y="141">UE 1</text><text x="60" y="157">UE 2</text><text x="60" y="173">UE 3</text></g>
+  <g>
+    <rect x="120" y="40" width="280" height="10" fill="#2f6fb3" opacity=".55"/><rect x="400" y="40" width="60" height="10" fill="#c0392b"/><rect x="460" y="40" width="260" height="10" fill="#2e8b57" opacity=".7"/>
+    <rect x="120" y="56" width="280" height="10" fill="#2f6fb3" opacity=".55"/><rect x="400" y="56" width="170" height="10" fill="#c0392b"/><rect x="570" y="56" width="150" height="10" fill="#2e8b57" opacity=".7"/>
+    <rect x="120" y="72" width="280" height="10" fill="#2f6fb3" opacity=".55"/><rect x="400" y="72" width="260" height="10" fill="#c0392b"/><rect x="660" y="72" width="60" height="10" fill="#2e8b57" opacity=".7"/>
+  </g>
+  <text x="20" y="116" font-weight="700" fill="#1e7a45">예고하고 경계에서 한꺼번에 <tspan font-weight="400" fill="#8a4b00" font-size="11.5">(● = 자기 PO에서 들은 예고)</tspan></text>
+  <g>
+    <rect x="120" y="132" width="280" height="10" fill="#2f6fb3" opacity=".55"/><rect x="400" y="132" width="320" height="10" fill="#2e8b57" opacity=".7"/>
+    <rect x="120" y="148" width="280" height="10" fill="#2f6fb3" opacity=".55"/><rect x="400" y="148" width="320" height="10" fill="#2e8b57" opacity=".7"/>
+    <rect x="120" y="164" width="280" height="10" fill="#2f6fb3" opacity=".55"/><rect x="400" y="164" width="320" height="10" fill="#2e8b57" opacity=".7"/>
+  </g>
+  <g fill="#c27a12" stroke="#fff"><circle cx="170" cy="137" r="5"/><circle cx="310" cy="137" r="5"/><circle cx="215" cy="153" r="5"/><circle cx="355" cy="153" r="5"/><circle cx="250" cy="169" r="5"/><circle cx="385" cy="169" r="5"/></g>
+  <line x1="400" y1="32" x2="400" y2="184" stroke="#c0392b" stroke-width="2" stroke-dasharray="5 4"/>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;600 0"/><line x1="120" y1="34" x2="120" y2="180" stroke="#1f2328" stroke-width="1.5"/><polygon points="115,30 125,30 120,37" fill="#1f2328"/></g>
+  <g font-size="11.5" text-anchor="middle"><text x="250" y="200" fill="#2f6fb3">period n (옛 정보)</text><text x="400" y="200" fill="#c0392b">경계</text><text x="560" y="200" fill="#1e7a45">period n+1 (새 정보)</text></g>
+  <text x="20" y="224" font-size="11.5" fill="#5f6670">빨강 = 망은 새 설정인데 단말은 옛 설정을 쓰는 구간. 길이와 시각은 예시입니다.</text>
+</svg>
+<figcaption>움직이는 그림: 검은 선이 시간입니다. 위는 단말마다 다른 시각에 새 정보를 읽어 어긋나는 구간(빨강)이 생기고, 아래는 예고를 들은 세 단말이 경계에서 함께 바꿉니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>systemInfoValueTag는 SI 메시지의 변경만 세고 MIB와 SIB1의 변경은 세지 않습니다. value tag가 들어 있는 곳이 SIB1이라는 점에서 그 이유를 찾아보세요.</li>
+  <li>value tag가 같아도 3시간이 지나면 저장한 정보를 버립니다. value tag의 크기가 유한하다는 점을 생각하면, 이 시간 제한이 없을 때 어떤 일이 생길 수 있을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: modification period 경계, Paging 예고, value tag, 3시간 유효 기간은 TS 36.331 §5.2.1.3(<a href="../../specs/4G/ts_136331v102200p.pdf#page=26">PDF p.26</a>)과 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=69">p.54–55</a>에 있습니다. "단말마다 어긋나는 구간이 생긴다", "Paging을 작게 유지하려고 내용을 넣지 않았다"는 spec에 이유로 적혀 있지 않은 <b>이 노트의 공학적 해석</b>입니다. <a class="xlink to-idle" href="../idle/u09-broadcast-paging.html">🌙 Idle 노트 단원 9</a></p>
+</div>
+
 <div class="block analogy"><span class="tag">🏨 일상 비유 — "다음 주부터 조식 시간이 바뀝니다"</span>
 <p>호텔은 안내판을 아무 때나 바꾸지 않습니다. 이번 주 내내 방송으로 "<b>다음 주부터 안내가 바뀝니다</b>"라고 예고하고, 다음 주 월요일에 새 안내판을 붙입니다. 방송은 무엇이 바뀌는지 말하지 않으니 손님은 월요일에 안내판을 처음부터 다시 읽습니다. 출장 다녀온 손님은 안내판 구석의 <b>판 번호</b>(value tag)만 보고 "내가 아는 판이네"면 다시 읽지 않습니다.</p>
 <figure class="illu">
@@ -275,6 +533,40 @@
 <p>CONNECTED 단말을 부를 때는 Paging을 쓰지 않습니다. MME가 이미 담당 eNB를 알기 때문입니다. 다만 CONNECTED 단말도 시스템 정보 변경을 알기 위해 Paging을 보며, 이때는 <b>아무 PO에서나</b> 봐도 됩니다.</p>
 </div>
 
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 세 가지 알림을 Paging 하나에 싣는 이유</span>
+<p class="q">Q. 착신 알림, 시스템 정보 변경 예고, 재난 경보 표시는 성격이 전혀 다른데 왜 Paging 메시지 하나에 같이 실을까? 그리고 CONNECTED 단말은 왜 Paging으로 부르지 않을까?</p>
+<p><b>IDLE 단말의 수신기가 켜지는 순간이 PO 하나뿐이기 때문</b>입니다. DRX 주기 동안 단말은 자기 PO에서만 잠깐 깨어 PDCCH를 봅니다. 잠든 단말에 무엇이든 알리려면 그 순간을 써야 합니다. 용도마다 채널과 깨어나는 시각을 따로 두면 깨어날 횟수가 그만큼 늘고, 대기 시간이 줄어듭니다. 그래서 "깨어난 김에 다 듣는" 구조로 만들었다고 볼 수 있습니다.</p>
+<p><b>CONNECTED 단말을 Paging으로 부르지 않는 이유</b>는 책에 있습니다. MME가 이미 담당 eNB를 알고, eNB는 그 단말에 전용으로 보낼 수 있기 때문입니다. TA 전체에 뿌릴 필요가 없습니다. 다만 시스템 정보 변경은 한 단말이 아니라 셀 전체에 알릴 일이므로, CONNECTED 단말도 이 표시만은 Paging에서 봅니다.</p>
+<table>
+  <tr><th>다르게 했다면</th><th>생기는 문제</th></tr>
+  <tr><td>용도마다 다른 시각에 따로 알림</td><td>단말이 주기마다 여러 번 깨어야 합니다</td></tr>
+  <tr><td>SI 변경을 단말마다 전용 메시지로 알림</td><td>연결된 단말 수만큼 메시지가 나가고, IDLE 단말에는 보낼 길이 없습니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 206" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <g font-size="11" text-anchor="middle">
+    <rect x="140" y="12" width="170" height="26" rx="13" fill="#eef4fb" stroke="#2f6fb3"/><text x="225" y="29">착신: pagingRecordList</text>
+    <rect x="322" y="12" width="250" height="26" rx="13" fill="#fdf5e7" stroke="#c27a12"/><text x="447" y="29">SI 변경 예고: systemInfoModification</text>
+    <rect x="584" y="12" width="160" height="26" rx="13" fill="#fde8e4" stroke="#c0392b"/><text x="664" y="29">경보: etws-Indication</text>
+  </g>
+  <g stroke="#9aa3ad" stroke-width="1.5"><line x1="225" y1="38" x2="430" y2="58"/><line x1="447" y1="38" x2="447" y2="58"/><line x1="664" y1="38" x2="464" y2="58"/></g>
+  <rect x="60" y="112" width="660" height="24" rx="4" fill="#f3f1ec" stroke="#d6d2c8"/>
+  <g fill="#2f6fb3"><rect x="180" y="112" width="14" height="24"/><rect x="440" y="112" width="14" height="24"/><rect x="700" y="112" width="14" height="24"/></g>
+  <g font-size="11" fill="#2f6fb3" text-anchor="middle" font-weight="700"><text x="187" y="152">PO</text><text x="447" y="152">PO</text><text x="707" y="152">PO</text></g>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;0 0;0 50;0 50" keyTimes="0;0.5;0.576;1"/><rect x="392" y="58" width="110" height="26" rx="4" fill="#7a4bb5"/><text x="447" y="75" text-anchor="middle" font-size="11.5" fill="#fff" font-weight="700">Paging 메시지</text></g>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;660 0"/><line x1="60" y1="104" x2="60" y2="140" stroke="#1f2328" stroke-width="1.5"/><polygon points="55,100 65,100 60,107" fill="#1f2328"/></g>
+  <text x="60" y="172" font-size="12">IDLE 단말의 수신기: 회색 = 꺼짐, 파랑 = PO. 세 가지 알림이 모두 그 한 번에 실립니다.</text>
+  <text x="60" y="194" font-size="11.5" fill="#5f6670">PO 간격은 DRX 주기입니다(예: 1.28초). 알림이 생겨도 다음 PO까지 기다립니다.</text>
+</svg>
+<figcaption>움직이는 그림: 검은 선(시간)이 가운데 PO에 닿을 때 Paging 메시지가 내려갑니다. 그 전에 생긴 알림은 모두 PO를 기다립니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>MME는 단말이 있는 셀을 모르므로 TA 안의 모든 eNB에 Paging을 보냅니다. TA를 크게 잡으면 무엇이 줄고 무엇이 늘까요? 반대로 작게 잡으면?</li>
+  <li>Paging에는 AS 보안이 없습니다. 그런데 메시지에 IMSI 대신 S-TMSI를 쓰는 것이 보통입니다. 보안이 없는 채널에서 임시 ID는 무엇을 지켜 줄까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: Paging의 세 용도, S1AP Paging을 TA의 모든 eNB에 보내는 것, CONNECTED 단말은 담당 eNB를 알기 때문에 Paging으로 부르지 않는다는 것은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=70">p.55–56</a>에 있습니다. PO와 DRX는 TS 36.304 §7.1입니다. "깨어나는 순간이 하나뿐이라 한 메시지에 모았다"는 책과 spec에 이유로 적혀 있지 않은 <b>이 노트의 공학적 해석</b>입니다. <a class="xlink to-idle" href="../idle/u09-broadcast-paging.html">🌙 Idle 노트 단원 9</a></p>
+</div>
+
 <div class="block spec"><span class="tag">📜 Spec 확인 — 2장에서 이어서</span>
 <p><span class="check ok">일치</span> Paging 메시지 구조(pagingRecordList, systemInfoModification, etws-Indication)와 PF/PO 계산식은 <a href="ch02-idle-mode.html#s2-9">2장 2.9절</a>에서 TS 36.304 §7.1과 36.331로 이미 확인했습니다. 3장은 "Paging이 RRC 연결 설정의 출발점"이라는 연결 고리만 더합니다. 착신 Paging → NAS Service Request → 다음 절의 4단계입니다.</p>
 </div>
@@ -288,6 +580,39 @@
 <p><b>② RRCConnectionRequest</b>: SRB0(CCCH)로 보냅니다. UE ID는 NAS가 준 <b>S-TMSI</b>, 없으면 <b>0~2<sup>40</sup>−1 사이 난수</b>입니다. 연결 이유(establishment cause)도 넣습니다. 이 메시지는 MAC의 <b>Random Access</b> 중에 RAR을 받은 뒤 보냅니다(6.9절). RRCConnectionSetup을 받기 전까지는 셀 재선택을 계속하고, 그 사이 재선택하면 연결 설정은 실패로 끝납니다.</p>
 <p><b>③ RRCConnectionSetup</b>: eNB가 받아들이면 <b>SRB1 설정</b>을 담아 보냅니다. 단말은 이를 적용하고 <b>RRC_CONNECTED</b>가 되며 셀 재선택을 멈춥니다. 거절하면 <b>RRCConnectionReject</b>에 <b>wait time</b>을 넣고, 단말은 그 시간 동안 그 셀에 접속하지 않습니다.</p>
 <p><b>④ RRCConnectionSetupComplete</b>: SRB1로 보냅니다. 여러 PLMN을 방송하는 셀(RAN 공유)이면 고른 PLMN을 알리고, <b>첫 NAS 메시지</b>와 등록된 MME의 <b>GUMMEI</b>를 넣습니다. eNB는 GUMMEI로 NAS 메시지를 보낼 MME를 고릅니다. 이 NAS 메시지를 받은 MME가 <b>Initial Context Setup</b>을 시작하고, 이것이 보안 활성화와 SRB2/DRB 설정으로 이어집니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 문 앞에서, 주사위로 막는 이유</span>
+<p class="q">Q. 과부하면 eNB가 RRCConnectionReject로 거절하면 될 텐데, 왜 단말이 요청을 보내기도 전에 스스로 주사위를 던지게 할까? 그리고 "AC 3번과 7번은 금지"처럼 딱 자르면 간단할 텐데 왜 확률로 막을까?</p>
+<p><b>거절은 이미 자원을 쓴 뒤에 일어나기 때문</b>입니다. Reject를 받으려면 단말은 preamble을 쏘고, RAR을 받고, RRCConnectionRequest까지 보내야 합니다. 과부하일 때 가장 먼저 모자라는 것이 바로 그 Random Access 자원입니다. 단말이 몰리면 preamble끼리 충돌하고, 실패한 단말이 다시 시도해서 더 몰립니다. ACB는 <b>전파를 한 번도 쏘기 전에</b> 단말 안에서 걸러 냅니다. 조건은 SIB2로 방송되므로 망이 쓰는 비용은 방송 몇 bit뿐입니다.</p>
+<p><b>확률로 한 이유</b>는 두 가지로 읽을 수 있습니다. 첫째, <b>세밀함</b>입니다. 등급을 켜고 끄는 방식은 조절 단위가 큽니다. AC 0~9에 가입자가 고르게 나뉘어 있다면 한 등급이 약 10분의 1입니다. ac-BarringFactor는 p00부터 p95까지 16단계입니다. 둘째, <b>공평함</b>입니다. 등급을 통째로 막으면 그 등급의 사람은 계속 못 쓰고 나머지는 계속 씁니다. 추첨은 매번 새로 하므로 불편이 모두에게 고르게 나뉩니다. 막힌 시간에 난수를 섞는 것(Tbarring)도 같은 생각입니다. 다 같이 16초 뒤에 돌아오면 그때 또 몰립니다.</p>
+<table>
+  <tr><th>이것이 없다면</th><th>생기는 문제</th></tr>
+  <tr><td>Reject만 있다면</td><td>거절하는 데에도 Random Access 자원과 하향 메시지를 씁니다. 가장 바쁠 때 일이 더 늘어납니다</td></tr>
+  <tr><td>확률 없이 등급 on/off만 있다면</td><td>조절이 거칠고, 막힌 등급의 단말이 풀리는 순간 한꺼번에 몰립니다</td></tr>
+  <tr><td>막힌 시간이 모두 같다면</td><td>같은 순간에 다시 시도해 충돌이 되풀이됩니다</td></tr>
+</table>
+<p>MT 호에 ACB를 적용하지 않는 이유는 책에 있습니다. 망이 Paging을 얼마나 보낼지 스스로 조절할 수 있기 때문입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 236" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="20" y="10" width="350" height="216" rx="10" fill="#fde8e4" stroke="#c0392b"/>
+  <text x="195" y="32" text-anchor="middle" font-weight="700" fill="#c0392b">ACB 없음: 모두 지금 시도</text>
+  <rect x="270" y="90" width="80" height="60" rx="8" fill="#fff" stroke="#5f6670"/><text x="310" y="125" text-anchor="middle" font-weight="700">eNB</text>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;206 58;206 58" keyTimes="0;0.3;1"/><circle cx="50" cy="52" r="5.5" fill="#c0392b"/></g><g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;197 48;197 48" keyTimes="0;0.3;1"/><circle cx="50" cy="67" r="5.5" fill="#c0392b"/></g><g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;188 38;188 38" keyTimes="0;0.3;1"/><circle cx="50" cy="82" r="5.5" fill="#c0392b"/></g><g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;206 28;206 28" keyTimes="0;0.3;1"/><circle cx="50" cy="97" r="5.5" fill="#c0392b"/></g><g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;197 18;197 18" keyTimes="0;0.3;1"/><circle cx="50" cy="112" r="5.5" fill="#c0392b"/></g><g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;188 -17;188 -17" keyTimes="0;0.3;1"/><circle cx="50" cy="127" r="5.5" fill="#c0392b"/></g><g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;206 -27;206 -27" keyTimes="0;0.3;1"/><circle cx="50" cy="142" r="5.5" fill="#c0392b"/></g><g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;197 -37;197 -37" keyTimes="0;0.3;1"/><circle cx="50" cy="157" r="5.5" fill="#c0392b"/></g><g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;188 -47;188 -47" keyTimes="0;0.3;1"/><circle cx="50" cy="172" r="5.5" fill="#c0392b"/></g><g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;206 -57;206 -57" keyTimes="0;0.3;1"/><circle cx="50" cy="187" r="5.5" fill="#c0392b"/></g>
+  <text x="195" y="212" text-anchor="middle" font-size="12" fill="#c0392b">preamble 10개가 한꺼번에 → 충돌 → 재시도가 또 몰림</text>
+  <rect x="390" y="10" width="350" height="216" rx="10" fill="#edf7f1" stroke="#2e8b57"/>
+  <text x="565" y="32" text-anchor="middle" font-weight="700" fill="#1e7a45">ac-BarringFactor = p50</text>
+  <rect x="640" y="90" width="80" height="60" rx="8" fill="#fff" stroke="#5f6670"/><text x="680" y="125" text-anchor="middle" font-weight="700">eNB</text>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;206 58;206 58" keyTimes="0;0.3;1"/><circle cx="420" cy="52" r="5.5" fill="#2e8b57"/></g><g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;0 0;197 48;197 48" keyTimes="0;0.5;0.60;1"/><circle cx="420" cy="67" r="5.5" fill="#c27a12"/></g><g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;188 38;188 38" keyTimes="0;0.3;1"/><circle cx="420" cy="82" r="5.5" fill="#2e8b57"/></g><circle cx="420" cy="97" r="5.5" fill="#c27a12"/><g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;197 18;197 18" keyTimes="0;0.3;1"/><circle cx="420" cy="112" r="5.5" fill="#2e8b57"/></g><g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;188 -17;188 -17" keyTimes="0;0.3;1"/><circle cx="420" cy="127" r="5.5" fill="#2e8b57"/></g><g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;0 0;206 -27;206 -27" keyTimes="0;0.68;0.78;1"/><circle cx="420" cy="142" r="5.5" fill="#c27a12"/></g><circle cx="420" cy="157" r="5.5" fill="#c27a12"/><g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;0 0;188 -47;188 -47" keyTimes="0;0.86;0.96;1"/><circle cx="420" cy="172" r="5.5" fill="#c27a12"/></g><g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;206 -57;206 -57" keyTimes="0;0.3;1"/><circle cx="420" cy="187" r="5.5" fill="#2e8b57"/></g>
+  <text x="565" y="212" text-anchor="middle" font-size="12" fill="#1e7a45">초록 5개만 지금 시도 · 주황 5개는 흩어져 다시 추첨</text>
+</svg>
+<figcaption>움직이는 그림: 단말 10개가 동시에 접속하려는 장면입니다. 오른쪽은 5개만 먼저 가고, 막힌 단말은 서로 다른 시각에 다시 추첨해 일부가 뒤따릅니다. p50에서 "10개 중 5개"는 기대값이고 실제로는 매번 달라집니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>ACB는 단말이 방송을 읽고 스스로 지키는 규칙입니다. 지키지 않는 단말이 있다면 망은 알아챌 수 있을까요? 그런데도 이 방식을 쓰는 것은 무엇을 믿기 때문일까요?</li>
+  <li>MO 시그널링과 MO 데이터의 barring 설정이 따로 있습니다. 재난 직후처럼 모두가 전화를 걸 때, 망은 둘 중 무엇을 더 세게 막고 싶을까요? TAU를 못 하는 단말에는 어떤 일이 생길까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 추첨 규칙과 Tbarring 식은 TS 36.331 §5.3.3.11(<a href="../../specs/4G/ts_136331v102200p.pdf#page=45">PDF p.45</a>)에, ac-BarringFactor의 16개 값은 §6.3.1 SystemInformationBlockType2에, RRCConnectionRequest가 Random Access 도중에 나간다는 것과 MT 호를 빼는 이유는 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=71">p.56–60</a>에 있습니다. GSM부터 내려온 access class 구분은 TS 44.018 §3.3.1.1(이 장 끝의 비교)에 있습니다. "거절보다 싸다", "세밀함과 공평함 때문에 확률이다"는 spec에 이유로 적혀 있지 않은 <b>이 노트의 공학적 해석</b>입니다. <a class="xlink to-idle" href="../idle/u07-reservation-access.html">🌙 Idle 노트 단원 7</a></p>
 </div>
 
 <div class="block analogy"><span class="tag">🏨 일상 비유 — 체크인 4단계</span>
@@ -363,6 +688,89 @@ RRCConnectionReject: waitTime <span class="k">INTEGER</span> (1..16)          <s
 <p>보안이 켜진 뒤에야 SRB2와 DRB를 만듭니다. 무결성 알고리즘은 SRB1/SRB2 공통, 암호 알고리즘은 모든 RB 공통이며, <b>알고리즘은 Handover 때만 바꿀 수 있습니다</b>. SRB0에는 보안이 없습니다.</p>
 </div>
 
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 연결이 먼저, 보안은 나중</span>
+<p class="q">Q. 첫 메시지부터 암호화하면 가장 안전할 텐데, 왜 RRC 연결을 평문으로 먼저 맺고 보안은 그 뒤에 켤까?</p>
+<p><b>eNB에는 아직 이 단말의 키가 없기 때문</b>입니다. 키의 뿌리(K<sub>ASME</sub>)는 단말과 MME만 갖고 있고, eNB가 쓸 K<sub>eNB</sub>는 MME가 만들어 내려 줍니다. 그런데 MME가 "어느 단말인지" 알려면 단말의 첫 NAS 메시지가 MME에 닿아야 합니다. 그 NAS 메시지는 RRCConnectionSetupComplete에 실려 갑니다. 즉 <b>키를 받으려면 먼저 연결이 있어야</b> 합니다. spec도 이 순서를 그대로 적습니다. RRC 연결 설정은 EPC에서 UE context를 받기 전에 끝나고, 그래서 연결 초기에는 AS 보안이 꺼져 있다고 합니다.</p>
+<p>다른 길도 생각할 수 있습니다. 모든 eNB가 IDLE 단말의 키를 미리 갖고 있으면 첫 메시지부터 보호할 수 있습니다. 그러나 그러면 길가의 기지국마다 수많은 단말의 키가 쌓입니다. LTE는 그 대신 <b>"보안 전에 할 수 있는 일"을 좁게 묶는</b> 쪽을 골랐습니다.</p>
+<table>
+  <tr><th>보안이 켜지기 전</th><th>규칙</th></tr>
+  <tr><td>SRB2, DRB</td><td>만들지 않습니다. 사용자 데이터는 평문으로 나가지 않습니다</td></tr>
+  <tr><td>Handover 명령</td><td>단말이 받아들이지 않습니다. (이 노트의 해석: 보호되지 않은 명령 하나로 단말을 다른 셀로 끌고 갈 수 없게 합니다)</td></tr>
+  <tr><td>측정 보고</td><td>설정은 받아 둘 수 있지만, 보고는 보안이 켜진 뒤에만 보냅니다</td></tr>
+  <tr><td>Re-establishment</td><td>하지 않고 바로 IDLE로 갑니다(3.10절)</td></tr>
+</table>
+<p>그리고 평문 구간에 실려 가는 NAS 메시지는 무방비가 아닙니다. NAS 보안은 단말과 MME 사이에 따로 있고, 그 context는 IDLE 동안에도 양쪽에 남아 있습니다. 참고 D는 그래서 AS 보안이 켜지기 전에도 NAS 신호를 보호할 수 있다고 설명합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 252" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <g text-anchor="middle" font-weight="700" font-size="13.5"><text x="90" y="22">UE</text><text x="380" y="22">eNB</text><text x="670" y="22">MME</text></g>
+  <g stroke="#9aa3ad" stroke-dasharray="4 4"><line x1="90" y1="30" x2="90" y2="244"/><line x1="380" y1="30" x2="380" y2="244"/><line x1="670" y1="30" x2="670" y2="244"/></g>
+  <rect x="64" y="38" width="342" height="146" rx="8" fill="#fde8e4" opacity=".55"/>
+  <line x1="90" y1="62" x2="372" y2="62" stroke="#5f6670" stroke-width="2"/><polygon points="372,57 380,62 372,67" fill="#5f6670"/>
+  <text x="235" y="55" text-anchor="middle" font-size="12">① Request → Setup (평문)</text>
+  <line x1="90" y1="102" x2="372" y2="102" stroke="#5f6670" stroke-width="2"/><polygon points="372,97 380,102 372,107" fill="#5f6670"/>
+  <text x="235" y="95" text-anchor="middle" font-size="12">② SetupComplete + NAS 메시지</text>
+  <line x1="380" y1="102" x2="662" y2="102" stroke="#5f6670" stroke-width="2"/><polygon points="662,97 670,102 662,107" fill="#5f6670"/>
+  <text x="525" y="95" text-anchor="middle" font-size="12">NAS 전달 → "누구인지" 앎</text>
+  <text x="235" y="132" text-anchor="middle" font-size="12" fill="#c0392b" font-weight="700">이 구간: eNB에 이 단말의 키가 없음</text>
+  <line x1="670" y1="158" x2="388" y2="158" stroke="#c27a12" stroke-width="2"/><polygon points="388,153 380,158 388,163" fill="#c27a12"/>
+  <text x="525" y="150" text-anchor="middle" font-size="12">③ Initial Context Setup: K<tspan dy="4" font-size="10">eNB</tspan><tspan dy="-4"> 전달</tspan></text>
+  <line x1="380" y1="196" x2="98" y2="196" stroke="#7a4bb5" stroke-width="2"/><polygon points="98,191 90,196 98,201" fill="#7a4bb5"/>
+  <text x="235" y="189" text-anchor="middle" font-size="12">④ SecurityModeCommand</text>
+  <rect x="64" y="210" width="342" height="28" rx="8" fill="#edf7f1" stroke="#2e8b57"/>
+  <text x="235" y="229" text-anchor="middle" font-size="12" fill="#1e7a45" font-weight="700">여기부터 무결성 + 암호화 → SRB2, DRB</text>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;0 0;290 0;580 0;580 0" keyTimes="0;0.12;0.28;0.44;1"/><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="1;1;0.18;0.18" keyTimes="0;0.44;0.48;1"/><circle cx="90" cy="102" r="7" fill="#5f6670"/></g>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;0 0;-290 0;-290 0" keyTimes="0;0.5;0.68;1"/><circle cx="670" cy="158" r="11" fill="#c27a12" stroke="#fff" stroke-width="2"/><text x="670" y="162" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">K</text></g>
+  <text x="560" y="229" text-anchor="middle" font-size="11.5" fill="#5f6670">주황 원 = eNB가 쓸 키 (처음엔 MME에만)</text>
+</svg>
+<figcaption>움직이는 그림: 회색 점(NAS 메시지)이 MME에 닿은 뒤에야 주황 원(K<sub>eNB</sub>)이 eNB로 내려옵니다. 그 전까지 eNB는 암호화할 열쇠가 없습니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>평문 구간에서 공격자가 할 수 있는 일을 꼽아 보세요(예: 가짜 RRCConnectionReject, RRCConnectionRequest의 S-TMSI 엿보기). 각각 어떤 피해로 이어지고, 왜 "받아들일 만한 위험"으로 남겨 두었을까요?</li>
+  <li>5G NR의 RRCResumeRequest는 첫 메시지에 인증 토큰을 싣습니다(이 장 끝의 비교). 그것이 가능하려면 기지국 쪽에 무엇이 남아 있어야 할까요? LTE의 "IDLE이면 eNB는 다 잊는다"와 무엇을 맞바꾼 것일까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: "RRC 연결 설정은 EPC에서 UE context를 받기 전에 끝나므로 초기에는 AS 보안이 꺼져 있다", "측정 보고는 보안 활성화 뒤에만", "Handover 메시지는 보안이 켜진 뒤에만 받아들인다"는 TS 36.331 §5.3.1.1(<a href="../../specs/4G/ts_136331v102200p.pdf#page=34">PDF p.34–35</a>)에, eNB가 Initial Context Setup으로 K<sub>eNB</sub>를 받는다는 것은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=75">p.60–63</a>에 있습니다. NAS 보안 context가 IDLE 동안에도 남아 AS 보안 전에 NAS 신호를 보호한다는 것은 참고 D <i>LTE Security</i> 6.3절(<a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=115">p.101</a>)에 있습니다. "모든 eNB가 키를 미리 갖는 대안"과의 비교는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 지점을 옮길 때마다 열쇠를 다시 깎는 이유</span>
+<p class="q">Q. Handover 때 원본 eNB가 쓰던 K<sub>eNB</sub>를 목표 eNB에 그대로 넘기면 간단할 텐데, 왜 매번 새 키(K<sub>eNB</sub>*)를 만들까? 애초에 키 계층은 왜 이렇게 여러 단계일까?</p>
+<p><b>기지국이 바깥에 놓인 장비이기 때문</b>입니다. 참고 D에 따르면 3G는 암호화의 끝점을 일부러 안전한 곳에 있는 RNC에 두었습니다. GSM에서 길가의 기지국이 끝점인 것을 약점으로 보았기 때문입니다. 그런데 LTE는 RNC를 없애면서 RRC와 암호화의 끝점이 다시 기지국으로 내려왔습니다. 그래서 설계의 전제가 바뀝니다. <b>"기지국 하나가 뚫릴 수 있다. 그때 피해가 그 기지국에서 멈춰야 한다."</b></p>
+<table>
+  <tr><th>이것이 없다면</th><th>생기는 문제</th></tr>
+  <tr><td>같은 K<sub>eNB</sub>를 계속 넘긴다면</td><td>기지국 하나에서 키가 새면, 그 단말이 그 전에 거친 셀과 앞으로 갈 셀의 통신까지 모두 풀립니다</td></tr>
+  <tr><td>K<sub>ASME</sub>를 eNB에 준다면</td><td>기지국에서 NAS 키까지 만들 수 있습니다. 그래서 K<sub>ASME</sub>는 코어망 밖으로 나가지 않습니다</td></tr>
+  <tr><td>매번 MME에서 새 키를 받아 온다면</td><td>안전하지만 Handover마다 MME를 기다려야 해서 느려집니다</td></tr>
+</table>
+<p>고른 타협이 <b>키 사슬</b>입니다. 원본 eNB가 한 방향 함수로 K<sub>eNB</sub>*를 만들어 넘기므로 목표 eNB는 거꾸로 계산해 원본의 키를 알 수 없습니다. 입력에 목표 셀의 PCI와 주파수를 섞어 키가 그 셀에 묶입니다. 그리고 MME가 주는 새 재료(NH)가 중간에 끼어들면, 옛 eNB는 그 뒤의 키를 따라갈 수 없습니다. X2 Handover는 MME를 기다리지 않고 진행하므로 이 효과는 한 번 늦게, 두 번째 Handover부터 나타납니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 236" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs><marker id="w3-key-ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#5f6670"/></marker></defs>
+  <rect x="455" y="10" width="120" height="30" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="515" y="30" text-anchor="middle" font-weight="700" font-size="12.5">MME: NH</text>
+  <line x1="515" y1="40" x2="515" y2="110" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#w3-key-ar)"/>
+  <text x="523" y="84" font-size="11" fill="#c0392b">새 재료</text>
+  <g>
+    <rect x="35" y="92" width="150" height="50" rx="10" fill="#eef4fb" stroke="#2f6fb3" stroke-width="2"/>
+    <rect x="305" y="92" width="150" height="50" rx="10" fill="#f4effb" stroke="#7a4bb5" stroke-width="2"/>
+    <rect x="575" y="92" width="150" height="50" rx="10" fill="#edf7f1" stroke="#2e8b57" stroke-width="2"/>
+  </g>
+  <g text-anchor="middle"><text x="110" y="112" font-weight="700">eNB A</text><text x="380" y="112" font-weight="700">eNB B</text><text x="650" y="112" font-weight="700">eNB C</text>
+    <g font-size="11.5"><text x="110" y="132" fill="#2f6fb3">키 ①</text><text x="380" y="132" fill="#7a4bb5">키 ② (①에서 만듦)</text><text x="650" y="132" fill="#1e7a45">키 ③ (NH에서 만듦)</text></g></g>
+  <line x1="187" y1="117" x2="301" y2="117" stroke="#5f6670" stroke-width="2" marker-end="url(#w3-key-ar)"/>
+  <line x1="457" y1="117" x2="571" y2="117" stroke="#5f6670" stroke-width="2" marker-end="url(#w3-key-ar)"/>
+  <g font-size="10.5" text-anchor="middle" fill="#5f6670"><text x="244" y="134">한 방향 함수</text><text x="244" y="148">+ PCI, 주파수</text><text x="514" y="134">한 방향 함수</text><text x="514" y="148">+ PCI, 주파수</text></g>
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;0 0;270 0;270 0;540 0;540 0" keyTimes="0;0.2;0.35;0.6;0.75;1"/><circle cx="110" cy="66" r="13" fill="#1f2328"/><text x="110" y="70" text-anchor="middle" font-size="10.5" fill="#fff" font-weight="700">UE</text></g>
+  <g font-size="12"><text x="35" y="180"><tspan fill="#c0392b" font-weight="700">✕ 거꾸로</tspan>: B는 키 ②로 키 ①을 계산하지 못합니다 (backward key separation)</text>
+  <text x="35" y="202"><tspan fill="#c0392b" font-weight="700">✕ 앞으로</tspan>: A는 NH를 모르므로 키 ③을 계산하지 못합니다 (forward, X2에서는 두 번째부터)</text></g>
+  <text x="35" y="224" font-size="11.5" fill="#5f6670">키 ①, ②, ③은 차례로 쓰이는 K<tspan dy="3" font-size="9">eNB</tspan><tspan dy="-3">입니다. 한 기지국에서 키가 새도 피해가 그 구간에 머뭅니다.</tspan></text>
+</svg>
+<figcaption>움직이는 그림: 단말이 A → B → C로 옮겨 갈 때마다 다른 키를 씁니다. 화살표는 키를 만드는 방향이고, 거꾸로는 계산할 수 없습니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>K<sub>eNB</sub>*를 만들 때 왜 하필 목표 셀의 PCI와 하향 주파수를 섞을까요? 원본 eNB가 목표 후보 여러 곳을 한꺼번에 준비시키는 경우(3.8절)를 생각해 보세요.</li>
+  <li>셀을 바꾸지 않고 같은 셀로 Handover하는 절차(intra-cell handover)가 있습니다. 옮기지도 않는데 Handover를 하는 까닭은 무엇일까요? 본문의 "알고리즘은 Handover 때만 바꿀 수 있다"와 이어 보세요.</li>
+</ul>
+<p class="basis"><b>근거</b>: 3G가 끝점을 RNC에 둔 까닭, LTE에서 끝점이 eNB로 내려온 것, K<sub>ASME</sub>가 무선 접속망으로 넘어가지 않는다는 것, K<sub>eNB</sub>를 둔 동기(키를 eNB에 묶고, Handover가 끝나기 전에 MME를 꼭 거치지 않도록)는 참고 D <i>LTE Security</i> 6.3절(<a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=114">p.100–101</a>)에 있습니다. 키 사슬과 NH, NCC는 TS 33.401 §7.2.8(<a href="../../specs/4G/ts_133401v110900p.pdf#page=39">PDF p.39</a>)에, forward security의 정의는 같은 문서 §3.1(<a href="../../specs/4G/ts_133401v110900p.pdf#page=12">PDF p.12</a>)에, backward/forward key separation과 "X2에서는 두 번째 Handover부터"는 참고 D 9.4.3절(<a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=180">p.166–168</a>)에 있습니다. AS 키가 Handover와 Re-establishment 때마다 바뀐다는 것은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=76">p.61</a>입니다. 표의 세 가정은 이 자료들을 바탕으로 한 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">🏨 일상 비유 — 마스터키에서 객실 열쇠까지</span>
 <p>본사 금고(HSS)와 손님 회원카드(USIM)에 같은 <b>원본 열쇠</b>가 있습니다. 본사는 이걸로 그날의 <b>지점 마스터키</b>(K<sub>ASME</sub>)를 만들고, 다시 <b>이 지점 전용 키</b>(K<sub>eNB</sub>)를 깎아 프런트에 줍니다. 프런트는 그걸로 <b>서류 봉인용, 서류 잠금용, 짐 잠금용</b> 열쇠 세 개를 만듭니다. 다른 지점으로 옮기면 지점 전용 키부터 새로 깎습니다.</p>
 <figure class="illu">
@@ -421,6 +829,46 @@ RRCConnectionReject: waitTime <span class="k">INTEGER</span> (1..16)          <s
 </ul>
 </div>
 
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 메시지 하나로 다 하는 이유</span>
+<p class="q">Q. bearer 설정, 측정 설정, Handover는 서로 다른 일이니 전용 메시지를 하나씩 두면 읽기 쉬울 텐데, 왜 RRCConnectionReconfiguration 하나에 다 몰았을까?</p>
+<p><b>이 일들은 따로 일어나지 않고 한꺼번에 일어나기 때문</b>입니다. Handover를 보면 셀이 바뀌면서 동시에 무선 설정이 바뀌고, 측정할 이웃이 바뀌고, 키가 바뀝니다. 메시지가 나뉘어 있으면 그 사이에 "새 셀인데 옛 측정 설정" 같은 <b>중간 상태</b>가 생기고, 메시지마다 왕복이 한 번씩 듭니다. RRC 메시지는 느리므로(3.0절) 왕복 횟수가 곧 지연입니다.</p>
+<p>하나로 묶으면 단말은 메시지 안의 모든 것을 적용한 뒤 Complete를 <b>한 번</b> 보냅니다. 실패 처리도 하나입니다. 따를 수 없으면 전체를 받아들이지 않고 Re-establishment로 갑니다. 참고로 UMTS의 RRC(TS 25.331)는 Radio bearer, Transport channel, Physical channel 재설정과 Active set update, Measurement control이 각각 별도 절차였습니다.</p>
+<table>
+  <tr><th>고른 것</th><th>얻은 것</th><th>치른 값</th></tr>
+  <tr><td>만능 메시지 하나</td><td>왕복 한 번, 중간 상태 없음, 실패 처리 하나</td><td>"어떤 필드가 함께 올 수 있는가"의 규칙이 복잡해집니다</td></tr>
+  <tr><td>바뀐 것만 보냄(delta)</td><td>메시지가 작습니다</td><td>양쪽이 기억하는 현재 설정이 같아야 합니다. 어긋나면 full configuration으로 처음부터 다시 줍니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 226" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="20" y="10" width="350" height="206" rx="10" fill="#fdf5e7" stroke="#c27a12"/>
+  <text x="195" y="30" text-anchor="middle" font-weight="700" fill="#8a4b00">일마다 메시지가 따로라면 (가정)</text>
+  <g stroke="#9aa3ad" stroke-dasharray="4 4"><line x1="60" y1="40" x2="60" y2="180"/><line x1="330" y1="40" x2="330" y2="180"/></g>
+  <text x="60" y="52" text-anchor="middle" font-size="11" fill="#5f6670">UE</text><text x="330" y="52" text-anchor="middle" font-size="11" fill="#5f6670">eNB</text>
+  <g stroke="#5f6670" stroke-width="1.5"><line x1="330" y1="68" x2="66" y2="68"/><line x1="60" y1="86" x2="324" y2="86"/><line x1="330" y1="110" x2="66" y2="110"/><line x1="60" y1="128" x2="324" y2="128"/><line x1="330" y1="152" x2="66" y2="152"/><line x1="60" y1="170" x2="324" y2="170"/></g>
+  <g fill="#5f6670"><polygon points="66,64 60,68 66,72"/><polygon points="324,82 330,86 324,90"/><polygon points="66,106 60,110 66,114"/><polygon points="324,124 330,128 324,132"/><polygon points="66,148 60,152 66,156"/><polygon points="324,166 330,170 324,174"/></g>
+  <g font-size="11" text-anchor="middle"><text x="195" y="64">bearer 설정</text><text x="195" y="106">측정 설정</text><text x="195" y="148">셀 이동</text></g>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;-270 0;0 18;-270 42;0 60;-270 84;0 102"/><circle cx="330" cy="68" r="6" fill="#c27a12"/></g>
+  <text x="195" y="202" text-anchor="middle" font-size="12" fill="#8a4b00">왕복 3번 · 중간 상태 2번</text>
+  <rect x="390" y="10" width="350" height="206" rx="10" fill="#edf7f1" stroke="#2e8b57"/>
+  <text x="565" y="30" text-anchor="middle" font-weight="700" fill="#1e7a45">Reconfiguration 하나</text>
+  <g stroke="#9aa3ad" stroke-dasharray="4 4"><line x1="430" y1="40" x2="430" y2="180"/><line x1="700" y1="40" x2="700" y2="180"/></g>
+  <text x="430" y="52" text-anchor="middle" font-size="11" fill="#5f6670">UE</text><text x="700" y="52" text-anchor="middle" font-size="11" fill="#5f6670">eNB</text>
+  <g stroke="#5f6670" stroke-width="1.5"><line x1="700" y1="68" x2="436" y2="68"/><line x1="430" y1="110" x2="694" y2="110"/></g>
+  <g fill="#5f6670"><polygon points="436,64 430,68 436,72"/><polygon points="694,106 700,110 694,114"/></g>
+  <g font-size="11" text-anchor="middle"><text x="565" y="64">bearer + 측정 + 셀 이동</text><text x="565" y="86" fill="#5f6670">단말이 한꺼번에 적용</text><text x="565" y="106">Complete 1번</text></g>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;-270 0;0 42;0 42" keyTimes="0;0.1667;0.3333;1"/><circle cx="700" cy="68" r="6" fill="#2e8b57"/></g>
+  <text x="565" y="150" text-anchor="middle" font-size="11.5" fill="#1e7a45">남는 시간 = 줄어든 지연</text>
+  <text x="565" y="202" text-anchor="middle" font-size="12" fill="#1e7a45">왕복 1번 · 중간 상태 없음</text>
+</svg>
+<figcaption>움직이는 그림: 같은 빠르기의 점이 왼쪽에서는 세 번 왕복하고, 오른쪽에서는 한 번 왕복한 뒤 멈춥니다. 왼쪽은 비교를 위해 이 노트가 가정한 것입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>메시지 안의 여러 설정 가운데 하나만 따를 수 없어도 단말은 전체를 거부합니다. "되는 것만 적용"하게 하지 않은 까닭은 무엇일까요? eNB가 단말의 현재 설정을 어떻게 알고 있는지 생각해 보세요.</li>
+  <li>eNB는 SecurityModeComplete를 받기 전에 Reconfiguration을 보내도 됩니다. 무엇을 아끼려는 것이고, 그 대가로 "둘 중 하나라도 실패하면 연결 해제"라는 규칙이 왜 필요해졌을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 한 메시지가 세 가지 일을 한다는 것과 실패 시 동작, 보안 절차와의 병렬 처리는 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=78">p.63–64</a>와 TS 36.331 §5.3.5, §5.3.1.1(<a href="../../specs/4G/ts_136331v102200p.pdf#page=35">PDF p.35</a>)에 있습니다. UMTS의 절차 이름은 TS 25.331 §8.2(Radio bearer control), §8.3.4, §8.4.1의 제목입니다. "한꺼번에 일어나는 일이라 하나로 묶었다"와 표의 득실은 spec에 이유로 적혀 있지 않은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">🏨 일상 비유 — 객실 세팅 요청서</span>
 <p>체크인한 손님에게 프런트는 <b>"객실 세팅 요청서"</b> 한 장으로 모든 것을 지시합니다. 2번 창구 개설(SRB2), 미니바·와이파이·룸서비스 연결(DRB), "옆 지점 평점을 조사해 주세요"(측정 설정), "내일 다른 지점으로 옮기세요"(Handover)까지 같은 양식입니다. 바쁜 날에는 금고 비밀번호 확인(SMC)이 끝나기 전에 요청서를 같이 넣어 두기도 합니다. 요청서는 금고 안에 들어 있어서 비밀번호가 맞아야 열립니다.</p>
 </div>
@@ -438,6 +886,41 @@ RRCConnectionReject: waitTime <span class="k">INTEGER</span> (1..16)          <s
 <div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=80">p.65</a> (Fig 3.8)</span>
 <p>eNB가 단말을 제대로 설정하려면 단말의 능력을 정확히 알아야 합니다. 능력은 두 가지입니다. <b>Core Network Capability</b>는 NAS(Attach 등)로 MME에 알립니다. <b>Radio Access Capability</b>는 RRC의 UE Capability Transfer로 eNB에 알리고, eNB가 S1으로 MME에 넘깁니다. MME는 이것을 저장했다가 <b>단말이 CONNECTED가 될 때마다 eNB에 줍니다</b>. 그래서 매번 무선으로 묻지 않아도 됩니다.</p>
 <p>eNB는 <b>UECapabilityEnquiry</b>에 rat-Type(E-UTRA, UTRA, GERAN-CS, GERAN-PS, CDMA2000)을 넣어 묻고, 단말은 <b>UECapabilityInformation</b>으로 답합니다. 다른 RAT의 능력은 inter-RAT 이동에 씁니다. E-UTRA 능력은 attach 중에 바뀌지 않는다고 가정하므로, 바뀌면 단말이 detach 후 다시 attach합니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 능력 정보를 본사(MME)에 맡겨 두는 이유</span>
+<p class="q">Q. eNB가 단말을 설정하려면 능력을 알아야 하니 연결할 때마다 단말에 물으면 될 텐데, 왜 굳이 MME가 보관했다가 내려 줄까?</p>
+<p><b>능력 정보는 크고, 거의 안 바뀌고, 연결은 아주 자주 일어나기 때문</b>입니다. LTE 단말은 데이터가 없으면 IDLE로 가고, 데이터가 생기면 다시 연결합니다(3.12절). 하루에도 수없이 반복됩니다. 그때마다 같은 내용의 큰 메시지를 무선으로 올리면 상향 자원과 배터리를 쓰고, 연결이 "쓸 수 있는 상태"가 되는 시간도 늦어집니다.</p>
+<p>그러면 누가 기억할까요? <b>eNB는 기억할 수 없습니다</b>. 책이 말하듯 eNB는 IDLE 단말의 context를 갖지 않습니다. 게다가 단말이 다음에 어느 eNB에서 깨어날지도 모릅니다. 단말이 등록되어 있는 동안 계속 정보를 갖고 있고 어느 eNB와도 이어지는 곳은 MME입니다. 그래서 무선 능력인데도 코어망에 맡깁니다.</p>
+<table>
+  <tr><th>다르게 했다면</th><th>생기는 문제</th></tr>
+  <tr><td>연결할 때마다 단말에 물음</td><td>같은 큰 메시지를 무선으로 되풀이해 보냅니다</td></tr>
+  <tr><td>eNB가 보관</td><td>단말이 다른 eNB에서 연결하면 쓸 수 없고, 모든 eNB가 지나간 단말의 정보를 쌓아 두어야 합니다</td></tr>
+</table>
+<p>치른 값은 <b>"능력은 안 바뀐다"는 가정</b>입니다. E-UTRA 능력이 바뀌면 단말은 detach 후 다시 attach해야 합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 216" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="380" y="22" text-anchor="middle" font-size="12" font-weight="700" fill="#8a4b00">① 첫 연결: UE → eNB → MME (무선으로 큰 메시지 1번)</text>
+  <line x1="120" y1="104" x2="340" y2="104" stroke="#c27a12" stroke-width="2" stroke-dasharray="6 4"/>
+  <line x1="420" y1="104" x2="640" y2="104" stroke="#5f6670" stroke-width="2"/>
+  <text x="230" y="98" text-anchor="middle" font-size="11" fill="#8a4b00">무선 (비쌈)</text><text x="530" y="98" text-anchor="middle" font-size="11" fill="#5f6670">S1 (유선)</text>
+  <g font-weight="700" text-anchor="middle">
+    <rect x="40" y="84" width="80" height="40" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="80" y="109">UE</text>
+    <rect x="340" y="84" width="80" height="40" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="380" y="109">eNB</text>
+    <rect x="640" y="84" width="80" height="40" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="680" y="109">MME</text>
+  </g>
+  <g opacity="1"><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;300 0;600 0;600 0" keyTimes="0;0.2;0.4;1"/><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="1;1;0.18;0.18;1" keyTimes="0;0.44;0.48;0.97;1"/><rect x="45" y="44" width="70" height="24" rx="4" fill="#c27a12"/><text x="80" y="61" text-anchor="middle" font-size="11" fill="#fff" font-weight="700">능력 정보</text></g>
+  <g opacity="0.18"><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;0 0;-300 0;-300 0" keyTimes="0;0.55;0.8;1"/><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18" keyTimes="0;0.48;0.52;0.97;1"/><rect x="645" y="140" width="70" height="24" rx="4" fill="#2e8b57"/><text x="680" y="157" text-anchor="middle" font-size="11" fill="#fff" font-weight="700">능력 정보</text></g>
+  <text x="380" y="186" text-anchor="middle" font-size="12" font-weight="700" fill="#1e7a45">② 그 뒤 연결마다: MME → eNB (S1으로만, 무선으로는 0번)</text>
+  <text x="380" y="208" text-anchor="middle" font-size="11.5" fill="#5f6670">MME는 단말이 등록되어 있는 동안 보관합니다. eNB는 IDLE이 된 단말의 정보를 지웁니다.</text>
+</svg>
+<figcaption>움직이는 그림: 처음 한 번은 능력 정보가 무선을 건너 MME까지 올라가고(주황), 그다음부터는 MME가 eNB로 내려 주기만 합니다(초록).</figcaption>
+</figure>
+<ul class="think">
+  <li>능력 정보는 Release가 올라갈수록 커졌습니다(CA 대역 조합 등). "한 번만 올린다"는 설계에서도 그 한 번이 부담이 되면 무엇을 더 줄일 수 있을까요? 5G의 필터 방식과 비교해 보세요.</li>
+  <li>단말이 알아서 보내지 않고 망이 물어야만(Enquiry) 답합니다. 다른 RAT의 능력까지 항상 보내게 하지 않은 까닭은 무엇일까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: MME가 능력을 저장했다가 단말이 CONNECTED가 될 때마다 eNB에 준다는 것, 능력이 바뀌면 detach 후 attach한다는 것은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=80">p.65</a>에, eNB가 IDLE 단말의 context를 갖지 않는다는 것은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=80">p.65</a>의 3.8절 도입부에 있습니다. "크고 안 바뀌고 연결이 잦아서"라는 설명과 표의 두 가정은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏨 일상 비유 — 회원 선호 카드</span>
@@ -462,6 +945,44 @@ RRCConnectionReject: waitTime <span class="k">INTEGER</span> (1..16)          <s
 <p><b>① 준비(Preparation)</b>: 원본 eNB가 측정 보고 등으로 목표 셀과 시점을 정하고, 목표 eNB에 Handover Request를 보냅니다(S1이면 Handover Required → MME → Handover Request). 여기에 단말 능력, 현재 RRC 설정, RRM 정보, Re-establishment용 정보를 담은 <b>inter-node RRC 정보</b>와 K<sub>eNB</sub>*가 들어갑니다. 목표 eNB는 admission control 후 <b>RRCConnectionReconfiguration을 직접 만들어</b> transparent container로 돌려보냅니다. 바뀐 부분만 담는 <b>delta signaling</b>을 쓸 수 있습니다. 원본 eNB는 여러 목표 eNB를 준비시켜도 됩니다.</p>
 <p><b>② 실행(Execution)</b>: 원본 eNB는 그 메시지를 <b>내용을 고치지 않고</b> 단말에 전달합니다. 받은 단말은 <b>MAC을 reset하고 PDCP와 RLC를 re-establish</b>한 뒤 목표 셀 하향에 동기를 맞춥니다. mobilityControlInfo에는 목표 PCI, 주파수, 대역폭, <b>새 C-RNTI</b>, RACH 설정(전용 preamble이면 비경쟁 RA)이 있습니다. 보안 설정으로 K<sub>eNB</sub>*를 만들고, 알고리즘이 안 오면 쓰던 것을 계속 씁니다. 지연을 줄이려고 <b>목표 셀의 시스템 정보를 읽지 않고</b> 바로 RA를 합니다. 그 사이 원본 eNB는 <b>SN Status Transfer</b>(PDCP 상태, 4.6절)를 보내고 데이터를 <b>포워딩</b>합니다. 단말은 Handover 실행 시간을 재는 타이머를 켜고, RA가 끝나기 전에 만료되면 Handover 실패로 보고 Re-establishment를 합니다.</p>
 <p><b>③ 완료(Completion)</b>: 단말이 RRCConnectionReconfigurationComplete를 보내면 단말 쪽은 끝입니다. 망은 Path Switch Request(X2) 또는 Handover Notify(S1)로 S-GW 경로를 목표 eNB로 바꾸고, UE Context Release로 원본 eNB 자원을 풉니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 망이 정하고, 목표 셀에 먼저 자리를 잡는 이유</span>
+<p class="q">Q. 어느 셀이 잘 들리는지는 단말이 가장 잘 압니다. IDLE처럼 단말이 스스로 옮기면 간단할 텐데, 왜 CONNECTED에서는 망이 정할까? 그리고 왜 명령을 내리기 전에 목표 셀에 먼저 준비를 시킬까?</p>
+<p><b>CONNECTED 단말은 혼자 옮길 수 없는 것들을 달고 있기 때문</b>입니다. 전용 자원, 보안 키, bearer 설정, 그리고 지금 이 순간 S-GW에서 원본 eNB로 흘러오는 데이터입니다. 단말이 말없이 옆 셀에 나타나면 그 셀은 이 단말을 모릅니다. 처음부터 연결을 다시 맺어야 하고, 그동안 원본 eNB에 쌓인 데이터는 갈 곳이 없습니다. IDLE 단말은 달고 있는 것이 없으니 혼자 옮겨도 됩니다.</p>
+<p><b>망이 정하는 이유</b>는 단말이 모르는 것이 있기 때문이기도 합니다. 목표 셀이 얼마나 붐비는지, 자리를 내줄 수 있는지(admission control)는 망만 압니다. 그래서 "단말이 재고(측정 보고), 망이 정한다"로 역할을 나눕니다.</p>
+<p><b>먼저 준비하는 이유</b>는 끊기는 시간을 줄이려는 것입니다. LTE 단말은 한 번에 한 셀에만 연결되므로(Soft Handover 없음) 원본을 떠나 목표에 붙는 사이가 반드시 끊깁니다. 목표 셀이 context와 키와 자원을 미리 갖고 있으면 그 사이에 할 일은 Random Access와 Complete뿐입니다. 책 1장은 음성 패킷이 20 ms마다 나오고 200 ms까지의 지연은 체감에 큰 영향이 없으므로, 충분히 빠르기만 하면 Hard Handover로도 괜찮다고 설명합니다.</p>
+<table>
+  <tr><th>다르게 했다면</th><th>생기는 문제</th></tr>
+  <tr><td>단말이 스스로 옮김</td><td>목표 셀에 context가 없어 연결, 보안, bearer를 다시 만듭니다. 전달 중이던 데이터를 잃습니다</td></tr>
+  <tr><td>준비 없이 명령부터</td><td>목표 셀이 자리가 없어 거절하면 단말은 이미 원본을 떠난 뒤입니다</td></tr>
+  <tr><td>원본 eNB가 목표 셀의 설정을 대신 씀</td><td>원본이 목표의 자원 상황과 기능을 다 알아야 합니다. 그래서 목표가 직접 쓰고 원본은 봉투째 전합니다</td></tr>
+</table>
+<p>치른 값도 있습니다. Handover 명령은 <b>나빠지고 있는 원본 셀의 링크</b>로 와야 합니다. 너무 늦게 정하면 명령이 닿기 전에 링크가 끊깁니다. 3.9절의 문턱 조정과 3.10절의 Re-establishment가 이 약점을 메웁니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 254" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="20" y="22" font-weight="700" fill="#c0392b">단말이 알아서 옮긴다면 (준비 없음)</text>
+  <rect x="110" y="34" width="120" height="36" rx="8" fill="#f3f1ec" stroke="#5f6670"/><text x="170" y="57" text-anchor="middle" font-weight="700">원본 eNB</text>
+  <rect x="460" y="34" width="120" height="36" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="520" y="57" text-anchor="middle" font-weight="700">목표 eNB</text>
+  <g font-size="11" fill="#c0392b"><text x="592" y="48">"누구세요?"</text><text x="592" y="64">context 없음</text></g>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;350 0;350 0" keyTimes="0;0.35;1"/><circle cx="170" cy="90" r="10" fill="#1f2328"/><text x="170" y="94" text-anchor="middle" font-size="9.5" fill="#fff" font-weight="700">UE</text></g>
+  <text x="20" y="118" font-size="12" fill="#c0392b">끊김: RA + 연결 설정 + 보안 + bearer를 처음부터 · 전달 중이던 데이터 유실</text>
+  <line x1="20" y1="130" x2="740" y2="130" stroke="#d6d2c8"/>
+  <text x="20" y="152" font-weight="700" fill="#1e7a45">망이 정하고, 목표 셀에 먼저 준비</text>
+  <rect x="110" y="164" width="120" height="36" rx="8" fill="#f3f1ec" stroke="#5f6670"/><text x="170" y="187" text-anchor="middle" font-weight="700">원본 eNB</text>
+  <rect x="460" y="164" width="120" height="36" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="520" y="187" text-anchor="middle" font-weight="700">목표 eNB</text>
+  <g font-size="11" fill="#1e7a45"><text x="592" y="178">자리 · 키 · bearer</text><text x="592" y="194">준비 완료</text></g>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;0 0;150 0;150 0" keyTimes="0;0.05;0.3;1"/><rect x="238" y="172" width="64" height="20" rx="4" fill="#7a4bb5"/><text x="270" y="186" text-anchor="middle" font-size="10.5" fill="#fff" font-weight="700">context</text></g>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;0 0;350 0;350 0" keyTimes="0;0.4;0.7;1"/><circle cx="170" cy="220" r="10" fill="#1f2328"/><text x="170" y="224" text-anchor="middle" font-size="9.5" fill="#fff" font-weight="700">UE</text></g>
+  <text x="20" y="246" font-size="12" fill="#1e7a45">끊김: RA + Complete뿐 · 데이터는 원본이 목표로 포워딩</text>
+</svg>
+<figcaption>움직이는 그림: 위는 단말이 먼저 가서 모르는 셀을 만나고, 아래는 context가 먼저 건너간 뒤 단말이 뒤따릅니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>Handover 명령이 닿기 전에 원본 셀과의 링크가 끊기면 단말은 어떻게 될까요? 그때 "준비된 목표 셀"이 이미 있다는 사실은 어떤 도움이 될까요? (3.10절)</li>
+  <li>단말은 지연을 줄이려고 목표 셀의 시스템 정보를 읽지 않고 바로 Random Access를 합니다. 그러려면 Handover 명령 안에 무엇이 들어 있어야 할까요? mobilityControlInfo의 필드와 맞춰 보세요.</li>
+</ul>
+<p class="basis"><b>근거</b>: IDLE은 단말이, CONNECTED는 eNB가 이동을 정한다는 것, Soft Handover가 없다는 것, 준비 → 실행 → 완료 세 단계와 목표 eNB가 메시지를 만든다는 것, 시스템 정보를 읽지 않고 RA를 한다는 것은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=80">p.65–72</a>에 있습니다. Hard Handover의 영향이 작다는 설명(20 ms, 200 ms)은 책 1장(<a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=28">p.13</a>)입니다. 표의 세 가정과 "혼자 옮길 수 없는 것들을 달고 있어서"라는 정리는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏨 일상 비유 — 체인 내 다른 지점으로 옮기기</span>
@@ -551,6 +1072,44 @@ RRCConnectionReject: waitTime <span class="k">INTEGER</span> (1..16)          <s
 <p>조건은 임계값, hysteresis, offset으로 정하고, <b>time-to-trigger</b> 동안 계속 만족해야 이벤트가 성립합니다. 이동 속도에 따라 time-to-trigger를 줄이거나 늘릴 수 있습니다(2장의 mobility state와 같은 생각).</p>
 </div>
 
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 조건을 단말에 심어 두는 이유, 문턱이 세 겹인 이유</span>
+<p class="q">Q. 단말이 잰 값을 주기적으로 다 올려 보내면 eNB가 알아서 판단할 텐데, 왜 A3 같은 조건을 단말에 심어 두고 그때만 보고하게 할까? 그리고 "이웃이 더 세면 보고"면 될 텐데 왜 offset, hysteresis, time-to-trigger를 겹겹이 둘까?</p>
+<p><b>대부분의 시간에는 보고할 것이 없기 때문</b>입니다. 셀 한가운데의 단말은 몇 분이고 "서빙 셀이 가장 좋습니다"만 되풀이합니다. 모든 단말이 그것을 주기적으로 올리면 상향 자원과 배터리가 들고, eNB는 쓸모없는 보고를 처리합니다. 그렇다고 주기를 늘리면 정작 필요할 때 늦습니다. 조건을 단말에 맡기면 단말은 잴 때마다 스스로 평가하고, <b>뜻이 있는 순간에만</b> 보고합니다. 판단 기준은 망이 정하므로 결정권은 여전히 망에 있습니다(3.8절).</p>
+<p><b>문턱이 겹겹인 이유</b>는 전파가 출렁이기 때문입니다. 셀 경계에서는 두 셀의 세기가 비슷해서, 건물 하나를 지날 때마다 순위가 바뀝니다. 그때마다 Handover를 하면 두 셀 사이를 오가는 <b>ping-pong</b>이 됩니다. Handover는 한 번마다 끊김과 신호 비용이 드는 일입니다(3.8절).</p>
+<table>
+  <tr><th>장치</th><th>막는 것</th><th>너무 크게 잡으면</th></tr>
+  <tr><td>L3 필터</td><td>한 번의 튀는 측정값</td><td>반응이 늦어집니다</td></tr>
+  <tr><td>offset + hysteresis</td><td>"조금 더 센" 정도의 뒤바뀜. 들어가는 문턱과 나오는 문턱을 벌려 놓습니다</td><td>이웃이 훨씬 세질 때까지 못 옮깁니다</td></tr>
+  <tr><td>time-to-trigger</td><td>잠깐 넘었다 돌아오는 경우</td><td>보고가 늦어, 명령이 오기 전에 링크가 끊깁니다(too late)</td></tr>
+</table>
+<p>결국 <b>"너무 이른 Handover(ping-pong)"와 "너무 늦은 Handover(RLF)" 사이의 줄타기</b>입니다. 빠르게 움직이는 단말은 늦는 쪽이 더 위험하므로 time-to-trigger를 줄일 수 있게 했습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 266" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <line x1="70" y1="196" x2="730" y2="196" stroke="#1f2328" stroke-width="1.5"/><line x1="70" y1="196" x2="70" y2="40" stroke="#1f2328" stroke-width="1.5"/>
+  <text x="730" y="212" text-anchor="end" font-size="11.5" fill="#5f6670">시간 →</text><text x="20" y="48" font-size="11.5" fill="#5f6670">RSRP</text>
+  <polyline points="70,72.3 75,67.8 80,65.0 85,64.6 90,66.1 95,68.8 100,71.6 105,73.4 110,74.0 115,73.5 120,72.9 125,73.1 130,75.1 135,79.0 140,84.4 145,90.1 150,95.1 155,98.0 160,98.5 165,96.9 170,93.9 175,90.8 180,88.6 185,87.9 190,88.4 195,89.3 200,89.8 205,88.8 210,86.2 215,82.3 220,78.1 225,74.8 230,73.6 235,74.9 240,78.4 245,83.3 250,88.2 255,92.2 260,94.5 265,95.2 270,95.2 275,95.3 280,96.5 285,99.2 290,102.9 295,107.0 300,110.0 305,111.1 310,109.8 315,106.2 320,101.4 325,96.7 330,93.1 335,91.4 340,91.5 345,92.8 350,94.3 355,94.9 360,94.3 365,92.5 370,90.5 375,89.3 380,89.9 385,92.8 390,97.7 395,103.7 400,109.6 405,114.0 410,116.3 415,116.6 420,115.3 425,113.7 430,112.7 435,112.9 440,114.3 445,116.2 450,117.4 455,117.1 460,114.7 465,110.6 470,105.5 475,100.8 480,97.6 485,96.8 490,98.2 495,101.3 500,105.0 505,108.1 510,109.9 515,110.3 520,110.1 525,110.2 530,111.5 535,114.5 540,119.1 545,124.5 550,129.3 555,132.6 560,133.4 565,131.8 570,128.5 575,124.6 580,121.3 585,119.5 590,119.1 595,119.9 600,120.7 605,120.6 610,119.0 615,116.1 620,112.5 625,109.5 630,108.1 635,109.0 640,112.4 645,117.5 650,123.1 655,127.9 660,131.1 665,132.5 670,132.5 675,132.1 680,132.3 685,133.7 690,136.3 695,139.6 700,142.4 705,143.7 710,142.8 715,139.5 720,134.7" fill="none" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <polyline points="70,88.3 75,83.8 80,81.0 85,80.6 90,82.1 95,84.8 100,87.6 105,89.4 110,90.0 115,89.5 120,88.9 125,89.1 130,91.1 135,95.0 140,100.4 145,106.1 150,111.1 155,114.0 160,114.5 165,112.9 170,109.9 175,106.8 180,104.6 185,103.9 190,104.4 195,105.3 200,105.8 205,104.8 210,102.2 215,98.3 220,94.1 225,90.8 230,89.6 235,90.9 240,94.4 245,99.3 250,104.2 255,108.2 260,110.5 265,111.2 270,111.2 275,111.3 280,112.5 285,115.2 290,118.9 295,123.0 300,126.0 305,127.1 310,125.8 315,122.2 320,117.4 325,112.7 330,109.1 335,107.4 340,107.5 345,108.8 350,110.3 355,110.9 360,110.3 365,108.5 370,106.5 375,105.3 380,105.9 385,108.8 390,113.7 395,119.7 400,125.6 405,130.0 410,132.3 415,132.6 420,131.3 425,129.7 430,128.7 435,128.9 440,130.3 445,132.2 450,133.4 455,133.1 460,130.7 465,126.6 470,121.5 475,116.8 480,113.6 485,112.8 490,114.2 495,117.3 500,121.0 505,124.1 510,125.9 515,126.3 520,126.1 525,126.2 530,127.5 535,130.5 540,135.1 545,140.5 550,145.3 555,148.6 560,149.4 565,147.8 570,144.5 575,140.6 580,137.3 585,135.5 590,135.1 595,135.9 600,136.7 605,136.6 610,135.0 615,132.1 620,128.5 625,125.5 630,124.1 635,125.0 640,128.4 645,133.5 650,139.1 655,143.9 660,147.1 665,148.5 670,148.5 675,148.1 680,148.3 685,149.7 690,152.3 695,155.6 700,158.4 705,159.7 710,158.8 715,155.5 720,150.7" fill="none" stroke="#2f6fb3" stroke-width="2.5"/>
+  <polyline points="70,138.6 75,142.0 80,143.9 85,144.2 90,143.4 95,141.8 100,140.0 105,138.5 110,137.4 115,136.7 120,136.0 125,134.9 130,133.0 135,130.0 140,126.2 145,122.0 150,118.0 155,115.0 160,113.8 165,114.6 170,117.5 175,122.0 180,127.4 185,132.6 190,136.7 195,139.0 200,139.2 205,137.5 210,134.3 215,130.3 220,126.3 225,122.9 230,120.4 235,118.8 240,117.8 245,117.1 250,116.1 255,114.7 260,112.8 265,110.8 270,109.2 275,108.6 280,109.4 285,111.9 290,115.7 295,120.4 300,125.1 305,129.0 310,131.1 315,131.0 320,128.7 325,124.5 330,119.0 335,113.3 340,108.2 345,104.4 350,102.2 355,101.6 360,102.1 365,103.3 370,104.5 375,105.3 380,105.6 385,105.6 390,105.7 395,106.1 400,107.4 405,109.7 410,112.6 415,115.7 420,118.4 425,119.8 430,119.3 435,116.8 440,112.4 445,106.6 450,100.3 455,94.6 460,90.3 465,87.9 470,87.7 475,89.3 480,92.3 485,95.7 490,99.0 495,101.5 500,102.9 505,103.4 510,103.3 515,103.0 520,103.0 525,103.5 530,104.3 535,105.1 540,105.3 545,104.5 550,102.3 555,98.6 560,93.6 565,88.1 570,82.9 575,78.9 580,76.8 585,76.9 590,79.3 595,83.3 600,88.2 605,93.1 610,97.0 615,99.5 620,100.2 625,99.4 630,97.5 635,95.1 640,92.9 645,91.0 650,89.8 655,88.8 660,87.8 665,86.3 670,84.0 675,80.9 680,77.2 685,73.6 690,70.6 695,69.2 700,69.6 705,72.0 710,76.2 715,81.3 720,86.6" fill="none" stroke="#2e8b57" stroke-width="2.5"/>
+  <circle cx="157" cy="114.5" r="6" fill="none" stroke="#c0392b" stroke-width="2.5"/><circle cx="264" cy="111.2" r="6" fill="none" stroke="#c0392b" stroke-width="2.5"/><circle cx="341" cy="107.7" r="6" fill="none" stroke="#c0392b" stroke-width="2.5"/><circle cx="379" cy="105.6" r="6" fill="none" stroke="#c0392b" stroke-width="2.5"/>
+  <rect x="439" y="198" width="45" height="8" fill="#c27a12" opacity=".8"/>
+  <line x1="484" y1="44" x2="484" y2="196" stroke="#7a4bb5" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <circle cx="484" cy="95.0" r="6.5" fill="#7a4bb5"/>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;650 0"/><line x1="70" y1="40" x2="70" y2="196" stroke="#1f2328" stroke-width="1.2" opacity=".6"/></g>
+  <g font-size="11.5"><text x="78" y="52" fill="#c0392b">서빙 + Off + Hys</text><text x="78" y="104" fill="#2f6fb3" font-weight="700">서빙</text><text x="78" y="169" fill="#1e7a45" font-weight="700">이웃</text>
+  <text x="461.5" y="220" text-anchor="middle" fill="#8a4b00">TTT</text></g>
+  <text x="20" y="20" font-size="12.5"><tspan fill="#c0392b" font-weight="700">○ 문턱 없이 "더 세지면 바로 보고": 4번</tspan><tspan dx="18" fill="#7a4bb5" font-weight="700">● Off + Hys + time-to-trigger: 1번</tspan></text>
+  <text x="20" y="246" font-size="11.5" fill="#5f6670">빨간 동그라미마다 Handover를 하면 두 셀 사이를 오갑니다(ping-pong). 보라색 점에서 한 번만 보고하면 됩니다.</text>
+  <text x="20" y="262" font-size="11.5" fill="#5f6670">곡선과 횟수는 이 노트가 만든 예시입니다.</text>
+</svg>
+<figcaption>움직이는 그림: 세로선이 시간을 따라 지나갑니다. 이웃(초록)이 서빙(파랑)을 넘나드는 곳마다 빨간 동그라미가 있고, 빨간 점선(문턱)을 넘은 상태가 TTT 동안 이어진 곳에 보라색 점이 하나 있습니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>시속 300 km의 고속열차와 걷는 사람에게 같은 time-to-trigger를 주면 각각 어떤 일이 생길까요? 셀 경계를 지나는 데 걸리는 시간으로 따져 보세요.</li>
+  <li>A3는 "이웃이 서빙보다 얼마나 더 좋은가"라는 상대 비교이고, A5는 "서빙이 이 값 아래, 이웃이 저 값 위"라는 절대 비교입니다. 주파수가 다른 셀로 옮길 때 A5를 쓰는 편이 나은 까닭은 무엇일까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 주기 보고와 이벤트 보고, 이벤트 A1~A5와 B1~B2, hysteresis · offset · time-to-trigger, 속도에 따른 time-to-trigger 조정은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=87">p.72–75</a>에, A3의 들어가는 조건과 나오는 조건은 TS 36.331 §5.5.4.4(<a href="../../specs/4G/ts_136331v102200p.pdf#page=85">PDF p.85</a>)에, L3 필터는 §5.5.3.2(<a href="../../specs/4G/ts_136331v102200p.pdf#page=81">PDF p.81</a>)에 있습니다. "대부분의 시간에는 보고할 것이 없다", "이른 Handover와 늦은 Handover 사이의 줄타기"는 spec에 이유로 적혀 있지 않은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">🏨 일상 비유 — "옆 지점이 확실히 더 좋으면 알려 주세요"</span>
 <p>프런트는 손님에게 조사 지시서를 줍니다. "<b>어디를</b> 볼지"(object), "<b>언제</b> 알려 줄지"(reporting config), 그 둘을 묶은 <b>지시 번호</b>(measId)입니다. 그날그날 기분에 휘둘리지 않게 <b>평균을 내서</b>(L3 필터) 판단하고, 옆 지점이 <b>몇 점 이상 더 좋은 상태가 일정 시간 계속되면</b>(offset, hysteresis, time-to-trigger) 보고합니다. 다른 동네 지점을 보러 가려면 잠깐 자리를 비워야 하니, 프런트가 <b>외출 시간</b>(measurement gap)을 정해 줍니다.</p>
 <figure class="illu">
@@ -603,6 +1162,50 @@ RRCConnectionReject: waitTime <span class="k">INTEGER</span> (1..16)          <s
 <p><b>AS 보안이 켜진 상태에서만</b> 합니다. 보안 전이면 바로 RRC_IDLE로 갑니다.</p>
 <p>순서는 이렇습니다. SRB0을 뺀 모든 RB를 멈추고, <b>단말이 직접 셀 선택</b>(2장의 suitable cell)을 합니다. 고른 셀에 Random Access 후 <b>RRCConnectionReestablishmentRequest</b>를 보냅니다. 여기에는 <b>C-RNTI, PCI, Short MAC-I</b>와 원인이 들어갑니다. Handover/Mobility 실패면 <b>원본 셀</b>의 값을, 그 밖에는 <b>RLF가 난 셀</b>의 값을 씁니다. Short MAC-I는 MAC-I의 하위 16비트로, SRB0에는 보안이 없으므로 이것으로 진짜 그 단말인지 확인합니다.</p>
 <p>목표 eNB는 PCI와 C-RNTI로 <b>저장된 UE context</b>를 찾아야만 받아들입니다. 목표 eNB가 원본에서 context를 가져오지 않으므로, <b>Handover 준비가 되어 있던 eNB에서만 성공</b>합니다(원본 셀 포함). 성공하면 SRB1을 재개하고, 알고리즘은 그대로 두고 K<sub>eNB</sub>를 갱신해 보안을 다시 켭니다. 단말이 Complete를 보내면 eNB는 바로 Reconfiguration으로 SRB2와 DRB를 재개합니다. 실패하면 NAS에 "RRC connection failure"를 알리고 RRC_IDLE로 가며, NAS가 연결을 복구합니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — "다시 잇기"를 따로 둔 이유</span>
+<p class="q">Q. 연결이 끊기면 IDLE로 가서 새로 연결하면 될 텐데, 왜 Re-establishment라는 절차를 따로 만들었을까? 그리고 왜 아무 셀에서나 되지 않고 준비된 셀에서만 될까?</p>
+<p><b>새로 연결하면 잃는 것이 많기 때문</b>입니다. IDLE을 거치면 eNB의 context가 사라집니다. 연결 설정, NAS Service Request, 보안 활성화, bearer 설정을 다시 하고, PDCP의 순서 번호와 버퍼도 새로 시작합니다. 그동안 음성은 끊기고 전송 중이던 데이터는 빈 곳이 생깁니다. Re-establishment는 <b>"링크만 끊겼을 뿐 연결은 아직 살아 있다"</b>고 보고 같은 연결을 이어 붙입니다. 성공하면 bearer가 그대로 재개됩니다.</p>
+<p>이 절차는 LTE의 다른 선택에서 따라 나온 안전망으로 읽을 수 있습니다. Hard Handover만 있고(3.8절), 명령은 나빠지는 링크로 와야 합니다. 그러니 <b>Handover 실패는 드물지 않게 일어날 일</b>이고, 그때마다 처음부터 연결하게 둘 수는 없습니다.</p>
+<p><b>준비된 셀에서만 되는 이유</b>는 책에 실마리가 있습니다. 목표 eNB는 Re-establishment 요청을 받은 뒤에 원본에서 context를 가져오지 않습니다. 이미 갖고 있는 context와 맞춰 볼 뿐입니다. 이 노트는 이것을 "빠르고 단순하게"를 택한 것으로 봅니다. 요청이 온 뒤에 가져오려면 그만큼 더 기다려야 하고, Handover가 준비된 셀과 원본 셀에는 context가 이미 있습니다.</p>
+<table>
+  <tr><th>이것이 없다면</th><th>생기는 문제</th></tr>
+  <tr><td>Re-establishment가 없다면</td><td>링크가 잠깐 끊길 때마다 연결, 보안, bearer를 다시 만들고 PDCP 상태를 잃습니다</td></tr>
+  <tr><td>Short MAC-I가 없다면</td><td>SRB0에는 보안이 없으므로, 남의 C-RNTI와 PCI를 대고 그 연결을 가로채려는 시도를 걸러 낼 수 없습니다</td></tr>
+  <tr><td>보안 전에도 허용한다면</td><td>Short MAC-I를 만들 키가 없어 본인 확인을 할 수 없습니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 226" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="20" y="22" font-weight="700" fill="#c0392b">IDLE로 갔다가 새로 연결</text>
+  <g font-size="11" text-anchor="middle">
+    <rect x="20" y="32" width="56" height="30" rx="4" fill="#fde8e4" stroke="#c0392b"/><text x="48" y="51">RA</text>
+    <rect x="80" y="32" width="96" height="30" rx="4" fill="#fde8e4" stroke="#c0392b"/><text x="128" y="51">연결 설정</text>
+    <rect x="180" y="32" width="150" height="30" rx="4" fill="#fde8e4" stroke="#c0392b"/><text x="255" y="51">NAS Service Request</text>
+    <rect x="334" y="32" width="100" height="30" rx="4" fill="#fde8e4" stroke="#c0392b"/><text x="384" y="51">보안 (SMC)</text>
+    <rect x="438" y="32" width="110" height="30" rx="4" fill="#fde8e4" stroke="#c0392b"/><text x="493" y="51">bearer 다시</text>
+  </g>
+  <text x="560" y="45" font-size="11.5" fill="#c0392b">→ 데이터 재개</text><text x="560" y="61" font-size="11" fill="#5f6670">PDCP 상태는 새로 시작</text>
+  <line x1="20" y1="78" x2="548" y2="78" stroke="#d6d2c8" stroke-width="3"/>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;528 0;528 0" keyTimes="0;0.9;1"/><circle cx="20" cy="78" r="7" fill="#c0392b"/></g>
+  <text x="20" y="122" font-weight="700" fill="#1e7a45">Re-establishment (준비된 셀)</text>
+  <g font-size="11" text-anchor="middle">
+    <rect x="20" y="132" width="56" height="30" rx="4" fill="#edf7f1" stroke="#2e8b57"/><text x="48" y="151">RA</text>
+    <rect x="80" y="132" width="150" height="30" rx="4" fill="#edf7f1" stroke="#2e8b57"/><text x="155" y="151">Reest. Request ~ Complete</text>
+    <rect x="234" y="132" width="110" height="30" rx="4" fill="#edf7f1" stroke="#2e8b57"/><text x="289" y="151">Reconfiguration</text>
+  </g>
+  <text x="356" y="145" font-size="11.5" fill="#1e7a45">→ 데이터 재개</text><text x="356" y="161" font-size="11" fill="#5f6670">bearer와 PDCP 상태를 이어 씀 · 키만 새로</text>
+  <line x1="20" y1="178" x2="344" y2="178" stroke="#d6d2c8" stroke-width="3"/>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;324 0;324 0" keyTimes="0;0.552;1"/><circle cx="20" cy="178" r="7" fill="#2e8b57"/></g>
+  <text x="20" y="212" font-size="11.5" fill="#5f6670">칸의 길이는 거쳐야 하는 단계를 보여 주는 예시이며, 실제 시간 비율이 아닙니다.</text>
+</svg>
+<figcaption>움직이는 그림: 같은 빠르기의 점이 두 길을 지나갑니다. 아래 길은 거칠 단계가 적어 먼저 끝납니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>"요청을 받은 eNB가 원본 eNB에서 context를 가져오면" 아무 셀에서나 성공할 수 있을 것입니다. 그렇게 하려면 요청을 받은 eNB가 무엇을 알아내야 하고, 누가 진짜 그 단말인지는 어디서 확인해야 할까요?</li>
+  <li>단말은 셀을 찾는 동안 T311을 돌리고, 만료되면 IDLE로 갑니다. 좋은 셀을 찾을 때까지 계속 찾게 두지 않고 시간을 끊은 까닭은 무엇일까요? 그동안 망 쪽에서 붙잡고 있는 것을 생각해 보세요.</li>
+</ul>
+<p class="basis"><b>근거</b>: 시작 조건 다섯 가지, "보안이 켜진 경우만", Short MAC-I의 쓰임, 목표 eNB가 원본에서 context를 가져오지 않으므로 준비된 eNB에서만 성공한다는 것은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=90">p.75–78</a>에, "succeeds only if the concerned cell is prepared"는 TS 36.331 §5.3.7.1(<a href="../../specs/4G/ts_136331v102200p.pdf#page=55">PDF p.55</a>)에 있습니다. "Hard Handover의 안전망", "빠르고 단순하게를 택했다"와 표의 가정은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏨 일상 비유 — 정전 뒤 다시 체크인</span>
@@ -672,6 +1275,47 @@ shortMAC-I  <span class="c">-- "the 16 least significant bits of the MAC-I calcu
 <p>CDMA2000으로는 <b>사전 등록(pre-registration)</b> 단계가 있습니다. LTE에 연결된 채 UL/DLInformationTransfer로 CDMA2000 시그널링을 터널링해 미리 등록합니다(SIB8 또는 Reconfiguration이 허용 여부를 알림). 그다음 HandoverFromEUTRAPreparationRequest → ULHandoverPreparationTransfer → MobilityFromEUTRACommand 순서로 Handover합니다. Handover 대신 Release의 redirection으로 보낼 수도 있습니다.</p>
 </div>
 
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 다른 RAT으로 가는 길이 여럿인 이유</span>
+<p class="q">Q. 다른 RAT으로 보낼 때 항상 Handover를 쓰면 끊김이 가장 짧을 텐데, 왜 Cell Change Order, redirection, 재선택 같은 "덜 매끄러운" 방법을 여럿 남겨 두었을까? 그리고 Handover 명령은 왜 보내는 쪽이 아니라 받는 쪽이 쓸까?</p>
+<p><b>매끄러움에는 값이 있기 때문</b>입니다. Handover를 하려면 목표 시스템이 미리 자원을 잡아야 하고, 두 시스템의 코어망이 서로 context를 넘길 수 있어야 하고, 단말은 연결을 유지한 채 다른 RAT을 측정할 수 있어야 합니다. 모든 망과 모든 단말이 이것을 갖추고 있지는 않습니다. 그래서 준비가 많이 드는 방법부터 전혀 안 드는 방법까지 <b>여러 단</b>을 두고, 갖춘 만큼 고르게 했다고 볼 수 있습니다.</p>
+<table>
+  <tr><th>방법</th><th>목표 쪽 준비</th><th>끊김</th><th>단말이 받는 것</th></tr>
+  <tr><td>Handover</td><td>자원 예약, context 전달</td><td>가장 짧음</td><td>목표 시스템이 쓴 명령</td></tr>
+  <tr><td>Cell Change Order (+NACC)</td><td>없음</td><td>중간. 가서 연결을 새로 맺음</td><td>행선지 셀, NACC면 그 셀의 시스템 정보</td></tr>
+  <tr><td>Release + redirection</td><td>없음</td><td>김. IDLE을 거침</td><td>주파수나 RAT</td></tr>
+  <tr><td>재선택 (IDLE)</td><td>없음</td><td>데이터가 없으니 해당 없음</td><td>방송된 재선택 규칙</td></tr>
+</table>
+<p><b>받는 쪽이 명령을 쓰는 이유</b>는 3.8절과 같습니다. 목표 시스템의 무선 설정은 그 시스템의 언어로 적어야 합니다. LTE eNB가 UTRAN의 설정 형식을 알 필요 없이 봉투째 전하면 되고, 반대 방향도 같습니다. <b>실패를 보내는 쪽 규칙으로 처리하는 이유</b>도 이렇게 읽을 수 있습니다. 실패한 순간 단말이 확실히 갖고 있는 것은 보내는 쪽의 설정뿐입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 254" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <g font-weight="700" text-anchor="middle">
+    <rect x="40" y="14" width="110" height="36" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="95" y="37">UE</text>
+    <rect x="290" y="14" width="180" height="36" rx="8" fill="#f3f1ec" stroke="#5f6670"/><text x="380" y="37">원본: LTE eNB</text>
+    <rect x="560" y="14" width="180" height="36" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="650" y="37">목표: 예) UTRAN</text>
+  </g>
+  <line x1="95" y1="72" x2="650" y2="72" stroke="#d6d2c8" stroke-width="3"/>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;0 0;-270 0;-270 0;-555 0;-555 0" keyTimes="0;0.1;0.35;0.5;0.8;1"/><rect x="625" y="60" width="50" height="24" rx="3" fill="#7a4bb5"/><path d="M625 60 L650 75 L675 60" fill="none" stroke="#fff" stroke-width="1.5"/></g>
+  <g font-size="11.5" text-anchor="middle"><text x="650" y="104" fill="#7a4bb5">① 목표가 자기 형식으로 씀</text><text x="380" y="104" fill="#5f6670">② 원본은 열지 않고 전달</text><text x="95" y="104" fill="#2f6fb3">③ 단말이 읽음</text></g>
+  <line x1="20" y1="120" x2="740" y2="120" stroke="#d6d2c8"/>
+  <line x1="40" y1="142" x2="712" y2="142" stroke="#5f6670" stroke-width="1.5"/><polygon points="712,137 722,142 712,147" fill="#5f6670"/><polygon points="40,137 30,142 40,147" fill="#5f6670"/>
+  <text x="44" y="136" font-size="11.5" fill="#5f6670">준비 많음 · 끊김 짧음</text><text x="708" y="136" font-size="11.5" fill="#5f6670" text-anchor="end">준비 없음 · 끊김 김</text>
+  <g text-anchor="middle">
+    <rect x="30" y="156" width="165" height="50" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="112" y="177" font-weight="700" font-size="12.5">Handover</text><text x="112" y="196" font-size="11" fill="#5f6670">목표에 자원 예약</text>
+    <rect x="205" y="156" width="165" height="50" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="287" y="177" font-weight="700" font-size="12.5">CCO (+NACC)</text><text x="287" y="196" font-size="11" fill="#5f6670">행선지 셀을 지정</text>
+    <rect x="380" y="156" width="175" height="50" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="467" y="177" font-weight="700" font-size="12.5">Release + redirection</text><text x="467" y="196" font-size="11" fill="#5f6670">주파수 · RAT만 알림</text>
+    <rect x="565" y="156" width="165" height="50" rx="8" fill="#f3f1ec" stroke="#9aa3ad"/><text x="647" y="177" font-weight="700" font-size="12.5">재선택 (IDLE)</text><text x="647" y="196" font-size="11" fill="#5f6670">단말이 스스로</text>
+  </g>
+  <text x="380" y="232" text-anchor="middle" font-size="11.5" fill="#5f6670">오른쪽으로 갈수록 망과 단말이 갖춰야 할 것이 적습니다. 대신 서비스가 더 오래 멈춥니다.</text>
+</svg>
+<figcaption>움직이는 그림: 위쪽에서 봉투(Handover 명령)가 목표 → 원본 → 단말 순서로 건너갑니다. 아래쪽은 네 가지 방법을 준비의 양에 따라 늘어놓은 것입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>CS Fallback(8장)으로 음성 통화를 걸 때, 망에 따라 Handover를 쓰기도 하고 redirection을 쓰기도 합니다. 통화 연결 시간과 망 구축 비용 가운데 어느 쪽을 택한 것인지 각각 말해 보세요.</li>
+  <li>UTRA CELL_FACH와는 이동 절차가 없습니다. "잠깐 머무는 상태"와 오가는 길을 만들지 않은 것은 무엇을 아낀 것일까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 세 가지 방법, "목표 시스템이 명령을 만들고 원본이 전달한다", "실패는 원본 RAN의 spec을 따른다", CELL_FACH와는 이동이 없다는 것은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=93">p.78–84</a>에 있습니다. 단말 능력(FGI)에 따라 Handover와 redirection 가운데 고른다는 실무는 참고 B <i>4G-LTE Networks</i> 3.7.1절입니다. 표의 "준비"와 "끊김" 비교, "갖춘 만큼 고르게 했다"는 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">🏨 일상 비유 — 다른 브랜드 호텔로 이관</span>
 <p>체인 밖의 다른 브랜드 호텔로 보낼 때도 원칙은 같습니다. <b>받는 호텔이 입실 안내서를 쓰고, 보내는 호텔이 전달</b>합니다. 일이 틀어지면 <b>보내는 호텔의 규정</b>대로 수습합니다. 방을 미리 못 잡을 때는 "저 호텔로 가서 직접 체크인하세요"(Cell Change Order)라고 하고, 친절하면 그 호텔 안내판 사진까지 줍니다(NACC). 제휴가 약한 호텔(CDMA2000)은 손님이 머무는 동안 <b>미리 회원 가입</b>을 시켜 둡니다(pre-registration).</p>
 </div>
@@ -694,6 +1338,45 @@ shortMAC-I  <span class="c">-- "the 16 least significant bits of the MAC-I calcu
   <li><b>redirectedCarrierInfo</b>: 해제 뒤 특정 주파수나 RAT(GERAN, UTRAN, CDMA2000)으로 가라는 지시입니다. CS Fallback(8장)에 씁니다.</li>
   <li><b>idleModeMobilityControlInfo</b>: 이 단말 전용 재선택 우선순위입니다(2장 2.7절의 dedicated priority).</li>
 </ul>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 굳이 끊는 이유, 끊으면서 일러 주는 이유</span>
+<p class="q">Q. 연결을 계속 두면 다음 데이터가 바로 갈 텐데, 왜 망은 굳이 RRC 연결을 끊을까? 그리고 끊는 메시지에 왜 "다음에는 이렇게 하세요"를 실어 보낼까?</p>
+<p><b>연결을 유지하는 데 값이 들기 때문</b>입니다. 책 1장은 지연을 줄이려면 CONNECTED에 오래 머무는 편이 좋지만, 그러려면 측정, 신호 교환, 망의 단말 관리가 더 든다고 설명합니다. 풀어 쓰면 이렇습니다. 단말은 PDCCH를 지켜보고 이웃 셀을 재서 보고해야 합니다. eNB는 context와 C-RNTI와 상향 제어 자원을 그 단말 몫으로 잡아 둡니다. 셀을 넘을 때마다 Handover 신호가 오갑니다. IDLE이면 단말이 알아서 재선택하고, 망은 TA 단위로만 위치를 압니다.</p>
+<p>스마트폰의 데이터는 짧게 몰려 오고 긴 침묵이 이어집니다. 그래서 <b>"쓸 때만 연결"</b>이 됩니다. 이 선택이 성립하려면 다시 연결하는 일이 빨라야 하고, 그래서 100 ms 목표가 함께 있습니다. 얼마나 조용하면 끊을지는 spec이 정하지 않고 eNB가 정합니다.</p>
+<table>
+  <tr><th>한쪽으로 치우치면</th><th>생기는 문제</th></tr>
+  <tr><td>너무 오래 붙잡아 둠</td><td>단말 배터리가 줄고, eNB가 조용한 단말들의 자원을 잡고 있어 연결할 수 있는 단말 수가 줄어듭니다</td></tr>
+  <tr><td>너무 빨리 끊음</td><td>데이터가 조금 올 때마다 연결 설정, 보안, bearer 설정 신호가 되풀이됩니다</td></tr>
+</table>
+<p><b>끊으면서 일러 주는 이유</b>는 그때가 망이 이 단말 하나에게, 보안이 걸린 채널로 말할 수 있는 <b>마지막 순간</b>이기 때문입니다. IDLE이 되면 방송으로 모두에게 같은 말을 할 수 있을 뿐입니다. 그래서 "이 단말만 저 주파수로"(redirection), "이 단말만 이 우선순위로"(dedicated priority), "다음에는 다른 MME로"를 여기에 싣습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 240" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <g font-size="11.5" fill="#5f6670"><text x="20" y="35">데이터</text><text x="20" y="71">상태</text></g>
+  <rect x="80" y="22" width="640" height="20" fill="#f3f1ec"/>
+  <g fill="#7a4bb5"><rect x="92" y="22" width="44" height="20"/><rect x="150" y="22" width="26" height="20"/><rect x="584" y="22" width="50" height="20"/></g>
+  <rect x="80" y="56" width="180" height="22" fill="#fdf5e7" stroke="#c27a12"/><text x="170" y="72" text-anchor="middle" font-size="11">CONNECTED</text>
+  <rect x="260" y="56" width="310" height="22" fill="#eef4fb" stroke="#2f6fb3"/><text x="415" y="72" text-anchor="middle" font-size="11">IDLE (Release 뒤)</text>
+  <rect x="570" y="56" width="130" height="22" fill="#fdf5e7" stroke="#c27a12"/><text x="635" y="72" text-anchor="middle" font-size="11">CONNECTED</text>
+  <rect x="700" y="56" width="20" height="22" fill="#eef4fb" stroke="#2f6fb3"/>
+  <g font-size="11" fill="#5f6670"><polygon points="255,84 265,84 260,78" fill="#5f6670"/><text x="270" y="96">조용하면 Release</text><polygon points="565,84 575,84 570,78" fill="#c0392b"/><text x="560" y="96" text-anchor="end" fill="#c0392b">다시 연결 설정 (3.4절)</text></g>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;640 0"/><line x1="80" y1="16" x2="80" y2="82" stroke="#1f2328" stroke-width="1.5"/></g>
+  <text x="20" y="126" font-size="12" font-weight="700">단말이 PDCCH 감시 · 측정 · 보고를 해야 하는 시간</text>
+  <g font-size="11.5"><text x="20" y="153">계속 CONNECTED</text><text x="20" y="187">끊었다가 다시 연결</text></g>
+  <rect x="160" y="140" width="384" height="20" fill="#c27a12" opacity=".22"/>
+  <rect x="160" y="140" width="0" height="20" fill="#c27a12"><animate attributeName="width" dur="8s" repeatCount="indefinite" values="0;384"/></rect>
+  <rect x="160" y="174" width="186" height="20" fill="#2f6fb3" opacity=".22"/>
+  <rect x="160" y="174" width="0" height="20" fill="#2f6fb3"><animate attributeName="width" dur="8s" repeatCount="indefinite" values="0;108;108;186;186" keyTimes="0;0.281;0.766;0.969;1"/></rect>
+  <text x="554" y="155" font-size="11.5">전 구간</text><text x="356" y="189" font-size="11.5">절반쯤 (이 예시에서)</text>
+  <text x="20" y="222" font-size="11.5" fill="#5f6670">데이터가 몰리는 모양과 막대 길이는 예시입니다. 조용한 시간이 길수록 차이가 커집니다.</text>
+</svg>
+<figcaption>움직이는 그림: 세로선이 시간입니다. 위 막대는 내내 자라고, 아래 막대는 CONNECTED인 동안에만 자랍니다. 연한 막대는 끝났을 때의 길이입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>메신저 앱이 30초마다 작은 패킷을 보낸다면, 끊는 기준 시간을 10초로 잡은 망과 60초로 잡은 망에서 각각 무슨 일이 벌어질까요? 5G의 RRC_INACTIVE는 이 문제의 어느 쪽 비용을 줄이려는 것일까요?</li>
+  <li>단말은 Release를 받고 60 ms를 기다렸다가 떠납니다. 반대로 Release 메시지가 단말에 닿지 못했다면 단말과 eNB는 서로를 어떤 상태로 알고 있게 될까요? 그 어긋남은 무엇으로 풀릴까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: Release 메시지의 세 선택 항목은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=99">p.84–85</a>와 TS 36.331 §5.3.8.3(<a href="../../specs/4G/ts_136331v102200p.pdf#page=58">PDF p.58</a>)에, "CONNECTED에 오래 머물면 지연은 줄지만 측정, 신호 교환, 망의 관리가 더 든다"와 100 ms 목표는 책 1장(<a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=27">p.12</a>)에 있습니다. 끊는 기준 시간은 TS 36.331에 정해져 있지 않습니다. "마지막 순간이라서 안내를 싣는다"와 표의 두 가정, 그림의 비율은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏨 일상 비유 — 체크아웃</span>
