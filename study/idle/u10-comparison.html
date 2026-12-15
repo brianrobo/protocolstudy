@@ -73,7 +73,7 @@ The present document also specifies cell selection and reselection processes app
   <tr><td><b>표지의 제목</b></td><td>Functions related to Mobile Station (MS) in idle mode and group receive mode</td><td>User Equipment (UE) procedures in idle mode and procedures for cell reselection in connected mode</td><td>User Equipment (UE) procedures in idle mode</td><td>User Equipment (UE) procedures in Idle mode and in RRC Inactive state</td></tr>
   <tr><td><b>단말의 이름</b></td><td>MS (Mobile Station)</td><td>UE</td><td>UE</td><td>UE</td></tr>
   <tr><td><b>다루는 상태</b></td><td>idle mode, group receive mode, broadcast/multicast receive mode</td><td>Idle mode와, connected mode 가운데 단말이 스스로 셀을 바꾸는 상태(본문에 CELL_FACH, CELL_PCH, URA_PCH가 나옴)</td><td>RRC_IDLE</td><td>RRC_IDLE과 RRC_INACTIVE</td></tr>
-  <tr><td><b>"Idle"의 뜻</b></td><td>"switched on but not having a dedicated channel allocated"</td><td rowspan="3" style="vertical-align:middle">세 문서의 첫 문장이 거의 같습니다: "the AS part of the Idle Mode procedures"</td></tr>
+  <tr><td><b>"Idle"의 뜻</b></td><td>"switched on but not having a dedicated channel allocated"</td><td rowspan="3" colspan="3" style="vertical-align:middle">세 문서의 첫 문장이 거의 같습니다: "the AS part of the Idle Mode procedures"</td></tr>
   <tr><td><b>글의 성격</b></td><td>"gives an overview". 자세한 값은 TS 44.018, TS 45.008로 넘김</td></tr>
   <tr><td><b>망의 동작</b></td><td>"also describes the corresponding network functions"</td></tr>
   <tr><td><b>NAS 몫</b></td><td>"See 3GPP TS 23.122"(§2, §3.1)</td><td>[5] = TS 23.122</td><td>[5] = TS 23.122</td><td>[9] = TS 23.122</td></tr>
@@ -380,7 +380,7 @@ Squal = Qqualmeas – (Qqualmin + Qqualminoffset) - Qoffsettemp
   <li>3G는 모든 셀이 같은 주파수를 함께 쓰는 방식입니다. 그런 망에서 "신호가 세다"와 "잘 들린다"의 차이는 2G보다 커질까요, 작아질까요?</li>
   <li>5G는 "For FR2, Pcompensation is set to 0."이라고 적습니다. 높은 주파수 대역에서는 송신 전력 보정을 왜 식에서 뺐을까요? (spec에 이유는 적혀 있지 않습니다)</li>
 </ul>
-<p class="basis"><b>근거</b>: 2G의 "in the absence of interference"와 downlink signalling failure는 TS 43.022 §3.6에 있습니다. RXLEV_ACCESS_MIN이 "the minimum signal that the operator wants the network to receive when being initially accessed"와 관계된다는 것도 같은 절에 있습니다. Qrxlevminoffset이 VPLMN에서 상위 PLMN을 찾을 때만 쓰인다는 것은 세 문서의 변수 표에 있습니다. 표의 "없으면 생기는 일"과 핑퐁 방지라는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
+<p class="basis"><b>근거</b>: 2G의 "in the absence of interference"와 downlink signalling failure는 TS 43.022 §3.6에 있습니다. RXLEV_ACCESS_MIN이 "the minimum signal that the operator wants the network to receive when being initially accessed"와 관계된다는 것도 같은 절에 있습니다. Qrxlevminoffset이 VPLMN에서 상위 PLMN을 찾을 때만 쓰인다는 것은 세 문서의 변수 표에 있습니다. 기지국과 단말의 전력 차이, 표의 "없으면 생기는 일", 핑퐁 방지라는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 텐트 자리 점검표의 개정</span>
@@ -547,7 +547,7 @@ If rangeToBestCell is configured, then the UE shall perform cell reselection to 
   <tr><td><b>셀별 가감</b></td><td>CELL_RESELECT_OFFSET</td><td>Qoffsets,n</td><td>Qoffset (Qoffsets,n, Qoffsetfrequency)</td><td>Qoffset (Qoffsets,n, Qoffsetfrequency)</td></tr>
   <tr><td><b>새 셀을 잠깐 깎기</b></td><td>PENALTY_TIME, TEMPORARY_OFFSET</td><td>PENALTY_TIMEn, TEMP_OFFSETn (HCS일 때)</td><td>식에 없음</td><td>식에 없음</td></tr>
   <tr><td><b>층 나누기</b></td><td>셀 선택 때 "low priority indication" 두 단계(§3.5.2.1)</td><td>HCS_PRIO. v19에는 absolute priority도</td><td>cellReselectionPriority (주파수 단위의 absolute priority)</td><td>cellReselectionPriority + cellReselectionSubPriority, slice별 우선순위(nsag-CellReselectionPriority)</td></tr>
-  <tr><td><b>기다리는 시간</b></td><td>확인하지 못함 (45.008)</td><td>Treselection, 1초</td><td>TreselectionRAT, 1초</td><td>TreselectionRAT, 1초</td></tr>
+  <tr><td><b>기다리는 시간</b></td><td><span class="check diff">확인하지 못함</span> (45.008)</td><td>Treselection, 1초</td><td>TreselectionRAT, 1초</td><td>TreselectionRAT, 1초</td></tr>
   <tr><td><b>빔</b></td><td>—</td><td>—</td><td>—</td><td>rangeToBestCell, absThreshSS-BlocksConsolidation, nrofSS-BlocksToAverage</td></tr>
 </table>
 <p><span class="check diff">헷갈리기 쉬운 곳</span> 4G와 5G의 R 식에 2G와 3G의 "빠른 단말 감점"(PENALTY_TIME)이 없다고 해서 속도를 안 보는 것은 아닙니다. 4G는 그 일을 <b>Mobility state</b>(§5.2.4.3)로 옮겼습니다. 셀을 바꾼 횟수로 속도를 어림하고 Treselection과 QHyst를 줄입니다(단원 5).</p>
@@ -878,7 +878,7 @@ A PO is a set of 'S*X ' consecutive PDCCH monitoring occasions where 'S' is the 
   <tr><td><b>frame을 고르는 식</b></td><td>Paging Occasion = {(IMSI div K) mod (DRX cycle length div PBP)} * PBP + n * DRX cycle length + Frame Offset</td><td>SFN mod T = (T div N)*(UE_ID mod N)</td><td>(SFN + PF_offset) mod T = (T div N)*(UE_ID mod N)</td></tr>
   <tr><td><b>frame 안의 위치</b></td><td>PI = (IMSI div 8192) mod Np</td><td>i_s = floor(UE_ID/N) mod Ns → §7.2 표의 subframe</td><td>i_s = floor(UE_ID/N) mod Ns → (i_s + 1)번째 PO</td></tr>
   <tr><td><b>그 위치에서 보는 것</b></td><td>PICH의 Page Indicator 1개</td><td>subframe 하나에서 PDCCH의 P-RNTI</td><td>PDCCH monitoring occasion S*X개의 묶음. 빔(SSB)마다 한 번씩</td></tr>
-  <tr><td><b>ID가 없을 때</b></td><td>"IMSI = 0 and DRX cycle length = 256 (2.56 s)"</td><td>"UE_ID = 0"</td><td>확인하지 못함</td></tr>
+  <tr><td><b>ID가 없을 때</b></td><td>"IMSI = 0 and DRX cycle length = 256 (2.56 s)"</td><td>"UE_ID = 0"</td><td>"If the UE has no 5G-S-TMSI, … UE_ID = 0" (<a href="../../specs/5G/ts_138304v190300p.pdf#page=53">PDF p.53</a>)</td></tr>
 </table>
 <p><b>계산 예: 같은 IMSI를 3G 식과 4G 식에 넣어 봅니다.</b> IMSI = 450051234567890(지어낸 값)이라고 합시다.</p>
 <ul>
@@ -961,7 +961,7 @@ A PO is a set of 'S*X ' consecutive PDCCH monitoring occasions where 'S' is the 
 <span class="cite">— TS 38.304 v19.3.0 §5.3.2 Unified access control · <a href="../../specs/5G/ts_138304v190300p.pdf#page=49">PDF p.49</a></span></blockquote>
 <table>
   <tr><th></th><th>절</th><th>제한의 단위</th><th>언제 확인하나</th><th>자세한 규칙이 있는 곳</th></tr>
-  <tr><td><b>2G</b></td><td>§3.5.3</td><td>access control class. 가입 때 받아 SIM에 저장</td><td>"before each attempt to access"</td><td>확인하지 못함 (43.022는 문서 번호를 대지 않음)</td></tr>
+  <tr><td><b>2G</b></td><td>§3.5.3</td><td>access control class. 가입 때 받아 SIM에 저장</td><td>"before each attempt to access"</td><td><span class="check diff">확인하지 못함</span> (43.022는 문서 번호를 대지 않음)</td></tr>
   <tr><td><b>3G</b></td><td>§5.3.1.2</td><td>Access Class, ACDC. Domain Specific Access Restriction, Paging Permission with Access Control, Extended Access Barring도 나옴</td><td>RRC CONNECTION REQUEST를 보내기 전 등</td><td>[4] = TS 25.331</td></tr>
   <tr><td><b>4G (Rel-10)</b></td><td>§5.3.2</td><td>Access Class</td><td>"when starting RRC connection establishment procedure"</td><td>[3] = TS 36.331</td></tr>
   <tr><td><b>5G</b></td><td>§5.3.2</td><td>Access Category와 Access Identity (Unified Access Control)</td><td>"for NAS initiated access attempts and RNAU"</td><td>TS 38.331</td></tr>
@@ -1092,14 +1092,14 @@ A PO is a set of 'S*X ' consecutive PDCCH monitoring occasions where 'S' is the 
   <tr><td><b>NB-IoT</b></td><td>§4.4 · <a href="../../specs/4G/ts_136304v190300p.pdf#page=19">p.19</a><br>§5.2.3.2a · <a href="../../specs/4G/ts_136304v190300p.pdf#page=26">p.26</a></td><td>13.2.0 "Introduction of NB-IoT in 36.304"</td><td>"This specification is applicable to NB-IoT, except for the following functionality which is not applicable to NB-IoT: … Emergency call … Inter-RAT Reselection … Priority based reselection …"</td></tr>
   <tr><td><b>Relaxed monitoring</b></td><td>§5.2.4.12 · <a href="../../specs/4G/ts_136304v190300p.pdf#page=44">p.44</a></td><td>14.5.0 "Introduction of relaxed monitoring in NB-IoT"</td><td>"The relaxed monitoring criterion is fulfilled when: (SrxlevRef – Srxlev) &lt; SSearchDeltaP" · "TSearchDeltaP = 5 minutes, or the eDRX cycle length if eDRX is configured and the eDRX cycle length is longer than 5 minutes."</td></tr>
   <tr><td><b>E-UTRA connected to 5GC</b></td><td>§12 · <a href="../../specs/4G/ts_136304v190300p.pdf#page=65">p.65</a></td><td>15.0.0 "Introduction of E-UTRA connected to 5GCN"</td><td>"The functions listed below are applicable to UE camping on E-UTRA connected to 5GC: - RAN paging (only applicable to RRC_INACTIVE state) - Unified Access Control"</td></tr>
-  <tr><td><b>RRC_INACTIVE</b></td><td>§5.2.4.13 · <a href="../../specs/4G/ts_136304v190300p.pdf#page=44">p.44</a><br>§7.1 · <a href="../../specs/4G/ts_136304v190300p.pdf#page=53">p.53</a></td><td>확인하지 못함 (15.1.0에 "Correction on RRC_INACTIVE …"가 처음 보임)</td><td>"For UE in the RRC_INACTIVE state, upon cell reselection to another RAT or CN type change, UE transitions from RRC_INACTIVE to RRC_IDLE …" · "The UE initiates RRC Connection Resume procedure upon receiving RAN paging."</td></tr>
+  <tr><td><b>RRC_INACTIVE</b></td><td>§5.2.4.13 · <a href="../../specs/4G/ts_136304v190300p.pdf#page=44">p.44</a><br>§7.1 · <a href="../../specs/4G/ts_136304v190300p.pdf#page=53">p.53</a></td><td><span class="check diff">확인하지 못함</span> (15.1.0에 "Correction on RRC_INACTIVE …"가 처음 보임)</td><td>"For UE in the RRC_INACTIVE state, upon cell reselection to another RAT or CN type change, UE transitions from RRC_INACTIVE to RRC_IDLE …" · "The UE initiates RRC Connection Resume procedure upon receiving RAN paging."</td></tr>
   <tr><td><b>NR로의 재선택</b></td><td>§5.1.2.6 · <a href="../../specs/4G/ts_136304v190300p.pdf#page=21">p.21</a><br>§5.2.3.6 · <a href="../../specs/4G/ts_136304v190300p.pdf#page=27">p.27</a></td><td>15.1.0 "Introduction of LTE to NR reselection in 36.304"</td><td>"The cell selection criteria and procedures in NR are specified in TS 38.304 [38]."</td></tr>
-  <tr><td><b>Wake Up Signal</b> (WUS)</td><td>§7.4 · <a href="../../specs/4G/ts_136304v190300p.pdf#page=56">p.56</a></td><td>확인하지 못함 (15.1.0에 "Define relation between WUS occasion and PO"가 처음 보임)</td><td>"When DRX is used and the UE detects WUS the UE shall monitor the following PO."</td></tr>
-  <tr><td><b>Group WUS</b> (GWUS)</td><td>§7.5 · <a href="../../specs/4G/ts_136304v190300p.pdf#page=57">p.57</a></td><td>확인하지 못함 (16.1.0에 "Corrections to WUS group for eMTC"가 처음 보임)</td><td>"Paging with Group Wake Up Signal is only used in the cell in which the UE most recently entered RRC_IDLE triggered by: …"</td></tr>
-  <tr><td><b>Coverage based paging</b></td><td>§7.7 · <a href="../../specs/4G/ts_136304v190300p.pdf#page=62">p.62</a></td><td>확인하지 못함 (17.1.0에 "Correction to coverage based paging"이 처음 보임)</td><td>"Coverage-based paging is enabled when at least one DL carrier in dl-ConfigList is configured with cbp-Index."</td></tr>
+  <tr><td><b>Wake Up Signal</b> (WUS)</td><td>§7.4 · <a href="../../specs/4G/ts_136304v190300p.pdf#page=56">p.56</a></td><td><span class="check diff">확인하지 못함</span> (15.1.0에 "Define relation between WUS occasion and PO"가 처음 보임)</td><td>"When DRX is used and the UE detects WUS the UE shall monitor the following PO."</td></tr>
+  <tr><td><b>Group WUS</b> (GWUS)</td><td>§7.5 · <a href="../../specs/4G/ts_136304v190300p.pdf#page=57">p.57</a></td><td><span class="check diff">확인하지 못함</span> (16.1.0에 "Corrections to WUS group for eMTC"가 처음 보임)</td><td>"Paging with Group Wake Up Signal is only used in the cell in which the UE most recently entered RRC_IDLE triggered by: …"</td></tr>
+  <tr><td><b>Coverage based paging</b></td><td>§7.7 · <a href="../../specs/4G/ts_136304v190300p.pdf#page=62">p.62</a></td><td><span class="check diff">확인하지 못함</span> (17.1.0에 "Correction to coverage based paging"이 처음 보임)</td><td>"Coverage-based paging is enabled when at least one DL carrier in dl-ConfigList is configured with cbp-Index."</td></tr>
   <tr><td><b>NTN</b> (IoT NTN)</td><td>§3.1 · <a href="../../specs/4G/ts_136304v190300p.pdf#page=11">p.11</a><br>§4.1 · <a href="../../specs/4G/ts_136304v190300p.pdf#page=15">p.15</a><br>§5.3.1 · <a href="../../specs/4G/ts_136304v190300p.pdf#page=47">p.47</a></td><td>17.0.0 "Introduction of IoT NTN Idle mode"</td><td>"Non-Terrestrial Network: An E-UTRAN consisting of eNBs, which provide non-terrestrial LTE access to UEs by means of an NTN payload embarked on a space-borne NTN vehicle and an NTN Gateway." · "cellBarred-NTN … This field indicates if the cell is barred for connectivity to EPC via NTN."</td></tr>
   <tr><td><b>GERAN/UTRAN으로의 잘못된 재선택 방지</b></td><td>§5.2.4.5 · <a href="../../specs/4G/ts_136304v190300p.pdf#page=36">p.36</a></td><td>18.0.0 "Protection against improper reselection to GERAN/UTRAN"</td><td>"- set the value of ThreshServing, LowP to 6 dB if the value received in the system information is higher than 6 dB; - set the value of Q-RxLevMin to -116 dBm if the value received in SIB1 is higher than -116 dBm;"</td></tr>
-  <tr><td><b>UE AS context 저장 중의 재선택</b></td><td>§5.2.4.11 · <a href="../../specs/4G/ts_136304v190300p.pdf#page=43">p.43</a></td><td>확인하지 못함</td><td>"For UEs storing UE AS context and resumeIdentity …, upon cell reselection to another RAT or upon reselecting to another CN type, the UE shall discard the stored UE AS context and resumeIdentity."</td></tr>
+  <tr><td><b>UE AS context 저장 중의 재선택</b></td><td>§5.2.4.11 · <a href="../../specs/4G/ts_136304v190300p.pdf#page=43">p.43</a></td><td><span class="check diff">확인하지 못함</span></td><td>"For UEs storing UE AS context and resumeIdentity …, upon cell reselection to another RAT or upon reselecting to another CN type, the UE shall discard the stored UE AS context and resumeIdentity."</td></tr>
 </table>
 <p>이 목록을 성격별로 묶으면 네 갈래입니다.</p>
 <ul>
@@ -1126,7 +1126,7 @@ else<br>
 
 <div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 전화기용 규칙에 가지가 이렇게 많이 붙은 이유</span>
 <p class="q">Q. Rel-10의 36.304는 35쪽으로 충분했습니다. 무엇이 달라졌기에 같은 문서가 두 배가 되었을까?</p>
-<p>Rel-10의 규칙은 <b>사람이 들고 다니며 매일 충전하는 전화기</b>를 그리고 쓴 것으로 읽힙니다. 1.28초나 2.56초마다 깨어나도 하루는 버티고, 사람은 움직이니 이웃 셀을 꾸준히 재야 합니다. 그 뒤에 들어온 단말과 망은 이 전제를 하나씩 깹니다.</p>
+<p>Rel-10의 규칙은 <b>사람이 들고 다니며 매일 충전하는 전화기</b>를 그리고 쓴 것으로 읽힙니다. 짧은 주기로 자주 깨어나도 하루는 버티고, 사람은 움직이니 이웃 셀을 꾸준히 재야 합니다. 그 뒤에 들어온 단말과 망은 이 전제를 하나씩 깹니다.</p>
 <table>
   <tr><th>더해진 것</th><th>깨진 전제</th><th>풀려는 문제 (해석)</th></tr>
   <tr><td>PSM, eDRX</td><td>"매일 충전한다"</td><td>건전지 하나로 몇 해를 버텨야 하는 기기는 몇 초마다 깨어날 수 없습니다. 깨어나는 간격을 크게 늘리거나 아예 Idle 일을 멈춥니다</td></tr>

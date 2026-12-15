@@ -506,7 +506,7 @@ When a UE is not attached for emergency bearer services, and timer T3412 expires
   <tr><td>in all tracking areas of the list</td><td>TAI list 안의 어느 TA에 있든 같은 값을 씁니다.</td></tr>
   <tr><td>deactivated or … zero</td><td>망이 "끔" 또는 0을 주면 주기적 TAU를 <b>하지 않습니다</b>.</td></tr>
   <tr><td>reset and started … from EMM-CONNECTED to EMM-IDLE</td><td>타이머는 <b>Idle로 내려올 때</b> 처음 값부터 다시 셉니다.</td></tr>
-  <tr><td>stopped when … EMM-CONNECTED</td><td>연결 중에는 멈춥니다. 연결되어 있으면 망이 단말이 살아 있음을 이미 알기 때문입니다.</td></tr>
+  <tr><td>stopped when … EMM-CONNECTED</td><td>연결 중에는 멈춥니다. 연결되어 있으면 망이 단말이 살아 있음을 이미 알기 때문이라고 볼 수 있습니다(이 노트의 풀이).</td></tr>
   <tr><td>expires → periodic TAU</td><td>끝나면 TAU를 보냅니다. 이때 EPS update type은 "periodic updating"입니다(조건 b).</td></tr>
 </table>
 <pre class="asn"><span class="k">if</span>   T3412 값이 "deactivated" 또는 0        →  주기적 TAU 없음
@@ -1106,7 +1106,7 @@ The UE performs a RAN-based notification area update (RNAU) periodically or when
   <tr><td>회원 전용 셀</td><td>CSG, CSG ID, HNB name</td><td>38.304 본문에 "CSG"라는 낱말이 <b>없음</b>. 대신 <b>CAG</b>(Closed Access Group), CAG-ID, HRNN</td></tr>
   <tr><td>수동 선택</td><td>manual CSG selection (§5.5, process의 하나)</td><td>manual CAG selection. 별도의 절이 아니라 §4.1과 §4.2 표 안에서 다룸</td></tr>
 </table>
-<p>5G의 RNA는 8.3절의 생각을 한 층 더 내린 것입니다. RRC_INACTIVE 단말은 코어에서 보면 연결 상태이고, 위치는 RAN이 RNA 단위로 압니다. RNA 밖으로 나가거나 주기가 되면 RNA update를 합니다. "영역 밖으로 나갈 때, 그리고 주기적으로"라는 두 조건은 TAU의 a), b)와 같은 모양입니다.</p>
+<p>5G의 RNA는 8.3절의 생각을 한 층 더 내린 것입니다. RRC_INACTIVE 단말의 위치는 RNA 단위로 관리됩니다(38.304 §4.1 c). RNA가 RAN 쪽의 영역이라는 점은 이름(RAN-based Notification Area)에 드러나 있고, 자세한 동작은 이 단원에서 읽지 않았습니다. RNA 밖으로 나가거나 주기가 되면 RNA update를 합니다. "영역 밖으로 나갈 때, 그리고 주기적으로"라는 두 조건은 TAU의 a), b)와 같은 모양입니다.</p>
 <p><span class="check diff">확인하지 못함</span> CAG가 CSG와 무엇이 같고 다른지(목록의 구조, 거절 cause)는 5G NAS 문서(TS 24.501, TS 23.501)에 있고 이 단원에서는 읽지 않았습니다. 위 표는 38.304에 적힌 낱말까지만 대조한 것입니다.</p>
 
 <h3>TS 25.304 v19.1.0 — 3G</h3>

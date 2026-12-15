@@ -239,7 +239,7 @@ bash _work/mobile.sh radio/ch03-rrc.html light 7000   # 390px 폭 화면을 2배
 |---|---|---|---|---|
 | 📡 무선 프로토콜 | `study/radio/` | Radio Protocols for LTE and LTE-Advanced | 파랑 | 1–6장 완료, 다음 7장 |
 | 🔐 LTE Security | `study/security/` | LTE Security 2nd ed. (참고 D와 같은 책) | 청록 | 목차만 있음, 장은 아직 없음 (13절 규칙 필수) |
-| 🌙 Idle Mode | `study/idle/` | TS 36.304 원문 (14절) | 보라 | 목차만 있음 |
+| 🌙 Idle Mode | `study/idle/` | TS 36.304 원문 (14절) | 보라 | **10단원 완료** |
 | 🛰️ NTN | `study/ntn/` | TS 38.300 §16.14 + TR 38.821/38.811 (15절) | 자주 | 목차만 있음 |
 
 트랙 순서(사용자 지정): 무선 프로토콜 → Idle Mode → LTE Security → NTN. 홈 카드와 맨 위 이동 줄 모두 이 순서입니다.
@@ -271,12 +271,13 @@ bash _work/mobile.sh radio/ch03-rrc.html light 7000   # 390px 폭 화면을 2배
 
 ## 14. 세 번째 트랙: UE Procedures in Idle Mode (2026-12-16 추가)
 
-- 폴더 `study/idle/`, 색 보라, 머리줄 이름 "🌙 Idle Mode". **사용자가 이 트랙을 먼저 만들라고 지시(2026-12-16)**. 단원 1 완료, 2–10 작성 중.
+- 폴더 `study/idle/`, 색 보라, 머리줄 이름 "🌙 Idle Mode". **사용자가 이 트랙을 먼저 만들라고 지시(2026-12-16)**. **단원 1–10 모두 완료**(u01-overview … u10-comparison). 단원 1은 직접 쓰고, 2–10은 u01을 본보기로 병렬 에이전트가 쓴 뒤 검토해 연결했습니다. 페이지마다 "확인하지 못함" 항목이 남아 있습니다(spec 그림을 눈으로 볼 수 없어 다시 그린 Figure 4.1-1·5.2.2-1의 화살표, pdftotext가 열을 섞은 ASN.1의 줄 맞춤, 받지 않은 36.101/36.214/45.008/37.320 등).
 - **교재가 책이 아니라 spec 원문(TS 36.304 v10.9.0)** 입니다. 10단원으로 나눴고 구성은 `study/idle/index.html`에 있습니다(단원 = 36.304의 절 묶음).
 - 블록 순서가 다릅니다: ① `block spec` 📜 **원문 인용 + 문장별 풀이**(이 트랙의 주 블록. 조건문의 if/else 구조, 변수 뜻, 계산 예) → ② `block analogy` 🏠 비유 + SVG → ③ `block book` 📖 책에서는 어떻게 설명하나(메인 책 2장, 참고 A/B/C) → ④ `block ref` 📚 관련 spec(23.122, 36.331의 SIB 필드, 24.301) · 다른 세대(38.304, 25.304, 43.022) · 최신판(v19.3.0)에서 바뀐 점.
 - 비유는 무선 2장의 **캠핑** 테마를 이어 씁니다. 겹치는 절은 무선 2장과 `xlink`로 서로 연결합니다(`to-idle`, `to-radio`).
 - 파일 이름: `study/idle/u01-overview.html`처럼 `uNN-짧은이름.html`. 원문 쪽은 `pg`/`hd` 결과 그대로 `../../specs/4G/ts_136304v100900p.pdf#page=N`.
-- 측정 요구사항(TS 36.133)은 아직 안 받음. 재선택 단원에서 필요하면 받습니다.
+- 추가로 받은 spec: TS 36.133 v10.22.0(`specs/4G/`), TS 22.011 v10.4.0(`specs/all_generations/`).
+- spec PDF의 그림은 이 PC에서 볼 수 없습니다(pdftoppm 없음, headless Chrome도 PDF를 못 찍음). 그림은 글자 배치와 본문으로 다시 그리고 "확인하지 못함"을 붙입니다.
 - 단원을 끝내면 `study/idle/index.html` 카드, 홈의 진행 막대, 이 가이드를 고칩니다.
 
 ## 15. 네 번째 트랙: NTN (2026-12-16 추가)
