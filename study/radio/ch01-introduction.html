@@ -33,11 +33,78 @@
   <p>1장은 뒤에 나올 모든 장의 <b>지도</b>입니다. 누가(Network 노드) 무엇을(기능) 어떤 길로(Bearer, 프로토콜 계층) 나르는지 큰 그림을 잡습니다.</p>
   <div class="legend">
     <span class="l-book">📖 책 내용</span>
+    <span class="l-why">🤔 왜 이렇게 만들었을까</span>
     <span class="l-analogy">🏠 일상 비유</span>
     <span class="l-ref">📚 다른 책</span>
     <span class="l-spec">📜 3GPP spec 확인</span>
   </div>
 </header>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — LTE를 통째로 새로 만든 이유</span>
+<p class="q">Q. HSPA로 속도는 계속 오르고 있었는데, 왜 3G를 고쳐 쓰지 않고 무선과 코어를 한꺼번에 새로 만들었을까?</p>
+<p><b>덧대기로는 풀 수 없는 문제가 뼈대 안에 있었기 때문</b>입니다. GSM은 음성용 회선교환으로 시작했습니다. GPRS는 그 위에 패킷교환을 덧붙였습니다. UMTS는 코어망을 그대로 두고 무선만 바꿨습니다. HSPA는 일부 기능을 Node B로 내렸습니다. 매번 앞 세대의 뼈대를 안고 갔습니다. 책은 UMTS가 처음부터 회선교환과 패킷교환을 둘 다 받쳐야 했기 때문에 지연, 커버리지, 망 구조, 용량을 패킷 서비스에 맞춰 다듬을 수 없었다고 설명합니다.</p>
+<table>
+  <tr><th>고쳐 쓰기를 계속했다면 남는 문제</th><th>LTE의 선택</th><th>그 대신 치른 값</th></tr>
+  <tr><td>회선교환을 위한 정적 자원 예약 기능을 계속 품어야 합니다.</td><td><b>패킷 전용</b> (CS 도메인 없음)</td><td>음성을 VoIP로 다시 만들어야 합니다(ROHC, SPS, TTI bundling).</td></tr>
+  <tr><td>무선 접속망이 Node B와 RNC 두 단이라 RLC 왕복이 깁니다.</td><td><b>eNB 하나</b> (flat architecture)</td><td>eNB가 맡는 일이 많아지고, eNB끼리 직접 협력해야 합니다.</td></tr>
+  <tr><td>무선만 새것이고 코어는 옛 구조입니다.</td><td><b>E-UTRAN과 EPC를 함께</b> 설계</td><td>기존 2G, 3G 망과 이어 주는 절차가 따로 필요합니다(Inter-RAT Handover, CS fallback).</td></tr>
+</table>
+<p>이 장의 나머지 절은 이 세 가지 선택의 결과입니다. 1.4절의 요구사항은 "패킷에 맞춘 시스템"을 숫자로 적은 것입니다. 1.5절의 노드, Bearer, 프로토콜 스택은 그 숫자를 맞추려고 고른 구조입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 236" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="380" y="22" text-anchor="middle" font-size="12" fill="#5f6670">앞의 네 단계는 이전 뼈대 위에 덧대기 · 마지막 단계만 새로 짓기</text>
+  <g opacity="1"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="1;1;0.4;0.4" keyTimes="0;0.18;0.2;1"/>
+    <rect x="20" y="36" width="132" height="84" rx="10" fill="#f6f5f1" stroke="#9aa3ad" stroke-width="1.5"/>
+    <text x="86" y="60" text-anchor="middle" font-weight="700">GSM</text>
+    <text x="86" y="84" text-anchor="middle" font-size="11.5">음성용 회선교환</text>
+    <text x="86" y="102" text-anchor="middle" font-size="11.5">(CS)으로 시작</text>
+    <rect x="26" y="134" width="56" height="26" rx="6" fill="#fdf5e7" stroke="#c27a12"/><text x="54" y="152" text-anchor="middle" font-size="12" fill="#8a4b00">CS</text>
+    <rect x="90" y="134" width="56" height="26" rx="6" fill="none" stroke="#9aa3ad" stroke-dasharray="4 3"/><text x="118" y="152" text-anchor="middle" font-size="11" fill="#5f6670">아직</text>
+  </g>
+  <g opacity="0.4"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.4;0.4;1;1;0.4;0.4" keyTimes="0;0.18;0.2;0.38;0.4;1"/>
+    <rect x="164" y="36" width="132" height="84" rx="10" fill="#f6f5f1" stroke="#9aa3ad" stroke-width="1.5"/>
+    <text x="230" y="60" text-anchor="middle" font-weight="700">GPRS / EDGE</text>
+    <text x="230" y="84" text-anchor="middle" font-size="11.5">CS 위에 패킷교환</text>
+    <text x="230" y="102" text-anchor="middle" font-size="11.5">(PS)을 덧붙임</text>
+    <rect x="170" y="134" width="56" height="26" rx="6" fill="#fdf5e7" stroke="#c27a12"/><text x="198" y="152" text-anchor="middle" font-size="12" fill="#8a4b00">CS</text>
+    <rect x="234" y="134" width="56" height="26" rx="6" fill="#eef4fb" stroke="#2f6fb3"/><text x="262" y="152" text-anchor="middle" font-size="12" fill="#1f4f86">PS</text>
+  </g>
+  <g opacity="0.4"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.4;0.4;1;1;0.4;0.4" keyTimes="0;0.38;0.4;0.58;0.6;1"/>
+    <rect x="308" y="36" width="132" height="84" rx="10" fill="#f6f5f1" stroke="#9aa3ad" stroke-width="1.5"/>
+    <text x="374" y="60" text-anchor="middle" font-weight="700">UMTS</text>
+    <text x="374" y="84" text-anchor="middle" font-size="11.5">무선만 WCDMA로</text>
+    <text x="374" y="102" text-anchor="middle" font-size="11.5">코어는 재사용</text>
+    <rect x="314" y="134" width="56" height="26" rx="6" fill="#fdf5e7" stroke="#c27a12"/><text x="342" y="152" text-anchor="middle" font-size="12" fill="#8a4b00">CS</text>
+    <rect x="378" y="134" width="56" height="26" rx="6" fill="#eef4fb" stroke="#2f6fb3"/><text x="406" y="152" text-anchor="middle" font-size="12" fill="#1f4f86">PS</text>
+  </g>
+  <g opacity="0.4"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.4;0.4;1;1;0.4;0.4" keyTimes="0;0.58;0.6;0.78;0.8;1"/>
+    <rect x="452" y="36" width="132" height="84" rx="10" fill="#f6f5f1" stroke="#9aa3ad" stroke-width="1.5"/>
+    <text x="518" y="60" text-anchor="middle" font-weight="700">HSPA</text>
+    <text x="518" y="84" text-anchor="middle" font-size="11.5">스케줄링, HARQ를</text>
+    <text x="518" y="102" text-anchor="middle" font-size="11.5">Node B로 내림</text>
+    <rect x="458" y="134" width="56" height="26" rx="6" fill="#fdf5e7" stroke="#c27a12"/><text x="486" y="152" text-anchor="middle" font-size="12" fill="#8a4b00">CS</text>
+    <rect x="522" y="134" width="56" height="26" rx="6" fill="#eef4fb" stroke="#2f6fb3"/><text x="550" y="152" text-anchor="middle" font-size="12" fill="#1f4f86">PS</text>
+  </g>
+  <g opacity="0.4"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.4;0.4;1;1" keyTimes="0;0.78;0.8;1"/>
+    <rect x="596" y="36" width="132" height="84" rx="10" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.5"/>
+    <text x="662" y="60" text-anchor="middle" font-weight="700" fill="#1e7a45">LTE / EPS</text>
+    <text x="662" y="84" text-anchor="middle" font-size="11.5">무선과 코어를</text>
+    <text x="662" y="102" text-anchor="middle" font-size="11.5">함께 새로 설계</text>
+    <rect x="602" y="134" width="56" height="26" rx="6" fill="none" stroke="#9aa3ad" stroke-dasharray="4 3"/><text x="630" y="152" text-anchor="middle" font-size="11" fill="#5f6670">CS 없음</text>
+    <rect x="666" y="134" width="56" height="26" rx="6" fill="#eef4fb" stroke="#2f6fb3"/><text x="694" y="152" text-anchor="middle" font-size="12" fill="#1f4f86" font-weight="700">PS</text>
+  </g>
+  <g stroke="#9aa3ad" stroke-width="1.5" fill="none"><path d="M153 78 L163 78"/><path d="M159 74 L163 78 L159 82"/><path d="M297 78 L307 78"/><path d="M303 74 L307 78 L303 82"/><path d="M441 78 L451 78"/><path d="M447 74 L451 78 L447 82"/><path d="M585 78 L595 78"/><path d="M591 74 L595 78 L591 82"/></g>
+  <text x="380" y="190" text-anchor="middle" font-size="12">CS를 안고 가는 동안은 "자원을 미리 잡아 두는 기능"을 버릴 수 없었습니다.</text>
+  <text x="380" y="212" text-anchor="middle" font-size="12" fill="#1e7a45">LTE에서 처음으로 CS 칸이 비고, 무선과 코어가 같이 바뀝니다.</text>
+</svg>
+<figcaption>움직이는 그림: 세대가 왼쪽부터 차례로 켜집니다. 아래 두 칸은 그 세대의 코어가 품은 도메인(CS, PS)입니다. "덧대기"와 "새로 짓기"라는 구분은 이 노트의 해석입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>새로 만들면 기존 3G 장비와 단말을 그대로 쓸 수 없습니다. 사업자가 이 비용을 감수하려면 새 시스템이 무엇을 보여 줘야 했을까요?</li>
+  <li>패킷 전용으로 가면서 가장 손해를 본 서비스는 무엇이고, 그 손해를 메우려고 어떤 장치가 붙었을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 책 1.4절 p.11(UMTS는 CS와 PS를 함께 지원해야 해서 패킷에 맞춘 최적화가 어려웠고, 새 시스템을 정의할 수밖에 없었다는 설명), p.14 Service 항목(회선교환을 지원하려면 정적 자원 예약 기능이 필요하다는 설명), 1.5.1절 p.15(Node B와 RNC 두 노드 때문에 RLC 왕복이 길다는 설명). CS fallback은 참고 B 1.5.1절 p.11에 나옵니다. 표의 "치른 값" 칸과 "덧대기로는 못 푼다"는 정리는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
 
 <!-- ============================ 1.1 ============================ -->
 <h2 id="s1-1"><span class="num">1.1</span>3GPP</h2>
@@ -50,6 +117,45 @@
   <li>Spec 번호는 5자리이고, 앞 두 자리가 <b>시리즈(분야)</b>입니다. 예를 들어 <code>24.xxx</code>는 단말과 망 사이의 시그널링(NAS), <code>36.xxx</code>는 LTE 무선 기술입니다.</li>
   <li><b>Release</b> 단위로 기능이 쌓입니다(Rel-8 LTE의 시작, Rel-10 CA 추가 등). 그리고 <b>하위 호환성</b>을 보장해서, 구버전 단말이 신버전 망에서 동작하고 그 반대도 됩니다.</li>
 </ul>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 하위 호환을 고집하는 이유</span>
+<p class="q">Q. Release가 바뀔 때마다 메시지 형식을 깔끔하게 새로 짜면 spec도 얇아질 텐데, 왜 옛 단말이 읽을 수 있게 덧붙이는 방식을 고집할까?</p>
+<p><b>단말과 망을 같은 날 바꿀 수 없기 때문</b>입니다. 단말은 사용자가 각자 사고, 기지국은 사업자가 지역별로 조금씩 올립니다. 그래서 현장에는 늘 여러 Release의 단말과 망이 섞여 있습니다. 로밍까지 생각하면 "내 단말의 Release"와 "지금 붙은 망의 Release"가 같다고 가정할 수 없습니다.</p>
+<table>
+  <tr><th>하위 호환이 없다면</th><th>생기는 문제</th></tr>
+  <tr><td>망을 Rel-10으로 올린 날</td><td>Rel-8 단말이 메시지를 읽지 못해 서비스가 끊깁니다.</td></tr>
+  <tr><td>새 단말을 산 사용자</td><td>아직 Rel-8인 지역이나 해외 망에 붙지 못합니다.</td></tr>
+  <tr><td>사업자</td><td>모든 단말이 바뀔 때까지 새 기능을 켜지 못합니다. 새 기능의 도입 자체가 멈춥니다.</td></tr>
+</table>
+<p>치른 값도 있습니다. 옛 필드를 지우지 못하니 메시지와 spec이 계속 길어집니다. 망은 단말마다 "무엇을 아는지"를 먼저 물어봐야 합니다(1.6절 UE Capability). 한 번 넣은 설계는 마음에 들지 않아도 오래 남습니다. 3GPP는 이 값을 치르고 <b>"섞여 있어도 돌아간다"</b>를 골랐습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 216" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="380" y="22" text-anchor="middle" font-size="12" fill="#5f6670">같은 메시지를 두 단말이 받습니다</text>
+  <text x="20" y="66" font-weight="700">Rel-8 단말</text>
+  <rect x="170" y="40" width="260" height="36" rx="6" fill="#eef4fb" stroke="#2f6fb3"/><text x="300" y="63" text-anchor="middle" fill="#1f4f86">Rel-8부터 있던 필드</text>
+    <rect x="430" y="40" width="160" height="36" rx="6" fill="#fdf5e7" stroke="#c27a12" stroke-dasharray="5 4"/><text x="510" y="63" text-anchor="middle" fill="#8a4b00" opacity="0.55">Rel-10 확장 필드</text>
+  <line x1="170" y1="86" x2="430" y2="86" stroke="#2e8b57" stroke-width="3"/>
+  <circle cx="170" cy="86" r="6" fill="#2e8b57"><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0,0;260,0;260,0" keyTimes="0;0.45;1"/></circle>
+  <text x="170" y="106" font-size="12" fill="#1e7a45">아는 데까지 읽고, 모르는 확장은 건너뜁니다</text>
+  <text x="604" y="56" font-size="12" font-weight="700">기본 서비스 정상</text>
+  <text x="604" y="74" font-size="12" fill="#5f6670">(CA는 쓰지 못함)</text>
+  <text x="20" y="156" font-weight="700">Rel-10 단말</text>
+  <rect x="170" y="130" width="260" height="36" rx="6" fill="#eef4fb" stroke="#2f6fb3"/><text x="300" y="153" text-anchor="middle" fill="#1f4f86">Rel-8부터 있던 필드</text>
+    <rect x="430" y="130" width="160" height="36" rx="6" fill="#fdf5e7" stroke="#c27a12"/><text x="510" y="153" text-anchor="middle" fill="#8a4b00">Rel-10 확장 필드</text>
+  <line x1="170" y1="176" x2="590" y2="176" stroke="#2e8b57" stroke-width="3"/>
+  <circle cx="170" cy="176" r="6" fill="#2e8b57"><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0,0;420,0;420,0" keyTimes="0;0.72;1"/></circle>
+  <text x="170" y="196" font-size="12" fill="#1e7a45">확장 필드까지 읽습니다</text>
+  <text x="604" y="146" font-size="12" font-weight="700">기본 서비스 정상</text>
+  <text x="604" y="164" font-size="12" fill="#1e7a45">+ CA까지 사용</text>
+</svg>
+<figcaption>움직이는 그림: 초록 점이 각 단말이 읽는 범위를 따라갑니다. Rel-8 단말은 아는 곳에서 멈추고, Rel-10 단말은 끝까지 읽습니다. 확장 필드의 실제 모양은 1.6절 spec 확인의 <code>ue-Category-v1020</code>이 한 예입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>하위 호환을 깨는 편이 오히려 나은 때는 언제일까요? (3G에서 LTE로 갈 때 무선 방식은 서로 호환되지 않습니다.)</li>
+  <li>옛 단말이 모르는 필드를 무시해도 안전하려면, 새 필드를 설계하는 쪽은 어떤 규칙을 지켜야 할까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 책 1.1절 p.4는 Release마다 기능이 쌓이고 하위 호환이 보장된다고, 곧 옛 Release의 단말이 새 Release의 망에서 동작하고 그 반대도 된다고 적습니다. 기존 필드를 두고 확장 필드를 덧붙이는 방식은 이 페이지 1.6절에서 TS 36.331의 UE-EUTRA-Capability로 확인한 것입니다. "같은 날 바꿀 수 없어서"라는 이유와 표는 책에 없는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏠 일상 비유 — "USB 표준 협회"와 "스마트폰 OS 업데이트"</span>
@@ -87,6 +193,46 @@
   <li><b>회선교환에서 패킷교환으로:</b> 회선교환은 통화가 이어지는 동안 자원을 계속 점유해서 품질은 보장되지만 동시 사용자 수가 제한됩니다. 패킷교환은 필요할 때만 자원을 써서 효율이 높습니다. LTE는 아예 <b>패킷 전용</b>입니다.</li>
   <li><b>노드를 줄이고 기능을 기지국 쪽으로:</b> HSPA는 MAC-hs를 RNC에서 Node B로 내렸고, LTE는 <b>RNC를 없애고</b> 그 기능을 eNB에 넣었습니다. 데이터가 지나는 노드가 줄면 왕복 지연이 줄고 재전송도 빨라집니다.</li>
 </ol>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — RNC를 두었던 이유, 없앤 이유</span>
+<p class="q">Q. LTE처럼 처음부터 기지국에 다 넣으면 됐을 텐데, 3G는 왜 RNC를 따로 뒀고 LTE는 왜 그것을 없앴을까?</p>
+<p>RNC는 <b>여러 Node B를 한곳에서 내려다보는 자리</b>입니다. 3G의 soft handover에서는 단말이 여러 Node B와 동시에 연결됩니다. 이때 uplink 신호는 두 Node B가 각각 받아서 RNC로 올리고, RNC가 그것을 하나로 합칩니다. 합치는 곳은 Node B들보다 위에 있어야 합니다. 음성 통화가 주인공일 때는 이 구조가 잘 맞았습니다.</p>
+<p>패킷 데이터가 주인공이 되자 사정이 바뀌었습니다. 무선 채널은 아주 짧은 시간마다 달라집니다. 재전송과 자원 배분을 정하는 곳이 멀리 있으면 그 변화를 따라가지 못합니다. 책은 RLC PDU가 RNC에서 만들어져 Node B를 거쳐야 하므로 RLC 왕복 시간이 길고, 그래서 재전송이 늦어지고 속도가 떨어진다고 설명합니다. HSPA는 먼저 스케줄링(MAC-hs)만 Node B로 내렸습니다. LTE는 나머지까지 내려서 RNC를 없앴습니다.</p>
+<table>
+  <tr><th>RNC가 하던 일</th><th>LTE에서는</th><th>그 대신 치른 값</th></tr>
+  <tr><td>RLC와 RRC의 끝점</td><td>eNB가 맡습니다.</td><td>eNB가 무거워집니다. 암호화에 쓰는 키도 eNB가 받아서 가집니다.</td></tr>
+  <tr><td>여러 Node B가 받은 신호 합치기(soft handover)</td><td>없앴습니다. Hard Handover만 씁니다.</td><td>Handover 순간에 짧은 끊김이 생깁니다. 그 사이 데이터를 잃지 않는 절차가 필요합니다(3장, 4장).</td></tr>
+  <tr><td>Node B들을 한곳에서 조정</td><td>eNB끼리 직접 주고받습니다.</td><td>이웃 eNB와 오가는 시그널링이 늘어납니다.</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 232" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="20" y="40" font-weight="700">3G (UMTS)</text>
+  <text x="20" y="58" font-size="11.5" fill="#5f6670">RLC는 RNC에</text>
+  <line x1="150" y1="62" x2="590" y2="62" stroke="#9aa3ad" stroke-width="2"/>
+  <circle cx="134" cy="62" r="16" fill="#fdf5e7" stroke="#c27a12"/><text x="134" y="67" text-anchor="middle" font-size="12">UE</text>
+  <rect x="300" y="42" width="100" height="40" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="350" y="67" text-anchor="middle">Node B</text>
+  <rect x="590" y="42" width="110" height="40" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="645" y="60" text-anchor="middle" font-weight="700">RNC</text><text x="645" y="76" text-anchor="middle" font-size="11" fill="#5f6670">RLC 재전송 판단</text>
+  <circle cx="158" cy="62" r="7" fill="#c0392b"><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0,0;424,0;0,0"/></circle>
+  <text x="430" y="104" text-anchor="middle" font-size="12" fill="#c0392b">Node B를 지나 RNC까지 갔다 와야 함 → 같은 시간에 왕복 1번</text>
+  <line x1="20" y1="122" x2="740" y2="122" stroke="#d9d6cf" stroke-dasharray="3 4"/>
+  <text x="20" y="150" font-weight="700">LTE</text>
+  <text x="20" y="168" font-size="11.5" fill="#5f6670">RLC는 eNB에</text>
+  <line x1="150" y1="172" x2="300" y2="172" stroke="#9aa3ad" stroke-width="2"/>
+  <circle cx="134" cy="172" r="16" fill="#fdf5e7" stroke="#c27a12"/><text x="134" y="177" text-anchor="middle" font-size="12">UE</text>
+  <rect x="300" y="152" width="130" height="40" rx="8" fill="#2f6fb3"/><text x="365" y="170" text-anchor="middle" font-weight="700" fill="#fff">eNB</text><text x="365" y="186" text-anchor="middle" font-size="11" fill="#dfe9f6">RLC 재전송 판단</text>
+  <circle cx="158" cy="172" r="7" fill="#2e8b57"><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0,0;134,0;0,0;134,0;0,0;134,0;0,0"/></circle>
+  <text x="452" y="168" font-size="12" fill="#1e7a45">판단하는 곳이 안테나 바로 옆</text>
+  <text x="452" y="186" font-size="12" fill="#1e7a45">→ 같은 시간에 왕복 3번</text>
+  <text x="380" y="220" text-anchor="middle" font-size="11.5" fill="#5f6670">두 점은 같은 빠르기로 움직입니다. 거리와 왕복 횟수는 예시입니다.</text>
+</svg>
+<figcaption>움직이는 그림: 재전송을 판단하는 곳(RLC)까지 점이 갔다가 돌아옵니다. 3G에서는 RNC까지, LTE에서는 eNB까지입니다. 길이가 짧아진 만큼 같은 시간에 더 여러 번 고칠 수 있습니다. 숫자는 예시입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>자원을 나눠 주는 곳이 기지국에 있을 때와 RNC에 있을 때, 채널이 1 ms마다 달라진다면 어떤 차이가 생길까요?</li>
+  <li>eNB가 RNC 없이 혼자 판단하면 이웃 셀과의 간섭 조정은 누가 어떻게 해야 할까요? (15장 eICIC와 이어집니다.)</li>
+</ul>
+<p class="basis"><b>근거</b>: 책 1.2절 p.8(HSPA에서 MAC-hs를 Node B에 두어 빠른 스케줄링), 1.5.1절 p.15(Node B와 RNC 두 노드 때문에 RLC 왕복이 길어 재전송이 늦다, MME가 eNB에 보안 키를 준다), 1.4절 p.13(UMTS는 soft, LTE는 hard handover). soft handover에서 uplink를 RNC가 합친다는 내용은 참고 C 9장의 WCDMA soft handover 설명(Fig 9.14 부근)에 있습니다. eNB끼리 잇는 X2는 참고 B Fig 1.2(p.11)에 보입니다. "그래서 3G는 RNC를 두었다"는 연결과 표의 "치른 값" 칸은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏠 일상 비유 ① — 회선교환 = "전세 낸 차선", 패킷교환 = "다 같이 쓰는 도로의 택배"</span>
@@ -170,6 +316,64 @@
 <p>2009~2010년 국내 이통 3사의 데이터 트래픽은 1년 만에 114~344% 늘었습니다. 스마트폰은 전체 단말의 13%였지만 트래픽은 78%를 차지했습니다. 대응책으로 <b>소형 셀(펨토, 피코) 고밀도 배치</b>(9장 HeNB, 15장 eICIC), <b>Wi-Fi 오프로딩</b>, 그리고 앞으로 늘어날 <b>M2M 단말</b>(MTC)이 꼽혔습니다. 책 뒷부분의 신기능들이 왜 필요한지 보여 주는 "동기"에 해당하는 절입니다.</p>
 </div>
 
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 답이 "작은 셀을 더 많이"인 이유</span>
+<p class="q">Q. 트래픽이 늘면 기지국 출력을 키우거나 더 빠른 변조를 쓰면 될 텐데, 왜 대응책이 "작은 셀을 더 촘촘히"일까?</p>
+<p>한 지역이 나를 수 있는 데이터 양은 대략 세 가지의 곱입니다. <b>주파수 폭 × Hz당 실어 보내는 bit(spectral efficiency) × 같은 주파수를 다시 쓰는 셀의 수</b>입니다.</p>
+<ul>
+  <li><b>주파수 폭</b>은 나라가 나눠 주는 한정된 자원입니다. 마음대로 늘릴 수 없습니다.</li>
+  <li><b>spectral efficiency</b>는 고차 변조와 MIMO로 올립니다(1.4절의 3~4배 목표). 그런데 높은 변조는 신호 품질이 좋을 때만 쓸 수 있습니다. 출력을 키우면 내 신호만 세지는 것이 아니라 옆 셀에 주는 간섭도 함께 커집니다.</li>
+  <li>그래서 해마다 몇 배씩 느는 트래픽을 따라가려면 세 번째 항, <b>셀의 수</b>를 늘리는 길이 남습니다. 셀이 작아지면 한 셀에 들어오는 사용자가 줄고, 한 사람이 받는 몫이 커집니다.</li>
+</ul>
+<table>
+  <tr><th>셀을 잘게 나누면 새로 생기는 문제</th><th>어디에서 다루나</th></tr>
+  <tr><td>셀 경계를 자주 넘습니다. Handover와 셀 재선택이 늘어납니다.</td><td>1.4절 Coverage 항목, 2장, 3장</td></tr>
+  <tr><td>큰 셀과 작은 셀이 같은 주파수에서 겹쳐 서로 간섭합니다.</td><td>15장 eICIC</td></tr>
+  <tr><td>가정용 기지국에는 아무나 붙으면 안 됩니다. 접속을 가려 받아야 합니다.</td><td>9장 HeNB</td></tr>
+</table>
+<p>Wi-Fi 오프로딩도 같은 생각입니다. 아주 작은 셀을 이동통신 주파수 밖에 하나 더 두는 셈입니다. 다만 책은 사람이 돌아다니기 때문에 이동통신망 자체의 진화가 가장 중요하다고 덧붙입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 256" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="190" y="22" text-anchor="middle" font-weight="700">큰 셀 하나</text>
+  <ellipse cx="190" cy="106" rx="160" ry="72" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/>
+  <path d="M190 92 l-9 24 h18 z" fill="#2f6fb3"/>
+  <circle cx="80" cy="100" r="5" fill="#c27a12"/><circle cx="110" cy="70" r="5" fill="#c27a12"/><circle cx="130" cy="130" r="5" fill="#c27a12"/><circle cx="150" cy="95" r="5" fill="#c27a12"/><circle cx="175" cy="150" r="5" fill="#c27a12"/><circle cx="200" cy="62" r="5" fill="#c27a12"/><circle cx="215" cy="130" r="5" fill="#c27a12"/><circle cx="240" cy="90" r="5" fill="#c27a12"/><circle cx="255" cy="150" r="5" fill="#c27a12"/><circle cx="275" cy="70" r="5" fill="#c27a12"/><circle cx="295" cy="120" r="5" fill="#c27a12"/><circle cx="160" cy="60" r="5" fill="#c27a12"/>
+  <text x="190" y="204" text-anchor="middle" font-size="12">셀 1개 · 사용자 12명</text>
+  <text x="190" y="222" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b">한 사람 몫 = 셀 용량의 1/12</text>
+  <text x="570" y="22" text-anchor="middle" font-weight="700">같은 넓이를 작은 셀 넷으로</text>
+  <ellipse cx="570" cy="112" rx="160" ry="72" fill="none" stroke="#9aa3ad" stroke-dasharray="5 4"/>
+  <g opacity="1"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="1;1;0.4;0.4" keyTimes="0;0.23;0.25;1"/>
+    <ellipse cx="500" cy="82" rx="64" ry="26" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.5"/>
+    <path d="M500 73 l-6 16 h12 z" fill="#2e8b57"/>
+    <circle cx="462" cy="84" r="5" fill="#c27a12"/><circle cx="530" cy="76" r="5" fill="#c27a12"/><circle cx="536" cy="90" r="5" fill="#c27a12"/>
+  </g>
+  <g opacity="0.4"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.4;0.4;1;1;0.4;0.4" keyTimes="0;0.23;0.25;0.48;0.5;1"/>
+    <ellipse cx="640" cy="82" rx="64" ry="26" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.5"/>
+    <path d="M640 73 l-6 16 h12 z" fill="#2e8b57"/>
+    <circle cx="602" cy="84" r="5" fill="#c27a12"/><circle cx="670" cy="76" r="5" fill="#c27a12"/><circle cx="676" cy="90" r="5" fill="#c27a12"/>
+  </g>
+  <g opacity="0.4"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.4;0.4;1;1;0.4;0.4" keyTimes="0;0.48;0.5;0.73;0.75;1"/>
+    <ellipse cx="500" cy="142" rx="64" ry="26" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.5"/>
+    <path d="M500 133 l-6 16 h12 z" fill="#2e8b57"/>
+    <circle cx="462" cy="144" r="5" fill="#c27a12"/><circle cx="530" cy="136" r="5" fill="#c27a12"/><circle cx="536" cy="150" r="5" fill="#c27a12"/>
+  </g>
+  <g opacity="0.4"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.4;0.4;1;1" keyTimes="0;0.73;0.75;1"/>
+    <ellipse cx="640" cy="142" rx="64" ry="26" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.5"/>
+    <path d="M640 133 l-6 16 h12 z" fill="#2e8b57"/>
+    <circle cx="602" cy="144" r="5" fill="#c27a12"/><circle cx="670" cy="136" r="5" fill="#c27a12"/><circle cx="676" cy="150" r="5" fill="#c27a12"/>
+  </g>
+  <text x="570" y="204" text-anchor="middle" font-size="12">셀 4개 · 셀마다 3명</text>
+  <text x="570" y="222" text-anchor="middle" font-size="12" font-weight="700" fill="#1e7a45">한 사람 몫 = 셀 용량의 1/3</text>
+  <text x="380" y="246" text-anchor="middle" font-size="11.5" fill="#5f6670">셀마다 같은 주파수를 다시 쓰고 간섭은 없다고 가정한 예시입니다.</text>
+</svg>
+<figcaption>움직이는 그림: 오른쪽의 작은 셀이 하나씩 켜집니다. 사용자 12명은 그대로인데 셀이 넷이 되면 한 셀을 나눠 쓰는 사람이 3명으로 줄어듭니다. 사람 수와 셀 수는 예시입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>셀의 반지름을 절반으로 줄이면 같은 넓이를 덮는 데 기지국이 몇 배 필요할까요? 그 비용과 설치 장소는 누가 마련할까요?</li>
+  <li>M2M 단말은 데이터는 적고 수는 많습니다. 이런 단말이 늘면 망에서 먼저 모자라는 것은 무선 자원일까요, 시그널링 처리 능력일까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 책 1.3절 p.10–11(트래픽 증가, femto와 pico를 쓴 고밀도 배치, Wi-Fi offload, 사람이 움직이므로 cellular 망의 진화가 가장 중요하다는 말, M2M 트래픽의 증가). 셀이 작으면 Handover가 늘어난다는 점은 1.4절 Coverage 항목에 있습니다. "세 가지의 곱"으로 푼 설명과 출력을 키울 때의 간섭 이야기는 책에 없는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <!-- ============================ 1.4 ============================ -->
 <h2 id="s1-4"><span class="num">1.4</span>LTE 요구사항</h2>
 
@@ -186,6 +390,43 @@
   <tr><td>Deployment</td><td>1.25 ~ 20 MHz</td><td>나라마다 다른 주파수 사정과 CDMA2000(1.25 MHz)에서의 전환을 고려했습니다.</td></tr>
   <tr><td>Service</td><td><b>패킷 기반 구조만</b> 사용</td><td>그래서 VoIP를 잘 지원하는 장치(ROHC, SPS, TTI bundling)가 프로토콜 스택에 들어갔습니다.</td></tr>
 </table>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 속도와 따로 "지연"을 요구한 이유</span>
+<p class="q">Q. 최대 속도만 높이면 빨라질 텐데, 왜 "연결 설정 100 ms"와 "패킷 전달 5 ms" 같은 지연을 따로 요구사항에 넣었을까?</p>
+<p><b>패킷 서비스는 짧게 쓰고 오래 쉬기 때문</b>입니다. 웹 페이지를 누르면 잠깐 데이터가 오가고, 읽는 동안에는 아무것도 흐르지 않습니다. 쉬는 동안에도 연결을 붙잡고 있으면 단말은 측정과 감시로 배터리를 쓰고, 망은 그 단말을 계속 관리해야 합니다. 그래서 쉬는 단말은 RRC_IDLE로 내려보냅니다. 그러면 다시 쓸 때마다 RRC_IDLE에서 RRC_CONNECTED로 올라오는 시간을 치릅니다. 작은 웹 페이지 하나가 뜨는 데 걸리는 시간은 최대 속도보다 이 설정 시간이 좌우합니다.</p>
+<table>
+  <tr><th>지연 요구사항이 없다면</th><th>생기는 문제</th></tr>
+  <tr><td>연결 설정이 느려도 됨</td><td>최대 속도는 높은데 누를 때마다 기다립니다. 사용자는 느리다고 느낍니다.</td></tr>
+  <tr><td>느린 설정을 피하려고 연결을 오래 붙잡음</td><td>단말 배터리가 빨리 닳습니다. 망이 동시에 관리할 연결도 늘어납니다.</td></tr>
+  <tr><td>패킷 전달이 느려도 됨</td><td>음성(20 ms마다 패킷 하나) 같은 실시간 서비스를 패킷으로 옮기기 어렵습니다.</td></tr>
+</table>
+<p>고른 타협점은 <b>"빨리 들어오고, 부담 없이 나간다"</b>입니다. 올라오는 시간이 짧으면 망은 단말을 마음 놓고 IDLE로 내릴 수 있습니다. 두 숫자의 조건도 다릅니다. 5 ms는 이미 연결된 단말이 좋은 조건에서 낼 수 있는 값이고, 100 ms는 IDLE에서 올라오는 시간입니다. 책도 낮은 지연이 언제나 최선은 아니고 배터리와 맞바꾸는 관계라고 적습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 226" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="380" y="22" text-anchor="middle" font-size="12" fill="#5f6670">웹 페이지를 한 번 눌렀을 때 (RRC_IDLE에서 출발)</text>
+  <text x="20" y="62" font-weight="700">설정이 느릴 때</text>
+  <rect x="170" y="44" width="350" height="30" rx="5" fill="#fde8e4" stroke="#c0392b"/><text x="345" y="64" text-anchor="middle" fill="#c0392b">연결 설정 (기다림)</text>
+  <rect x="520" y="44" width="90" height="30" rx="5" fill="#eef4fb" stroke="#2f6fb3"/><text x="565" y="64" text-anchor="middle" fill="#1f4f86">전송</text>
+  <text x="622" y="64" font-size="12" opacity="0.4">화면에 뜸<animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1" keyTimes="0;0.93;0.95;1"/></text>
+  <text x="170" y="92" font-size="12" fill="#c0392b">걸린 시간의 대부분이 설정입니다. 최대 속도를 올려도 줄지 않습니다.</text>
+  <text x="20" y="140" font-weight="700">설정이 빠를 때</text>
+  <text x="20" y="158" font-size="11.5" fill="#5f6670">(목표 100 ms)</text>
+  <rect x="170" y="122" width="56" height="30" rx="5" fill="#fde8e4" stroke="#c0392b"/><text x="198" y="142" text-anchor="middle" fill="#c0392b" font-size="12">설정</text>
+  <rect x="226" y="122" width="90" height="30" rx="5" fill="#eef4fb" stroke="#2f6fb3"/><text x="271" y="142" text-anchor="middle" fill="#1f4f86">전송</text>
+  <text x="328" y="142" font-size="12" opacity="0.4">화면에 뜸<animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1" keyTimes="0;0.31;0.33;1"/></text>
+  <text x="410" y="142" font-size="12" fill="#1e7a45">→ 남는 시간은 다시 IDLE로 쉬면서 배터리를 아낌</text>
+  <text x="170" y="170" font-size="12" fill="#1e7a45">전송에 걸리는 시간은 위와 같습니다. 줄어든 것은 설정뿐입니다.</text>
+  <g stroke="#5f6670" stroke-width="2"><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0,0;440,0;440,0" keyTimes="0;0.95;1"/><line x1="170" y1="38" x2="170" y2="78"/><line x1="170" y1="116" x2="170" y2="156"/></g>
+  <text x="380" y="212" text-anchor="middle" font-size="11.5" fill="#5f6670">막대 길이는 예시입니다. 세로선은 흐르는 시간입니다.</text>
+</svg>
+<figcaption>움직이는 그림: 세로선이 시간처럼 왼쪽에서 오른쪽으로 흐릅니다. 아래 줄은 일찍 "화면에 뜸"이 켜지고, 위 줄은 끝에 가서야 켜집니다. 두 줄의 전송 막대는 길이가 같습니다. 길이는 예시입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>설정 시간이 0에 가깝다면 RRC_CONNECTED에 오래 머물 이유가 있을까요? 반대로 설정에 몇 초가 걸린다면 망은 단말을 언제 IDLE로 내려야 할까요?</li>
+  <li>100 ms를 맞추려면 연결 설정 때 오가는 메시지 수와 거치는 노드 수는 어떻게 되어야 할까요? (1.5.1절의 노드 구성과 이어집니다.)</li>
+</ul>
+<p class="basis"><b>근거</b>: 책 1.4절 p.11–12(5 ms는 이미 연결된 상태에서 첫 전송이 성공하고 자원이 바로 주어질 때의 값, 100 ms는 RRC_IDLE에서 RRC_CONNECTED로 가는 시간, 낮은 지연은 단말 전력을 더 쓴다, RRC_CONNECTED를 오래 유지하면 측정과 시그널링과 망 관리가 더 든다), p.13(음성 codec은 20 ms마다 패킷을 만든다). "짧게 쓰고 오래 쉬므로 설정 시간이 체감을 좌우한다"는 설명과 표는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏠 일상 비유 — Soft vs Hard Handover = "구름사다리 건너기"</span>
@@ -239,6 +480,51 @@
   <tr><td><b>HSS</b> / <b>PCRF</b></td><td>HSS는 가입자 정보, 인증 정보를 저장하고, PCRF는 QoS와 과금 정책을 정합니다.</td></tr>
 </table>
 <p><b>S1 인터페이스</b>는 두 갈래입니다. <b>S1-MME</b>(eNB와 MME 사이, 시그널링)와 <b>S1-U</b>(eNB와 S-GW 사이, 사용자 데이터)입니다. 책의 미묘한 포인트도 하나 있습니다. "위치 갱신" 같은 시그널링은 MME로 가지만, 메신저 로그인 같은 <b>앱의 시그널링은 그냥 IP 패킷</b>이라 S-GW로 갑니다. 망 입장에서 "시그널링"은 <b>연결을 만들고 관리하는 메시지</b>만을 뜻합니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 시그널링과 데이터의 길을 가른 이유</span>
+<p class="q">Q. 3G의 기본 구조에서는 SGSN 한 장비가 시그널링과 사용자 데이터를 함께 다뤘는데, LTE는 왜 MME(시그널링)와 S-GW(데이터)로 쪼갰을까?</p>
+<p><b>두 가지 일은 늘어나는 까닭이 다르기 때문</b>입니다. 시그널링은 단말의 수와 움직임에 따라 늘어납니다(Attach, 위치 갱신, Paging). 사용자 데이터는 트래픽의 양에 따라 늘어납니다(영상, 다운로드). 스마트폰이 늘면 데이터가 먼저 불어납니다. M2M 단말이 늘면 데이터는 적은데 시그널링이 불어납니다. 한 장비가 둘 다 맡으면 한쪽만 모자라도 장비를 통째로 늘려야 합니다.</p>
+<p>일의 성격도 다릅니다. MME는 단말마다 상태를 기억하고 절차를 진행하는 <b>"판단하는" 장비</b>입니다. S-GW는 패킷을 받아 터널로 넘기는 <b>"나르는" 장비</b>입니다. 나르는 장비는 데이터가 지나는 길목에 있어야 하지만, 판단하는 장비는 꼭 그 길목에 있을 필요가 없습니다. S1이 S1-MME와 S1-U 두 갈래인 것도 같은 구분입니다.</p>
+<table>
+  <tr><th>한 장비에 묶어 두면</th><th>생기는 문제</th></tr>
+  <tr><td>데이터만 급증할 때</td><td>필요 없는 시그널링 처리 능력까지 함께 늘려야 합니다.</td></tr>
+  <tr><td>단말 수가 늘어 시그널링만 급증할 때</td><td>필요 없는 데이터 전달 능력까지 함께 늘려야 합니다.</td></tr>
+  <tr><td>시그널링이 몰려 장비가 바쁠 때</td><td>이미 흐르던 사용자 데이터까지 느려질 수 있습니다.</td></tr>
+</table>
+<p>치른 값은 <b>장비 사이의 대화</b>입니다. 둘로 나누면 그 사이에 인터페이스(S11)가 생깁니다. Bearer를 만들거나 바꿀 때마다 MME와 S-GW가 메시지를 주고받아야 하고, 두 장비가 같은 단말에 대해 같은 상태를 알고 있어야 합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="40" y="96" width="110" height="52" rx="8" fill="#2f6fb3"/><text x="95" y="127" text-anchor="middle" font-weight="700" fill="#fff">eNB</text>
+  <line x1="150" y1="110" x2="300" y2="56" stroke="#7a4bb5" stroke-width="2"/>
+  <line x1="150" y1="134" x2="300" y2="188" stroke="#2f6fb3" stroke-width="2"/>
+  <text x="150" y="60" font-size="12" fill="#5a2f95">S1-MME</text>
+  <text x="150" y="190" font-size="12" fill="#1f4f86">S1-U</text>
+  <rect x="310" y="22" width="120" height="50" rx="8" fill="none" stroke="#7a4bb5" stroke-dasharray="5 4" opacity="0.4"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25" keyTimes="0;0.1;0.2;0.45;0.5"/></rect>
+  <rect x="300" y="32" width="120" height="50" rx="8" fill="#f4effb" stroke="#7a4bb5" stroke-width="1.5"/><text x="360" y="54" text-anchor="middle" font-weight="700" fill="#5a2f95">MME</text><text x="360" y="72" text-anchor="middle" font-size="11.5" fill="#5f6670">판단하는 장비</text>
+  <rect x="310" y="174" width="120" height="50" rx="8" fill="none" stroke="#2f6fb3" stroke-dasharray="5 4" opacity="0.4"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25" keyTimes="0;0.55;0.65;0.95;1"/></rect>
+  <rect x="300" y="164" width="120" height="50" rx="8" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/><text x="360" y="186" text-anchor="middle" font-weight="700" fill="#1f4f86">S-GW</text><text x="360" y="204" text-anchor="middle" font-size="11.5" fill="#5f6670">나르는 장비</text>
+  <circle cx="150" cy="110" r="5" fill="#7a4bb5"><animateTransform attributeName="transform" type="translate" dur="4s" begin="0s" repeatCount="indefinite" values="0,0;150,-54"/></circle>
+  <circle cx="150" cy="134" r="7" fill="#2f6fb3"><animateTransform attributeName="transform" type="translate" dur="2s" begin="0s" repeatCount="indefinite" values="0,0;150,54"/></circle>
+  <circle cx="150" cy="134" r="7" fill="#2f6fb3"><animateTransform attributeName="transform" type="translate" dur="2s" begin="0.66s" repeatCount="indefinite" values="0,0;150,54"/></circle>
+  <circle cx="150" cy="134" r="7" fill="#2f6fb3"><animateTransform attributeName="transform" type="translate" dur="2s" begin="1.33s" repeatCount="indefinite" values="0,0;150,54"/></circle>
+  <text x="450" y="38" font-weight="700" fill="#5a2f95">시그널링</text>
+  <text x="450" y="58" font-size="12">늘어나는 까닭: 단말 수와 움직임</text>
+  <text x="450" y="76" font-size="12" fill="#5f6670">(Attach, 위치 갱신, Paging)</text>
+  <text x="450" y="94" font-size="12" fill="#5a2f95">→ 모자라면 MME만 늘림</text>
+  <text x="450" y="170" font-weight="700" fill="#1f4f86">사용자 데이터</text>
+  <text x="450" y="190" font-size="12">늘어나는 까닭: 트래픽의 양</text>
+  <text x="450" y="208" font-size="12" fill="#5f6670">(영상, 다운로드)</text>
+  <text x="450" y="226" font-size="12" fill="#1f4f86">→ 모자라면 S-GW만 늘림</text>
+  <text x="20" y="240" font-size="11.5" fill="#5f6670">점의 수와 빠르기는 예시입니다.</text>
+</svg>
+<figcaption>움직이는 그림: 보라 점(시그널링)은 MME로, 파란 점(사용자 데이터)은 S-GW로 따로 흐릅니다. 점선 상자는 "모자란 쪽만 한 대 더 놓는다"는 뜻으로 번갈아 켜집니다. "판단하는 장비, 나르는 장비"는 이 노트의 표현입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>eNB 뒤쪽에서 시그널링(S1-MME)은 SCTP를, 사용자 데이터(S1-U)는 GTP-U over UDP를 씁니다(1.5.3절). 왜 전송 방식까지 다르게 골랐을까요?</li>
+  <li>IDLE 단말에게 데이터가 오면 S-GW는 패킷을 잠시 보관하고 MME가 Paging을 시작합니다. 두 장비가 나뉘어 있으므로 이 순간에 꼭 있어야 하는 것은 무엇일까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 책 1.5.1절 p.14–17(MME는 UE와 시그널링을 주고받는 코어의 중심 노드, S-GW는 mobility anchor이자 사용자 데이터의 통로, S1은 S1-MME와 S1-U 두 갈래), 1.3절 p.11(M2M 통신의 증가). 3G에서 control plane과 user plane이 모두 SGSN을 지나는 구조와, HSPA 이후 direct tunnel이 선택 사항으로 들어온 것은 참고 B 1.5.1절 Fig 1.1(p.10)에 있습니다. S11은 참고 B Fig 1.2(p.11)에 보입니다. "따로 늘릴 수 있도록 나눴다"는 이유와 표는 책에 없는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏠 일상 비유 — EPS = "택배 회사"</span>
@@ -344,6 +630,54 @@
 <p><b>ARP</b>(Allocation and Retention Priority)는 QCI와 별개입니다. 망이 붐빌 때 <b>새 Bearer를 받아줄지, 기존 Bearer 중 무엇을 끊을지</b> 정하는 순위입니다. Priority(1~15), Pre-emption capability(남의 자원을 뺏을 수 있나), Pre-emption vulnerability(내 자원을 뺏길 수 있나)로 구성됩니다.</p>
 </div>
 
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 패킷 표시가 아니라 "통로"에 QoS를 붙인 이유</span>
+<p class="q">Q. IP 패킷 헤더에 "급함" 표시만 붙여도 될 텐데, 왜 Bearer라는 통로를 미리 만들어 놓고 QoS를 통로에 붙일까?</p>
+<p><b>무선 구간에서는 패킷이 오기 전에 정해 둬야 하는 것이 많기 때문</b>입니다. 잃어버린 것을 재전송으로 메울지(RLC AM) 그냥 넘어갈지(UM), 어느 흐름을 먼저 내보낼지, 속도를 보장하려면 자원을 얼마나 남겨 둘지. 이런 것은 패킷 하나를 보고 그때그때 바꿀 수 없습니다. UE와 eNB 양쪽에 같은 설정이 미리 깔려 있어야 합니다. 아래 spec 확인 ③에서 보듯 DRB 하나에는 PDCP, RLC, Logical Channel 설정이 한 묶음으로 달려 있습니다.</p>
+<table>
+  <tr><th>패킷 표시만 쓴다면</th><th>생기는 문제</th></tr>
+  <tr><td>속도 보장(GBR)</td><td>표시는 "부탁"일 뿐입니다. 자원이 모자랄 때 미리 거절하거나(admission control) 다른 것을 끊을(ARP) 근거가 없습니다.</td></tr>
+  <tr><td>Uplink</td><td>eNB는 단말 버퍼 속의 패킷을 볼 수 없습니다. 어떤 성격의 데이터가 얼마나 쌓였는지 통로 묶음 단위로 보고받아야 자원을 줄 수 있습니다(6장 BSR).</td></tr>
+  <tr><td>손실과 지연</td><td>음성과 파일이 한 RLC를 지나면 둘 중 한쪽에 맞춘 설정을 같이 써야 합니다.</td></tr>
+  <tr><td>표시를 붙이는 사람</td><td>앱이 스스로 붙이면 모두가 "급함"이라고 적습니다. 망이 정책으로 정해야 요금과도 맞습니다.</td></tr>
+</table>
+<p>치른 값은 <b>시그널링과 개수 제한</b>입니다. 통로를 만들고 없앨 때마다 NAS와 RRC 메시지가 오갑니다. 단말 한 대의 DRB는 최대 11개입니다. 그래서 흐름마다 통로를 만들지 않고, 성격이 같은 흐름을 한 Bearer에 모읍니다. QCI를 번호로 정한 것도 같은 절약입니다. 지연, 손실률, 우선순위를 매번 다 보내지 않고 번호 하나로 가리킵니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 246" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="20" y="34" font-weight="700">통로 하나</text>
+  <text x="20" y="62" font-size="12" fill="#5f6670">구분 없이 한 줄</text>
+  <rect x="170" y="40" width="444" height="36" rx="6" fill="#f3f1ec" stroke="#9aa3ad"/>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0,0;200,0"/>
+    <rect x="180" y="46" width="48" height="24" rx="4" fill="#c27a12"/><text x="204" y="63" text-anchor="middle" font-size="11" fill="#fff">음성</text><rect x="236" y="46" width="48" height="24" rx="4" fill="#6b7280"/><text x="260" y="63" text-anchor="middle" font-size="11" fill="#fff">파일</text><rect x="292" y="46" width="48" height="24" rx="4" fill="#6b7280"/><text x="316" y="63" text-anchor="middle" font-size="11" fill="#fff">파일</text><rect x="348" y="46" width="48" height="24" rx="4" fill="#6b7280"/><text x="372" y="63" text-anchor="middle" font-size="11" fill="#fff">파일</text>
+  </g>
+  <text x="626" y="54" font-size="12" fill="#c0392b">음성이 파일 뒤에서</text>
+  <text x="626" y="72" font-size="12" fill="#c0392b">기다림 → 늦음</text>
+  <line x1="20" y1="96" x2="740" y2="96" stroke="#d9d6cf" stroke-dasharray="3 4"/>
+  <text x="20" y="120" font-weight="700">Bearer 둘로 나눔</text>
+  <text x="20" y="148" font-size="12" fill="#8a4b00">QCI 1 · RLC UM</text>
+  <rect x="170" y="126" width="444" height="36" rx="6" fill="#fdf5e7" stroke="#c27a12"/>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0,0;380,0;0,0;380,0;0,0;380,0" keyTimes="0;0.33;0.331;0.66;0.661;1"/>
+    <rect x="180" y="132" width="48" height="24" rx="4" fill="#c27a12"/><text x="204" y="149" text-anchor="middle" font-size="11" fill="#fff">음성</text>
+  </g>
+  <text x="626" y="140" font-size="12" fill="#1e7a45">음성이 먼저 나감</text>
+  <text x="626" y="158" font-size="12" fill="#5f6670">(잃어도 재전송 안 함)</text>
+  <text x="20" y="192" font-size="12" fill="#1f4f86">QCI 9 · RLC AM</text>
+  <rect x="170" y="170" width="444" height="36" rx="6" fill="#eef4fb" stroke="#2f6fb3"/>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0,0;200,0"/>
+    <rect x="236" y="176" width="48" height="24" rx="4" fill="#6b7280"/><text x="260" y="193" text-anchor="middle" font-size="11" fill="#fff">파일</text><rect x="292" y="176" width="48" height="24" rx="4" fill="#6b7280"/><text x="316" y="193" text-anchor="middle" font-size="11" fill="#fff">파일</text><rect x="348" y="176" width="48" height="24" rx="4" fill="#6b7280"/><text x="372" y="193" text-anchor="middle" font-size="11" fill="#fff">파일</text>
+  </g>
+  <text x="626" y="184" font-size="12" fill="#1e7a45">파일은 천천히,</text>
+  <text x="626" y="202" font-size="12" fill="#1e7a45">대신 빠짐없이</text>
+  <text x="380" y="234" text-anchor="middle" font-size="11.5" fill="#5f6670">두 통로는 RLC 모드와 우선순위가 미리 다르게 설정됩니다. 빠르기는 예시입니다.</text>
+</svg>
+<figcaption>움직이는 그림: 위는 통로가 하나라서 음성이 파일 뒤에 줄을 섭니다. 아래는 Bearer가 둘이라서 음성 통로의 패킷이 먼저 여러 번 지나갑니다. QCI 1에 UM, QCI 9에 AM을 쓰는 것은 흔한 설정의 예입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>Default Bearer 하나로 모든 서비스를 나르면 무엇이 편해지고 무엇이 불가능해질까요?</li>
+  <li>QCI 표에 없는 새로운 성격의 서비스가 나오면 어떻게 해야 할까요? 번호 표를 늘리는 것과 파라미터를 직접 보내는 것 중 어느 쪽이 나을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 책 1.5.2절 p.18(서비스마다 요구가 달라 흐름을 서로 다른 bearer에 싣는다, bearer는 QoS 제어의 단위), 1.5.1절 p.17(eNB의 Radio admission control). DRB 하나에 설정이 묶여 있다는 점과 최대 11개라는 점은 이 페이지의 TS 36.331 §6.3.2 확인에 있습니다. 망이 QoS를 정한다는 점은 참고 A 1.6절에서 본 내용입니다. "패킷 표시만으로는 안 되는 이유"를 정리한 표는 책과 spec에 없는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">🏠 일상 비유 — Bearer = "택배 배송 등급", Bearer 계층 = "구간별 운송 수단"</span>
 <figure class="illu">
 <svg viewBox="0 0 760 270" font-family="Malgun Gothic, sans-serif" font-size="13">
@@ -446,6 +780,59 @@ maxDRB <span class="k">INTEGER</span> ::= 11   <span class="c">-- Maximum number
 </table>
 </div>
 
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 계층을 셋으로 나눈 이유</span>
+<p class="q">Q. 한 계층이 암호화, 분할, 재전송, 스케줄링을 다 하면 header도 줄고 간단할 텐데, 왜 PDCP, RLC, MAC으로 나눴을까?</p>
+<p><b>세 계층은 일하는 단위와 개수가 다르기 때문</b>입니다.</p>
+<table>
+  <tr><th>계층</th><th>몇 개 있나</th><th>일하는 단위</th><th>그래서 맡는 일</th></tr>
+  <tr><td><b>PDCP</b></td><td>Radio Bearer마다 하나</td><td>IP 패킷 하나</td><td>패킷마다 번호 붙이기, 암호화, header 압축</td></tr>
+  <tr><td><b>RLC</b></td><td>Radio Bearer마다 (방향별로 하나씩일 수 있음)</td><td>MAC이 이번에 허락한 크기</td><td>그 크기에 맞춰 자르고 잇기, 빠진 조각 다시 보내기</td></tr>
+  <tr><td><b>MAC</b></td><td>UE에 하나</td><td>1 ms(TTI)에 보내는 transport block 하나</td><td>여러 Bearer의 데이터를 한 블록에 나눠 담기, HARQ</td></tr>
+</table>
+<p>위의 두 계층은 Bearer마다 설정이 달라야 합니다. 음성 Bearer는 header 압축을 켜고 재전송 없이(UM) 씁니다. 웹 Bearer는 재전송을 켜서(AM) 씁니다. 반대로 무선 자원은 단말에 한 덩어리로 주어집니다. 그것을 나누는 MAC은 모든 Bearer를 한눈에 봐야 합니다. <b>"Bearer마다 따로"와 "단말에 하나"는 한 계층 안에 같이 있을 수 없습니다.</b> 그 사이에 경계가 생깁니다.</p>
+<p>경계가 있으면 한 층만 옮기거나 바꿀 수도 있습니다. 1.2절의 HSPA가 그 예입니다. 3G는 스케줄링을 맡는 MAC-hs만 Node B로 내리고 RLC는 RNC에 남겼습니다. 계층이 한 덩어리였다면 할 수 없는 일입니다.</p>
+<p>치른 값은 <b>겹침</b>입니다. 계층마다 header가 붙습니다. 번호도 PDCP와 RLC가 따로 매깁니다. 재전송도 HARQ와 ARQ 두 곳에 있습니다(아래 비유 참고).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 266" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <g opacity="1"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="1;1;0.4;0.4" keyTimes="0;0.313;0.333;1"/>
+    <text x="155" y="22" text-anchor="middle" font-weight="700">SRB1 (시그널링)</text>
+    <rect x="60" y="32" width="190" height="46" rx="8" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/>
+    <text x="155" y="51" text-anchor="middle" font-weight="700" fill="#1f4f86">PDCP</text><text x="155" y="69" text-anchor="middle" font-size="11.5">무결성 보호 + 암호화</text>
+    <rect x="60" y="86" width="190" height="46" rx="8" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.5"/>
+    <text x="155" y="105" text-anchor="middle" font-weight="700" fill="#1e7a45">RLC</text><text x="155" y="123" text-anchor="middle" font-size="11.5">AM (재전송 함)</text>
+    <line x1="155" y1="132" x2="155" y2="150" stroke="#5f6670" stroke-width="2"/>
+  </g>
+  <g opacity="0.4"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.4;0.4;1;1;0.4;0.4" keyTimes="0;0.313;0.333;0.647;0.667;1"/>
+    <text x="380" y="22" text-anchor="middle" font-weight="700">DRB 1 (음성)</text>
+    <rect x="285" y="32" width="190" height="46" rx="8" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/>
+    <text x="380" y="51" text-anchor="middle" font-weight="700" fill="#1f4f86">PDCP</text><text x="380" y="69" text-anchor="middle" font-size="11.5">header 압축 켬 + 암호화</text>
+    <rect x="285" y="86" width="190" height="46" rx="8" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.5"/>
+    <text x="380" y="105" text-anchor="middle" font-weight="700" fill="#1e7a45">RLC</text><text x="380" y="123" text-anchor="middle" font-size="11.5">UM (재전송 안 함)</text>
+    <line x1="380" y1="132" x2="380" y2="150" stroke="#5f6670" stroke-width="2"/>
+  </g>
+  <g opacity="0.4"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.4;0.4;1;1" keyTimes="0;0.647;0.667;1"/>
+    <text x="605" y="22" text-anchor="middle" font-weight="700">DRB 2 (웹)</text>
+    <rect x="510" y="32" width="190" height="46" rx="8" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/>
+    <text x="605" y="51" text-anchor="middle" font-weight="700" fill="#1f4f86">PDCP</text><text x="605" y="69" text-anchor="middle" font-size="11.5">header 압축 끔 + 암호화</text>
+    <rect x="510" y="86" width="190" height="46" rx="8" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.5"/>
+    <text x="605" y="105" text-anchor="middle" font-weight="700" fill="#1e7a45">RLC</text><text x="605" y="123" text-anchor="middle" font-size="11.5">AM (재전송 함)</text>
+    <line x1="605" y1="132" x2="605" y2="150" stroke="#5f6670" stroke-width="2"/>
+  </g>
+  <rect x="60" y="150" width="640" height="50" rx="8" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.5"/>
+  <text x="380" y="170" text-anchor="middle" font-weight="700" fill="#8a4b00">MAC — UE에 하나</text>
+  <text x="380" y="189" text-anchor="middle" font-size="12">1 ms마다 세 RB의 데이터를 transport block 하나에 나눠 담음 · HARQ</text>
+  <rect x="60" y="208" width="640" height="26" rx="8" fill="#e9e6df" stroke="#9aa3ad"/><text x="380" y="226" text-anchor="middle" font-size="12">PHY</text>
+  <text x="380" y="254" text-anchor="middle" font-size="11.5" fill="#5f6670">위 두 줄은 RB마다 따로 있고 설정도 다릅니다. MAC과 PHY는 모두가 함께 씁니다.</text>
+</svg>
+<figcaption>움직이는 그림: 위쪽 세 기둥(RB마다 있는 PDCP와 RLC)이 차례로 켜지고, 아래의 MAC과 PHY는 늘 켜져 있습니다. 기둥마다 적힌 설정은 흔한 예이며, SRB1의 PDCP에는 header 압축이 없습니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>PDCP의 번호와 RLC의 번호는 왜 하나로 합치지 않았을까요? Handover로 eNB가 바뀔 때 둘 중 무엇이 살아남아야 할까요? (4장)</li>
+  <li>Control Plane(RRC)과 User Plane(IP)이 PDCP 아래 계층을 똑같이 쓰면 어떤 이점이 있을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 계층별 역할은 책 1.5.3절 p.21–24에 있습니다. TS 36.323 v10.3.0 §4.2.1(<a href="../../specs/4G/ts_136323v100300p.pdf#page=9">PDF p.9</a>)은 RB마다 PDCP entity가 하나이고 각 PDCP entity가 RLC entity 하나 또는 둘(방향별)과 이어진다고 적습니다. TS 36.321 v10.10.0 §4.2.1(<a href="../../specs/4G/ts_136321v101000p.pdf#page=9">PDF p.9</a>)은 MAC entity를 UE에 하나, E-UTRAN에 하나로 정의합니다. MAC-hs 이야기는 책 1.2절 p.8입니다. "개수와 단위가 달라서 나눴다"는 설명과 "치른 값"은 책과 spec에 없는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">🏠 일상 비유 — 프로토콜 스택 = "택배 포장 라인"</span>
 <figure class="illu">
 <svg viewBox="0 0 760 360" font-family="Malgun Gothic, sans-serif" font-size="13">
@@ -529,6 +916,50 @@ maxDRB <span class="k">INTEGER</span> ::= 11   <span class="c">-- Maximum number
   <tr><td>Soft channel bits</td><td class="c">250 368</td><td class="c">1 237 248</td><td class="c">1 237 248</td><td class="c">1 827 072</td><td class="c">3 667 200</td></tr>
 </table>
 <p class="src">※ 책 본문에 "category 3 … 1 237 238 soft channel bits"라고 적혀 있지만, 표와 spec 값은 1 237 248입니다(본문 오타).</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — Category가 Mbps가 아니라 "TTI당 bits"인 이유</span>
+<p class="q">Q. "이 단말은 최대 100 Mbps"라고 한 줄만 적으면 될 텐데, 왜 Category 표는 TTI당 transport block bits와 soft channel bits 같은 낯선 숫자로 정의할까?</p>
+<p><b>eNB가 결정을 내리는 단위로 적어야 바로 쓸 수 있기 때문</b>입니다. eNB의 scheduler는 1 ms(TTI)마다 "이 단말에 이번에 몇 bit를 보낼까"를 정합니다. Mbps는 1초 동안의 평균입니다. 한 TTI에 얼마까지 몰아 보내도 되는지는 알려 주지 않습니다. "한 TTI에 받을 수 있는 최대 bits"로 적어 두면 scheduler가 그 값을 그대로 상한으로 씁니다. 표의 Mbps는 그 값에 1초의 TTI 수(1000)를 곱한 것입니다. Cat 3은 102 048 bits × 1000 ≈ 102 Mbps입니다.</p>
+<p><b>soft channel bits는 HARQ에 쓰는 메모리의 크기</b>입니다. 단말은 틀린 블록을 버리지 않고 보관했다가 재전송과 합쳐서 다시 풉니다. 보관할 자리가 모자라면 합칠 수 없습니다. 메모리는 단말의 값과 바로 이어지므로, 이것도 Category마다 최소 크기를 정해 둡니다.</p>
+<table>
+  <tr><th>Mbps 한 줄만 알린다면</th><th>생기는 문제</th></tr>
+  <tr><td>한 TTI에 큰 블록을 몰아서 줌</td><td>1초 평균은 한도 안이어도 그 순간 단말이 처리하지 못합니다.</td></tr>
+  <tr><td>HARQ 메모리 크기를 모름</td><td>단말이 재전송을 합칠 수 있는지 eNB가 알 수 없습니다.</td></tr>
+  <tr><td>"최대 속도"를 재는 조건이 제조사마다 다름</td><td>같은 숫자를 적어도 실제 능력이 달라서, 시험으로 확인하기 어렵습니다.</td></tr>
+</table>
+<p>타협점도 있습니다. Category는 다섯 칸뿐인 <b>거친 눈금</b>입니다. 능력이 두 칸 사이에 있는 단말은 아래 칸으로 알려야 하고, 남는 능력은 쓰이지 않습니다. 정밀함을 조금 버리고 짧은 시그널링과 분명한 기준을 얻었습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 240" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="60" y="26" font-weight="700" fill="#c0392b">Cat 3의 상한: 한 TTI에 102 048 bits</text>
+  <line x1="50" y1="70" x2="482" y2="70" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <line x1="50" y1="180" x2="482" y2="180" stroke="#5f6670" stroke-width="1.5"/>
+  <rect x="60" y="120" width="46" height="60" fill="#2f6fb3" opacity="1"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="1;1;0.4;0.4" keyTimes="0;0.105;0.125;1"/></rect>
+  <rect x="112" y="70" width="46" height="110" fill="#2f6fb3" opacity="0.4"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.4;0.4;1;1;0.4;0.4" keyTimes="0;0.105;0.125;0.23;0.25;1"/></rect>
+  <rect x="164" y="90" width="46" height="90" fill="#2f6fb3" opacity="0.4"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.4;0.4;1;1;0.4;0.4" keyTimes="0;0.23;0.25;0.355;0.375;1"/></rect>
+  <rect x="216" y="150" width="46" height="30" fill="#2f6fb3" opacity="0.4"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.4;0.4;1;1;0.4;0.4" keyTimes="0;0.355;0.375;0.48;0.5;1"/></rect>
+  <rect x="268" y="70" width="46" height="110" fill="#2f6fb3" opacity="0.4"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.4;0.4;1;1;0.4;0.4" keyTimes="0;0.48;0.5;0.605;0.625;1"/></rect>
+  <rect x="320" y="105" width="46" height="75" fill="#2f6fb3" opacity="0.4"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.4;0.4;1;1;0.4;0.4" keyTimes="0;0.605;0.625;0.73;0.75;1"/></rect>
+  <rect x="372" y="80" width="46" height="100" fill="#2f6fb3" opacity="0.4"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.4;0.4;1;1;0.4;0.4" keyTimes="0;0.73;0.75;0.855;0.875;1"/></rect>
+  <rect x="424" y="130" width="46" height="50" fill="#2f6fb3" opacity="0.4"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.4;0.4;1;1" keyTimes="0;0.855;0.875;1"/></rect>
+  <rect x="372" y="40" width="46" height="30" fill="#fde8e4" stroke="#c0392b" stroke-dasharray="4 3" opacity="0.4"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3;0.3" keyTimes="0;0.73;0.75;0.855;0.875;1"/></rect>
+  <text x="426" y="52" font-size="12" fill="#c0392b">이만큼 더 주면</text>
+  <text x="426" y="66" font-size="12" fill="#c0392b">처리 못 함</text>
+  <text x="266" y="198" text-anchor="middle" font-size="12" fill="#5f6670">막대 하나 = TTI(1 ms) 하나에 eNB가 보낸 bits</text>
+  <rect x="540" y="84" width="206" height="96" rx="10" fill="#f4effb" stroke="#7a4bb5" stroke-width="1.5"/>
+  <text x="643" y="106" text-anchor="middle" font-weight="700" fill="#5a2f95">HARQ용 메모리</text>
+  <text x="643" y="126" text-anchor="middle" font-size="12">1 237 248 soft channel bits</text>
+  <text x="643" y="150" text-anchor="middle" font-size="12" fill="#5f6670">틀린 블록을 보관했다가</text>
+  <text x="643" y="168" text-anchor="middle" font-size="12" fill="#5f6670">재전송과 합쳐서 다시 풂</text>
+  <text x="380" y="226" text-anchor="middle" font-size="12">102 048 bits × 1초에 1000 TTI ≈ 102 Mbps · 막대 높이는 예시입니다.</text>
+</svg>
+<figcaption>움직이는 그림: 막대가 TTI 순서대로 켜집니다. 어느 막대도 빨간 점선(Category의 상한)을 넘지 않습니다. 점선 위의 빨간 칸은 "넘겨 주면 안 되는 양"을 뜻합니다. 두 숫자는 위 표의 Category 3 값입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>DL과 UL의 능력을 Category 번호 하나로 묶으면 무엇이 불편할까요? (아래 spec 확인의 Rel-12 변화와 이어집니다.)</li>
+  <li>Category의 값이 최소 요구치가 아니라 "평균 성능"이었다면 eNB는 그 숫자를 믿고 자원을 줄 수 있을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 책 1.6절 p.24–25(eNB가 단말 능력을 알아야 하는 이유, 수천 가지 조합 대신 category, 표의 값은 최소 요구치). TS 36.306 v10.15.0 §4.1(<a href="../../specs/4G/ts_136306v101500p.pdf#page=10">PDF p.10</a>)의 표가 TTI당 transport block bits와 soft channel bits로 Category를 정의합니다. §4.2.1.3(<a href="../../specs/4G/ts_136306v101500p.pdf#page=11">PDF p.11</a>)은 soft channel bits를 HARQ 처리에 쓸 수 있는 총량이라고 적습니다. "scheduler의 단위라서 그렇게 적는다"는 설명, 메모리와 단말 값의 관계, 시험 이야기는 spec에 없는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏠 일상 비유 — UE Category = "옷 사이즈 S / M / L / XL"</span>
