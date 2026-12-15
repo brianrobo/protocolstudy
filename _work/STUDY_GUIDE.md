@@ -202,7 +202,7 @@ bash _work/render.sh ch03-rrc.html dark 9000      # 다크 모드 일부 확인
 
 - **GitHub 비공개 저장소** https://github.com/brianrobo/protocolstudy (브랜치 main, 이 저장소의 커밋 이메일은 ryun2018@gmail.com로 로컬 설정)에 프로젝트 루트를 올립니다. 올리는 것: `study/`, `_work/`(가이드·스크립트), `README.md`, `.gitignore`, `.gitattributes`, `LTE and LTE Adv.mm`.
 - **절대 올리지 않는 것**(`.gitignore`): 책 PDF 4권(`*.pdf`), 책 텍스트 `_work/book_text/`(저작권), `specs/`(ETSI 원본, 웹에서는 링크로 대체), `_work/render/`.
-- **Cloudflare Workers(정적 자산)**가 저장소를 가져가 무료로 호스팅합니다(새 대시보드에는 Pages 메뉴가 따로 없음). 루트의 `wrangler.jsonc`가 `study/`를 올리도록 지정합니다. 대시보드: Workers & Pages → Create application → From Git repository → protocolstudy, 프로젝트 이름 `protocolstudy`(wrangler.jsonc의 name과 같아야 함), Build command 비움, Deploy command `npx wrangler deploy`. push하면 자동 재배포.
+- **Cloudflare Workers(정적 자산)**가 저장소를 가져가 무료로 호스팅합니다(새 대시보드에는 Pages 메뉴가 따로 없음). 루트의 `wrangler.jsonc`가 `study/`를 올리도록 지정합니다. 대시보드: Workers & Pages → Create application → From Git repository → protocolstudy, 프로젝트 이름 `protocolstudy`(wrangler.jsonc의 name과 같아야 함), Build command 비움, Deploy command `npx wrangler deploy`. push하면 자동 재배포. **사이트 주소: https://protocolstudy.ryun2018.workers.dev** (`.html` 주소는 확장자 없는 주소로 307 리다이렉트됨, 정상). `study/` 밖의 파일(README, 가이드)은 웹에서 404로 공개되지 않음.
 - 웹에서 열면 `assets/theme.js`의 `fixLinksOnline()`이 링크를 바꿉니다: `../specs/…/ts_NNNNNNvXXYYZZp.pdf#page=N` → ETSI 공식 URL(`…/etsi_ts/<범위>/<번호>/XX.YY.ZZ_60/…pdf#page=N`), 책 PDF 링크는 끄고 "PC에서만 열림" 표시. PC(file://)에서는 그대로 로컬 PDF.
 - 새 spec 링크도 `../specs/<세대>/ts_…p.pdf` 형식을 지키면 웹에서 자동으로 ETSI로 연결됩니다.
 - 장을 끝낼 때마다 커밋하고 push합니다. 커밋 메시지는 한국어로 짧게(예: "3장 RRC 추가").
