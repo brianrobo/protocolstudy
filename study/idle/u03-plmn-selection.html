@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>단원 3 PLMN 선택 — Idle Mode 학습 노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav class="toc">
+  <a class="home" href="index.html">← Idle Mode 목차</a>
+  <ol>
+    <li><a href="#intro">3.0 이 단원에서 읽는 곳</a></li>
+    <li><a href="#s1">3.1 PLMN selection — AS와 NAS가 주고받는 것 (§5.1, §5.1.2.1)</a></li>
+    <li><a href="#s2">3.2 E-UTRA case ① 찾기와 high quality 기준 (§5.1.2.2)</a></li>
+    <li><a href="#s3">3.3 E-UTRA case ② 멈추기, 기억, 그다음 · 다른 RAT (§5.1.2.2–§5.1.2.5)</a></li>
+    <li><a href="#s4">3.4 NAS 쪽 ① PLMN의 종류와 두 가지 mode (TS 23.122)</a></li>
+    <li><a href="#s5">3.5 NAS 쪽 ② 자동 mode의 순서, 수동 mode (TS 23.122 §4.4.3.1)</a></li>
+    <li><a href="#s6">3.6 NAS 쪽 ③ 더 높은 순위 PLMN을 주기적으로 찾기 (TS 23.122 §4.4.3.3)</a></li>
+    <li><a href="#gen">＋ 최신판 · 5G · 3G · 2G와 비교</a></li>
+    <li><a href="#summary">핵심 정리 · 셀프 퀴즈</a></li>
+  </ol>
+</nav>
+<main>
+<header class="chapter-head">
+  <div class="kicker">단원 3 · TS 36.304 v10.9.0 §5.1 · PDF p.15–16 · TS 23.122 v10.5.0 §4.4.3</div>
+  <h1>PLMN 선택 — 찾는 것은 AS, 고르는 것은 NAS</h1>
+  <p>TS 36.304의 §5.1은 한 쪽 남짓입니다. 여기에 적힌 것은 <b>AS가 PLMN을 찾아서 NAS에 보고하는 방법</b>뿐입니다. 어느 PLMN을 고를지는 NAS의 일이고 <b>TS 23.122</b>에 있습니다. 그래서 이 단원은 앞의 세 절에서 36.304 §5.1을 문장마다 읽고, 뒤의 세 절에서 23.122의 해당 조항을 읽습니다. 비유는 캠핑입니다(PLMN = 캠핑 회사, NAS = 본사 담당, AS = 현장 답사팀).</p>
+  <div class="legend">
+    <span class="l-spec">📜 ① spec 원문과 풀이</span>
+    <span class="l-why">🤔 왜 이렇게 만들었을까</span>
+    <span class="l-analogy">🏕️ ② 일상 비유 + 삽화</span>
+    <span class="l-book">📖 ③ 책에서는 어떻게 설명하나</span>
+    <span class="l-ref">📚 ④ 관련 spec · 다른 세대 · 최신판</span>
+  </div>
+</header>
+
+<h2 id="intro"><span class="num">3.0</span>이 단원에서 읽는 곳</h2>
+<div class="block spec" style="margin-top:0"><span class="tag">📜 이 단원에서 쓰는 spec</span>
+<table>
+  <tr><th>Spec</th><th>읽는 곳</th><th>역할</th></tr>
+  <tr><td><a href="../../specs/4G/ts_136304v100900p.pdf#page=15">TS 36.304</a> v10.9.0</td><td>§5.1 PLMN selection, §5.1.1 Void, §5.1.2 Support for PLMN selection (§5.1.2.1–§5.1.2.5)</td><td><b>교재</b> (AS 몫)</td></tr>
+  <tr><td><a href="../../specs/4G/ts_123122v100500p.pdf#page=18">TS 23.122</a> v10.5.0</td><td>§1.2 정의, §3.1, §4.4.3.1, §4.4.3.1.1, §4.4.3.1.2, §4.4.3.3.1, Annex B</td><td>NAS 몫: mode, 순서, 주기적 탐색</td></tr>
+  <tr><td><a href="../../specs/4G/ts_136331v102200p.pdf#page=143">TS 36.331</a> v10.22.0</td><td>§6.2.2 SystemInformationBlockType1의 <code>plmn-IdentityList</code></td><td>셀이 PLMN을 방송하는 필드</td></tr>
+  <tr><td><a href="../../specs/4G/ts_136304v190300p.pdf#page=20">TS 36.304</a> v19.3.0</td><td>§5.1</td><td>Rel-10 뒤에 바뀐 곳</td></tr>
+  <tr><td><a href="../../specs/5G/ts_138304v190300p.pdf#page=19">TS 38.304</a> v19.3.0 · <a href="../../specs/3G/ts_125304v190100p.pdf#page=19">TS 25.304</a> v19.1.0 · <a href="../../specs/2G/ts_143022v190100p.pdf#page=15">TS 43.022</a> v19.1.0</td><td>각 문서의 PLMN 탐색 조항</td><td>5G, 3G, 2G의 high quality 기준</td></tr>
+  <tr><td><a href="../../specs/all_generations/ts_123122v190700p.pdf#page=56">TS 23.122</a> v19.7.0</td><td>§4.4.3.1.1, §4.4.3.3.1.1</td><td>NAS 쪽 최신판</td></tr>
+</table>
+<p class="src">읽는 요령: TS 23.122는 단말을 <b>MS</b>, USIM을 <b>SIM</b>이라고 씁니다. 정의 절에 "The present document makes no distinction between MS and UE"라고 적혀 있으니 MS = UE로 읽으면 됩니다. 등록 절차도 <b>LR</b>(Location Registration)이라는 일반 이름으로 부릅니다.</p>
+</div>
+
+<!-- ============================ 3.1 ============================ -->
+<h2 id="s1"><span class="num">3.1</span>PLMN selection — AS와 NAS가 주고받는 것 (§5.1, §5.1.2.1)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — §5.1 PLMN selection</span>
+<blockquote class="spec-quote">In the UE, the AS shall report available PLMNs to the NAS on request from the NAS or autonomously.<br>
+During PLMN selection, based on the list of PLMN identities in priority order, the particular PLMN may be selected either automatically or manually. Each PLMN in the list of PLMN identities is identified by a 'PLMN identity'. In the system information on the broadcast channel, the UE can receive one or multiple 'PLMN identity' in a given cell. The result of the PLMN selection performed by NAS (see 3GPP TS 23.122 [5]) is an identifier of the selected PLMN.
+<span class="cite">— TS 36.304 v10.9.0 §5.1 PLMN selection · <a href="../../specs/4G/ts_136304v100900p.pdf#page=15">PDF p.15</a></span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① the AS shall report available PLMNs to the NAS <b>on request from the NAS or autonomously</b></td><td>AS의 의무는 <b>보고</b>입니다. 보고하는 때는 둘입니다. NAS가 "찾아라"라고 시켰을 때, 그리고 시키지 않아도 AS가 <b>스스로</b> 올릴 때입니다. "available PLMN"은 단원 1의 정의대로 "셀을 하나 이상 찾았고 그 PLMN identity를 읽은 PLMN"입니다.</td></tr>
+  <tr><td>② based on the list of PLMN identities <b>in priority order</b> … either automatically or manually</td><td>고르는 재료는 <b>우선순위 순으로 놓인 PLMN 목록</b>입니다. 고르는 방식은 <b>자동</b>과 <b>수동</b> 둘입니다. 이 목록을 누가 어떻게 만드는지는 여기 없습니다. TS 23.122에 있습니다(3.5절).</td></tr>
+  <tr><td>③ identified by a 'PLMN identity'</td><td>PLMN 하나는 <b>PLMN identity</b> 하나로 가리킵니다. 단원 1의 Home PLMN 정의에 나오듯 PLMN identity는 MCC와 MNC로 이루어집니다.</td></tr>
+  <tr><td>④ the UE can receive <b>one or multiple</b> 'PLMN identity' in a given cell</td><td>셀 하나가 PLMN identity를 <b>여러 개</b> 방송할 수 있습니다. 한 셀을 여러 사업자가 함께 쓰는 경우입니다(TS 23.122는 이것을 "Shared Network"라고 정의합니다).</td></tr>
+  <tr><td>⑤ The result … performed <b>by NAS</b> … is an identifier of the selected PLMN</td><td>선택은 <b>NAS가 합니다</b>. 그 결과물은 "selected PLMN의 identifier" 하나입니다. AS는 이것을 받아 그 PLMN의 셀을 찾습니다.</td></tr>
+</table>
+
+<h3>§5.1.1 Void, §5.1.2.1 General</h3>
+<blockquote class="spec-quote"><b>5.1.1 Void</b><br>
+<b>5.1.2 Support for PLMN selection</b><br>
+<b>5.1.2.1 General</b><br>
+On request of the NAS the AS shall perform a search for available PLMNs and report them to NAS.
+<span class="cite">— TS 36.304 v10.9.0 §5.1.1, §5.1.2.1 · <a href="../../specs/4G/ts_136304v100900p.pdf#page=15">PDF p.15</a></span></blockquote>
+<ul>
+  <li><b>§5.1.1 Void</b>: 지워진 절입니다. 번호만 남아 있습니다(단원 1의 1.2절에서 본 3GPP의 관례). 무엇이 있었는지는 이 판에서 알 수 없습니다.</li>
+  <li><b>§5.1.2의 제목</b>이 "PLMN selection"이 아니라 "<b>Support for</b> PLMN selection"입니다. AS는 선택을 <b>돕는</b> 쪽이라는 뜻이 제목에 들어 있습니다.</li>
+  <li><b>§5.1.2.1</b>은 한 문장입니다. NAS가 요청하면 AS는 ㉠ 찾고(search) ㉡ 보고한다(report). 어떻게 찾는지는 RAT마다 다르므로 §5.1.2.2부터 RAT별로 나눠 적습니다.</li>
+</ul>
+<p><span class="check diff">헷갈리기 쉬운 곳</span> §5.1 첫 문장에는 "or autonomously"가 있지만 §5.1.2.1에는 "On request of the NAS"만 있습니다. §5.1.2.1은 <b>요청을 받았을 때의 탐색</b>을 규정한 문장입니다. AS가 스스로 보고하는 경우가 무엇인지는 §5.1에 구체적으로 적혀 있지 않습니다.</p>
+
+<h3>셀은 PLMN identity를 어디에 실어 보내나 — TS 36.331의 SIB1</h3>
+<pre class="asn">PLMN-IdentityList ::=   <span class="k">SEQUENCE</span> (<span class="h">SIZE (1..6)</span>) <span class="k">OF</span> PLMN-IdentityInfo   <span class="c">-- PLMN을 1개에서 6개까지</span>
+
+PLMN-IdentityInfo ::=   <span class="k">SEQUENCE</span> {
+    plmn-Identity                 PLMN-Identity,                      <span class="c">-- PLMN identity 하나</span>
+    cellReservedForOperatorUse    <span class="k">ENUMERATED</span> {reserved, notReserved}   <span class="c">-- PLMN마다 따로 (단원 7)</span>
+}</pre>
+<blockquote class="spec-quote"><b>plmn-IdentityList</b><br>List of PLMN identities. The first listed PLMN-Identity is the primary PLMN.
+<span class="cite">— TS 36.331 v10.22.0 §6.2.2 SystemInformationBlockType1 field descriptions · <a href="../../specs/4G/ts_136331v102200p.pdf#page=143">PDF p.143–144</a></span></blockquote>
+<p>§5.1의 "one or multiple 'PLMN identity'"는 SIB1의 <code>plmn-IdentityList</code>를 가리킵니다. 크기가 <b>1..6</b>이므로 Rel-10의 LTE 셀 하나는 PLMN을 <b>최대 6개</b>까지 방송합니다. 목록의 <b>첫 번째</b>가 primary PLMN입니다. PLMN마다 <code>cellReservedForOperatorUse</code>가 따로 붙는다는 점도 눈여겨봅니다. 같은 셀이라도 어느 PLMN으로 보느냐에 따라 예약 여부가 다를 수 있습니다(단원 7).</p>
+</div>
+
+<div class="block why" id="why-plmn"><span class="tag">🤔 왜 이렇게 만들었을까 — 찾는 쪽과 고르는 쪽을 나눈 이유</span>
+<p class="q">Q. 답사팀(AS)이 가장 센 셀의 PLMN을 바로 고르면 간단할 텐데, 왜 "찾아서 보고만" 하고 고르는 일은 NAS에 넘겼을까?</p>
+<p>어느 망을 쓸 수 있는지는 <b>전파가 아니라 계약</b>이 정하기 때문입니다. 가입한 사업자가 누구인지, 어느 로밍 망과 협정이 있는지, 어느 망에서 거절당했는지는 USIM과 등록 결과에 들어 있습니다. 무선 계층은 이것을 모릅니다. 무선 계층이 아는 것은 "어느 주파수에서 어떤 PLMN identity가 얼마나 세게 잡히는가"뿐입니다.</p>
+<table>
+  <tr><th>AS가 가장 센 망을 바로 고른다면</th><th>생기는 문제</th></tr>
+  <tr><td>가입하지 않은 사업자의 셀이 더 셀 때</td><td>등록을 시도하고 거절당하는 일을 되풀이합니다. 단말은 시간과 배터리를, 망은 시그널링을 낭비합니다</td></tr>
+  <tr><td>국경 근처나 해외에서</td><td>협정이 없는 망, 또는 사용자나 사업자가 원하지 않는 망에 붙습니다</td></tr>
+  <tr><td>RAT가 여러 개일 때</td><td>2G, 3G, 4G의 AS가 제각각 고르면 결론이 서로 달라집니다. 고르는 머리는 하나여야 합니다</td></tr>
+</table>
+<p>그래서 일을 이렇게 잘랐습니다. AS는 RAT마다 다른 방법으로 <b>사실을 모아</b> 같은 꼴로 올립니다(PLMN identity, 그리고 high quality인지 아닌지). NAS는 RAT와 상관없는 <b>한 벌의 규칙</b>으로 고릅니다. §5.1.2의 제목이 "Support for PLMN selection"인 것도 이 분담을 그대로 드러냅니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 232" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="50" font-weight="700">AS가 가장 센</text>
+  <text x="14" y="68" font-weight="700">망을 고르면</text>
+  <circle cx="180" cy="56" r="16" fill="#f4effb" stroke="#7a4bb5"/><text x="180" y="60" text-anchor="middle" font-size="11" font-weight="700" fill="#7a4bb5">AS</text>
+  <line x1="198" y1="56" x2="478" y2="56" stroke="#9aa3ad" stroke-dasharray="4 4"/>
+  <rect x="480" y="32" width="260" height="48" rx="10" fill="#fde8e4" stroke="#c0392b"/>
+  <text x="610" y="52" text-anchor="middle" font-weight="700" fill="#c0392b">X사 — 가장 셈</text><text x="610" y="70" text-anchor="middle" font-size="11.5" fill="#5f6670">가입도 협정도 없음</text>
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;268 0;0 0;268 0;0 0;268 0;0 0" keyTimes="0;0.25;0.3;0.55;0.6;0.85;1"/><circle cx="204" cy="56" r="8" fill="#5f6670"/></g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.250;0.262;1"/><rect x="250" y="30" width="58" height="18" rx="9" fill="#fde8e4" stroke="#c0392b"/><text x="279" y="43" text-anchor="middle" font-size="10.5" font-weight="700" fill="#c0392b">거절 1</text></g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.550;0.562;1"/><rect x="320" y="30" width="58" height="18" rx="9" fill="#fde8e4" stroke="#c0392b"/><text x="349" y="43" text-anchor="middle" font-size="10.5" font-weight="700" fill="#c0392b">거절 2</text></g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.850;0.862;1"/><rect x="390" y="30" width="58" height="18" rx="9" fill="#fde8e4" stroke="#c0392b"/><text x="419" y="43" text-anchor="middle" font-size="10.5" font-weight="700" fill="#c0392b">거절 3</text></g>
+  <text x="746" y="100" text-anchor="end" font-size="12" font-weight="700" fill="#c0392b">등록 시도 3번, 모두 거절 · 서비스 없음</text>
+  <line x1="14" y1="114" x2="746" y2="114" stroke="#9aa3ad" stroke-dasharray="3 4"/>
+  <text x="14" y="158" font-weight="700">AS는 보고,</text>
+  <text x="14" y="176" font-weight="700">NAS가 고르면</text>
+  <circle cx="180" cy="164" r="16" fill="#f4effb" stroke="#7a4bb5"/><text x="180" y="168" text-anchor="middle" font-size="11" font-weight="700" fill="#7a4bb5">AS</text>
+  <line x1="198" y1="164" x2="298" y2="164" stroke="#9aa3ad" stroke-dasharray="4 4"/>
+  <rect x="300" y="140" width="150" height="48" rx="10" fill="#fdf5e7" stroke="#c27a12"/>
+  <text x="375" y="160" text-anchor="middle" font-weight="700" fill="#c27a12">NAS</text><text x="375" y="178" text-anchor="middle" font-size="11.5" fill="#5f6670">USIM의 목록 확인</text>
+  <line x1="452" y1="164" x2="518" y2="164" stroke="#9aa3ad" stroke-dasharray="4 4"/>
+  <rect x="520" y="140" width="220" height="48" rx="10" fill="#edf7f1" stroke="#2e8b57"/>
+  <text x="630" y="160" text-anchor="middle" font-weight="700" fill="#2e8b57">B사 — 약하지만</text><text x="630" y="178" text-anchor="middle" font-size="11.5" fill="#5f6670">사업자 목록에 있음</text>
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;90 0;90 0;308 0;308 0" keyTimes="0;0.15;0.3;0.5;1"/><circle cx="204" cy="164" r="8" fill="#5f6670"/></g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.500;0.512;1"/><rect x="464" y="138" width="50" height="18" rx="9" fill="#edf7f1" stroke="#2e8b57"/><text x="489" y="151" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2e8b57">수락</text></g>
+  <text x="746" y="212" text-anchor="end" font-size="12" font-weight="700" fill="#2e8b57">등록 시도 1번, 수락 · 정상 서비스</text>
+</svg>
+<figcaption>움직이는 그림: 회색 점이 등록 시도입니다. 위에서는 전파만 보고 가장 센 X사로 가서 거절을 되풀이합니다. 아래에서는 보고가 NAS를 거치고, NAS가 목록에 있는 B사를 골라 한 번에 등록됩니다. 망 이름과 횟수는 설명용입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>AS가 "스스로(autonomously)" 보고해야 하는 때는 언제일까요? 이미 camp한 뒤에 새 PLMN이 보이는 경우를 떠올려 보세요.</li>
+  <li>셀 하나가 PLMN을 여섯 개까지 방송할 수 있게 한 것은 어떤 사업 형태를 위한 것일까요? 그때 셀 예약 표시가 PLMN마다 따로 있어야 하는 까닭은 무엇일까요? (단원 7)</li>
+</ul>
+<p class="basis"><b>근거</b>: 선택은 NAS가 하고 AS는 찾아서 보고한다는 분담은 §5.1, §5.1.2.1과 §4.2 Table 1에 있습니다. NAS가 SIM의 정보("Forbidden PLMNs", selector 파일 등)를 쓴다는 것은 TS 23.122 §4.4.3에 있습니다. "전파가 아니라 계약이 정한다"와 표의 세 가지 문제는 spec에 적힌 문장이 아니라 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — 간판에 회사 이름이 여러 개 적힌 캠핑장</span>
+<p>본사 담당(NAS)이 "근처에 어느 회사 캠핑장이 있는지 알아봐 주세요"라고 하면, 현장 답사팀(AS)이 나가서 캠핑장 <b>입구 간판</b>(SIB1)을 읽고 옵니다. 간판에는 회사 이름이 하나일 수도, 여럿일 수도 있습니다. 여러 회사가 땅을 함께 쓰는 캠핑장이면 이름이 최대 여섯 개까지 적힙니다. 답사팀은 읽은 이름을 <b>전부</b> 보고합니다. 어느 회사로 할지는 본사 담당이 정해서 이름 <b>하나</b>를 돌려줍니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs><marker id="b1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5f6670"/></marker></defs>
+  <rect x="16" y="36" width="170" height="150" rx="12" fill="#fdf5e7" stroke="#c27a12"/>
+  <text x="101" y="64" text-anchor="middle" font-weight="700" fill="#c27a12">NAS — 본사 담당</text>
+  <text x="101" y="92" text-anchor="middle" font-size="12">우선순위 목록을 갖고</text>
+  <text x="101" y="110" text-anchor="middle" font-size="12">PLMN 하나를 고른다</text>
+  <text x="101" y="146" text-anchor="middle" font-size="12" fill="#5f6670">자동 또는 수동</text>
+  <text x="101" y="164" text-anchor="middle" font-size="12" fill="#5f6670">(TS 23.122)</text>
+
+  <rect x="330" y="36" width="170" height="150" rx="12" fill="#f4effb" stroke="#7a4bb5"/>
+  <text x="415" y="64" text-anchor="middle" font-weight="700" fill="#7a4bb5">AS — 현장 답사팀</text>
+  <text x="415" y="92" text-anchor="middle" font-size="12">주파수를 훑고</text>
+  <text x="415" y="110" text-anchor="middle" font-size="12">간판(SIB1)을 읽는다</text>
+  <text x="415" y="146" text-anchor="middle" font-size="12" fill="#5f6670">찾기와 보고만</text>
+  <text x="415" y="164" text-anchor="middle" font-size="12" fill="#5f6670">(TS 36.304 §5.1.2)</text>
+
+  <g stroke="#5f6670" stroke-width="1.6" fill="none" marker-end="url(#b1)">
+    <path d="M186 70 L328 70"/>
+    <path d="M330 112 L188 112"/>
+    <path d="M186 156 L328 156"/>
+  </g>
+  <text x="257" y="62" text-anchor="middle" font-size="12">① 찾아 달라는 요청</text>
+  <text x="257" y="104" text-anchor="middle" font-size="12">② available PLMNs</text>
+  <text x="257" y="148" text-anchor="middle" font-size="12">③ selected PLMN</text>
+
+  <rect x="570" y="24" width="174" height="174" rx="12" fill="#edf7f1" stroke="#2e8b57"/>
+  <text x="657" y="48" text-anchor="middle" font-weight="700" fill="#2e8b57">⛺ 캠핑장 간판 (SIB1)</text>
+  <text x="586" y="74" font-size="12"><tspan font-weight="700">1. A사</tspan> (primary PLMN)</text>
+  <text x="586" y="94" font-size="12">2. B사</text>
+  <text x="586" y="114" font-size="12">3. C사</text>
+  <text x="586" y="140" font-size="12" fill="#5f6670">plmn-IdentityList</text>
+  <text x="586" y="158" font-size="12" fill="#5f6670">1개에서 6개까지</text>
+  <text x="586" y="184" font-size="12" fill="#5f6670">셋 다 보고 대상</text>
+  <path d="M500 112 L568 112" stroke="#5f6670" stroke-width="1.6" stroke-dasharray="5 4" fill="none" marker-end="url(#b1)"/>
+  <text x="534" y="104" text-anchor="middle" font-size="12">읽기</text>
+  <text x="380" y="232" text-anchor="middle" font-size="12" fill="#5f6670">②는 요청 없이 AS가 스스로 올릴 수도 있습니다 ("or autonomously")</text>
+</svg>
+<figcaption>§5.1의 다섯 문장을 한 장으로. 오가는 것은 셋입니다. 요청, available PLMN 보고, 그리고 NAS가 고른 PLMN의 identifier입니다.</figcaption>
+</figure>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=47">메인 책 p.31–32</a> (2.4절 머리)</span>
+<p>메인 책 2.4절은 PLMN의 뜻부터 풉니다. PLMN은 사업자가 운영하는 망이고 MCC와 MNC로 식별하며, 셀의 PLMN 정보는 SIB1에 실려 방송된다고 설명합니다. spec §5.1의 ③, ④ 문장과 같은 내용입니다.</p>
+<p><span class="check ok">일치</span> PLMN identity가 SIB1에 실린다는 점.</p>
+<p><span class="check diff">책에 빠진 디테일</span> 책은 SIB1의 "PLMN-Identity"라고만 씁니다. 실제 필드는 <b>목록</b>(<code>plmn-IdentityList</code>)이고 크기가 1..6이며 첫 항목이 primary PLMN이라는 것은 TS 36.331을 봐야 압니다. AS가 요청 없이 "autonomously" 보고할 수 있다는 표현도 책 2.4절에는 없습니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 무선 노트</span>
+<ul>
+  <li><a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-4">📡 무선 노트 2.4절</a> PLMN 선택을 책의 순서로 정리한 곳입니다. 이 단원은 같은 내용을 spec 문장으로 읽습니다.</li>
+  <li>단원 2에서 읽은 §4.2의 표(Table 1)가 이 절의 요약입니다. NAS 칸에는 "Maintain a list of PLMNs in priority order", AS 칸에는 "Search for available PLMNs", "Synchronise to a broadcast channel to identify found PLMNs", "Report available PLMNs with associated RAT(s) to NAS on request from NAS or autonomously"가 있습니다(<a href="../../specs/4G/ts_136304v100900p.pdf#page=13">PDF p.13</a>).</li>
+  <li><b>참고 A</b> <i>LTE Signaling</i>: IMSI의 구조(MCC 3자리, MNC 2~3자리, MSIN) 설명(<a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=37">p.19</a>)과, SIB1이 PLMN identity와 tracking area code를 싣는다는 설명 및 메시지 예(<a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=137">p.119</a>). 실제 로그에서 <code>plmn-IdentityList</code>가 어떻게 보이는지 볼 수 있습니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 3.2 ============================ -->
+<h2 id="s2"><span class="num">3.2</span>E-UTRA case ① 찾기와 high quality 기준 (§5.1.2.2)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — §5.1.2.2 E-UTRA case 앞부분</span>
+<blockquote class="spec-quote">The UE shall scan all RF channels in the E-UTRA bands according to its capabilities to find available PLMNs. On each carrier, the UE shall search for the strongest cell and read its system information, in order to find out which PLMN(s) the cell belongs to. If the UE can read one or several PLMN identities in the strongest cell, each found PLMN (see the PLMN reading in [3]) shall be reported to the NAS as a high quality PLMN (but without the RSRP value), provided that the following high quality criterion is fulfilled:<br>
+1. For an E-UTRAN cell, the measured RSRP value shall be greater than or equal to -110 dBm.<br><br>
+Found PLMNs that do not satisfy the high quality criterion, but for which the UE has been able to read the PLMN identities are reported to the NAS together with the RSRP value. The quality measure reported by the UE to NAS shall be the same for each PLMN found in one cell.
+<span class="cite">— TS 36.304 v10.9.0 §5.1.2.2 E-UTRA case · <a href="../../specs/4G/ts_136304v100900p.pdf#page=15">PDF p.15</a>–<a href="../../specs/4G/ts_136304v100900p.pdf#page=16">16</a></span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① scan <b>all RF channels</b> in the E-UTRA bands <b>according to its capabilities</b></td><td>단말이 <b>지원하는 E-UTRA band 안의 모든 RF channel</b>을 훑습니다. "according to its capabilities"는 지원하지 않는 band는 대상이 아니라는 뜻입니다.</td></tr>
+  <tr><td>② On each carrier … search for <b>the strongest cell</b> and read its system information</td><td>주파수(carrier)마다 <b>가장 센 셀 하나</b>만 찾아 그 셀의 System Information을 읽습니다. 목적은 "그 셀이 어느 PLMN(들)에 속하는가"를 아는 것입니다. Strongest cell의 정의는 단원 1의 §3.1에 있습니다(layer 1 cell search 절차로 가장 세다고 본 셀).</td></tr>
+  <tr><td>③ If the UE can read one or several PLMN identities … <b>each found PLMN</b> shall be reported</td><td>읽은 PLMN identity <b>하나하나</b>가 보고 대상입니다. 셀이 세 개를 방송하면 세 개를 모두 올립니다. "[3]"은 TS 36.331입니다.</td></tr>
+  <tr><td>④ as a <b>high quality PLMN (but without the RSRP value)</b>, provided that …</td><td>기준을 넘으면 "high quality PLMN"이라는 <b>딱지만</b> 붙이고 RSRP 숫자는 <b>올리지 않습니다</b>.</td></tr>
+  <tr><td>⑤ measured RSRP value shall be <b>greater than or equal to -110 dBm</b></td><td>기준은 하나입니다. 그 셀에서 잰 <b>RSRP ≥ −110 dBm</b>. "이상"이므로 딱 −110 dBm이면 통과입니다.</td></tr>
+  <tr><td>⑥ Found PLMNs that do not satisfy … are reported <b>together with the RSRP value</b></td><td>기준에 못 미쳐도 PLMN identity를 읽었으면 <b>보고는 합니다</b>. 이때는 RSRP 값을 <b>함께</b> 올립니다.</td></tr>
+  <tr><td>⑦ The quality measure … shall be <b>the same for each PLMN found in one cell</b></td><td>한 셀에서 읽은 PLMN들은 <b>품질 값이 같아야</b> 합니다. 같은 셀의 같은 전파를 잰 것이니 당연합니다. 한 셀의 PLMN A는 high quality, PLMN B는 아님 같은 보고는 없습니다.</td></tr>
+</table>
+
+<h3>조건문으로 다시 쓰기</h3>
+<pre class="asn"><span class="k">for each</span> carrier (단말이 지원하는 E-UTRA band의 모든 RF channel):
+    가장 센 셀을 찾아 System Information을 읽는다
+    <span class="k">if</span>   PLMN identity를 읽지 못함  →  보고할 것 없음
+    <span class="k">elif</span> <span class="h">RSRP ≥ −110 dBm</span>           →  PLMN마다 "high quality PLMN"으로 보고 <span class="c">(값 없이)</span>
+    <span class="k">else</span> <span class="c">(RSRP &lt; −110 dBm)</span>         →  PLMN마다 RSRP 값과 함께 보고</pre>
+
+<h3>숫자로 해 보기</h3>
+<p>단말이 주파수 네 개를 훑었다고 합시다(PLMN 이름과 RSRP는 설명용으로 지어낸 값입니다).</p>
+<table>
+  <tr><th>carrier</th><th>가장 센 셀의 RSRP</th><th>SIB1에서 읽은 PLMN</th><th>−110 dBm과 비교</th><th>NAS에 올라가는 것</th></tr>
+  <tr><td>f1</td><td>−95 dBm</td><td>A, B</td><td>−95 ≥ −110 → 통과</td><td>A: high quality · B: high quality (둘 다 값 없이)</td></tr>
+  <tr><td>f2</td><td>−110 dBm</td><td>D</td><td>−110 ≥ −110 → 통과</td><td>D: high quality</td></tr>
+  <tr><td>f3</td><td>−118 dBm</td><td>C</td><td>−118 &lt; −110 → 미달</td><td>C: RSRP −118 dBm</td></tr>
+  <tr><td>f4</td><td>−104 dBm</td><td>읽지 못함</td><td>—</td><td>없음</td></tr>
+</table>
+<ul>
+  <li>f1의 A와 B는 <b>같은 셀</b>에서 나왔으므로 품질이 같습니다(⑦).</li>
+  <li>f4는 전파는 세지만 PLMN identity를 읽지 못했습니다. ③의 "If the UE can read"가 성립하지 않으니 보고할 PLMN이 없습니다.</li>
+</ul>
+<p><span class="check diff">헷갈리기 쉬운 곳</span> 주파수마다 <b>가장 센 셀 하나만</b> 읽습니다. f1에서 두 번째로 센 셀이 PLMN E의 셀이어도, 이 문장대로라면 E는 이 탐색에서 읽히지 않습니다. 또 high quality 기준은 <b>RSRP 하나</b>뿐입니다. RSRQ는 이 절에 나오지 않습니다.</p>
+<p><span class="check diff">헷갈리기 쉬운 곳</span> −110 dBm은 <b>방송되는 파라미터가 아니라 문서에 박힌 상수</b>입니다. 셀 선택의 <code>q-RxLevMin</code>(단원 4)처럼 셀마다 달라지는 값이 아닙니다. 그리고 "high quality PLMN"은 <b>보고의 분류</b>일 뿐입니다. 그 셀이 suitable cell이라는 뜻이 아닙니다. suitable인지는 §5.2.3의 S 기준으로 따로 따집니다.</p>
+<p><span class="check new">더 알기</span> 왜 값을 빼고 딱지만 올릴까요? NAS가 이 구분을 쓰는 곳이 TS 23.122의 자동 mode 순서 iv)와 v)입니다. high quality PLMN끼리는 "in random order"로 고르므로 <b>값이 필요 없고</b>, 그 아래는 "in order of decreasing signal quality"로 줄을 세우므로 <b>값이 필요합니다</b>(3.5절).</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — "가장 센 셀 하나"와 −110 dBm이라는 문턱</span>
+<p class="q">Q. 주파수의 모든 셀을 읽고 RSRP 값을 전부 올리면 더 정확할 텐데, 왜 가장 센 셀 하나만 읽고, 그것도 문턱을 넘으면 값을 버릴까?</p>
+<p>세 가지 선택이 들어 있습니다.</p>
+<table>
+  <tr><th>선택</th><th>그렇게 하지 않는다면</th><th>얻는 것</th></tr>
+  <tr><td>주파수마다 <b>strongest cell만</b></td><td>셀마다 동기를 맞추고 System Information을 기다려 읽어야 합니다. 셀 수만큼 시간이 늘고, 전원을 켠 뒤 서비스가 뜰 때까지 오래 걸립니다</td><td>탐색 시간이 "주파수 수"에 비례하는 정도로 묶입니다</td></tr>
+  <tr><td>문턱 <b>−110 dBm</b>으로 둘로 나눔</td><td>겨우 잡히는 망과 넉넉히 잡히는 망을 같은 줄에 세우게 됩니다</td><td>"쓸 만하다"와 "겨우 잡힌다"를 가릅니다. 겨우 잡히는 망은 맨 뒤 순위로 밀립니다</td></tr>
+  <tr><td>문턱을 넘으면 <b>값을 올리지 않음</b></td><td>NAS가 늘 가장 센 망을 고르게 됩니다. 몇 dB 차이는 단말 위치에 따라 금방 뒤집히는데도 그렇습니다</td><td>쓸 만한 망들 사이에서는 신호 세기가 승부를 가르지 않습니다(3.5절의 "in random order")</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 270" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="22" font-size="12" fill="#5f6670">가정: 주파수 4개, 주파수마다 셀 3개, 셀 하나를 읽는 시간은 같음 (설명용)</text>
+  <text x="14" y="66" font-weight="700">모든 셀을 읽으면</text>
+  <text x="14" y="84" font-size="11.5" fill="#5f6670">셀 12개</text>
+  <rect x="170" y="44" width="128" height="52" rx="8" fill="#f3f1ec" stroke="#9aa3ad"/><text x="234" y="112" text-anchor="middle" font-size="11.5" fill="#5f6670">f1</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.038;0.050;1"/><rect x="180" y="54" width="32" height="34" fill="#fde8e4" stroke="#c0392b" stroke-width="1.6"/><text x="196" y="84" text-anchor="middle" font-size="10.5" fill="#c0392b" font-weight="700">읽음</text></g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.115;0.127;1"/><rect x="218" y="64" width="32" height="24" fill="#fde8e4" stroke="#c0392b" stroke-width="1.6"/><text x="234" y="84" text-anchor="middle" font-size="10.5" fill="#c0392b" font-weight="700">읽음</text></g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.192;0.204;1"/><rect x="256" y="72" width="32" height="16" fill="#fde8e4" stroke="#c0392b" stroke-width="1.6"/><text x="272" y="84" text-anchor="middle" font-size="10.5" fill="#c0392b" font-weight="700">읽음</text></g>
+  <rect x="312" y="44" width="128" height="52" rx="8" fill="#f3f1ec" stroke="#9aa3ad"/><text x="376" y="112" text-anchor="middle" font-size="11.5" fill="#5f6670">f2</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.269;0.281;1"/><rect x="322" y="54" width="32" height="34" fill="#fde8e4" stroke="#c0392b" stroke-width="1.6"/><text x="338" y="84" text-anchor="middle" font-size="10.5" fill="#c0392b" font-weight="700">읽음</text></g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.346;0.358;1"/><rect x="360" y="64" width="32" height="24" fill="#fde8e4" stroke="#c0392b" stroke-width="1.6"/><text x="376" y="84" text-anchor="middle" font-size="10.5" fill="#c0392b" font-weight="700">읽음</text></g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.423;0.435;1"/><rect x="398" y="72" width="32" height="16" fill="#fde8e4" stroke="#c0392b" stroke-width="1.6"/><text x="414" y="84" text-anchor="middle" font-size="10.5" fill="#c0392b" font-weight="700">읽음</text></g>
+  <rect x="454" y="44" width="128" height="52" rx="8" fill="#f3f1ec" stroke="#9aa3ad"/><text x="518" y="112" text-anchor="middle" font-size="11.5" fill="#5f6670">f3</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.500;0.512;1"/><rect x="464" y="54" width="32" height="34" fill="#fde8e4" stroke="#c0392b" stroke-width="1.6"/><text x="480" y="84" text-anchor="middle" font-size="10.5" fill="#c0392b" font-weight="700">읽음</text></g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.577;0.589;1"/><rect x="502" y="64" width="32" height="24" fill="#fde8e4" stroke="#c0392b" stroke-width="1.6"/><text x="518" y="84" text-anchor="middle" font-size="10.5" fill="#c0392b" font-weight="700">읽음</text></g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.654;0.666;1"/><rect x="540" y="72" width="32" height="16" fill="#fde8e4" stroke="#c0392b" stroke-width="1.6"/><text x="556" y="84" text-anchor="middle" font-size="10.5" fill="#c0392b" font-weight="700">읽음</text></g>
+  <rect x="596" y="44" width="128" height="52" rx="8" fill="#f3f1ec" stroke="#9aa3ad"/><text x="660" y="112" text-anchor="middle" font-size="11.5" fill="#5f6670">f4</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.731;0.743;1"/><rect x="606" y="54" width="32" height="34" fill="#fde8e4" stroke="#c0392b" stroke-width="1.6"/><text x="622" y="84" text-anchor="middle" font-size="10.5" fill="#c0392b" font-weight="700">읽음</text></g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.808;0.820;1"/><rect x="644" y="64" width="32" height="24" fill="#fde8e4" stroke="#c0392b" stroke-width="1.6"/><text x="660" y="84" text-anchor="middle" font-size="10.5" fill="#c0392b" font-weight="700">읽음</text></g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.885;0.897;1"/><rect x="682" y="72" width="32" height="16" fill="#fde8e4" stroke="#c0392b" stroke-width="1.6"/><text x="698" y="84" text-anchor="middle" font-size="10.5" fill="#c0392b" font-weight="700">읽음</text></g>
+  <text x="746" y="134" text-anchor="end" font-size="12" fill="#c0392b" font-weight="700">읽은 셀 12개 · 걸린 시간 12칸</text>
+  <line x1="14" y1="146" x2="746" y2="146" stroke="#9aa3ad" stroke-dasharray="3 4"/>
+  <text x="14" y="186" font-weight="700">strongest cell만</text>
+  <text x="14" y="204" font-size="11.5" fill="#5f6670">셀 4개</text>
+  <rect x="170" y="164" width="128" height="52" rx="8" fill="#f3f1ec" stroke="#9aa3ad"/><text x="234" y="232" text-anchor="middle" font-size="11.5" fill="#5f6670">f1</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.038;0.050;1"/><rect x="180" y="174" width="32" height="34" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.6"/><text x="196" y="204" text-anchor="middle" font-size="10.5" fill="#2e8b57" font-weight="700">읽음</text></g>
+  <rect x="218" y="184" width="32" height="24" fill="#fff" stroke="#9aa3ad" stroke-dasharray="3 3"/>
+  <rect x="256" y="192" width="32" height="16" fill="#fff" stroke="#9aa3ad" stroke-dasharray="3 3"/>
+  <rect x="312" y="164" width="128" height="52" rx="8" fill="#f3f1ec" stroke="#9aa3ad"/><text x="376" y="232" text-anchor="middle" font-size="11.5" fill="#5f6670">f2</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.115;0.127;1"/><rect x="322" y="174" width="32" height="34" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.6"/><text x="338" y="204" text-anchor="middle" font-size="10.5" fill="#2e8b57" font-weight="700">읽음</text></g>
+  <rect x="360" y="184" width="32" height="24" fill="#fff" stroke="#9aa3ad" stroke-dasharray="3 3"/>
+  <rect x="398" y="192" width="32" height="16" fill="#fff" stroke="#9aa3ad" stroke-dasharray="3 3"/>
+  <rect x="454" y="164" width="128" height="52" rx="8" fill="#f3f1ec" stroke="#9aa3ad"/><text x="518" y="232" text-anchor="middle" font-size="11.5" fill="#5f6670">f3</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.192;0.204;1"/><rect x="464" y="174" width="32" height="34" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.6"/><text x="480" y="204" text-anchor="middle" font-size="10.5" fill="#2e8b57" font-weight="700">읽음</text></g>
+  <rect x="502" y="184" width="32" height="24" fill="#fff" stroke="#9aa3ad" stroke-dasharray="3 3"/>
+  <rect x="540" y="192" width="32" height="16" fill="#fff" stroke="#9aa3ad" stroke-dasharray="3 3"/>
+  <rect x="596" y="164" width="128" height="52" rx="8" fill="#f3f1ec" stroke="#9aa3ad"/><text x="660" y="232" text-anchor="middle" font-size="11.5" fill="#5f6670">f4</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.269;0.281;1"/><rect x="606" y="174" width="32" height="34" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.6"/><text x="622" y="204" text-anchor="middle" font-size="10.5" fill="#2e8b57" font-weight="700">읽음</text></g>
+  <rect x="644" y="184" width="32" height="24" fill="#fff" stroke="#9aa3ad" stroke-dasharray="3 3"/>
+  <rect x="682" y="192" width="32" height="16" fill="#fff" stroke="#9aa3ad" stroke-dasharray="3 3"/>
+  <text x="746" y="254" text-anchor="end" font-size="12" fill="#2e8b57" font-weight="700">읽은 셀 4개 · 걸린 시간 4칸 · 찾은 주파수는 똑같이 4개</text>
+</svg>
+<figcaption>움직이는 그림: 막대 높이는 셀의 세기입니다. 위는 셀 열두 개를 차례로 읽고, 아래는 주파수마다 가장 센 셀 하나만 읽어 3분의 1 시간에 끝납니다. 아래에서 점선으로 남은 셀은 읽지 않은 셀입니다. 그 셀만 방송하는 PLMN은 이 탐색에서 놓칩니다.</figcaption>
+</figure>
+<p>문턱이 방송 파라미터가 아니라 <b>문서의 상수</b>인 까닭도 생각해 볼 만합니다. PLMN을 고르기 전에는 단말이 따를 망이 아직 없습니다. 어느 사업자의 방송 값을 믿어야 하는지도 정해지지 않았습니다. 그리고 사업자가 이 값을 정할 수 있다면 자기 망이 더 잘 뽑히도록 낮출 수 있습니다. 그래서 모든 단말과 모든 사업자에게 같은 값을 규격에 적어 두었다고 볼 수 있습니다.</p>
+<p>같은 주파수에서 두 번째로 센 셀은 가장 센 셀의 간섭 아래에 있다는 점도 있습니다. LTE는 이웃 셀이 같은 주파수를 쓰므로, 약한 셀의 System Information은 읽기도 어렵고 읽어도 그 셀에서 좋은 서비스를 받기 어렵습니다.</p>
+<ul class="think">
+  <li>가장 센 셀은 PLMN A만 방송하고, 조금 약한 셀이 내 HPLMN을 방송한다면 이 탐색에서 HPLMN을 놓칠 수 있습니다. 사업자는 주파수 배치로 이것을 어떻게 피할까요?</li>
+  <li>high quality 기준에 RSRQ를 넣지 않은 까닭은 무엇일까요? 셀 선택의 S 기준에는 Rel-9부터 품질 조건이 있습니다(단원 4).</li>
+</ul>
+<p class="basis"><b>근거</b>: strongest cell만 읽는다는 것, −110 dBm, 값 없이 보고한다는 것은 §5.1.2.2에 있습니다. high quality PLMN을 무작위 순서로 고른다는 것은 TS 23.122 §4.4.3.1.1 iv)에 있습니다. 탐색 시간, 간섭, 사업자 사이의 공정성에 관한 설명은 spec에 없는 <b>이 노트의 공학적 해석</b>입니다. −110이라는 숫자가 어떻게 정해졌는지는 이 노트가 가진 문서에서 찾지 못했습니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — 길마다 가장 잘 보이는 간판 하나만 읽기</span>
+<p>답사팀은 갈 수 있는 <b>모든 길</b>(RF channel)을 한 번씩 지나갑니다. 길마다 <b>가장 잘 보이는 간판 하나</b>(strongest cell)만 읽습니다. 간판이 <b>또렷하면</b>(RSRP ≥ −110 dBm) "A사, 또렷함"이라고만 적습니다. <b>흐릿하면</b> "C사, 밝기 −118"처럼 숫자를 적습니다. 간판이 있어도 글자를 읽지 못했으면 적을 것이 없습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 350" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="20" y="22" font-weight="700">주파수마다 가장 센 셀의 RSRP를 −110 dBm과 견줍니다</text>
+  <line x1="110" y1="40" x2="110" y2="240" stroke="#9aa3ad" stroke-width="1.5"/>
+  <line x1="110" y1="240" x2="740" y2="240" stroke="#9aa3ad" stroke-width="1.5"/>
+  <g font-size="12" fill="#5f6670" text-anchor="end">
+    <text x="102" y="64">−85 dBm</text>
+    <text x="102" y="244">−130 dBm</text>
+  </g>
+  <line x1="110" y1="160" x2="740" y2="160" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="102" y="164" text-anchor="end" font-size="12" font-weight="700" fill="#c0392b">−110 dBm</text>
+  <text x="398" y="152" font-size="12" fill="#c0392b">high quality 기준</text>
+
+  <rect x="165" y="100" width="70" height="140" fill="#edf7f1" stroke="#2e8b57"/>
+  <text x="200" y="92" text-anchor="middle" font-size="12" font-weight="700">−95</text>
+  <rect x="315" y="160" width="70" height="80" fill="#edf7f1" stroke="#2e8b57"/>
+  <text x="350" y="152" text-anchor="middle" font-size="12" font-weight="700">−110</text>
+  <rect x="465" y="192" width="70" height="48" fill="#fdf5e7" stroke="#c27a12"/>
+  <text x="500" y="184" text-anchor="middle" font-size="12" font-weight="700">−118</text>
+  <rect x="615" y="136" width="70" height="104" fill="#f3f1ec" stroke="#9aa3ad" stroke-dasharray="5 4"/>
+  <text x="650" y="128" text-anchor="middle" font-size="12" font-weight="700" fill="#5f6670">−104</text>
+
+  <g text-anchor="middle">
+    <text x="200" y="262" font-weight="700">f1</text>
+    <text x="350" y="262" font-weight="700">f2</text>
+    <text x="500" y="262" font-weight="700">f3</text>
+    <text x="650" y="262" font-weight="700">f4</text>
+    <text x="200" y="282" font-size="12">간판: A사, B사</text>
+    <text x="350" y="282" font-size="12">간판: D사</text>
+    <text x="500" y="282" font-size="12">간판: C사</text>
+    <text x="650" y="282" font-size="12">간판을 못 읽음</text>
+    <text x="200" y="306" font-size="12" fill="#2e8b57" font-weight="700">A, B: high quality</text>
+    <text x="350" y="306" font-size="12" fill="#2e8b57" font-weight="700">D: high quality</text>
+    <text x="500" y="306" font-size="12" fill="#c27a12" font-weight="700">C: RSRP −118</text>
+    <text x="650" y="306" font-size="12" fill="#5f6670" font-weight="700">보고 없음</text>
+    <text x="200" y="326" font-size="11.5" fill="#5f6670">값은 안 올림</text>
+    <text x="350" y="326" font-size="11.5" fill="#5f6670">딱 −110도 통과</text>
+    <text x="500" y="326" font-size="11.5" fill="#5f6670">값과 함께 올림</text>
+    <text x="650" y="326" font-size="11.5" fill="#5f6670">PLMN을 모름</text>
+  </g>
+</svg>
+<figcaption>위 표의 네 주파수를 그림으로. 초록은 high quality PLMN, 주황은 RSRP 값과 함께 보고, 점선은 PLMN identity를 읽지 못해 보고가 없는 경우입니다.</figcaption>
+</figure>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=48">메인 책 p.32</a> (2.4.2 Search of Available PLMNs)</span>
+<p>메인 책 2.4.2절은 이 문단을 거의 그대로 옮깁니다. 지원하는 E-UTRAN band의 모든 주파수를 훑고, 주파수마다 가장 센 셀에 동기를 맞춰 System Information을 읽고, RSRP가 −110 dBm 이상이면 "high quality PLMN"으로, 아니면 RSRP 값과 함께 NAS에 보고한다고 설명합니다.</p>
+<p><span class="check ok">일치</span> 탐색 범위(지원 band의 모든 주파수), strongest cell, 기준값 −110 dBm과 "이상"이라는 부등호 방향, 미달이면 RSRP 값과 함께 보고.</p>
+<p><span class="check diff">책에 빠진 디테일</span> ㉠ high quality로 보고할 때는 <b>RSRP 값을 빼고</b> 올린다는 괄호("but without the RSRP value"). ㉡ <b>한 셀에서 찾은 PLMN들은 품질 값이 같아야</b> 한다는 마지막 문장. ㉢ PLMN identity를 읽지 못한 경우는 보고 대상이 아니라는 조건("If the UE can read").</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 다른 책</span>
+<ul>
+  <li><b>RSRP</b>의 정의는 [7] TS 36.214에, strongest cell을 찾는 layer 1 cell search는 [6] TS 36.213에 있습니다(단원 1의 1.2절 참조 목록). <span class="check diff">확인하지 못함</span> 이 두 문서는 내려받지 않아 원문을 대조하지 못했습니다. 탐색에 걸리는 시간 요구사항이 TS 36.133에 있는지도 확인하지 못했습니다.</li>
+  <li><b>참고 B</b> <i>4G-LTE Design</i>: 2.11.2 Frequency Scan and Cell Identification(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=122">p.92–93</a>, Figure 2.21). 전원을 켠 뒤의 첫 단계를 "PLMN Search — Frequency Scan &amp; System Acquisition"으로 그리고, PSS와 SSS로 PCI를 알아내 가장 센 셀을 잡는 과정을 설명합니다. spec ②의 "search for the strongest cell"이 물리 계층에서 무엇인지 보여 줍니다.</li>
+  <li>high quality 기준은 RAT마다 값이 다릅니다. 3.3절과 <a href="#gen">비교 절</a>의 표를 보세요.</li>
+</ul>
+</div>
+
+<!-- ============================ 3.3 ============================ -->
+<h2 id="s3"><span class="num">3.3</span>E-UTRA case ② 멈추기, 기억, 그다음 · 다른 RAT (§5.1.2.2–§5.1.2.5)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — §5.1.2.2 뒷부분</span>
+<blockquote class="spec-quote">The search for PLMNs may be stopped on request of the NAS. The UE may optimise PLMN search by using stored information e.g. carrier frequencies and optionally also information on cell parameters from previously received measurement control information elements.<br><br>
+Once the UE has selected a PLMN, the cell selection procedure shall be performed in order to select a suitable cell of that PLMN to camp on.<br><br>
+If a CSG ID is provided by NAS as part of PLMN selection, the UE shall search for an acceptable or suitable cell belonging to the provided CSG ID to camp on. When the UE is no longer camped on a cell with the provided CSG ID, AS shall inform NAS.
+<span class="cite">— TS 36.304 v10.9.0 §5.1.2.2 E-UTRA case · <a href="../../specs/4G/ts_136304v100900p.pdf#page=16">PDF p.16</a></span></blockquote>
+<table>
+  <tr><th>문장</th><th>shall / may</th><th>풀이</th></tr>
+  <tr><td>① The search … <b>may be stopped</b> on request of the NAS</td><td>may</td><td>NAS는 탐색을 <b>도중에 멈추게</b> 할 수 있습니다. 모든 주파수를 다 훑을 때까지 기다리지 않아도 된다는 뜻입니다. 예를 들어 NAS가 원하는 PLMN이 이미 보고되었다면 더 찾을 까닭이 없습니다.</td></tr>
+  <tr><td>② <b>may optimise</b> PLMN search by using stored information</td><td>may</td><td>단말은 <b>기억해 둔 정보</b>로 탐색을 줄일 수 있습니다. 예시는 둘입니다. <b>carrier frequencies</b>(전에 쓰던 주파수), 그리고 선택적으로 전에 받은 measurement control 정보의 <b>cell parameters</b>입니다. 방법은 정해져 있지 않고 구현에 맡깁니다.</td></tr>
+  <tr><td>③ Once the UE has selected a PLMN, the <b>cell selection procedure shall be performed</b></td><td>shall</td><td>PLMN이 정해지면 <b>반드시 셀 선택</b>으로 넘어갑니다. 목표는 그 PLMN의 <b>suitable cell</b>에 camp하는 것입니다(§5.2.3, 단원 4).</td></tr>
+  <tr><td>④ If a <b>CSG ID</b> is provided by NAS … search for an <b>acceptable or suitable</b> cell belonging to the provided CSG ID</td><td>shall</td><td>사용자가 수동으로 CSG를 골랐다면 NAS가 PLMN과 함께 <b>CSG ID</b>를 내려 줍니다(단원 1 Figure 4.1-1의 "optional CSG ID"). 이때는 그 CSG ID에 속한 셀을 찾습니다. "suitable"뿐 아니라 "<b>acceptable</b>"도 적혀 있습니다.</td></tr>
+  <tr><td>⑤ When the UE is <b>no longer camped</b> on a cell with the provided CSG ID, AS shall inform NAS</td><td>shall</td><td>그 CSG의 셀을 벗어나면 AS가 NAS에 <b>알려야</b> 합니다. 수동으로 고른 CSG가 더는 유효하지 않으니 NAS가 다음 일을 정해야 해서입니다.</td></tr>
+</table>
+<p><span class="check diff">헷갈리기 쉬운 곳</span> ③의 주어는 "the UE"입니다. 그런데 §5.1에서 PLMN을 고르는 것은 NAS라고 했습니다. 모순이 아닙니다. NAS도 UE의 일부이므로 "UE가 PLMN을 골랐다"는 "UE 안의 NAS가 골랐다"와 같은 말입니다.</p>
+<p><span class="check new">더 알기</span> ②의 "stored information"은 셀 선택에도 다시 나옵니다. §5.2.3.1에는 기억한 정보를 쓰는 "Stored Information Cell Selection"과 아무 정보 없이 하는 "Initial Cell Selection"이 있습니다(단원 4). PLMN 탐색과 셀 선택은 같은 기억을 씁니다.</p>
+
+<h3>§5.1.2.3–§5.1.2.5 다른 RAT</h3>
+<blockquote class="spec-quote"><b>5.1.2.3 UTRA case</b><br>Support for PLMN selection in UTRA is described in [8].<br>
+<b>5.1.2.4 GSM case</b><br>Support for PLMN selection in GERAN is described in [9].<br>
+<b>5.1.2.5 CDMA2000 case</b><br>For CDMA2000 the network determination for HRPD and 1xRTT is described in [17] and [18] respectively.
+<span class="cite">— TS 36.304 v10.9.0 §5.1.2.3–§5.1.2.5 · <a href="../../specs/4G/ts_136304v100900p.pdf#page=16">PDF p.16</a></span></blockquote>
+<p>세 절은 모두 <b>다른 문서로 넘기는 한 문장</b>입니다. §2 References에서 번호를 찾으면 이렇습니다.</p>
+<table>
+  <tr><th>절</th><th>RAT</th><th>넘기는 곳</th><th>그 문서의 high quality 기준</th></tr>
+  <tr><td>§5.1.2.2</td><td>E-UTRA</td><td>(이 문서)</td><td>RSRP ≥ −110 dBm</td></tr>
+  <tr><td>§5.1.2.3</td><td>UTRA (3G)</td><td>[8] TS 25.304</td><td>FDD: primary CPICH RSCP ≥ −95 dBm · TDD: P-CCPCH RSCP ≥ −84 dBm</td></tr>
+  <tr><td>§5.1.2.4</td><td>GSM (2G)</td><td>[9] TS 43.022</td><td>signal level이 −85 dBm보다 높을 때("above")</td></tr>
+  <tr><td>§5.1.2.5</td><td>CDMA2000</td><td>[17] 3GPP2 C.S0024-A (HRPD), [18] 3GPP2 C.S0005-A (1xRTT)</td><td><span class="check diff">확인하지 못함</span> 3GPP2 문서는 갖고 있지 않습니다</td></tr>
+</table>
+<blockquote class="spec-quote">1. For an FDD cell, the measured primary CPICH RSCP value shall be greater than or equal to -95 dBm.<br>
+2. For a TDD cell, the measured P-CCPCH RSCP shall be greater than or equal to -84 dBm.
+<span class="cite">— TS 25.304 v19.1.0 §5.1.2.2 UTRA case · <a href="../../specs/3G/ts_125304v190100p.pdf#page=19">PDF p.19</a></span></blockquote>
+<blockquote class="spec-quote">A PLMN shall be understood to be received with high quality signal if the signal level is above -85 dBm.
+<span class="cite">— TS 43.022 v19.1.0 §4.4.3 PLMN selection · <a href="../../specs/2G/ts_143022v190100p.pdf#page=15">PDF p.15</a></span></blockquote>
+<ul>
+  <li>3G와 2G의 값은 <b>v19판</b>에서 읽었습니다. <span class="check diff">확인하지 못함</span> Rel-10판의 25.304와 43.022는 갖고 있지 않아, 그때도 같은 값이었는지는 대조하지 못했습니다.</li>
+  <li>CDMA2000 절만 낱말이 다릅니다. "PLMN selection"이 아니라 "<b>network determination</b>"입니다. 3GPP2 계열에서는 망을 고르는 절차를 그렇게 부릅니다.</li>
+  <li>숫자가 RAT마다 다른 것은 <b>재는 대상이 다르기 때문</b>입니다. RSRP는 LTE의 reference signal 한 resource element의 전력, RSCP는 3G의 한 코드 채널의 전력, GSM의 signal level은 carrier 전체의 수신 세기입니다. 값끼리 직접 견줄 수 없습니다.</li>
+</ul>
+<p><span class="check new">더 알기</span> 단원 1의 §1 Scope NOTE와 같은 원리입니다. 단말이 3G 주파수를 훑을 때는 25.304의 규칙으로, 2G 주파수를 훑을 때는 43.022의 규칙으로 "high quality"를 판정합니다. NAS는 RAT가 달라도 같은 틀(high quality인가 아닌가, 아니면 신호 품질 값)로 보고를 받습니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 빨리 찾는 방법은 "may"로 남긴 이유</span>
+<p class="q">Q. 탐색을 빨리 끝내는 것이 중요하다면 "지난번 주파수부터 찾아라"를 shall로 정하면 될 텐데, 왜 "may optimise"라고만 했을까?</p>
+<p>규격이 지켜야 하는 것은 <b>결과</b>이고, <b>방법</b>은 아니기 때문입니다. 모든 단말에서 같아야 하는 것은 "어떤 PLMN이 어떤 분류로 NAS에 올라가는가"입니다. 이것이 달라지면 같은 USIM을 꽂은 두 단말이 다른 망을 고릅니다. 반면 어느 주파수부터 훑는지, 무엇을 기억해 두는지는 결과를 바꾸지 않고 <b>걸리는 시간만</b> 바꿉니다.</p>
+<table>
+  <tr><th>문장</th><th>종류</th><th>그렇게 둔 까닭(해석)</th></tr>
+  <tr><td>모든 RF channel을 훑는다</td><td>shall</td><td>기억이 없거나 기억이 틀렸을 때에도 통하는 <b>바닥 동작</b>입니다. 처음 가 본 나라에서도 망을 찾아야 합니다</td></tr>
+  <tr><td>기억한 정보로 줄인다</td><td>may</td><td>무엇을 얼마나 기억할지는 메모리, 지원 band 수, 제조사의 기술에 달려 있습니다. 규격으로 묶으면 더 나은 방법을 쓸 수 없습니다</td></tr>
+  <tr><td>NAS가 멈추게 한다</td><td>may</td><td>원하는 PLMN이 이미 나왔는지는 NAS만 압니다. AS는 계속 찾고, 멈출 때는 NAS가 정합니다</td></tr>
+</table>
+<p>지원하는 band와 RAT가 많아질수록 전부 훑는 시간은 길어집니다. 그래서 실제 단말에서 전원을 켠 뒤 망을 잡는 속도는 이 "may" 부분을 얼마나 잘 만들었는가에 크게 달려 있습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 246" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="52" font-weight="700">기억 없이</text>
+  <text x="14" y="70" font-size="11.5" fill="#5f6670">f1부터 차례로</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.067;0.079;1"/><rect x="170" y="30" width="60" height="42" rx="6" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.6"/><text x="200" y="56" text-anchor="middle" font-size="11" font-weight="700" fill="#2f6fb3">없음</text></g><text x="200" y="88" text-anchor="middle" font-size="11" fill="#5f6670">f1</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.200;0.212;1"/><rect x="241" y="30" width="60" height="42" rx="6" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.6"/><text x="271" y="56" text-anchor="middle" font-size="11" font-weight="700" fill="#2f6fb3">없음</text></g><text x="271" y="88" text-anchor="middle" font-size="11" fill="#5f6670">f2</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.333;0.345;1"/><rect x="312" y="30" width="60" height="42" rx="6" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.6"/><text x="342" y="56" text-anchor="middle" font-size="11" font-weight="700" fill="#2f6fb3">없음</text></g><text x="342" y="88" text-anchor="middle" font-size="11" fill="#5f6670">f3</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.467;0.479;1"/><rect x="383" y="30" width="60" height="42" rx="6" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.6"/><text x="413" y="56" text-anchor="middle" font-size="11" font-weight="700" fill="#2f6fb3">없음</text></g><text x="413" y="88" text-anchor="middle" font-size="11" fill="#5f6670">f4</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.600;0.612;1"/><rect x="454" y="30" width="60" height="42" rx="6" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.6"/><text x="484" y="56" text-anchor="middle" font-size="11" font-weight="700" fill="#2f6fb3">없음</text></g><text x="484" y="88" text-anchor="middle" font-size="11" fill="#5f6670">f5</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.733;0.745;1"/><rect x="525" y="30" width="60" height="42" rx="6" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.6"/><text x="555" y="56" text-anchor="middle" font-size="11" font-weight="700" fill="#2e8b57">찾음</text></g><text x="555" y="88" text-anchor="middle" font-size="11" fill="#5f6670">f6</text>
+  <rect x="596" y="30" width="60" height="42" rx="6" fill="#fff" stroke="#9aa3ad" stroke-dasharray="3 3"/><text x="626" y="56" text-anchor="middle" font-size="11" fill="#9aa3ad">멈춤</text><text x="626" y="88" text-anchor="middle" font-size="11" fill="#5f6670">f7</text>
+  <rect x="667" y="30" width="60" height="42" rx="6" fill="#fff" stroke="#9aa3ad" stroke-dasharray="3 3"/><text x="697" y="56" text-anchor="middle" font-size="11" fill="#9aa3ad">멈춤</text><text x="697" y="88" text-anchor="middle" font-size="11" fill="#5f6670">f8</text>
+  <text x="746" y="110" text-anchor="end" font-size="12" font-weight="700" fill="#2f6fb3">6칸째에 찾음 → NAS가 멈춤 · 걸린 시간 6칸</text>
+  <line x1="14" y1="124" x2="746" y2="124" stroke="#9aa3ad" stroke-dasharray="3 4"/>
+  <text x="14" y="166" font-weight="700">기억한 곳부터</text>
+  <text x="14" y="184" font-size="11.5" fill="#5f6670">지난번에 쓴 f6</text>
+  <rect x="170" y="144" width="60" height="42" rx="6" fill="#fff" stroke="#9aa3ad" stroke-dasharray="3 3"/><text x="200" y="170" text-anchor="middle" font-size="11" fill="#9aa3ad">멈춤</text><text x="200" y="202" text-anchor="middle" font-size="11" fill="#5f6670">f1</text>
+  <rect x="241" y="144" width="60" height="42" rx="6" fill="#fff" stroke="#9aa3ad" stroke-dasharray="3 3"/><text x="271" y="170" text-anchor="middle" font-size="11" fill="#9aa3ad">멈춤</text><text x="271" y="202" text-anchor="middle" font-size="11" fill="#5f6670">f2</text>
+  <rect x="312" y="144" width="60" height="42" rx="6" fill="#fff" stroke="#9aa3ad" stroke-dasharray="3 3"/><text x="342" y="170" text-anchor="middle" font-size="11" fill="#9aa3ad">멈춤</text><text x="342" y="202" text-anchor="middle" font-size="11" fill="#5f6670">f3</text>
+  <rect x="383" y="144" width="60" height="42" rx="6" fill="#fff" stroke="#9aa3ad" stroke-dasharray="3 3"/><text x="413" y="170" text-anchor="middle" font-size="11" fill="#9aa3ad">멈춤</text><text x="413" y="202" text-anchor="middle" font-size="11" fill="#5f6670">f4</text>
+  <rect x="454" y="144" width="60" height="42" rx="6" fill="#fff" stroke="#9aa3ad" stroke-dasharray="3 3"/><text x="484" y="170" text-anchor="middle" font-size="11" fill="#9aa3ad">멈춤</text><text x="484" y="202" text-anchor="middle" font-size="11" fill="#5f6670">f5</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.067;0.079;1"/><rect x="525" y="144" width="60" height="42" rx="6" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.6"/><text x="555" y="170" text-anchor="middle" font-size="11" font-weight="700" fill="#2e8b57">찾음</text></g><text x="555" y="202" text-anchor="middle" font-size="11" fill="#5f6670">f6</text>
+  <rect x="596" y="144" width="60" height="42" rx="6" fill="#fff" stroke="#9aa3ad" stroke-dasharray="3 3"/><text x="626" y="170" text-anchor="middle" font-size="11" fill="#9aa3ad">멈춤</text><text x="626" y="202" text-anchor="middle" font-size="11" fill="#5f6670">f7</text>
+  <rect x="667" y="144" width="60" height="42" rx="6" fill="#fff" stroke="#9aa3ad" stroke-dasharray="3 3"/><text x="697" y="170" text-anchor="middle" font-size="11" fill="#9aa3ad">멈춤</text><text x="697" y="202" text-anchor="middle" font-size="11" fill="#5f6670">f8</text>
+  <text x="746" y="224" text-anchor="end" font-size="12" font-weight="700" fill="#2e8b57">1칸째에 찾음 → NAS가 멈춤 · 걸린 시간 1칸 · 고른 PLMN은 같음</text>
+</svg>
+<figcaption>움직이는 그림: 찾는 PLMN이 f6에 있는 경우입니다. 위는 f1부터 여섯 칸을 훑고, 아래는 기억해 둔 f6부터 봐서 한 칸에 끝납니다. 두 단말이 NAS에 올리는 PLMN은 같고 걸린 시간만 다릅니다. 기억이 틀렸다면 위처럼 처음부터 훑는 것이 바닥 동작입니다. 주파수 수와 칸 수는 설명용입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>기억해 둔 주파수가 오히려 해가 되는 때는 언제일까요? 비행기로 다른 나라에 내려 전원을 켠 경우를 생각해 보세요.</li>
+  <li>수동으로 고른 CSG의 셀을 벗어났을 때 AS가 조용히 다른 셀로 옮기지 않고 NAS에 알려야 하는 까닭은 무엇일까요? (단원 8)</li>
+</ul>
+<p class="basis"><b>근거</b>: shall과 may의 구분, stored information의 예(carrier frequencies, cell parameters), NAS의 요청으로 멈출 수 있다는 것은 §5.1.2.2에 있습니다. "결과는 규격으로, 방법은 구현으로"라는 설명과 표의 오른쪽 칸은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — "그만 찾아도 됩니다"와 지난 여행의 메모</span>
+<ul>
+  <li><b>그만 찾기</b>: 본사 담당이 원하던 회사 이름이 보고에 나오면 "됐습니다, 그만 도세요"라고 무전을 칩니다(NAS의 요청으로 탐색 중지).</li>
+  <li><b>메모</b>: 답사팀은 지난번에 텐트를 쳤던 길(carrier frequency)을 수첩에 적어 둡니다. 다음에는 그 길부터 가 봅니다. 수첩을 쓸지 말지는 답사팀 재량입니다("may").</li>
+  <li><b>회사가 정해지면</b>: 이제 그 회사 캠핑장 가운데 쓸 만한 곳을 골라 텐트를 칩니다(cell selection, 단원 4).</li>
+  <li><b>회원 전용 구역</b>: 사용자가 특정 회원 구역(CSG)을 직접 골랐다면 답사팀은 그 구역 팻말이 붙은 캠핑장을 찾습니다. 그 구역을 벗어나게 되면 본사 담당에게 바로 알립니다.</li>
+  <li><b>다른 체인</b>: 3G 체인, 2G 체인의 길을 돌 때는 그 체인의 수칙에 적힌 "또렷함"의 기준을 씁니다.</li>
+</ul>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=48">메인 책 p.32</a> (2.4.2 끝)</span>
+<p>메인 책은 "저장해 둔 정보(주파수와 그 밖의 cell parameter)로 탐색을 최적화할 수 있다"는 문장까지 옮기고, AS가 찾은 PLMN과 함께 <b>연관된 RAT</b>도 보고할 수 있다고 덧붙입니다. 뒤의 것은 §5.1.2.2가 아니라 §4.2 표의 "Report available PLMNs with associated RAT(s)"에 근거가 있습니다.</p>
+<p><span class="check ok">일치</span> stored information으로 탐색을 줄일 수 있다는 점.</p>
+<p><span class="check diff">책에 빠진 디테일</span> ㉠ <b>NAS가 탐색을 중간에 멈출 수 있다</b>는 문장. ㉡ NAS가 <b>CSG ID</b>를 함께 준 경우의 동작과, 그 CSG의 셀을 벗어나면 AS가 NAS에 알린다는 문장(책은 CSG를 다른 절에서 다룹니다). ㉢ UTRA, GSM, CDMA2000의 탐색은 각 문서로 넘긴다는 것과 그 문서들의 high quality 값.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 다른 단원</span>
+<ul>
+  <li>③의 다음 걸음인 셀 선택은 <b>단원 4</b>(§5.2.1–§5.2.3)에서, CSG의 수동 선택과 whitelist는 <b>단원 8</b>(§5.5, §5.2.4.8)에서 읽습니다.</li>
+  <li><b>TS 25.304 §5.1.2.2</b>(<a href="../../specs/3G/ts_125304v190100p.pdf#page=19">PDF p.19</a>)를 36.304 §5.1.2.2와 나란히 놓으면 문장 구조가 같습니다. "RSRP"가 "RSCP"로, "E-UTRA bands"가 "UTRA bands"로 바뀌어 있을 뿐입니다. 36.304가 25.304를 본떠 쓰였다는 것을 알 수 있습니다.</li>
+  <li><b>참고 C</b> <i>Mobile Network Engineering</i>: GSM 단말이 전원을 켠 뒤 BCCH carrier를 찾는 과정(7.6.5.1, <a href="../../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=112">p.91</a>). 저장된 carrier 목록이 있으면 그것부터 재고, 로밍이라 목록이 없으면 모든 GSM 주파수를 잰다고 설명합니다. ②의 "stored information"과 같은 생각이 2G에도 있었음을 보여 줍니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 3.4 ============================ -->
+<h2 id="s4"><span class="num">3.4</span>NAS 쪽 ① PLMN의 종류와 두 가지 mode (TS 23.122)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TS 23.122 §3.1, §1.2 정의</span>
+<p>여기서부터는 36.304가 "[5]를 보라"고 넘긴 내용입니다. 먼저 두 mode의 뜻입니다.</p>
+<blockquote class="spec-quote">The MS normally operates on its home PLMN (HPLMN) or equivalent home PLMN (EHPLMN). However a visited PLMN (VPLMN) may be selected, e.g., if the MS loses coverage. There are two modes for PLMN selection:<br>
+i) Automatic mode - This mode utilizes a list of PLMNs in priority order. The highest priority PLMN which is available and allowable is selected.<br>
+ii) Manual mode - Here the MS indicates to the user which PLMNs are available. Only when the user makes a manual selection does the MS try to obtain normal service on the VPLMN.
+<span class="cite">— TS 23.122 v10.5.0 §3.1 PLMN selection and roaming · <a href="../../specs/4G/ts_123122v100500p.pdf#page=12">PDF p.12</a></span></blockquote>
+<table>
+  <tr><th></th><th>Automatic mode</th><th>Manual mode</th></tr>
+  <tr><td>누가 고르나</td><td>단말이 스스로</td><td>사용자</td></tr>
+  <tr><td>무엇을 보고</td><td><b>우선순위 순의 PLMN 목록</b></td><td>단말이 화면에 보여 준 <b>available PLMN 목록</b></td></tr>
+  <tr><td>규칙</td><td>"<b>available and allowable</b>"한 것 가운데 <b>가장 높은 순위</b></td><td>사용자가 고를 때에만 그 VPLMN에서 정상 서비스를 시도</td></tr>
+</table>
+<p>자동 mode의 조건에는 낱말이 둘 있습니다. <b>available</b>은 "AS가 찾았다"이고(36.304의 정의), <b>allowable</b>은 "금지 목록에 없다"입니다.</p>
+<blockquote class="spec-quote"><b>Allowable PLMN:</b> In the case of a MS operating in MS operation mode A or B, this is a PLMN which is not in the list of "forbidden PLMNs" in the MS. …<br>
+<b>Equivalent HPLMN list:</b> To allow provision for multiple HPLMN codes, PLMN codes that are present within this list shall replace the HPLMN code derived from the IMSI for PLMN selection purposes. This list is stored on the USIM and is known as the EHPLMN list. The EHPLMN list may also contain the HPLMN code derived from the IMSI. If the HPLMN code derived from the IMSI is not present in the EHPLMN list then it shall be treated as a Visited PLMN for PLMN selection purposes.<br>
+<b>Registered PLMN (RPLMN):</b> This is the PLMN on which certain LR outcomes have occurred (see table 1). …<br>
+<b>Visited PLMN:</b> This is a PLMN different from the HPLMN (if the EHPLMN list is not present or is empty) or different from an EHPLMN (if the EHPLMN list is present).
+<span class="cite">— TS 23.122 v10.5.0 §1.2 Definitions and abbreviations · <a href="../../specs/4G/ts_123122v100500p.pdf#page=9">PDF p.9–11</a></span></blockquote>
+<table>
+  <tr><th>낱말</th><th>뜻</th><th>어디에 저장되나 / 누가 주나</th></tr>
+  <tr><td><b>HPLMN</b></td><td>IMSI의 MCC, MNC와 같은 PLMN. 내가 가입한 사업자</td><td>IMSI에서 뽑음</td></tr>
+  <tr><td><b>EHPLMN</b></td><td>EHPLMN list에 들어 있는 PLMN. 이 목록이 있으면 PLMN 선택에서 <b>IMSI의 HPLMN을 대신합니다</b>("shall replace")</td><td>USIM</td></tr>
+  <tr><td><b>VPLMN</b></td><td>HPLMN도 EHPLMN도 아닌 PLMN. 여기 있으면 로밍 중</td><td>—</td></tr>
+  <tr><td><b>RPLMN</b></td><td>등록(LR)에 성공한 PLMN</td><td>등록 결과로 정해짐</td></tr>
+  <tr><td><b>Equivalent PLMN</b></td><td>망이 "RPLMN과 같게 쳐라"라고 내려 준 PLMN들</td><td>등록 절차 때 망이 내려 줌. ME가 저장</td></tr>
+  <tr><td><b>forbidden PLMN</b></td><td>"PLMN not allowed"로 거절당한 VPLMN. 자동 mode에서는 다시 가지 않음</td><td>SIM. 전원을 꺼도 남음</td></tr>
+</table>
+<p><span class="check diff">헷갈리기 쉬운 곳</span> EHPLMN 정의의 마지막 문장이 중요합니다. EHPLMN list가 있는데 그 안에 <b>IMSI의 HPLMN이 없으면</b>, 그 HPLMN은 PLMN 선택에서 <b>Visited PLMN으로 취급</b>합니다. "IMSI와 같으면 무조건 홈"이 아닙니다.</p>
+<p><span class="check diff">헷갈리기 쉬운 곳</span> <b>Equivalent HPLMN</b>(EHPLMN)과 <b>Equivalent PLMN</b>(EPLMN)은 다른 것입니다. 앞의 것은 USIM에 들어 있는 "홈으로 치는 PLMN"이고, 뒤의 것은 등록할 때 망이 내려 주는 "지금 등록된 PLMN과 같게 치는 PLMN"입니다.</p>
+
+<h3>전원을 켰을 때 가장 먼저 하는 일 — §4.4.3.1</h3>
+<blockquote class="spec-quote">At switch on, or following recovery from lack of coverage, the MS selects the registered PLMN or equivalent PLMN (if it is available) using all access technologies that the MS is capable of and if necessary (in the case of recovery from lack of coverage, see subclause 4.5.2) attempts to perform a Location Registration.<br>
+…<br>
+If successful registration is achieved, the MS indicates the selected PLMN.<br><br>
+If there is no registered PLMN, or if registration is not possible due to the PLMN being unavailable or registration failure, the MS follows one of the following two procedures depending on its PLMN selection operating mode. …
+<span class="cite">— TS 23.122 v10.5.0 §4.4.3.1 At switch-on or recovery from lack of coverage · <a href="../../specs/4G/ts_123122v100500p.pdf#page=19">PDF p.19</a></span></blockquote>
+<pre class="asn"><span class="k">when</span> 전원을 켬 <span class="k">or</span> 커버리지를 되찾음:
+    <span class="k">if</span>   RPLMN(또는 그 equivalent PLMN)이 잡힘   →  <span class="h">먼저 그것을 고른다</span>, 필요하면 Location Registration
+         <span class="k">if</span> 등록 성공                          →  selected PLMN을 표시하고 끝
+    <span class="k">if</span>   RPLMN이 없음
+    <span class="k">or</span>   RPLMN이 안 잡힘 <span class="k">or</span> 등록 실패          →  mode에 따라 둘 중 하나
+            Automatic  →  §4.4.3.1.1의 순서대로 시도   <span class="c">(3.5절)</span>
+            Manual     →  §4.4.3.1.2대로 목록을 보여 줌 <span class="c">(3.5절)</span></pre>
+<p>즉 우선순위 목록은 <b>첫 번째 시도가 아닙니다</b>. 단말은 먼저 <b>지난번에 등록했던 PLMN</b>으로 돌아가려 합니다. 목록은 그것이 안 될 때 씁니다.</p>
+<p><span class="check new">더 알기</span> 원문은 이 사이에 "EXCEPTION"을 몇 개 둡니다. 그중 하나는 이렇습니다. 자동 mode에서 EHPLMN의 커버리지를 찾았다면, RPLMN으로 돌아가지 않고 <b>가장 순위가 높은 available EHPLMN에 등록해도 됩니다</b>("may"). 이 동작을 쓸지는 사업자가 SIM 설정으로 정할 수 있어야 한다고 적혀 있습니다. 로밍에서 돌아와 전원을 켰을 때 곧바로 홈 망을 잡게 하는 장치입니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 순서표보다 "지난번 PLMN"이 먼저인 이유</span>
+<p class="q">Q. 잘 만든 우선순위 목록이 있는데, 왜 전원을 켜면 목록을 보지 않고 지난번에 등록했던 PLMN부터 시도할까?</p>
+<p>전원을 껐다 켜는 일의 대부분은 <b>같은 자리</b>에서 일어나기 때문입니다. 껐을 때 쓰던 망이 켰을 때에도 가장 알맞은 망일 가능성이 높습니다.</p>
+<table>
+  <tr><th>매번 목록의 처음부터 시작한다면</th><th>RPLMN부터 시도하면</th></tr>
+  <tr><td>i)의 홈 망을 찾느라 지원하는 <b>모든 access technology</b>를 훑어야 합니다(§4.4.3.1.1의 f). 로밍 중이면 매번 헛일입니다</td><td>기억해 둔 망의 주파수부터 보면 되므로 서비스가 빨리 뜹니다</td></tr>
+  <tr><td>망을 바꾸면 새로 등록해야 합니다</td><td>같은 망이면 등록 시그널링이 줄어듭니다</td></tr>
+</table>
+<p>대가도 있습니다. 로밍 망에 등록된 채로 홈 망의 전파가 닿는 곳에 돌아와도, 단말은 RPLMN부터 찾으므로 로밍 망에 <b>눌러앉을</b> 수 있습니다. 규격은 이것을 두 가지로 풉니다. 하나는 이 절의 EXCEPTION(EHPLMN이 보이면 그쪽에 등록해도 됨)이고, 다른 하나는 3.6절의 주기적 탐색입니다.</p>
+<p><b>EHPLMN</b>이 생긴 까닭은 정의 문장에 직접 적혀 있습니다. "To allow provision for multiple HPLMN codes"입니다. 한 사업자가 PLMN 코드를 여러 개 쓰게 되면, IMSI의 코드 하나만 "홈"으로 쳐서는 자기 망 안에서 로밍으로 취급되는 일이 생깁니다. 목록으로 "이것들이 모두 홈"이라고 알려 주는 것입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 240" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="50" font-weight="700">매번 순서표의</text>
+  <text x="14" y="68" font-weight="700">처음부터</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.100;0.112;1"/><rect x="170" y="30" width="150" height="46" rx="8" fill="#fde8e4" stroke="#c0392b" stroke-width="1.6"/><text x="245" y="50" text-anchor="middle" font-size="11.5" font-weight="700" fill="#c0392b">① 홈 망 찾기</text><text x="245" y="66" text-anchor="middle" font-size="10.5" fill="#5f6670">모든 RAT를 훑음</text></g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.300;0.312;1"/><rect x="328" y="30" width="130" height="46" rx="8" fill="#fde8e4" stroke="#c0392b" stroke-width="1.6"/><text x="393" y="50" text-anchor="middle" font-size="11.5" font-weight="700" fill="#c0392b">② 사용자 목록</text><text x="393" y="66" text-anchor="middle" font-size="10.5" fill="#5f6670">없음</text></g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.500;0.512;1"/><rect x="466" y="30" width="130" height="46" rx="8" fill="#fde8e4" stroke="#c0392b" stroke-width="1.6"/><text x="531" y="50" text-anchor="middle" font-size="11.5" font-weight="700" fill="#c0392b">③ 사업자 목록</text><text x="531" y="66" text-anchor="middle" font-size="10.5" fill="#5f6670">V사 찾음</text></g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.700;0.712;1"/><rect x="604" y="30" width="130" height="46" rx="8" fill="#fde8e4" stroke="#c0392b" stroke-width="1.6"/><text x="669" y="50" text-anchor="middle" font-size="11.5" font-weight="700" fill="#c0392b">④ V사에 등록</text><text x="669" y="66" text-anchor="middle" font-size="10.5" fill="#5f6670">새로 등록</text></g>
+  <text x="746" y="100" text-anchor="end" font-size="12" font-weight="700" fill="#c0392b">4단계 뒤에 서비스 · 결국 고른 망은 V사</text>
+  <line x1="14" y1="114" x2="746" y2="114" stroke="#9aa3ad" stroke-dasharray="3 4"/>
+  <text x="14" y="156" font-weight="700">RPLMN부터</text>
+  <text x="14" y="174" font-size="11.5" fill="#5f6670">지난번 망 = V사</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.100;0.112;1"/><rect x="170" y="136" width="150" height="46" rx="8" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.6"/><text x="245" y="156" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2e8b57">① V사 확인</text><text x="245" y="172" text-anchor="middle" font-size="10.5" fill="#5f6670">기억한 주파수부터</text></g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.300;0.312;1"/><rect x="328" y="136" width="130" height="46" rx="8" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.6"/><text x="393" y="156" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2e8b57">② 필요하면 등록</text><text x="393" y="172" text-anchor="middle" font-size="10.5" fill="#5f6670">같은 망</text></g>
+  <rect x="466" y="136" width="274" height="46" rx="8" fill="#fff" stroke="#9aa3ad" stroke-dasharray="3 3"/><text x="603" y="164" text-anchor="middle" font-size="11.5" fill="#9aa3ad">이미 서비스 중</text>
+  <text x="746" y="206" text-anchor="end" font-size="12" font-weight="700" fill="#2e8b57">2단계 뒤에 서비스 · 고른 망은 똑같이 V사</text>
+  <text x="14" y="230" font-size="11.5" fill="#5f6670">가정: 로밍 망 V사에 등록된 채로 같은 자리에서 전원을 껐다 켠 단말 (설명용)</text>
+</svg>
+<figcaption>움직이는 그림: 같은 자리에서 전원을 다시 켠 로밍 단말입니다. 위는 홈 망이 없는 곳에서도 홈 망부터 찾느라 네 단계를 거칩니다. 아래는 지난번 망부터 확인해 두 단계에 끝납니다. 고른 망은 같습니다. 단계 수는 설명용이고 실제 시간은 단말과 환경에 따라 다릅니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>EHPLMN list에 IMSI의 HPLMN을 일부러 넣지 않는 사업자는 어떤 상황일까요? 정의 문장의 마지막 줄("shall be treated as a Visited PLMN")이 쓰이는 경우를 상상해 보세요.</li>
+  <li>forbidden PLMNs는 전원을 꺼도 남고, forbidden TAs for roaming은 전원을 끄면 지워집니다. 왜 수명을 다르게 두었을까요? (단원 8)</li>
+</ul>
+<p class="basis"><b>근거</b>: RPLMN을 먼저 고른다는 것과 EXCEPTION은 TS 23.122 §4.4.3.1에, EHPLMN의 목적은 §1.2의 정의에, 두 forbidden 목록의 수명은 §3.1에 있습니다. "대부분 같은 자리에서 켠다", 표의 비교, "눌러앉는다"는 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — 회원 카드에 적힌 것들</span>
+<p>본사 담당의 서류철에는 종이가 여러 장 있습니다.</p>
+<table>
+  <tr><th>서류</th><th>실제</th><th>쓰임</th></tr>
+  <tr><td>회원 카드의 회사 이름</td><td>HPLMN (IMSI의 MCC + MNC)</td><td>내 회사</td></tr>
+  <tr><td>"이 회사들도 우리 회사입니다"</td><td>EHPLMN list (USIM)</td><td>있으면 이 목록이 "내 회사"의 기준</td></tr>
+  <tr><td>지난번에 묵은 회사</td><td>RPLMN</td><td>도착하면 <b>가장 먼저</b> 여기부터 확인</td></tr>
+  <tr><td>"이 회사들도 같은 대접입니다"</td><td>Equivalent PLMN list (망이 내려 줌)</td><td>지금 묵는 회사와 동급</td></tr>
+  <tr><td>출입 거절당한 회사</td><td>forbidden PLMNs (SIM)</td><td>자동으로는 다시 안 감</td></tr>
+</table>
+<p>여행지에 도착하면 서류의 순서를 따지기 전에 "<b>지난번에 묵은 회사가 여기에도 있나?</b>"부터 봅니다. 있으면 바로 거기로 갑니다. 없거나 거절당하면 그때 순서표를 꺼냅니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=47">메인 책 p.31–32</a> (2.4, 2.4.1 Triggering of PLMN Selection)</span>
+<p>메인 책은 HPLMN, EHPLMN, RPLMN, EPLMN의 네 낱말을 정의하고, HPLMN이나 EHPLMN이 아닌 PLMN에서 서비스를 받으면 로밍이며 그 PLMN을 VPLMN이라 한다고 설명합니다. 2.4.1절은 "전원을 켜면 보통 전에 등록했던 PLMN에 먼저 등록을 시도하고, 실패하면 NAS가 PLMN 선택을 시작한다"고 씁니다. PLMN 선택이 시작되는 다른 계기로 커버리지 상실과 사용자의 수동 요청을 듭니다.</p>
+<p><span class="check ok">일치</span> 네 낱말의 뜻, RPLMN을 먼저 시도한다는 점(§4.4.3.1), 수동 요청(§4.4.3.2 User reselection).</p>
+<p><span class="check diff">책에 빠진 디테일</span> ㉠ 책은 EHPLMN을 "HPLMN과 동등한 PLMN"이라고만 합니다. spec은 더 셉니다. EHPLMN list가 있으면 IMSI의 HPLMN을 <b>대신하고</b>, 목록에 IMSI의 HPLMN이 없으면 그것을 <b>VPLMN으로 취급</b>합니다. ㉡ <b>allowable</b>이라는 조건과 forbidden PLMN 목록의 규칙(언제 들어가고 언제 빠지는지). ㉢ RPLMN보다 EHPLMN을 먼저 잡아도 되는 EXCEPTION.</p>
+<p><span class="check new">더 알기</span> 책 p.32에는 "HPLMN/EPHPLN"이라는 오자가 있습니다. HPLMN/EHPLMN으로 읽으면 됩니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 무선 노트</span>
+<ul>
+  <li><a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-4">📡 무선 노트 2.4절</a> 다섯 낱말(HPLMN, EHPLMN, RPLMN, EPLMN, VPLMN)의 표.</li>
+  <li><b>forbidden PLMN</b>의 규칙은 TS 23.122 §3.1에 있습니다(<a href="../../specs/4G/ts_123122v100500p.pdf#page=12">PDF p.12</a>). "PLMN not allowed"로 거절되면 그 VPLMN이 SIM의 목록에 들어가고 자동 mode에서는 접근하지 않습니다. 사용자가 그 PLMN을 <b>수동으로 골라 등록에 성공하면</b> 목록에서 빠집니다. HPLMN과 EHPLMN은 이 목록에 넣지 않습니다.</li>
+  <li><b>Equivalent PLMN list</b>는 §4.4.3에 있습니다(<a href="../../specs/4G/ts_123122v100500p.pdf#page=18">PDF p.18</a>). EPS attach와 tracking area update 같은 절차가 끝날 때마다 <b>바뀌거나 지워집니다</b>. 저장되는 것은 망이 내려 준 목록에 그 목록을 준 registered PLMN의 코드를 더한 것입니다. 등록 쪽은 단원 8에서 읽습니다.</li>
+  <li><b>참고 B</b> <i>4G-LTE Design</i>: Table 3.5(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=151">p.121</a>). Attach reject의 cause별로 단말이 PLMN 선택을 다시 하는지를 표로 정리했습니다. 예를 들어 #11("PLMN not allowed")이면 다른 망을 찾아 PLMN 선택을 한다고 적습니다. 현장에서 본 동작을 정리한 표이므로 spec 문장과는 단원 8에서 대조합니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 3.5 ============================ -->
+<h2 id="s5"><span class="num">3.5</span>NAS 쪽 ② 자동 mode의 순서, 수동 mode (TS 23.122 §4.4.3.1)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TS 23.122 §4.4.3.1.1 Automatic Network Selection Mode Procedure</span>
+<blockquote class="spec-quote">The MS selects and attempts registration on other PLMN/access technology combinations, if available and allowable, in the following order:<br>
+i) either the HPLMN (if the EHPLMN list is not present or is empty) or the highest priority EHPLMN that is available (if the EHPLMN list is present) ;<br>
+ii) each PLMN/access technology combination in the "User Controlled PLMN Selector with Access Technology" data file in the SIM (in priority order);<br>
+iii) each PLMN/access technology combination in the "Operator Controlled PLMN Selector with Access Technology" data file in the SIM (in priority order);<br>
+iv) other PLMN/access technology combinations with received high quality signal in random order;<br>
+v) other PLMN/access technology combinations in order of decreasing signal quality.
+<span class="cite">— TS 23.122 v10.5.0 §4.4.3.1.1 · <a href="../../specs/4G/ts_123122v100500p.pdf#page=19">PDF p.19</a>–<a href="../../specs/4G/ts_123122v100500p.pdf#page=20">20</a></span></blockquote>
+<p>36.304 §5.1이 말한 "the list of PLMN identities in priority order"가 바로 이 다섯 줄입니다.</p>
+<table>
+  <tr><th>순서</th><th>대상</th><th>안에서의 순서</th><th>근거가 되는 정보</th></tr>
+  <tr><td><b>i)</b></td><td>HPLMN. EHPLMN list가 있으면 <b>잡히는 EHPLMN 가운데 가장 높은 것</b></td><td>EHPLMN list의 순위</td><td>IMSI, USIM</td></tr>
+  <tr><td><b>ii)</b></td><td><b>사용자</b>가 정한 목록의 PLMN/access technology 조합</td><td>목록에 적힌 순서</td><td>USIM의 "User Controlled PLMN Selector with Access Technology"</td></tr>
+  <tr><td><b>iii)</b></td><td><b>사업자</b>가 정한 목록의 조합</td><td>목록에 적힌 순서</td><td>USIM의 "Operator Controlled PLMN Selector with Access Technology"</td></tr>
+  <tr><td><b>iv)</b></td><td>그 밖의 조합 가운데 <b>high quality signal</b>로 잡힌 것</td><td><b>무작위</b> ("in random order")</td><td>AS의 보고 (3.2절)</td></tr>
+  <tr><td><b>v)</b></td><td>그 밖의 나머지</td><td><b>신호 품질이 좋은 순</b></td><td>AS가 함께 올린 값 (E-UTRA는 RSRP)</td></tr>
+</table>
+<ul>
+  <li>첫 문장의 "<b>other</b> PLMN/access technology combinations"는 앞 절(§4.4.3.1)에서 이미 시도한 RPLMN 말고 <b>다른</b> 것이라는 뜻입니다.</li>
+  <li>대상의 단위는 PLMN이 아니라 "<b>PLMN/access technology combination</b>"입니다. 같은 PLMN이라도 E-UTRAN과 UTRAN은 다른 항목입니다. USIM의 selector 파일이 PLMN마다 access technology를 함께 적기 때문입니다.</li>
+  <li>"<b>if available and allowable</b>"이 전체에 걸립니다. AS가 찾지 못했거나 forbidden PLMNs에 있는 것은 건너뜁니다.</li>
+  <li>iv)와 v)의 연결 고리가 36.304 §5.1.2.2입니다. 원문의 NOTE 3이 직접 그렇게 말합니다.</li>
+</ul>
+<blockquote class="spec-quote">NOTE 3: High quality signal is defined in the appropriate AS specification.
+<span class="cite">— TS 23.122 v10.5.0 §4.4.3.1.1 · <a href="../../specs/4G/ts_123122v100500p.pdf#page=20">PDF p.20</a></span></blockquote>
+<p>원문은 순서 뒤에 a)~h)의 요구사항을 붙입니다. LTE에 뜻이 있는 것만 고르면 이렇습니다(a, b, e는 GSM COMPACT에 관한 것입니다).</p>
+<table>
+  <tr><th></th><th>원문의 핵심</th><th>풀이</th></tr>
+  <tr><td>c)</td><td>In ii and iii, the MS <b>should limit its search</b> … to the access technology or access technologies associated with the PLMN</td><td>목록에 "이 PLMN은 E-UTRAN"이라고 적혀 있으면 그 RAT에서만 찾는 것이 권장됩니다("should")</td></tr>
+  <tr><td>d)</td><td>In iv and v, the MS shall search for <b>all access technologies it is capable of, before deciding</b> which PLMN to select</td><td>iv), v)에서는 <b>지원하는 모든 RAT를 다 찾은 뒤에</b> 정합니다. 한 RAT만 보고 서둘러 고르지 않습니다</td></tr>
+  <tr><td>f)</td><td>In i, the MS shall search for all access technologies it is capable of</td><td>홈 망은 모든 RAT에서 찾습니다. RAT 사이의 순서는 구현에 맡기되 "HPLMN Selector with Access Technology" 파일로 최적화할 수 있습니다</td></tr>
+  <tr><td>h)</td><td>In v, … in order of decreasing signal quality <b>within each access technology</b></td><td>신호 품질 순서는 <b>같은 RAT 안에서만</b> 매깁니다. RAT가 다른 조합 사이의 순서는 구현에 맡깁니다. 3.3절에서 본 대로 RSRP와 RSCP는 직접 견줄 수 없기 때문입니다</td></tr>
+</table>
+
+<h3>숫자로 해 보기</h3>
+<p>3.2절의 보고를 조금 바꿔 씁니다. AS가 E-UTRA에서 다섯 PLMN을 보고했습니다. USIM과 SIM의 내용은 오른쪽과 같습니다(모두 설명용으로 지어낸 값이고, RPLMN은 없는 상태입니다).</p>
+<table>
+  <tr><th>AS의 보고</th><th>단말이 가진 정보</th></tr>
+  <tr><td>A: high quality<br>B: high quality<br>C: RSRP −118 dBm<br>D: RSRP −114 dBm<br>E: high quality</td><td>HPLMN = H (EHPLMN list 없음)<br>User Controlled 목록 = [C]<br>Operator Controlled 목록 = [X, B]<br>forbidden PLMNs = [E]</td></tr>
+</table>
+<table>
+  <tr><th>순서</th><th>따져 보기</th><th>결과</th></tr>
+  <tr><td>i)</td><td>H는 보고에 없음 → available이 아님</td><td>건너뜀</td></tr>
+  <tr><td>ii)</td><td>C는 보고에 있음. RSRP가 −118 dBm으로 약하지만 <b>목록이 먼저</b></td><td><b>1번째 시도: C</b></td></tr>
+  <tr><td>iii)</td><td>X는 보고에 없음 → 건너뜀. B는 있음</td><td><b>2번째 시도: B</b></td></tr>
+  <tr><td>iv)</td><td>남은 high quality는 A와 E. E는 forbidden → allowable이 아님</td><td><b>3번째 시도: A</b></td></tr>
+  <tr><td>v)</td><td>남은 것은 D</td><td><b>4번째 시도: D</b></td></tr>
+</table>
+<p>C에서 등록에 성공하면 거기서 끝납니다. 실패하면 다음으로 넘어갑니다. 이 예에서 눈여겨볼 것은 <b>가장 약한 C가 가장 먼저</b>라는 점입니다. <b>신호 품질은 iv)와 v)에서만 쓰입니다.</b> i)~iii)에서는 목록의 순위가 전부입니다.</p>
+<p><span class="check diff">헷갈리기 쉬운 곳</span> iv)의 "in random order"는 실수가 아닙니다. high quality PLMN이 여럿이면 그 사이에는 <b>순위가 없고</b> 무작위로 고릅니다. 그래서 AS가 RSRP 값을 올리지 않는 것입니다(3.2절 ④). 어느 사업자와도 약속이 없는 단말들이 한 사업자에게 쏠리지 않게 하는 효과가 있습니다.</p>
+
+<h3>모두 실패하면</h3>
+<blockquote class="spec-quote">If registration cannot be achieved because no PLMNs are available and allowable, the MS indicates "no service" to the user, waits until a new PLMN is available and allowable and then repeats the procedure.<br><br>
+If there were one or more PLMNs which were available and allowable, but an LR failure made registration on those PLMNs unsuccessful or an entry in any of the lists "forbidden LAs for roaming", "forbidden TAs for roaming", "forbidden LAs for regional provision of service" or "forbidden TAs for regional provision of service" prevented a registration attempt, the MS selects the first such PLMN again and enters a limited service state.
+<span class="cite">— TS 23.122 v10.5.0 §4.4.3.1.1 · <a href="../../specs/4G/ts_123122v100500p.pdf#page=21">PDF p.21</a></span></blockquote>
+<pre class="asn"><span class="k">if</span>   available하고 allowable한 PLMN이 하나도 없음
+        →  사용자에게 <span class="h">"no service"</span> 표시, 새 PLMN이 나타날 때까지 기다렸다가 처음부터 다시
+<span class="k">elif</span> 그런 PLMN은 있었지만 LR 실패 <span class="k">or</span> forbidden LA/TA 목록 때문에 등록을 시도하지 못함
+        →  그런 PLMN 가운데 <span class="h">첫 번째를 다시 고르고 limited service state</span>로</pre>
+<p>둘째 갈래가 단원 1의 1.6절에서 본 "limited service"로 들어가는 길입니다. 36.304는 AS 쪽에서, 23.122는 NAS 쪽에서 같은 일을 적었습니다.</p>
+
+<h3>수동 mode — §4.4.3.1.2</h3>
+<blockquote class="spec-quote">The MS indicates whether there are any PLMNs, which are available using all supported access technologies. This includes PLMNs in the "forbidden PLMNs" list and PLMNs which only offer services not supported by the MS. …<br>
+If displayed, PLMNs meeting the criteria above are presented in the following order:<br>
+i)- either the HPLMN (if the EHPLMN list is not present or is empty) or, if one or more of the EHPLMNs are available then based on an optional data field on the SIM either only the highest priority available EHPLMN is to be presented to the user or all available EHPLMNs are presented to the user in priority order. …<br>
+ii)- PLMN/access technology combinations contained in the " User Controlled PLMN Selector with Access Technology " data file in the SIM (in priority order);<br>
+iii)- PLMN/access technology combinations contained in the "Operator Controlled PLMN Selector with Access Technology" data file in the SIM (in priority order);<br>
+iv)- other PLMN/access technology combinations with received high quality signal in random order;<br>
+v)- other PLMN/access technology combinations in order of decreasing signal quality.<br>
+…<br>
+The user may select his desired PLMN and the MS then initiates registration on this PLMN … For such a registration, the MS shall ignore the contents of the "forbidden LAs for roaming", "forbidden TAs for roaming", "forbidden LAs for regional provision of service", "forbidden TAs for regional provision of service", "forbidden PLMNs for GPRS service" and "forbidden PLMNs" lists.
+<span class="cite">— TS 23.122 v10.5.0 §4.4.3.1.2 Manual Network Selection Mode Procedure · <a href="../../specs/4G/ts_123122v100500p.pdf#page=21">PDF p.21</a></span></blockquote>
+<table>
+  <tr><th></th><th>Automatic (§4.4.3.1.1)</th><th>Manual (§4.4.3.1.2)</th></tr>
+  <tr><td>다섯 줄의 순서</td><td><b>시도</b>하는 순서</td><td>화면에 <b>보여 주는</b> 순서</td></tr>
+  <tr><td>forbidden PLMNs에 있는 PLMN</td><td>건너뜀 (allowable이 아님)</td><td><b>목록에 보여 줌</b> ("This includes PLMNs in the forbidden PLMNs list")</td></tr>
+  <tr><td>i)의 EHPLMN</td><td>잡히는 것 가운데 가장 높은 하나</td><td>SIM의 선택 필드에 따라 가장 높은 하나만, 또는 잡히는 것 모두</td></tr>
+  <tr><td>등록할 때 forbidden 목록</td><td>따름</td><td><b>무시함</b> ("shall ignore")</td></tr>
+  <tr><td>등록된 뒤</td><td>더 높은 순위 PLMN을 주기적으로 찾음 (3.6절)</td><td>스스로 다른 PLMN에 등록하지 않음 (아래 인용)</td></tr>
+</table>
+<blockquote class="spec-quote">Once the UE has registered on a PLMN selected by the user, the UE shall not automatically register on a different PLMN unless:<br>
+i) the new PLMN is declared as an equivalent PLMN by the registered PLMN; or<br>
+ii) the user selects automatic mode.<br>
+If the user does not select a PLMN, the selected PLMN shall be the one that was selected before the PLMN selection procedure started. If no such PLMN was selected or that PLMN is no longer available, then the MS shall attempt to camp on any acceptable cell and enter the limited service state.
+<span class="cite">— TS 23.122 v10.5.0 §4.4.3.1.2 · <a href="../../specs/4G/ts_123122v100500p.pdf#page=22">PDF p.22</a></span></blockquote>
+<ul>
+  <li>사용자가 고른 PLMN에 등록되면 단말은 <b>거기 머뭅니다</b>. 예외는 둘입니다. 등록된 PLMN이 새 PLMN을 <b>equivalent PLMN</b>으로 알려 주었거나, 사용자가 <b>자동 mode로 바꾼</b> 경우입니다.</li>
+  <li>사용자가 아무것도 고르지 않으면 <b>절차를 시작하기 전의 selected PLMN</b>이 그대로 유지됩니다. 그것도 없거나 이제 잡히지 않으면 acceptable cell에 camp해서 limited service state로 갑니다.</li>
+  <li>수동으로 고르면 forbidden 목록을 무시하는 까닭은 3.4절의 forbidden PLMN 규칙과 맞물립니다. 수동 선택 뒤 등록에 성공하면 그 PLMN은 forbidden PLMNs에서 빠집니다. 수동 선택이 금지 목록을 푸는 길입니다.</li>
+</ul>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 신호가 약한 망이 센 망보다 먼저인 이유</span>
+<p class="q">Q. 가장 세게 잡히는 망이 품질도 좋을 텐데, 왜 신호 세기는 맨 뒤(iv, v)에서만 쓰고 목록을 앞세웠을까?</p>
+<p>3.1절의 답과 같은 줄기입니다. 망을 고르는 기준은 <b>"누구와 약속이 있는가"</b>이고, 신호 세기는 약속이 없는 망들 사이에서만 쓰는 마지막 잣대입니다. 다섯 줄을 "누가 정했는가"로 다시 보면 이렇습니다.</p>
+<table>
+  <tr><th>순서</th><th>누가 정한 순위인가</th><th>이 자리에 있는 까닭(해석)</th></tr>
+  <tr><td>i) 홈</td><td>가입 계약</td><td>요금과 서비스가 가입한 그대로입니다. 로밍이 아닙니다</td></tr>
+  <tr><td>ii) 사용자 목록</td><td>사용자</td><td>사용자가 직접 적은 뜻을 사업자의 추천보다 앞에 둡니다</td></tr>
+  <tr><td>iii) 사업자 목록</td><td>홈 사업자</td><td>로밍 협정이 있는 망입니다. 서비스와 요금이 약속되어 있습니다</td></tr>
+  <tr><td>iv) high quality, 무작위</td><td>아무도 정하지 않음</td><td>아는 것이 없으니 쓸 만한 망 가운데 아무 곳이나 고릅니다. 무작위이므로 단말들이 한 망에 쏠리지 않습니다</td></tr>
+  <tr><td>v) 신호 품질 순</td><td>아무도 정하지 않음</td><td>겨우 잡히는 망들뿐이면 그나마 나은 쪽부터 시도합니다</td></tr>
+</table>
+<p>신호 세기를 앞세우면 생기는 문제도 있습니다. 세기는 단말이 몇 걸음 움직이면 바뀝니다. 그것으로 망을 고르면 같은 자리에서도 켤 때마다 다른 망에 붙을 수 있습니다. 목록은 움직여도 바뀌지 않습니다.</p>
+<p><b>수동 mode가 forbidden 목록을 무시하는 것</b>도 같은 생각으로 읽을 수 있습니다. forbidden PLMNs는 "전에 거절당했다"는 기록일 뿐이고, 그 사이에 협정이 생겼을 수 있습니다. 자동 mode는 이 기록을 믿고 다시 가지 않으므로, 기록을 고칠 길이 따로 있어야 합니다. 사용자가 직접 고른 시도가 그 길입니다. 성공하면 목록에서 빠집니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="52" font-weight="700">센 순서로</text>
+  <text x="14" y="70" font-weight="700">고르면</text>
+  <line x1="170" y1="76" x2="300" y2="76" stroke="#9aa3ad"/>
+  <rect x="190" y="32" width="34" height="44" fill="#eef4fb" stroke="#2f6fb3"><animate attributeName="height" dur="9s" repeatCount="indefinite" values="44;20;44;20;44"/><animate attributeName="y" dur="9s" repeatCount="indefinite" values="32;56;32;56;32"/></rect><text x="207" y="91" text-anchor="middle" font-size="11" fill="#2f6fb3" font-weight="700">A사</text>
+  <rect x="246" y="50" width="34" height="26" fill="#fdf5e7" stroke="#c27a12"><animate attributeName="height" dur="9s" repeatCount="indefinite" values="26;40;26;40;26"/><animate attributeName="y" dur="9s" repeatCount="indefinite" values="50;36;50;36;50"/></rect><text x="263" y="91" text-anchor="middle" font-size="11" fill="#c27a12" font-weight="700">C사</text>
+  <text x="330" y="58" font-size="11.5" fill="#5f6670">지금 고른 망</text>
+  <g opacity="1"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" calcMode="discrete" values="1;0.18;1;0.18;1" keyTimes="0;0.14;0.39;0.64;0.89"/><rect x="410" y="36" width="150" height="34" rx="17" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.6"/><text x="485" y="58" text-anchor="middle" font-weight="700" fill="#2f6fb3">A사</text></g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" calcMode="discrete" values="0.18;1;0.18;1;0.18" keyTimes="0;0.14;0.39;0.64;0.89"/><rect x="570" y="36" width="150" height="34" rx="17" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.6"/><text x="645" y="58" text-anchor="middle" font-weight="700" fill="#c27a12">C사</text></g>
+  <text x="746" y="108" text-anchor="end" font-size="12" font-weight="700" fill="#c0392b">세기가 뒤집힐 때마다 망이 바뀜 → 그때마다 새로 등록</text>
+  <line x1="14" y1="122" x2="746" y2="122" stroke="#9aa3ad" stroke-dasharray="3 4"/>
+  <text x="14" y="168" font-weight="700">목록 순서로</text>
+  <text x="14" y="186" font-weight="700">고르면</text>
+  <line x1="170" y1="192" x2="300" y2="192" stroke="#9aa3ad"/>
+  <rect x="190" y="148" width="34" height="44" fill="#eef4fb" stroke="#2f6fb3"><animate attributeName="height" dur="9s" repeatCount="indefinite" values="44;20;44;20;44"/><animate attributeName="y" dur="9s" repeatCount="indefinite" values="148;172;148;172;148"/></rect><text x="207" y="207" text-anchor="middle" font-size="11" fill="#2f6fb3" font-weight="700">A사</text>
+  <rect x="246" y="166" width="34" height="26" fill="#fdf5e7" stroke="#c27a12"><animate attributeName="height" dur="9s" repeatCount="indefinite" values="26;40;26;40;26"/><animate attributeName="y" dur="9s" repeatCount="indefinite" values="166;152;166;152;166"/></rect><text x="263" y="207" text-anchor="middle" font-size="11" fill="#c27a12" font-weight="700">C사</text>
+  <text x="330" y="174" font-size="11.5" fill="#5f6670">지금 고른 망</text>
+  <rect x="410" y="152" width="150" height="34" rx="17" fill="#fff" stroke="#9aa3ad" stroke-dasharray="3 3"/><text x="485" y="174" text-anchor="middle" fill="#9aa3ad">A사</text>
+  <g><rect x="570" y="152" width="150" height="34" rx="17" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.6"/><text x="645" y="174" text-anchor="middle" font-weight="700" fill="#c27a12">C사 (내 목록)</text></g>
+  <text x="746" y="224" text-anchor="end" font-size="12" font-weight="700" fill="#2e8b57">세기가 뒤집혀도 그대로 C사 · 등록은 한 번</text>
+</svg>
+<figcaption>움직이는 그림: 막대는 두 망의 신호 세기이고, 단말이 조금씩 움직여 세기가 오르내립니다. 위에서는 더 센 쪽을 따라 고른 망이 A사와 C사 사이를 오갑니다. 아래에서는 사용자 목록에 있는 C사가 약해져도 그대로입니다. 세기의 변화는 설명용으로 과장했습니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>사업자 목록(iii)을 사용자 목록(ii)보다 앞에 두었다면 누구에게 좋고 누구에게 나쁠까요? TS 23.122 §4.4.6의 "Steering of roaming"과 최신판의 "lower selection-priority" 목록은 이 긴장을 어떻게 다루려는 것일까요?</li>
+  <li>iv)에서 d)는 "지원하는 모든 access technology를 다 찾은 뒤에 정하라"고 합니다. 먼저 찾은 것을 바로 고르게 하면 무엇이 불공평해질까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 다섯 순서와 "in random order", 요구사항 d)는 TS 23.122 §4.4.3.1.1에, 수동 선택 때 forbidden 목록을 무시한다는 것은 §4.4.3.1.2에, 수동 선택 뒤 등록에 성공하면 forbidden PLMNs에서 빠진다는 것은 §3.1에 있습니다. 표의 "이 자리에 있는 까닭", 쏠림 방지, "기록을 고칠 길"이라는 설명은 spec에 적혀 있지 않은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — 순서표대로 문을 두드리기</span>
+<p>답사팀의 보고서(왼쪽)를 받은 본사 담당은 <b>순서표</b>(오른쪽)를 위에서부터 내려가며 "보고서에 있는가, 출입 거절당한 곳은 아닌가"를 따집니다. 맞는 곳이 나오면 그 회사에 가입 신청(registration)을 해 봅니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 330" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs><marker id="b3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5f6670"/></marker></defs>
+  <text x="20" y="22" font-weight="700" fill="#7a4bb5">답사팀(AS)의 보고</text>
+  <text x="290" y="22" font-weight="700" fill="#c27a12">본사 담당(NAS)의 순서표 — 자동 mode</text>
+
+  <g font-size="12.5">
+    <rect x="20" y="36" width="200" height="40" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="34" y="61">A사 · 간판 또렷함</text>
+    <rect x="20" y="84" width="200" height="40" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="34" y="109">B사 · 간판 또렷함</text>
+    <rect x="20" y="132" width="200" height="40" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="34" y="157">C사 · 밝기 −118</text>
+    <rect x="20" y="180" width="200" height="40" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="34" y="205">D사 · 밝기 −114</text>
+    <rect x="20" y="228" width="200" height="40" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="34" y="253">E사 · 또렷함 (출입 거절)</text>
+  </g>
+  <path d="M228 152 L282 152" stroke="#5f6670" stroke-width="1.6" fill="none" marker-end="url(#b3)"/>
+
+  <g font-size="12.5">
+    <rect x="290" y="36" width="450" height="40" rx="8" fill="#f3f1ec" stroke="#9aa3ad"/>
+    <text x="304" y="61"><tspan font-weight="700">i)</tspan> 내 회사 H사</text>
+    <text x="726" y="61" text-anchor="end" fill="#5f6670">보고서에 없음 → 건너뜀</text>
+
+    <rect x="290" y="84" width="450" height="40" rx="8" fill="#eef4fb" stroke="#2f6fb3"/>
+    <text x="304" y="109"><tspan font-weight="700">ii)</tspan> 내가 적은 목록: C사</text>
+    <text x="726" y="109" text-anchor="end" font-weight="700" fill="#2f6fb3">① C사부터 (흐릿해도)</text>
+
+    <rect x="290" y="132" width="450" height="40" rx="8" fill="#eef4fb" stroke="#2f6fb3"/>
+    <text x="304" y="157"><tspan font-weight="700">iii)</tspan> 회사가 적은 목록: X사, B사</text>
+    <text x="726" y="157" text-anchor="end" font-weight="700" fill="#2f6fb3">② B사 (X사는 없음)</text>
+
+    <rect x="290" y="180" width="450" height="40" rx="8" fill="#edf7f1" stroke="#2e8b57"/>
+    <text x="304" y="205"><tspan font-weight="700">iv)</tspan> 나머지 중 또렷한 곳, 무작위</text>
+    <text x="726" y="205" text-anchor="end" font-weight="700" fill="#2e8b57">③ A사 (E사는 제외)</text>
+
+    <rect x="290" y="228" width="450" height="40" rx="8" fill="#fdf5e7" stroke="#c27a12"/>
+    <text x="304" y="253"><tspan font-weight="700">v)</tspan> 그 나머지, 밝은 순</text>
+    <text x="726" y="253" text-anchor="end" font-weight="700" fill="#c27a12">④ D사</text>
+  </g>
+  <text x="20" y="296" font-size="12" fill="#5f6670">밝기(RSRP)는 iv)와 v)에서만 쓰입니다. i)~iii)은 서류의 순위만 봅니다.</text>
+  <text x="20" y="316" font-size="12" fill="#5f6670">수동 mode에서는 같은 다섯 줄이 "화면에 보여 주는 순서"가 되고, E사도 목록에 나옵니다.</text>
+</svg>
+<figcaption>본문의 숫자 예를 그림으로 옮긴 것입니다. 가장 흐릿한 C사가 맨 먼저인 까닭은 사용자가 적은 목록에 있기 때문입니다.</figcaption>
+</figure>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=48">메인 책 p.32–34</a> (2.4.3 PLMN Selection, Table 2.3)</span>
+<p>메인 책 2.4.3절은 NAS가 AS의 보고를 받아 forbidden PLMN과 EHPLMN 정보, USIM의 우선순위 정보를 써서 고른다고 설명합니다. Table 2.3으로 selector 파일의 꼴(PLMN과 Access Technology Identifier의 쌍이 순위 순으로 나열됨)을 보여 주고, 자동 mode의 다섯 단계 순서를 나열합니다. 수동 mode는 "보여 주는 순서가 자동 mode와 거의 같다"고 한 줄로 줄입니다. 등록에 성공하면 selected PLMN이 RPLMN이 되고, 받은 EPLMN 목록은 PLMN 선택과 이동(셀 선택, 재선택, handover)에서 RPLMN과 같게 친다고 맺습니다.</p>
+<p><span class="check ok">일치</span> 다섯 단계의 차례(홈 → 사용자 목록 → 사업자 목록 → high quality → 신호 품질 순). 대상이 PLMN/RAT 조합이라는 점. 등록 성공 뒤 RPLMN이 되는 것과 EPLMN의 쓰임(TS 23.122 §4.4.3의 "regarded as equivalent to each other for PLMN selection, cell selection/re-selection and handover").</p>
+<p><span class="check diff">책에 빠진 디테일</span></p>
+<ul>
+  <li>넷째 단계의 "<b>in random order</b>". 책은 "AS가 high quality로 보고한 PLMN"이라고만 써서, 그 안에 순서가 없다는 것이 드러나지 않습니다.</li>
+  <li>첫 단계에서 EHPLMN list가 있으면 "<b>잡히는 것 가운데 가장 높은 순위의 EHPLMN</b>" 하나라는 것.</li>
+  <li>전체에 걸리는 조건 "<b>if available and allowable</b>".</li>
+  <li>다섯째 단계의 순서는 <b>같은 access technology 안에서만</b> 매긴다는 h).</li>
+  <li>수동 mode의 차이: forbidden PLMN도 <b>보여 주고</b>, 사용자가 고르면 forbidden 목록을 <b>무시하고</b> 등록하며, 등록된 뒤에는 스스로 다른 PLMN으로 옮기지 않는다는 것. 책의 "거의 같다"가 가리키는 차이가 이것들입니다.</li>
+  <li>모두 실패했을 때의 두 갈래("no service"와 limited service state).</li>
+</ul>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 무선 노트</span>
+<ul>
+  <li><a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-4">📡 무선 노트 2.4절</a> 같은 다섯 단계를 "공항에서 캠핑 회사 고르기" 그림으로 정리했습니다.</li>
+  <li>selector 파일들("HPLMN Selector with Access Technology", "User Controlled …", "Operator Controlled …", "Forbidden PLMNs", "Equivalent HPLMN")의 구조는 TS 23.122가 <b>TS 31.102</b>(USIM)로 넘깁니다. <span class="check diff">확인하지 못함</span> TS 31.102는 내려받지 않아 파일의 실제 형식은 대조하지 못했습니다.</li>
+  <li>TS 23.122 §4.4.3(<a href="../../specs/4G/ts_123122v100500p.pdf#page=18">PDF p.18</a>)의 규칙 하나: selector 파일의 한 항목이 access technology를 <b>둘 이상</b> 가리키면 그 사이에는 순위가 없고 구현에 맡깁니다. 아무것도 가리키지 않으면 ME가 지원하는 <b>모든</b> access technology로 봅니다.</li>
+  <li>같은 절의 shared network 규칙: 재선택한 셀이 여러 PLMN identity에 대해 suitable이면 AS가 그 PLMN들을 NAS에 알리고 MS가 하나를 고릅니다. 그 가운데 <b>registered PLMN이 있으면 다른 것을 고르지 않습니다</b>("the MS shall not choose a different PLMN"). 3.1절의 "one or multiple PLMN identity"가 NAS 쪽에서 어떻게 이어지는지 보여 줍니다.</li>
+  <li>자동, 수동 mode의 상태도는 TS 23.122 §4.3.1(<a href="../../specs/4G/ts_123122v100500p.pdf#page=16">PDF p.16</a>)과 clause 5의 figure 2a, 2b입니다. 자동 mode의 상태 이름은 A1 Trying RPLMN, A2 On PLMN, A3 Trying PLMN, A4 Wait for PLMNs to appear, A5 HPLMN search in progress, A6 No SIM입니다. <span class="check diff">확인하지 못함</span> 그림 자체는 이 환경에서 볼 수 없어 전이 화살표는 대조하지 못했습니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 3.6 ============================ -->
+<h2 id="s6"><span class="num">3.6</span>NAS 쪽 ③ 더 높은 순위 PLMN을 주기적으로 찾기 (TS 23.122 §4.4.3.3)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TS 23.122 §4.4.3.3.1 In VPLMN</span>
+<p>단원 1에서 읽은 36.304 §4.1에 이런 문장이 있었습니다. "If necessary, the UE shall search for higher priority PLMNs at regular time intervals as described in [4] …". NAS 쪽 규칙은 다음과 같습니다.</p>
+<blockquote class="spec-quote">If the MS is in a VPLMN, the MS shall periodically attempt to obtain service on its HPLMN (if the EHPLMN list is not present or is empty) or one of its EHPLMNs (if the EHPLMN list is present) or a higher priority PLMN/access technology combinations listed in "user controlled PLMN selector" or "operator controlled PLMN selector" by scanning in accordance with the requirements that are applicable to i), ii) and iii) as defined in the Automatic Network Selection Mode in subclause 4.4.3.1.1. In the case that the mobile has a stored "Equivalent PLMNs" list the mobile shall only select a PLMN if it is of a higher priority than those of the same country as the current serving PLMN which are stored in the "Equivalent PLMNs" list. For this purpose, a value T minutes may be stored in the SIM, T is either in the range 6 minutes to 8 hours in 6 minute steps or it indicates that no periodic attempts shall be made. If no value is stored in the SIM, a default value of 60 minutes is used for T.
+<span class="cite">— TS 23.122 v10.5.0 §4.4.3.3.1 Automatic and manual network selection modes · <a href="../../specs/4G/ts_123122v100500p.pdf#page=24">PDF p.24</a></span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① If the MS is <b>in a VPLMN</b> … shall periodically attempt</td><td>대상은 <b>로밍 중인 단말</b>입니다. 홈 망에 있으면 더 높은 순위가 없으니 찾을 것이 없습니다.</td></tr>
+  <tr><td>② its HPLMN … or one of its EHPLMNs … or a higher priority PLMN/access technology combinations listed in "user controlled …" or "operator controlled …"</td><td>찾는 대상은 자동 mode 순서의 <b>i), ii), iii)</b>뿐입니다. iv)와 v)(신호 품질로 정하는 것)는 대상이 아닙니다. 신호가 더 센 다른 로밍 망으로 옮기려고 찾는 것이 아닙니다.</td></tr>
+  <tr><td>③ shall only select a PLMN if it is of a higher priority than those … in the "Equivalent PLMNs" list</td><td>Equivalent PLMNs 목록이 있으면, 찾은 PLMN이 그 목록의 (같은 나라) PLMN들보다 <b>순위가 높을 때만</b> 고릅니다. 지금 망과 동급인 곳으로는 옮기지 않습니다.</td></tr>
+  <tr><td>④ a value <b>T minutes</b> may be stored in the SIM</td><td>주기 <b>T</b>는 SIM에 있습니다. 범위는 <b>6분에서 8시간까지 6분 단위</b>이거나, "주기적 시도를 하지 않음"입니다. SIM에 값이 없으면 <b>기본값 60분</b>입니다.</td></tr>
+</table>
+<p><b>T의 값 세어 보기</b>: 8시간은 480분입니다. 6분 단위이므로 6, 12, 18, …, 480분의 <b>80가지</b>(480 ÷ 6)가 됩니다. 여기에 "시도하지 않음"이 하나 더 있습니다.</p>
+<blockquote class="spec-quote">The attempts to access the HPLMN or an EHPLMN or higher priority PLMN shall be as specified below:<br>
+a) The periodic attempts shall only be performed in automatic mode when the MS is roaming, and not while the MS is attached for emergency bearer services or has a PDN connection for emergency bearer services;<br>
+b) After switch on a period of at least 2 minutes and at most T minutes shall elapse before the first attempt is made;<br>
+c) The MS shall make the following attempts if the MS is on the VPLMN at time T after the last attempt;<br>
+d) Periodic attempts shall only be performed by the MS while in idle mode;<br>
+e) If the HPLMN (if the EHPLMN list is not present or is empty) or a EHPLMN (if the list is present) or a higher priority PLMN is not found, the MS shall remain on the VPLMN.<br>
+f) In steps i), ii) and iii) of subclause 4.4.3.1.1 the MS shall limit its attempts to access higher priority PLMN/access technology combinations to PLMN/access technology combinations of the same country as the current serving VPLMN, as defined in Annex B.<br>
+g) Only the priority levels of Equivalent PLMNs of the same country as the current serving VPLMN, as defined in Annex B, shall be taken into account to compare with the priority level of a selected PLMN.<br>
+h) If the PLMN of the highest priority PLMN/access technology combination available is the current VPLMN, or one of the PLMNs in the "Equivalent PLMNs" list, the MS shall remain on the current PLMN/access technology combination.
+<span class="cite">— TS 23.122 v10.5.0 §4.4.3.3.1 · <a href="../../specs/4G/ts_123122v100500p.pdf#page=24">PDF p.24</a></span></blockquote>
+<table>
+  <tr><th></th><th>조건</th><th>풀이</th></tr>
+  <tr><td>a)</td><td><b>automatic mode</b>, 로밍 중, 긴급 bearer가 없을 때만</td><td>수동 mode에서는 하지 않습니다. 3.5절의 "사용자가 고른 PLMN에 머문다"와 맞습니다. 긴급 호 중에도 하지 않습니다</td></tr>
+  <tr><td>b)</td><td>전원을 켠 뒤 첫 시도는 <b>2분 이상, T분 이하</b>가 지난 뒤</td><td>켜자마자 하지도 않고, T보다 늦게 시작하지도 않습니다</td></tr>
+  <tr><td>c)</td><td>마지막 시도에서 <b>T가 지났을 때</b> 여전히 VPLMN에 있으면 다시</td><td>이것이 "주기적"의 뜻입니다</td></tr>
+  <tr><td>d)</td><td><b>idle mode에서만</b></td><td>통화나 데이터 연결 중에는 하지 않습니다. 이 일이 Idle Mode 절차에 속하는 까닭입니다</td></tr>
+  <tr><td>e)</td><td>못 찾으면 VPLMN에 <b>그대로</b></td><td>찾지 못했다고 서비스를 잃지 않습니다</td></tr>
+  <tr><td>f)</td><td>지금 VPLMN과 <b>같은 나라</b>의 PLMN만 대상</td><td>국경 너머의 홈 망 전파가 약하게 잡힌다고 그쪽으로 넘어가지 않습니다</td></tr>
+  <tr><td>g)</td><td>Equivalent PLMN과 순위를 견줄 때도 <b>같은 나라</b> 것만</td><td>위 ③ 문장을 구체화한 것입니다</td></tr>
+  <tr><td>h)</td><td>가장 높은 순위로 잡힌 것이 <b>지금 VPLMN이거나 그 equivalent PLMN</b>이면 그대로</td><td>옮길 까닭이 없습니다</td></tr>
+</table>
+<p>"같은 나라"의 뜻은 Annex B에 있습니다.</p>
+<blockquote class="spec-quote">While a MS is roaming on a VPLMN, PLMN of the same country as VPLMN is defined as:<br>
+if the MCC of the current VPLMN is within the range 310 to 316, any PLMN in range 310 to 316 (networks in North America)<br>
+otherwise, any PLMN with same MCC as the one of the current VPLMN itself.
+<span class="cite">— TS 23.122 v10.5.0 Annex B (normative) · <a href="../../specs/4G/ts_123122v100500p.pdf#page=42">PDF p.42</a></span></blockquote>
+<pre class="asn"><span class="k">if</span>   지금 VPLMN의 MCC가 310~316     →  MCC가 310~316인 PLMN은 모두 "같은 나라"
+<span class="k">else</span>                               →  MCC가 지금 VPLMN과 <span class="h">같은</span> PLMN만 "같은 나라"</pre>
+
+<h3>숫자로 해 보기</h3>
+<ul>
+  <li><b>시간</b>: SIM에 T가 없어 기본값 <b>60분</b>을 쓰는 단말이 로밍 망에서 전원을 켰습니다. 첫 시도는 켠 뒤 <b>2분에서 60분 사이</b>의 어느 때입니다(b). 그 시도가 30분째에 있었다면, 다음은 <b>90분째</b>, 그다음은 <b>150분째</b>입니다(c). 단, 그때 연결 중이면 하지 않습니다(d).</li>
+  <li><b>나라</b>: 지금 VPLMN의 MCC가 311이라면, MCC 310인 PLMN은 "같은 나라"이므로 탐색 대상입니다(310~316 범위). MCC가 그 범위 밖인 PLMN은 대상이 아닙니다. 지금 VPLMN의 MCC가 262라면 MCC 262인 PLMN만 대상입니다.</li>
+  <li><b>결과</b>: 3.5절의 예에서 단말이 C(사용자 목록)에 등록되어 있고, 60분 뒤 탐색에서 B(사업자 목록, iii)만 새로 잡혔다면 옮기지 않습니다. B는 C보다 순위가 낮습니다. H(HPLMN, i)가 잡히고 같은 나라라면 H로 옮깁니다.</li>
+</ul>
+<p><span class="check diff">헷갈리기 쉬운 곳</span> 절 제목은 "Automatic <b>and manual</b> network selection modes"인데 a)는 "only … in automatic mode"라고 합니다. 주기적 시도는 <b>자동 mode에서만</b> 합니다.</p>
+<p><span class="check new">더 알기</span> 같은 절에 <b>MinimumPeriodicSearchTimer</b>가 있습니다. 단말에 이 값이 설정되어 있으면 T를 그보다 작게 쓸 수 없고, SIM의 T(또는 기본값)가 더 작으면 T를 MinimumPeriodicSearchTimer로 올립니다. 탐색을 너무 자주 하지 않게 하는 하한입니다. 이 값의 정의는 TS 24.368 또는 TS 31.102에 있다고 적혀 있습니다.</p>
+<p><span class="check diff">확인하지 못함</span> 36.304 §4.1이 가리키는 문서는 [4] <b>TS 22.011</b>입니다. 이 문서는 내려받지 않아 원문을 대조하지 못했습니다. 위 내용은 모두 TS 23.122 §4.4.3.3.1에서 읽은 것입니다. 또 이 탐색을 하는 동안 AS가 측정을 어떻게 끼워 넣는지(serving cell의 Paging 수신과의 관계)는 36.304 §5.1에 적혀 있지 않으며, 다른 문서에 있는지도 확인하지 못했습니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 한 시간에 한 번, 같은 나라 안에서만</span>
+<p class="q">Q. 홈 망으로 빨리 돌아가게 하려면 1분마다 찾게 하면 될 텐데, 왜 가장 짧아도 6분이고 기본값은 60분일까? 그리고 왜 같은 나라의 PLMN만 찾을까?</p>
+<p>먼저 이 탐색이 <b>없다면</b> 어떻게 되는지 봅니다. 셀 재선택은 selected PLMN과 그 equivalent PLMN의 셀 사이에서만 일어납니다. 그래서 로밍 망에 등록된 단말은 그 망의 전파가 끊기지 않는 한, 홈 망의 전파가 아무리 세게 잡혀도 <b>로밍 망에 계속 머뭅니다</b>. 사업자의 망이 서로 겹치는 지역이나 국내 로밍에서 이것은 사용자와 사업자 모두에게 비용입니다. 주기적 탐색이 이 상태에서 빠져나오는 길입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 270" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="66" font-weight="700">주기적 탐색이</text>
+  <text x="14" y="84" font-weight="700">없다면</text>
+  <rect x="150" y="46" width="290" height="50" fill="#fdf5e7" stroke="#c27a12"/><text x="160" y="62" font-size="11.5" fill="#c27a12">로밍 망 V만 잡히는 곳</text>
+  <rect x="440" y="46" width="300" height="50" fill="#edf7f1" stroke="#2e8b57"/><text x="730" y="62" text-anchor="end" font-size="11.5" fill="#2e8b57">홈 망 H도 잡히는 곳</text>
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;380 0;380 0" keyTimes="0;0.4;1"/><circle cx="184" cy="78" r="11" fill="#c27a12"/><text x="184" y="82" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">V</text></g>
+  <text x="746" y="118" text-anchor="end" font-size="12" fill="#c0392b" font-weight="700">홈 망이 잡혀도 로밍 망 V에 계속 머묾</text>
+  <line x1="14" y1="134" x2="746" y2="134" stroke="#9aa3ad" stroke-dasharray="3 4"/>
+  <text x="14" y="196" font-weight="700">T마다 탐색</text>
+  <text x="14" y="214" font-size="11.5" fill="#5f6670">🔍 = 탐색 한 번</text>
+  <rect x="150" y="176" width="290" height="50" fill="#fdf5e7" stroke="#c27a12"/><text x="160" y="192" font-size="11.5" fill="#c27a12">로밍 망 V만 잡히는 곳</text>
+  <rect x="440" y="176" width="300" height="50" fill="#edf7f1" stroke="#2e8b57"/><text x="730" y="192" text-anchor="end" font-size="11.5" fill="#2e8b57">홈 망 H도 잡히는 곳</text>
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;380 0;380 0" keyTimes="0;0.4;1"/>
+    <circle cx="184" cy="208" r="11" fill="#c27a12"><animate attributeName="fill" dur="9s" repeatCount="indefinite" values="#c27a12;#c27a12;#2e8b57;#2e8b57" keyTimes="0;0.52;0.55;1"/></circle>
+    <text x="184" y="212" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">V<animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="1;1;0;0" keyTimes="0;0.52;0.55;1"/></text>
+    <text x="184" y="212" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" opacity="0">H<animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.52;0.55;1"/></text>
+    <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;0.18;0.18" keyTimes="0;0.15;0.165;0.250;1"/><text x="204" y="213" font-size="14">🔍</text></g><g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;0.18;0.18" keyTimes="0;0.5;0.515;0.600;1"/><text x="204" y="213" font-size="14">🔍</text></g><g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;0.18;0.18" keyTimes="0;0.85;0.865;0.950;1"/><text x="204" y="213" font-size="14">🔍</text></g>
+  </g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.52;0.55;1"/><text x="590" y="213" font-size="11.5" font-weight="700" fill="#2e8b57">H를 찾아 옮김</text></g>
+  <text x="746" y="250" text-anchor="end" font-size="12" fill="#2e8b57" font-weight="700">첫 탐색: H 없음, 그대로 · 둘째 탐색: H 발견, 홈 망으로</text>
+</svg>
+<figcaption>움직이는 그림: 로밍 망 V에 등록된 단말이 홈 망 H도 잡히는 곳으로 들어갑니다. 위에서는 V의 전파가 끊기지 않으니 끝까지 V에 머뭅니다. 아래에서는 🔍가 켜질 때마다 더 높은 순위 PLMN을 찾고, 둘째 탐색에서 H를 찾아 옮깁니다(원이 초록 H로 바뀜). 옮기기까지 길게는 T만큼 걸립니다.</figcaption>
+</figure>
+
+<p>그런데 탐색은 공짜가 아닙니다. 조건 하나하나가 그 비용을 줄이는 장치로 읽힙니다.</p>
+<table>
+  <tr><th>조건</th><th>줄이려는 비용(해석)</th></tr>
+  <tr><td>T는 6분 이상, 기본값 60분</td><td>다른 주파수와 RAT를 훑는 동안 수신기가 켜져 있어 <b>배터리</b>가 닳습니다. Idle의 목적이 배터리 절약인데 자주 훑으면 그 뜻이 없어집니다</td></tr>
+  <tr><td>idle mode에서만</td><td>연결 중에 다른 주파수를 훑으면 통화와 데이터가 끊깁니다</td></tr>
+  <tr><td>자동 mode에서만</td><td>사용자가 직접 고른 망을 단말이 마음대로 바꾸지 않습니다</td></tr>
+  <tr><td>같은 나라만</td><td>국경 근처에서 이웃 나라의 망이 잡힐 때마다 옮기면 두 망 사이를 오갑니다. 나라가 다르면 요금과 규제도 다릅니다</td></tr>
+  <tr><td>i)~iii)만, 순위가 더 높을 때만</td><td>협정상 동급이거나 근거 없이 더 센 망으로 옮기면 얻는 것 없이 등록 시그널링만 늘어납니다</td></tr>
+  <tr><td>켠 뒤 2분은 기다림</td><td>방금 망을 골라 등록을 마친 직후에 곧바로 다시 훑지 않게 합니다</td></tr>
+</table>
+<p>이 균형이 단말에 따라 달라진다는 것은 최신판이 보여 줍니다. TS 23.122 v19.7.0은 EC-GSM-IoT, Category M1, Category NB1만 지원하는 단말의 T를 2시간~240시간, 기본값 72시간으로 따로 정했습니다. 배터리가 훨씬 귀한 기기에서는 "빨리 돌아가기"보다 "덜 깨어나기"를 고른 것입니다.</p>
+<p>Annex B가 MCC 310~316을 하나로 묶은 것은 "나라 = MCC 하나"가 성립하지 않는 곳이 있어서입니다. 원문이 직접 "networks in North America"라고 적습니다.</p>
+<ul class="think">
+  <li>T를 망이 방송으로 내려 주지 않고 SIM에 넣어 둔 까닭은 무엇일까요? 이 값으로 이득을 보는 쪽이 로밍 망일까요, 홈 사업자일까요?</li>
+  <li>주기적 탐색으로 찾은 더 높은 순위 PLMN의 셀이 겨우 잡히는 세기라면, 옮겼다가 곧 되돌아오는 일이 생길 수 있습니다. 셀 선택의 S 기준은 이것을 어떻게 막을까요? (단원 4의 Qrxlevminoffset)</li>
+</ul>
+<p class="basis"><b>근거</b>: 조건 a)~h), T의 범위와 기본값, Annex B의 "networks in North America"는 TS 23.122 v10.5.0 §4.4.3.3.1과 Annex B에, IoT 단말의 T는 v19.7.0 §4.4.3.3.1.1에 있습니다. RRC_IDLE의 목적이 배터리 절약이라는 점은 메인 책 p.27에 있습니다. 재선택이 selected PLMN과 equivalent PLMN 안에서 일어난다는 것은 36.304의 suitable cell 정의(§4.3, 단원 2)에 바탕을 둔 설명입니다. 표의 "줄이려는 비용"과 "눌러앉는다"는 설명은 spec에 적힌 이유가 아니라 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — 남의 회사 캠핑장에 묵는 동안 한 시간마다 둘러보기</span>
+<p>지금은 제휴 회사 캠핑장에 묵고 있습니다(VPLMN). 본사 담당은 알람을 맞춰 두고 <b>한 시간마다</b> 답사팀에게 "우리 회사나 순서표에서 더 위에 있는 회사가 이 <b>나라 안에</b> 생겼는지 봐 주세요"라고 합니다. 볼일을 보는 중(연결 중)에는 시키지 않습니다. 못 찾으면 그냥 지금 자리에 머뭅니다. 더 밝은 간판이 보인다고 옮기는 것이 아닙니다. 순서표에서 <b>더 위</b>일 때만 옮깁니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 230" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="20" y="22" font-weight="700">T = 60분(기본값)일 때의 시간표</text>
+  <line x1="60" y1="130" x2="730" y2="130" stroke="#9aa3ad" stroke-width="2"/>
+  <path d="M722 124 L732 130 L722 136" fill="none" stroke="#9aa3ad" stroke-width="2"/>
+  <g stroke="#9aa3ad" stroke-width="1.5">
+    <line x1="60" y1="124" x2="60" y2="136"/><line x1="280" y1="124" x2="280" y2="136"/><line x1="500" y1="124" x2="500" y2="136"/><line x1="720" y1="124" x2="720" y2="136"/>
+  </g>
+  <g font-size="12" fill="#5f6670" text-anchor="middle">
+    <text x="60" y="154">0분</text><text x="280" y="154">60분</text><text x="500" y="154">120분</text><text x="720" y="154">180분</text>
+  </g>
+  <text x="60" y="172" text-anchor="middle" font-size="12" font-weight="700">전원 켬</text>
+
+  <rect x="67" y="108" width="213" height="16" fill="#eef4fb" stroke="#2f6fb3"/>
+  <text x="174" y="66" text-anchor="middle" font-size="12" fill="#2f6fb3" font-weight="700">첫 시도가 있어야 하는 구간</text>
+  <text x="174" y="84" text-anchor="middle" font-size="12" fill="#2f6fb3">2분 이상, T분 이하</text>
+  <line x1="174" y1="90" x2="174" y2="106" stroke="#2f6fb3" stroke-width="1.2"/>
+
+  <g>
+    <circle cx="170" cy="130" r="7" fill="#c27a12"/>
+    <circle cx="390" cy="130" r="7" fill="#c27a12"/>
+    <circle cx="610" cy="130" r="7" fill="#c27a12"/>
+  </g>
+  <g font-size="12" text-anchor="middle">
+    <text x="170" y="190" font-weight="700" fill="#c27a12">1번째 탐색</text><text x="170" y="208" fill="#5f6670">30분째 (예)</text>
+    <text x="390" y="190" font-weight="700" fill="#c27a12">2번째 탐색</text><text x="390" y="208" fill="#5f6670">90분째</text>
+    <text x="610" y="190" font-weight="700" fill="#c27a12">3번째 탐색</text><text x="610" y="208" fill="#5f6670">150분째</text>
+  </g>
+  <g stroke="#c27a12" stroke-width="1.4" fill="none" stroke-dasharray="5 4">
+    <path d="M170 120 C 230 80, 330 80, 390 120"/>
+    <path d="M390 120 C 450 80, 550 80, 610 120"/>
+  </g>
+  <text x="500" y="84" text-anchor="middle" font-size="12" fill="#c27a12">마지막 시도 뒤 T분</text>
+  <text x="740" y="40" text-anchor="end" font-size="12" fill="#5f6670">조건: 자동 mode · 로밍 중 · idle mode</text>
+</svg>
+<figcaption>TS 23.122 §4.4.3.3.1의 b)와 c)를 시간축에 놓은 것입니다. 첫 탐색 시각 30분은 예로 든 값이고, 2분에서 60분 사이면 어디든 됩니다.</figcaption>
+</figure>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=48">메인 책 p.32–34</a></span>
+<p>메인 책 2.4절에는 이 주기적 탐색이 나오지 않습니다. 책에서는 셀 선택의 S 기준을 설명하는 곳에서 "PLMN 경계에서 higher priority PLMN을 주기적으로 찾을 때 ping-pong을 막는 offset"이라는 말로 한 번 스칩니다(Qrxlevminoffset의 설명).</p>
+<p><span class="check diff">책에 빠진 디테일</span> 주기 T의 범위(6분~8시간, 6분 단위)와 기본값 60분, 첫 시도의 2분 규칙, 자동 mode와 idle mode에서만 한다는 조건, 같은 나라의 PLMN만 대상이라는 조건과 Annex B의 정의. 모두 책 2장에는 없고 TS 23.122에서만 볼 수 있습니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 다른 단원</span>
+<ul>
+  <li>이 탐색에서 더 높은 순위의 PLMN을 찾아 셀을 평가할 때 쓰는 offset이 <code>q-RxLevMinOffset</code>과 <code>q-QualMinOffset</code>입니다. 36.304 §5.2.3.2의 S 기준에서 "higher priority PLMN을 주기적으로 찾은 결과로 평가할 때만" 더해지는 값입니다. <b>단원 4</b>에서 원문으로 읽습니다. <a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-6">📡 무선 노트 2.6절</a>에도 설명이 있습니다.</li>
+  <li>사용자가 "망 다시 찾기"를 누른 경우는 TS 23.122 §4.4.3.2 User reselection입니다(<a href="../../specs/4G/ts_123122v100500p.pdf#page=23">PDF p.23</a>). 자동 mode에서는 같은 다섯 순서를 쓰되 <b>직전에 선택되어 있던 PLMN/access technology 조합을 뒤로 미루고</b>(vi로 따로 둠), equivalent PLMNs 목록을 적용하지 않습니다.</li>
+  <li>GSM 음성과 packet을 함께 쓰는 단말을 위한 "Investigation Scan for higher prioritized PLMN"(§4.4.3.4, <a href="../../specs/4G/ts_123122v100500p.pdf#page=24">PDF p.24</a>)은 GSM COMPACT를 지원하면 필수이고 아니면 선택입니다. LTE만 볼 때는 넘어가도 됩니다.</li>
+</ul>
+</div>
+
+<!-- ============================ gen ============================ -->
+<h2 id="gen"><span class="num">＋</span>최신판 · 5G · 3G · 2G와 비교</h2>
+
+<div class="block ref"><span class="tag">📚 같은 절이 그 뒤 어떻게 바뀌었나</span>
+<h3>TS 36.304 v19.3.0 §5.1 — LTE 최신판</h3>
+<p>문장의 뼈대와 <b>−110 dBm</b>은 Rel-10 그대로입니다. 더해진 것은 5G 코어와 NB-IoT, NR입니다.</p>
+<blockquote class="spec-quote">In the UE, the AS shall report available PLMNs to the NAS on request from the NAS or autonomously. For E-UTRA, if UE supports E-UTRA connected to 5GC, the AS shall also report CN type associated with the PLMN to NAS.<br>
+…<br>
+<b>5.1.2.2 E-UTRA and NB-IoT case</b><br>
+…<br>
+1. For an E-UTRAN and NB-IoT cell, the measured RSRP value shall be greater than or equal to -110 dBm.<br>
+…<br>
+For each found PLMN, if the UE supports E-UTRA connected to 5GC, the associated CN type(s) shall also be reported to the NAS.<br>
+If the cell is barred for connectivity to EPC (as indicated by the cellBarred/cellBarred-CRS flag being set to the value barred, see clause 5.3.1) a UE supporting E-UTRA connected to 5GC shall only report the available 5GC PLMNs to NAS.<br>
+…<br>
+<b>5.1.2.6 NR case</b><br>
+Support for PLMN selection in NR is described in TS 38.304 [38].
+<span class="cite">— TS 36.304 v19.3.0 §5.1, §5.1.2.2, §5.1.2.6 · <a href="../../specs/4G/ts_136304v190300p.pdf#page=20">PDF p.20–21</a></span></blockquote>
+<ul>
+  <li><span class="check new">그 뒤 추가</span> <b>CN type 보고</b>: LTE 셀이 EPC와 5GC 어느 쪽에도 붙을 수 있게 되어, AS는 PLMN마다 "어느 코어로 연결되는가"를 함께 올립니다. EPC 쪽이 barred인 셀에서는 5GC로 쓸 수 있는 PLMN만 보고합니다.</li>
+  <li><span class="check new">그 뒤 추가</span> 절 제목이 "<b>E-UTRA and NB-IoT case</b>"가 되었고, 같은 −110 dBm 기준이 NB-IoT 셀에도 적용됩니다.</li>
+  <li><span class="check new">그 뒤 추가</span> <b>§5.1.2.6 NR case</b>가 생겨 넘기는 문서가 넷이 되었습니다(UTRA, GSM, CDMA2000, NR).</li>
+  <li><span class="check ok">일치</span> strongest cell, "but without the RSRP value", 한 셀의 PLMN은 같은 품질 값, NAS의 탐색 중지, stored information, CSG ID 문장은 그대로입니다(참조 표기만 "[3]"에서 "TS 36.331 [3]"처럼 바뀌었습니다). §5.1.1도 여전히 Void입니다.</li>
+</ul>
+
+<h3>TS 38.304 v19.3.0 §5.1 — 5G</h3>
+<blockquote class="spec-quote">The UE shall scan all RF channels in the NR bands according to its capabilities to find available PLMNs and available CAGs. On each carrier, the UE shall search for the strongest cell and read its system information, in order to find out which PLMN(s) the cell belongs to and any associated CAG(s). For operation with shared spectrum channel access, the UE may also read the system information of multiple strongest cell(s). … each found PLMN (see the PLMN reading in TS 38.331 [3]) shall be reported to the NAS as a high quality PLMN (but without the RSRP value) and any associated CAG-ID, provided that the following high-quality criterion is fulfilled:<br>
+1. For an NR cell, the measured RSRP value shall be greater than or equal to -110 dBm.
+<span class="cite">— TS 38.304 v19.3.0 §5.1.1.2 NR case · <a href="../../specs/5G/ts_138304v190300p.pdf#page=19">PDF p.19</a></span></blockquote>
+<ul>
+  <li>절 제목이 "PLMN selection <b>and SNPN selection</b>"입니다. 비공개 망(SNPN)을 고르는 절(§5.1.2 Support for SNPN selection)이 따로 있습니다.</li>
+  <li>기준값은 LTE와 같은 <b>−110 dBm</b>입니다.</li>
+  <li>CSG 대신 <b>CAG</b>가 나옵니다. PLMN과 함께 CAG-ID도 보고합니다.</li>
+  <li>비면허 대역(shared spectrum channel access)에서는 가장 센 셀 하나가 아니라 <b>여러 strongest cell</b>의 System Information을 읽어도 됩니다("may").</li>
+  <li>Void였던 §5.1.1 자리가 정리되어, 38.304에서는 §5.1.1이 "Support for PLMN selection"입니다.</li>
+</ul>
+
+<h3>세대별 high quality 기준</h3>
+<table>
+  <tr><th>RAT</th><th>문서 · 절</th><th>재는 것</th><th>기준</th></tr>
+  <tr><td>GSM (2G)</td><td>TS 43.022 §4.4.3</td><td>signal level</td><td>−85 dBm보다 높음 ("above")</td></tr>
+  <tr><td>UTRA FDD (3G)</td><td rowspan="2">TS 25.304 §5.1.2.2</td><td>primary CPICH RSCP</td><td>≥ −95 dBm</td></tr>
+  <tr><td>UTRA TDD (3G)</td><td>P-CCPCH RSCP</td><td>≥ −84 dBm</td></tr>
+  <tr><td>E-UTRA (4G), NB-IoT</td><td>TS 36.304 §5.1.2.2</td><td>RSRP</td><td>≥ −110 dBm</td></tr>
+  <tr><td>NR (5G)</td><td>TS 38.304 §5.1.1.2</td><td>RSRP</td><td>≥ −110 dBm</td></tr>
+</table>
+<p><span class="check diff">헷갈리기 쉬운 곳</span> 부등호가 다릅니다. 2G는 "above"(초과), 3G·4G·5G는 "greater than or equal to"(이상)입니다. 43.022는 구조도 다릅니다. PLMN 선택 절(§4.4)의 대부분이 "See 3GPP TS 23.122" 한 줄이고, 이 high quality 문장 하나만 직접 적혀 있습니다.</p>
+
+<h3>TS 23.122 v19.7.0 — NAS 쪽 최신판</h3>
+<blockquote class="spec-quote">iv) other PLMN/access technology combinations with received high quality signal in random order, except those included in the "Operator controlled lower selection-priority PLMN selector with access technology" list;<br>
+…<br>
+v) other PLMN/access technology combinations in order of decreasing signal quality, except those included in the "Operator controlled lower selection-priority PLMN selector with access technology" list;<br>
+v-0) other PLMN/access technology combinations in the "Operator controlled lower selection-priority PLMN selector with access technology" list in priority order if the "Priority" leaf is set to "Descending priority" or randomly if the "Priority" leaf is set to "No priority";
+<span class="cite">— TS 23.122 v19.7.0 §4.4.3.1.1 · <a href="../../specs/all_generations/ts_123122v190700p.pdf#page=56">PDF p.56</a></span></blockquote>
+<ul>
+  <li><span class="check ok">일치</span> i)~v)의 다섯 순서는 그대로입니다. high quality는 무작위, 그 아래는 신호 품질 순이라는 규칙도 같습니다.</li>
+  <li><span class="check new">그 뒤 추가</span> 사업자가 "<b>순위를 낮출 PLMN</b>" 목록을 둘 수 있게 되었습니다. 그 목록의 PLMN은 iv), v)에서 빠지고 새 단계 <b>v-0)</b>에서 다룹니다. iii)에는 SIM뿐 아니라 "stored in the ME"인 목록도 들어갔습니다.</li>
+  <li><span class="check new">그 뒤 추가</span> 그 아래로 재난 로밍(disaster roaming)을 위한 단계 v-a), vi)가 더해졌습니다. 절 번호도 §4.4.3.3.1.1(재난 로밍으로 등록되지 않은 경우)과 §4.4.3.3.1.2(등록된 경우)로 나뉘었습니다.</li>
+  <li><span class="check new">그 뒤 추가</span> 주기 <b>T</b>가 단말 종류에 따라 달라졌습니다. 보통 단말은 Rel-10과 같습니다(6분~8시간, 6분 단위, 기본값 60분). <b>EC-GSM-IoT, Category M1, Category NB1만 지원하는 단말</b>은 2시간~240시간(2시간~80시간은 2시간 단위, 84시간~240시간은 4시간 단위)이고 기본값이 <b>72시간</b>입니다(<a href="../../specs/all_generations/ts_123122v190700p.pdf#page=70">PDF p.70–71</a>). 배터리로 오래 버텨야 하는 IoT 단말이 한 시간마다 탐색하지 않게 한 것입니다.</li>
+  <li><span class="check new">그 뒤 추가</span> 위성 접속(satellite NG-RAN, satellite E-UTRAN)에서 MCC를 여러 나라가 함께 쓰는 경우에는 T에 정수 M을 곱하는 규칙이 있습니다. NTN 노트에서 이어 볼 내용입니다.</li>
+</ul>
+<p>정리하면, <b>AS가 하는 일</b>(훑기, strongest cell 읽기, 기준과 견주어 보고)은 3G의 25.304에서 5G의 38.304까지 문장 구조가 같습니다. 달라진 것은 재는 값과 기준 숫자, 그리고 함께 보고하는 것(CN type, CAG-ID)입니다. 세대별 비교는 단원 10에서 한꺼번에 합니다.</p>
+</div>
+
+<!-- ============================ summary ============================ -->
+<h2 id="summary"><span class="num">✔</span>핵심 정리 · 셀프 퀴즈</h2>
+<div class="key"><b class="t">단원 3을 한 문단으로</b>
+PLMN 선택에서 <b>AS는 찾아서 보고하고 NAS가 고릅니다</b>. AS는 지원하는 E-UTRA band의 모든 RF channel을 훑어, 주파수마다 <b>가장 센 셀 하나</b>의 System Information에서 PLMN identity(SIB1의 <code>plmn-IdentityList</code>, 1~6개)를 읽습니다. 그 셀의 <b>RSRP가 −110 dBm 이상</b>이면 읽은 PLMN을 "high quality PLMN"으로 <b>값 없이</b> 보고하고, 미만이면 <b>RSRP 값과 함께</b> 보고합니다. NAS(TS 23.122)는 전원을 켜면 먼저 <b>RPLMN</b>을 시도하고, 안 되면 자동 mode에서 <b>① HPLMN/EHPLMN → ② 사용자 목록 → ③ 사업자 목록 → ④ high quality(무작위) → ⑤ 신호 품질 순</b>으로, available하고 allowable한 것에 등록을 시도합니다. 수동 mode에서는 같은 순서로 목록을 보여 주고 사용자가 고릅니다. 로밍 중인 단말은 자동 mode, idle mode에서 <b>T분(기본값 60분)마다</b> 같은 나라의 더 높은 순위 PLMN을 찾습니다. PLMN이 정해지면 셀 선택으로 넘어갑니다.</div>
+
+<details class="quiz"><summary>Q1. PLMN 탐색에서 단말은 한 주파수의 모든 셀을 읽습니까?</summary>아닙니다. "On each carrier, the UE shall search for the strongest cell and read its system information"이므로 주파수마다 가장 센 셀 하나의 System Information만 읽습니다(TS 36.304 §5.1.2.2).</details>
+<details class="quiz"><summary>Q2. 가장 센 셀의 RSRP가 −110 dBm이고 SIB1에 PLMN이 둘 있습니다. NAS에는 무엇이 올라갑니까?</summary>두 PLMN이 모두 "high quality PLMN"으로, RSRP 값 없이 올라갑니다. 기준이 "greater than or equal to -110 dBm"이라 −110 dBm은 통과이고, 읽은 PLMN은 각각 보고하며, 한 셀의 PLMN은 품질 값이 같아야 합니다(§5.1.2.2).</details>
+<details class="quiz"><summary>Q3. RSRP가 −118 dBm인 셀에서 읽은 PLMN은 버립니까?</summary>버리지 않습니다. PLMN identity를 읽을 수 있었다면 "together with the RSRP value", 곧 RSRP 값과 함께 NAS에 보고합니다(§5.1.2.2). NAS는 이 값을 자동 mode 순서 v)에서 신호 품질 순으로 줄 세우는 데 씁니다(TS 23.122 §4.4.3.1.1).</details>
+<details class="quiz"><summary>Q4. high quality PLMN으로 보고할 때 왜 RSRP 값을 올리지 않아도 됩니까?</summary>NAS가 high quality PLMN끼리는 순서를 매기지 않기 때문입니다. TS 23.122 §4.4.3.1.1의 iv)는 "with received high quality signal in random order"입니다. 값이 필요한 것은 v) "in order of decreasing signal quality"뿐입니다.</details>
+<details class="quiz"><summary>Q5. 자동 mode에서, 사용자 목록에 있는 PLMN C가 RSRP −118 dBm으로, 어느 목록에도 없는 PLMN A가 high quality로 보고되었습니다. 어느 쪽을 먼저 시도합니까?</summary>C입니다. 순서가 i) HPLMN/EHPLMN, ii) User Controlled 목록, iii) Operator Controlled 목록, iv) high quality, v) 신호 품질 순이어서 ii)의 C가 iv)의 A보다 앞입니다. 신호 품질은 iv)와 v)에서만 쓰입니다(TS 23.122 §4.4.3.1.1).</details>
+<details class="quiz"><summary>Q6. 수동 mode의 목록에는 forbidden PLMN이 나옵니까? 사용자가 그것을 고르면 어떻게 됩니까?</summary>나옵니다("This includes PLMNs in the forbidden PLMNs list"). 사용자가 고르면 단말은 forbidden 목록들의 내용을 무시하고("shall ignore") 그 PLMN에 등록을 시작합니다(TS 23.122 §4.4.3.1.2). 등록에 성공하면 그 PLMN은 forbidden PLMNs 목록에서 빠집니다(§3.1).</details>
+<details class="quiz"><summary>Q7. 로밍 중인 단말이 더 높은 순위 PLMN을 주기적으로 찾는 조건과 주기를 말해 보세요.</summary>자동 mode이고, 로밍 중이며, idle mode일 때만 합니다(긴급 bearer가 있을 때는 하지 않음). 주기 T는 SIM에 저장되며 6분~8시간(6분 단위) 또는 "하지 않음"이고, 값이 없으면 60분입니다. 전원을 켠 뒤 첫 시도는 2분 이상 T분 이하가 지난 뒤이고, 대상은 지금 VPLMN과 같은 나라의 PLMN뿐입니다(TS 23.122 v10.5.0 §4.4.3.3.1, Annex B).</details>
+
+<div class="pager"><a href="u02-as-nas-services.html">← 단원 2 AS와 NAS의 역할 분담</a><a href="u04-cell-selection.html">단원 4 Cell 선택과 Idle 상태도 →</a></div>
+</main></div></body></html>
