@@ -245,3 +245,10 @@ a.xlink.to-security { color: #0f7f86; }  a.xlink.to-idle { color: #7a4bb5; }  a.
 .block.why ul.think { margin-top: 6px; }  .block.why ul.think li { list-style: '💭 '; }
 :root[data-theme="dark"] .block.why { background: #14282d; border-color: #5cc8dd; }  :root[data-theme="dark"] .block.why > .tag { color: #5cc8dd; }
 :root[data-theme="dark"] .legend .l-why { background: #14282d; color: #5cc8dd; }
+/* 책·spec 밖의 내용임을 보이는 표시: 점선 테두리 + 꼬리표 */
+.block.why { border: 2px dashed #0e7490; border-left: 5px dashed #0e7490; background: transparent; }
+.block.why > .tag::after { content: '책·spec 밖의 생각'; margin-left: 10px; padding: 1px 9px; border: 1px dashed currentColor; border-radius: 99px; font-size: .86em; font-weight: 600; white-space: nowrap; }
+:root[data-theme="dark"] .block.why { border-color: #5cc8dd; background: transparent; }
+@media (max-width: 600px) { .block.why { border-left-width: 4px; } .block.why > .tag::after { display: inline-block; margin: 4px 0 0 0; } }
+.legend .l-why { background: transparent; border: 1px dashed currentColor; }
+:root[data-theme="dark"] .legend .l-why { background: transparent; }
