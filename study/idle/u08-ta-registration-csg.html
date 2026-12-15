@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>단원 8 Tracking Area 등록 · CSG 수동 선택 — Idle Mode 학습 노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav class="toc">
+  <a class="home" href="index.html">← Idle Mode 목차</a>
+  <ol>
+    <li><a href="#intro">8.0 이 단원에서 읽는 곳</a></li>
+    <li><a href="#s1">8.1 Tracking Area registration — AS의 몫 (§5.4)</a></li>
+    <li><a href="#s2">8.2 TAC는 어디에 방송되나 — SIB1과 TAI</a></li>
+    <li><a href="#s3">8.3 TAI list와 TAU가 일어나는 때</a></li>
+    <li><a href="#s4">8.4 주기적 TAU와 T3412</a></li>
+    <li><a href="#s5">8.5 등록이 거절되면 — cause #12 #13 #14 #15 #25</a></li>
+    <li><a href="#s6">8.6 CSG는 어디에 방송되나 — SIB1, SIB9</a></li>
+    <li><a href="#s7">8.7 Support for manual CSG selection (§5.5)</a></li>
+    <li><a href="#gen">＋ 최신판 · 5G · 3G와 비교</a></li>
+    <li><a href="#summary">핵심 정리 · 셀프 퀴즈</a></li>
+  </ol>
+</nav>
+<main>
+<header class="chapter-head">
+  <div class="kicker">단원 8 · TS 36.304 v10.9.0 §5.4–§5.5 · PDF p.29</div>
+  <h1>Tracking Area 등록 · CSG 수동 선택 — 본사에 위치 신고하기, 회원 전용 캠핑장 고르기</h1>
+  <p>36.304에서 §5.4와 §5.5는 합쳐서 <b>반쪽</b>밖에 안 됩니다. AS가 하는 일이 "읽어서 NAS에 알린다"뿐이기 때문입니다. 실제 규칙은 NAS 문서에 있습니다. 그래서 이 단원은 36.304의 짧은 문장을 읽은 뒤, 그 문장이 가리키는 <b>TS 24.301</b>(Attach, TAU, 거절 cause)과 <b>TS 23.122</b>(금지 목록, CSG 선택), <b>TS 36.331</b>(SIB1, SIB9)을 따라가 읽습니다. 단원 1이 남긴 숙제인 "<b>cause #12, #14, #15, #25를 받은 뒤 단말은 무엇을 하는가</b>"도 여기서 풉니다. 비유는 캠핑입니다(TAU = 본사에 위치 신고, CSG = 회원 전용 캠핑장).</p>
+  <div class="legend">
+    <span class="l-spec">📜 ① spec 원문과 풀이</span>
+    <span class="l-why">🤔 왜 이렇게 만들었을까</span>
+    <span class="l-analogy">🏕️ ② 일상 비유 + 삽화</span>
+    <span class="l-book">📖 ③ 책에서는 어떻게 설명하나</span>
+    <span class="l-ref">📚 ④ 관련 spec · 다른 세대 · 최신판</span>
+  </div>
+</header>
+
+<h2 id="intro"><span class="num">8.0</span>이 단원에서 읽는 곳</h2>
+<div class="block spec" style="margin-top:0"><span class="tag">📜 이 단원에서 쓰는 spec</span>
+<table>
+  <tr><th>Spec</th><th>읽는 곳</th><th>역할</th></tr>
+  <tr><td><a href="../../specs/4G/ts_136304v100900p.pdf#page=29">TS 36.304</a> v10.9.0</td><td>§5.4, §5.5.1, §5.5.2. 그리고 §4.2 표, §4.3, §5.1.2.2, §5.2.4.4의 관련 문장</td><td><b>교재</b></td></tr>
+  <tr><td><a href="../../specs/4G/ts_124301v101500p.pdf#page=102">TS 24.301</a> v10.15.0</td><td>§5.3.2 금지 TA 목록, §5.3.5 T3412, §5.5.1.2.4~5 Attach, §5.5.3.2.2~5 TAU, §9.9.3.32~33 TAI와 TAI list, §10.2, Annex A.2</td><td>§5.4가 [16]으로 넘긴 NAS 절차</td></tr>
+  <tr><td><a href="../../specs/4G/ts_123122v100500p.pdf#page=12">TS 23.122</a> v10.5.0</td><td>§3.1, §3.1A, §3.2, §3.4.2, §3.5, §4.3.3, §4.4.3.1.3, §4.5, Table 2</td><td>§5.4가 [5]로 넘긴 NAS 쪽 Idle 규칙</td></tr>
+  <tr><td><a href="../../specs/all_generations/ts_122011v100400p.pdf#page=14">TS 22.011</a> v10.4.0</td><td>§3.2.2.4.2</td><td>§5.4가 [4]로 넘긴 "거절 뒤 동작"의 요구사항</td></tr>
+  <tr><td><a href="../../specs/4G/ts_136331v102200p.pdf#page=142">TS 36.331</a> v10.22.0</td><td>SIB1(trackingAreaCode, csg-Indication, csg-Identity), SIB9(hnb-Name), §5.2.2.7, §5.2.2.16</td><td>방송되는 필드</td></tr>
+  <tr><td><a href="../../specs/4G/ts_136304v190300p.pdf#page=49">TS 36.304</a> v19.3.0 · <a href="../../specs/5G/ts_138304v190300p.pdf#page=49">TS 38.304</a> v19.3.0 · <a href="../../specs/3G/ts_125304v190100p.pdf#page=45">TS 25.304</a> v19.1.0</td><td>같은 절</td><td>최신판, 5G, 3G와 비교</td></tr>
+</table>
+<p class="src">읽는 요령: 36.304는 <b>Location Registration(LR)</b>이라는 일반 이름을 씁니다. LTE에서 그 실제 절차는 <b>Attach</b>(처음 등록)와 <b>Tracking Area Updating</b>(TAU, 등록 갱신)입니다. NAS 문서의 상태 이름(EMM-REGISTERED 등)은 처음 나올 때 풀이합니다.</p>
+</div>
+
+<div class="block why" id="why-register"><span class="tag">🤔 왜 이렇게 만들었을까 — "등록"이라는 절차의 탄생 배경</span>
+<p class="q">Q. 단말은 듣기만 하면 전화도 받을 수 있을 텐데, 왜 굳이 연결을 맺어 "나 여기 있다"고 신고하게 했을까?</p>
+<p>Idle 단말은 기지국과 연결이 없습니다. 그러면 망은 두 가지를 모릅니다. <b>이 단말이 켜져 있는지</b>, 그리고 <b>어디에 있는지</b>입니다. 이 둘을 모르면 착신을 전달할 수 없습니다. 등록은 이 둘을 알려 주는 절차이고, 겸해서 <b>이 가입자가 여기서 서비스를 받아도 되는지</b>를 망이 확인하는 자리이기도 합니다.</p>
+<table>
+  <tr><th>등록이 없다면</th><th>생기는 문제</th></tr>
+  <tr><td>망이 위치를 모름</td><td>전화 한 통에 나라 전체의 셀에서 Paging을 보내야 합니다</td></tr>
+  <tr><td>망이 켜짐/꺼짐을 모름</td><td>꺼진 단말을 계속 부릅니다. Paging 자원이 낭비됩니다</td></tr>
+  <tr><td>망이 가입 조건을 확인할 기회가 없음</td><td>로밍 계약이 없는 단말, 지역 제한 요금제 단말을 미리 걸러 낼 수 없습니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 210" font-family="Malgun Gothic, sans-serif" font-size="13">
+
+  <text x="16" y="52" font-weight="700" fill="#c0392b">등록이 없다면</text>
+  <text x="16" y="72" font-size="12" fill="#5f6670">망은 위치를 모름</text>
+  <rect x="214" y="40" width="40" height="34" rx="6" fill="#ffffff" stroke="#9aa3ad"/><rect x="262" y="40" width="40" height="34" rx="6" fill="#ffffff" stroke="#9aa3ad"/><rect x="310" y="40" width="40" height="34" rx="6" fill="#ffffff" stroke="#9aa3ad"/><rect x="358" y="40" width="40" height="34" rx="6" fill="#ffffff" stroke="#9aa3ad"/><rect x="406" y="40" width="40" height="34" rx="6" fill="#ffffff" stroke="#9aa3ad"/><rect x="454" y="40" width="40" height="34" rx="6" fill="#ffffff" stroke="#9aa3ad"/><rect x="502" y="40" width="40" height="34" rx="6" fill="#ffffff" stroke="#9aa3ad"/><rect x="550" y="40" width="40" height="34" rx="6" fill="#ffffff" stroke="#9aa3ad"/>
+  <g opacity="0.18"><animate attributeName="opacity" dur="7s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18;0.18" keyTimes="0;0.15;0.2;0.6;0.7;1"/><rect x="214" y="40" width="40" height="34" rx="6" fill="#fde8e4" stroke="#c0392b"/><rect x="262" y="40" width="40" height="34" rx="6" fill="#fde8e4" stroke="#c0392b"/><rect x="310" y="40" width="40" height="34" rx="6" fill="#fde8e4" stroke="#c0392b"/><rect x="358" y="40" width="40" height="34" rx="6" fill="#fde8e4" stroke="#c0392b"/><rect x="406" y="40" width="40" height="34" rx="6" fill="#fde8e4" stroke="#c0392b"/><rect x="454" y="40" width="40" height="34" rx="6" fill="#fde8e4" stroke="#c0392b"/><rect x="502" y="40" width="40" height="34" rx="6" fill="#fde8e4" stroke="#c0392b"/><rect x="550" y="40" width="40" height="34" rx="6" fill="#fde8e4" stroke="#c0392b"/></g>
+  <circle cx="378" cy="57" r="7" fill="#c27a12"/>
+  <text x="608" y="52" font-size="12">착신 한 통에</text>
+  <text x="608" y="72" font-size="12" font-weight="700" fill="#c0392b">셀 8개 모두 Paging</text>
+  <line x1="16" y1="88" x2="744" y2="88" stroke="#9aa3ad" stroke-dasharray="3 5"/>
+  <text x="16" y="136" font-weight="700" fill="#2e8b57">등록이 있다면</text>
+  <text x="16" y="156" font-size="12" fill="#5f6670">망은 영역을 앎</text>
+  <rect x="214" y="124" width="40" height="34" rx="6" fill="#ffffff" stroke="#9aa3ad"/><rect x="262" y="124" width="40" height="34" rx="6" fill="#ffffff" stroke="#9aa3ad"/><rect x="310" y="124" width="40" height="34" rx="6" fill="#ffffff" stroke="#9aa3ad"/><rect x="358" y="124" width="40" height="34" rx="6" fill="#ffffff" stroke="#9aa3ad"/><rect x="406" y="124" width="40" height="34" rx="6" fill="#ffffff" stroke="#9aa3ad"/><rect x="454" y="124" width="40" height="34" rx="6" fill="#ffffff" stroke="#9aa3ad"/><rect x="502" y="124" width="40" height="34" rx="6" fill="#ffffff" stroke="#9aa3ad"/><rect x="550" y="124" width="40" height="34" rx="6" fill="#ffffff" stroke="#9aa3ad"/>
+  <path d="M308 118 L308 112 L448 112 L448 118" fill="none" stroke="#2e8b57" stroke-width="2"/>
+  <text x="378" y="108" text-anchor="middle" font-size="11.5" fill="#2e8b57">등록된 영역</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="7s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18;0.18" keyTimes="0;0.15;0.2;0.6;0.7;1"/><rect x="310" y="124" width="40" height="34" rx="6" fill="#fde8e4" stroke="#c0392b"/><rect x="358" y="124" width="40" height="34" rx="6" fill="#fde8e4" stroke="#c0392b"/><rect x="406" y="124" width="40" height="34" rx="6" fill="#fde8e4" stroke="#c0392b"/></g>
+  <circle cx="378" cy="141" r="7" fill="#c27a12"/>
+  <text x="608" y="136" font-size="12">착신 한 통에</text>
+  <text x="608" y="156" font-size="12" font-weight="700" fill="#2e8b57">셀 3개에서만 Paging</text>
+  <text x="380" y="194" text-anchor="middle" font-size="12" fill="#5f6670">주황 점이 단말입니다. 네모 하나가 셀 하나입니다.</text>
+</svg>
+<figcaption>움직이는 그림: 착신이 오면 Paging을 보내는 셀이 붉게 켜집니다. 위는 모든 셀, 아래는 등록된 영역의 셀만 켜집니다. 셀의 개수는 설명을 위한 가정입니다.</figcaption>
+</figure>
+<p>세 번째 줄이 이 단원 8.5절의 주제입니다. 등록은 "허락을 구하는" 절차이므로 <b>거절</b>될 수 있고, 거절의 이유에 따라 단말이 할 일이 달라집니다.</p>
+<ul class="think">
+  <li>등록할 때 단말은 연결을 맺어야 합니다. 등록을 자주 하면 Idle의 이점(배터리, 시그널링 절약)이 얼마나 줄어들까요?</li>
+  <li>긴급 호만 거는 단말은 등록 없이도 서비스를 받습니다. 왜 그것은 허용했을까요? (단원 1의 limited service)</li>
+</ul>
+<p class="basis"><b>근거</b>: 등록이 서비스의 전제 조건이고 망이 Idle 단말을 TA 목록 단위로만 안다는 점은 메인 책 p.34에 있습니다. 주기적 TAU가 "availability"를 알리는 것이라는 점은 TS 24.301 §5.3.5에 있습니다. 표의 세 문제는 spec 문장이 아니라 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<!-- ============================ 8.1 ============================ -->
+<h2 id="s1"><span class="num">8.1</span>Tracking Area registration — AS의 몫 (§5.4)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — §5.4 Tracking Area registration</span>
+<blockquote class="spec-quote">In the UE, the AS shall report tracking area information to the NAS.<br>
+If the UE reads more than one PLMN identity in the current cell, the UE shall report the found PLMN identities that make the cell suitable in the tracking area information to NAS.<br>
+The NAS part of the location registration process is specified in [5].<br>
+Actions for the UE AS upon reception of Location Registration reject are specified in [4] and [16].
+<span class="cite">— TS 36.304 v10.9.0 §5.4 Tracking Area registration · <a href="../../specs/4G/ts_136304v100900p.pdf#page=29">PDF p.29</a></span></blockquote>
+<p>§5.4는 이 네 문장이 전부입니다. 문장마다 풉니다.</p>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① the AS shall report tracking area information to the NAS</td><td>AS가 할 일은 <b>보고</b>뿐입니다. camp한 셀의 방송에서 Tracking Area 정보를 읽어 NAS에 올립니다. 등록할지 말지는 NAS가 정합니다.</td></tr>
+  <tr><td>② more than one PLMN identity … that make the cell suitable</td><td>한 셀이 PLMN을 여러 개 방송할 수 있습니다(망 공유). 이때 AS는 방송된 PLMN을 전부 올리는 것이 아니라, <b>그 셀을 suitable하게 만드는 PLMN만</b> 골라 올립니다.</td></tr>
+  <tr><td>③ specified in [5]</td><td>NAS 쪽 절차는 [5] = <b>TS 23.122</b>에 있습니다. 메시지와 타이머는 TS 24.301에 있습니다.</td></tr>
+  <tr><td>④ upon reception of Location Registration reject … [4] and [16]</td><td>등록이 <b>거절</b>됐을 때 AS가 할 일은 [4] = <b>TS 22.011</b>과 [16] = <b>TS 24.301</b>에 있습니다. 36.304는 직접 적지 않습니다. 8.5절에서 읽습니다.</td></tr>
+</table>
+
+<h3>②를 이해하는 데 필요한 문장 — §4.3</h3>
+<blockquote class="spec-quote">If more than one PLMN identity is broadcast in the cell, the cell is considered to be part of all TAs with TAIs constructed from the PLMN identities and the TAC broadcast in the cell.
+<span class="cite">— TS 36.304 v10.9.0 §4.3 Service types in Idle Mode · <a href="../../specs/4G/ts_136304v100900p.pdf#page=15">PDF p.15</a></span></blockquote>
+<p>셀은 TAC를 <b>하나만</b> 방송합니다. PLMN이 여럿이면 "PLMN + TAC" 조합이 여럿 생기고, 셀은 <b>그 모든 TA에 속한 것</b>으로 칩니다.</p>
+<p><b>예</b>(값은 설명을 위한 가정입니다). 어떤 셀이 PLMN A, PLMN B와 TAC 0x0012를 방송합니다. 이 셀은 TAI "A + 0x0012"와 TAI "B + 0x0012", 두 TA에 속합니다. 단말의 selected PLMN이 A이고 B는 equivalent PLMN 목록에 없다면, 이 셀을 suitable하게 만드는 PLMN은 A뿐입니다. AS는 A만 붙여 올립니다. B도 equivalent PLMN이라면 A와 B를 함께 올립니다.</p>
+
+<h3>같은 내용이 §4.2 표에도 있습니다</h3>
+<blockquote class="spec-quote"><b>Location registration — UE Non-Access Stratum:</b> Register the UE as active after power on. Register the UE's presence in a registration area, for instance regularly or when entering a new tracking area. Maintain lists of forbidden registration areas. Deregister UE when shutting down.<br>
+<b>UE Access Stratum:</b> Report registration area information to NAS.
+<span class="cite">— TS 36.304 v10.9.0 §4.2 Table 4.2-1 · <a href="../../specs/4G/ts_136304v100900p.pdf#page=13">PDF p.13</a></span></blockquote>
+<table>
+  <tr><th>NAS의 일 (네 가지)</th><th>LTE의 실제 절차</th><th>이 단원</th></tr>
+  <tr><td>전원을 켠 뒤 등록</td><td>Attach</td><td>8.3</td></tr>
+  <tr><td>새 TA에 들어갈 때, 그리고 "regularly"</td><td>normal TAU, periodic TAU</td><td>8.3, 8.4</td></tr>
+  <tr><td>금지 등록 영역 목록 관리</td><td>forbidden tracking areas 목록 두 개</td><td>8.5</td></tr>
+  <tr><td>끌 때 등록 해제</td><td>Detach</td><td>—</td></tr>
+</table>
+<p><span class="check new">더 알기</span> AS의 칸은 한 줄입니다. 이 한 줄이 §5.4의 ①과 같은 말입니다. 36.304의 본문에서 "Location registration"이 이렇게 짧은 까닭입니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — AS는 읽기만 하고 판단은 NAS가 하는 이유</span>
+<p class="q">Q. TAC는 AS가 읽습니다. "TAC가 바뀌었으면 AS가 바로 등록한다"로 하면 간단할 텐데, 왜 NAS에 올려서 NAS가 판단하게 했을까?</p>
+<p>판단에 필요한 재료가 <b>전부 NAS에</b> 있기 때문입니다.</p>
+<table>
+  <tr><th>판단 재료</th><th>누가 갖고 있나</th><th>어디서 오나</th></tr>
+  <tr><td>지금 셀의 TAC와 PLMN</td><td>AS</td><td>SIB1 방송</td></tr>
+  <tr><td>내가 등록된 TA의 목록 (TAI list)</td><td>NAS</td><td>ATTACH ACCEPT, TAU ACCEPT (NAS 메시지)</td></tr>
+  <tr><td>금지 TA 목록, 금지 PLMN 목록</td><td>NAS</td><td>거절 cause를 받아 NAS가 만듦</td></tr>
+  <tr><td>주기 타이머 T3412</td><td>NAS</td><td>ATTACH ACCEPT</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 230" font-family="Malgun Gothic, sans-serif" font-size="13">
+
+  <text x="16" y="62" font-weight="700" fill="#5f6670">단말의 이동</text>
+  <text x="16" y="82" font-size="12" fill="#5f6670">TAI list = TA1, TA2, TA3</text>
+  <path d="M214 36 L214 30 L538 30 L538 36" fill="none" stroke="#2e8b57" stroke-width="2"/>
+  <text x="376" y="24" text-anchor="middle" font-size="11.5" fill="#2e8b57">TAI list 안</text>
+  <rect x="214" y="44" width="104" height="50" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="224" y="62" font-size="11.5" fill="#2e8b57">TA1의 셀</text><rect x="324" y="44" width="104" height="50" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="334" y="62" font-size="11.5" fill="#2e8b57">TA2의 셀</text><rect x="434" y="44" width="104" height="50" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="444" y="62" font-size="11.5" fill="#2e8b57">TA3의 셀</text><rect x="544" y="44" width="104" height="50" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="554" y="62" font-size="11.5" fill="#2f6fb3">TA4의 셀</text>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;330 0;330 0" keyTimes="0;0.9;1"/><circle cx="266" cy="78" r="10" fill="#c27a12"/><text x="266" y="82" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff">UE</text></g>
+  <text x="16" y="128" font-weight="700" fill="#7a4bb5">AS: 읽어서 보고</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;0.18;0.18" keyTimes="0;0.140;0.150;0.240;1"/><rect x="293" y="112" width="56" height="22" rx="11" fill="#f4effb" stroke="#7a4bb5"/><text x="321" y="127" text-anchor="middle" font-size="11.5" font-weight="700" fill="#7a4bb5">보고</text></g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;0.18;0.18" keyTimes="0;0.440;0.450;0.540;1"/><rect x="403" y="112" width="56" height="22" rx="11" fill="#f4effb" stroke="#7a4bb5"/><text x="431" y="127" text-anchor="middle" font-size="11.5" font-weight="700" fill="#7a4bb5">보고</text></g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;0.18;0.18" keyTimes="0;0.740;0.750;0.840;1"/><rect x="513" y="112" width="56" height="22" rx="11" fill="#f4effb" stroke="#7a4bb5"/><text x="541" y="127" text-anchor="middle" font-size="11.5" font-weight="700" fill="#7a4bb5">보고</text></g>
+  <text x="660" y="128" font-size="12" font-weight="700" fill="#7a4bb5">보고 3번</text>
+  <text x="16" y="170" font-weight="700" fill="#c27a12">NAS: 판단</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;0.18;0.18" keyTimes="0;0.740;0.750;0.840;1"/><rect x="513" y="154" width="56" height="22" rx="11" fill="#fde8e4" stroke="#c0392b"/><text x="541" y="169" text-anchor="middle" font-size="11.5" font-weight="700" fill="#c0392b">TAU</text></g>
+  <text x="321" y="170" text-anchor="middle" font-size="11.5" fill="#5f6670">목록 안</text>
+  <text x="431" y="170" text-anchor="middle" font-size="11.5" fill="#5f6670">목록 안</text>
+  <text x="660" y="170" font-size="12" font-weight="700" fill="#c27a12">TAU 1번</text>
+  <text x="380" y="212" text-anchor="middle" font-size="12" fill="#5f6670">AS가 직접 등록했다면 3번 모두 등록했을 것입니다</text>
+</svg>
+<figcaption>움직이는 그림: 단말이 셀을 세 번 바꿉니다. AS는 바꿀 때마다 TAC를 올리고(보고), NAS는 TAI list 밖인 TA4에 들어갈 때만 TAU를 합니다. 셀과 TA의 배치는 가정입니다.</figcaption>
+</figure>
+<p>AS는 무선 기술마다 따로 있습니다(LTE는 36.304, 3G는 25.304). 반면 등록 상태는 단말이 RAT를 바꿔도 이어져야 합니다. 그래서 "읽기"는 RAT마다 있는 AS에, "기억과 판단"은 하나뿐인 NAS에 두었습니다. AS가 TAC만 보고 등록을 시작하면, TAI list 안에서 움직였을 뿐인데도 등록하는 낭비가 생깁니다.</p>
+<ul class="think">
+  <li>반대로 NAS가 SIB1을 직접 읽게 하면 무엇이 불편해질까요? 3G 셀로 옮겼을 때를 생각해 보세요.</li>
+  <li>②에서 AS는 "suitable하게 만드는 PLMN"만 올립니다. 방송된 PLMN을 전부 올리면 NAS가 무엇을 잘못 판단할 수 있을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: AS가 보고하고 NAS가 등록과 금지 목록을 맡는다는 분담은 36.304 §4.2 표와 §5.4에 있습니다. TAI list와 T3412가 NAS 메시지로 온다는 점은 TS 24.301 §5.5.1.2.4, §5.3.5에 있습니다. "RAT마다 있는 AS, 하나뿐인 NAS"라는 설명과 낭비 이야기는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — 답사팀은 팻말만 읽어 준다</span>
+<p>캠핑장 입구 팻말에는 "운영 회사"와 "구역 번호"가 적혀 있습니다. <b>현장 답사팀</b>(AS)은 텐트를 칠 때마다 팻말을 읽어 <b>본사 담당</b>(NAS)에게 무전으로 불러 줍니다. 본사 담당은 수첩을 봅니다. 수첩에는 "신고 없이 다녀도 되는 구역 목록"이 적혀 있습니다. 불러 준 구역이 목록에 있으면 아무 일도 하지 않습니다. 없으면 본사에 전화를 겁니다(TAU).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 220" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs><marker id="b1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5f6670"/></marker></defs>
+  <rect x="14" y="30" width="210" height="150" rx="12" fill="#eef4fb" stroke="#2f6fb3"/>
+  <text x="119" y="54" text-anchor="middle" font-weight="700" fill="#2f6fb3">캠핑장 팻말 (SIB1)</text>
+  <text x="30" y="82" font-size="12">운영 회사: A사, B사</text>
+  <text x="30" y="100" font-size="11.5" fill="#5f6670">plmn-IdentityList</text>
+  <text x="30" y="128" font-size="12">구역 번호: 0x0012</text>
+  <text x="30" y="146" font-size="11.5" fill="#5f6670">trackingAreaCode</text>
+  <text x="30" y="168" font-size="11.5" fill="#5f6670">(값은 예시)</text>
+
+  <rect x="290" y="30" width="180" height="150" rx="12" fill="#f4effb" stroke="#7a4bb5"/>
+  <text x="380" y="54" text-anchor="middle" font-weight="700" fill="#7a4bb5">현장 답사팀 (AS)</text>
+  <text x="380" y="88" text-anchor="middle" font-size="12">팻말을 읽는다</text>
+  <text x="380" y="112" text-anchor="middle" font-size="12">suitable하게 만드는</text>
+  <text x="380" y="130" text-anchor="middle" font-size="12">회사만 고른다</text>
+  <text x="380" y="160" text-anchor="middle" font-size="11.5" fill="#5f6670">판단은 하지 않음</text>
+
+  <rect x="536" y="30" width="210" height="150" rx="12" fill="#fdf5e7" stroke="#c27a12"/>
+  <text x="641" y="54" text-anchor="middle" font-weight="700" fill="#c27a12">본사 담당 (NAS)</text>
+  <text x="552" y="84" font-size="12">수첩: TAI list, 금지 목록</text>
+  <text x="552" y="110" font-size="12">목록에 있다 → 가만히</text>
+  <text x="552" y="132" font-size="12">목록에 없다 → TAU</text>
+  <text x="552" y="158" font-size="11.5" fill="#5f6670">금지 구역이다 → 신고 안 함</text>
+
+  <g stroke="#5f6670" stroke-width="1.6" marker-end="url(#b1)"><line x1="226" y1="105" x2="288" y2="105"/><line x1="472" y1="105" x2="534" y2="105"/></g>
+  <text x="257" y="96" text-anchor="middle" font-size="11.5" fill="#5f6670">읽기</text>
+  <text x="503" y="96" text-anchor="middle" font-size="11.5" fill="#5f6670">보고</text>
+  <text x="380" y="208" text-anchor="middle" font-size="12" fill="#5f6670">§5.4의 첫 문장: "the AS shall report tracking area information to the NAS"</text>
+</svg>
+<figcaption>§5.4에서 AS가 하는 일은 가운데 상자뿐입니다. 오른쪽 상자의 규칙은 TS 23.122와 TS 24.301에 있습니다.</figcaption>
+</figure>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=50">메인 책 p.34</a> (2.5 Location Registration)</span>
+<p>메인 책의 2.5절은 반 쪽 분량입니다. 등록이 서비스의 전제 조건이고 <b>NAS 시그널링</b>으로 한다는 점, Idle 단말의 위치는 MME만 TA 목록 단위로 안다는 점을 말합니다.</p>
+<p><span class="check ok">일치</span> "등록은 NAS가 한다"는 책의 설명은 §5.4의 ③과 같습니다.</p>
+<p><span class="check diff">책에 빠진 디테일</span> 책은 AS가 무엇을 하는지(보고), 그리고 PLMN이 여럿일 때 "suitable하게 만드는 PLMN만" 올린다는 ②를 말하지 않습니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 무선 노트</span>
+<ul>
+  <li><a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-5">📡 무선 노트 2.5절</a> 위치 등록 — Tracking Area와 TAI list.</li>
+  <li>TS 36.331 §5.2.2.7(<a href="../../specs/4G/ts_136331v102200p.pdf#page=30">PDF p.30</a>): SIB1을 받으면 "forward the cellIdentity to upper layers; forward the trackingAreaCode to upper layers". §5.4의 ①을 RRC 절차로 적은 문장입니다.</li>
+  <li>§4.2 표 전체는 단원 2, Figure 4.1-1의 "Registration Area changes" 화살표는 단원 1에서 봤습니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 8.2 ============================ -->
+<h2 id="s2"><span class="num">8.2</span>TAC는 어디에 방송되나 — SIB1과 TAI</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TS 36.331 SystemInformationBlockType1</span>
+<pre class="asn">SystemInformationBlockType1 ::=   <span class="k">SEQUENCE</span> {
+    cellAccessRelatedInfo         <span class="k">SEQUENCE</span> {
+        plmn-IdentityList             PLMN-IdentityList,      <span class="c">-- 이 셀을 쓰는 PLMN들</span>
+        <span class="h">trackingAreaCode</span>              TrackingAreaCode,       <span class="c">-- 이 단원의 주인공</span>
+        cellIdentity                  CellIdentity,
+        cellBarred                    <span class="k">ENUMERATED</span> {barred, notBarred},
+        intraFreqReselection          <span class="k">ENUMERATED</span> {allowed, notAllowed},
+        csg-Indication                <span class="k">BOOLEAN</span>,                <span class="c">-- 8.6절</span>
+        csg-Identity                  CSG-Identity    <span class="k">OPTIONAL</span>   <span class="c">-- Need OR, 8.6절</span>
+    },
+    …
+}
+
+TrackingAreaCode ::=              <span class="k">BIT STRING</span> (<span class="k">SIZE</span> (16))</pre>
+<p class="src">— TS 36.331 v10.22.0 §6.2.2 SystemInformationBlockType1 · <a href="../../specs/4G/ts_136331v102200p.pdf#page=142">PDF p.142</a>, TrackingAreaCode · <a href="../../specs/4G/ts_136331v102200p.pdf#page=217">PDF p.217</a></p>
+<blockquote class="spec-quote"><b>trackingAreaCode</b><br>A trackingAreaCode that is common for all the PLMNs listed.
+<span class="cite">— TS 36.331 v10.22.0 SystemInformationBlockType1 field descriptions · <a href="../../specs/4G/ts_136331v102200p.pdf#page=144">PDF p.144</a></span></blockquote>
+<ul>
+  <li><b>trackingAreaCode</b>는 <b>16 bit</b>입니다. 한 PLMN 안에서 TA를 구별하는 번호입니다.</li>
+  <li>"<b>common for all the PLMNs listed</b>": PLMN이 여러 개여도 TAC는 하나입니다. 8.1절의 §4.3 문장이 이 때문에 필요합니다.</li>
+  <li>SIB1의 <b>맨 앞</b> 묶음(cellAccessRelatedInfo)에 들어 있습니다. PLMN, TAC, cellBarred, CSG가 한 묶음입니다. 모두 "이 셀에 camp해도 되는가"를 정하는 정보입니다.</li>
+</ul>
+<p><span class="check diff">확인하지 못함</span> 위 ASN.1은 PDF의 텍스트 추출본에서 옮겼습니다. 추출본에서는 필드 이름 열과 타입 열의 줄이 어긋나 있어, <b>나온 순서대로</b> 이름과 타입을 짝지었습니다. 이름과 타입이 서로 맞고(trackingAreaCode ↔ TrackingAreaCode, csg-Identity ↔ CSG-Identity) 필드 설명과도 맞지만, 줄 단위의 대조는 <a href="../../specs/4G/ts_136331v102200p.pdf#page=142">PDF p.142</a>에서 직접 하세요.</p>
+
+<h3>TAI = PLMN + TAC — TS 24.301 §9.9.3.32</h3>
+<blockquote class="spec-quote">The purpose of the Tracking area identity information element is to provide an unambiguous identification of tracking areas within the area covered by the 3GPP system. … The Tracking area identity is a type 3 information element with a length of 6 octets.
+<span class="cite">— TS 24.301 v10.15.0 §9.9.3.32 Tracking area identity · <a href="../../specs/4G/ts_124301v101500p.pdf#page=258">PDF p.258</a></span></blockquote>
+<table>
+  <tr><th>octet</th><th>내용 (Figure 9.9.3.32.1)</th><th>크기</th></tr>
+  <tr><td>1</td><td>Tracking area identity IEI</td><td>1 octet</td></tr>
+  <tr><td>2~4</td><td>MCC digit 1~3, MNC digit 1~3</td><td>3 octet = <b>PLMN</b></td></tr>
+  <tr><td>5~6</td><td>TAC, TAC (continued)</td><td>2 octet = <b>16 bit</b></td></tr>
+</table>
+<p>SIB1의 TAC 16 bit와 NAS의 TAC 2 octet이 같은 값입니다. TAC만으로는 세계에서 유일하지 않습니다. 앞에 PLMN(MCC + MNC)을 붙인 <b>TAI</b>가 되어야 "unambiguous"합니다. NAS가 TAI list와 비교하는 것은 TAC가 아니라 <b>TAI</b>입니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — TAC를 SIB1 맨 앞에 둔 이유</span>
+<p class="q">Q. TAC는 등록할 때만 쓰는 값입니다. 다른 SIB에 넣어도 될 텐데, 왜 PLMN, cellBarred와 함께 SIB1의 첫 묶음에 넣었을까?</p>
+<p>TAC는 등록에만 쓰이지 않습니다. <b>이 셀이 suitable한지</b>를 정하는 데도 쓰입니다. §4.3의 suitable cell 조건 가운데 하나가 "금지 TA 목록에 없는 TA에 속할 것"입니다. 그러니 단말은 camp를 결정하기 <b>전에</b> TAC를 알아야 합니다.</p>
+<table>
+  <tr><th>TAC가 늦게 읽히는 SIB에 있다면</th><th>생기는 문제</th></tr>
+  <tr><td>셀 선택</td><td>금지 TA의 셀에 일단 camp한 뒤에야 금지임을 압니다. 다시 나와야 합니다</td></tr>
+  <tr><td>셀 재선택</td><td>옮긴 뒤 TAC를 읽는 동안, 망은 옛 TA에 Paging을 보냅니다. 그 사이 착신을 놓칠 수 있습니다</td></tr>
+  <tr><td>PLMN 선택</td><td>PLMN과 TAC를 서로 다른 SIB에서 읽어야 TAI가 완성됩니다. 주파수를 훑는 시간이 늘어납니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 220" font-family="Malgun Gothic, sans-serif" font-size="13">
+
+  <text x="16" y="56" font-weight="700" fill="#2e8b57">실제: TAC가 SIB1에</text>
+  <text x="16" y="76" font-size="12" fill="#5f6670">PLMN과 한 묶음</text>
+  <rect x="214" y="40" width="92" height="40" rx="6" fill="#ffffff" stroke="#9aa3ad"/><text x="260" y="57" text-anchor="middle" font-size="12" font-weight="700" fill="#5f6670">MIB</text><rect x="314" y="40" width="92" height="40" rx="6" fill="#f4effb" stroke="#7a4bb5"/><text x="360" y="57" text-anchor="middle" font-size="12" font-weight="700" fill="#7a4bb5">SIB1</text><text x="360" y="73" text-anchor="middle" font-size="11" fill="#7a4bb5">PLMN, TAC</text><rect x="414" y="40" width="92" height="40" rx="6" fill="#ffffff" stroke="#9aa3ad"/><text x="460" y="57" text-anchor="middle" font-size="12" font-weight="700" fill="#5f6670">SIB2</text><rect x="514" y="40" width="92" height="40" rx="6" fill="#ffffff" stroke="#9aa3ad"/><text x="560" y="57" text-anchor="middle" font-size="12" font-weight="700" fill="#5f6670">SIB3</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18" keyTimes="0;0.42;0.43;0.97;1"/><rect x="626" y="49" width="120" height="22" rx="11" fill="#edf7f1" stroke="#2e8b57"/><text x="686" y="64" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2e8b57">camp 판단 가능</text></g>
+  <line x1="16" y1="100" x2="744" y2="100" stroke="#9aa3ad" stroke-dasharray="3 5"/>
+  <text x="16" y="134" font-weight="700" fill="#c0392b">가정: TAC가 뒤쪽에</text>
+  <text x="16" y="154" font-size="12" fill="#5f6670">늦게 읽히는 SIB</text>
+  <rect x="214" y="118" width="92" height="40" rx="6" fill="#ffffff" stroke="#9aa3ad"/><text x="260" y="135" text-anchor="middle" font-size="12" font-weight="700" fill="#5f6670">MIB</text><rect x="314" y="118" width="92" height="40" rx="6" fill="#ffffff" stroke="#9aa3ad"/><text x="360" y="135" text-anchor="middle" font-size="12" font-weight="700" fill="#5f6670">SIB1</text><rect x="414" y="118" width="92" height="40" rx="6" fill="#ffffff" stroke="#9aa3ad"/><text x="460" y="135" text-anchor="middle" font-size="12" font-weight="700" fill="#5f6670">SIB2</text><rect x="514" y="118" width="92" height="40" rx="6" fill="#f4effb" stroke="#7a4bb5"/><text x="560" y="135" text-anchor="middle" font-size="12" font-weight="700" fill="#7a4bb5">SIB3</text><text x="560" y="151" text-anchor="middle" font-size="11" fill="#7a4bb5">TAC (가정)</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18" keyTimes="0;0.87;0.88;0.97;1"/><rect x="626" y="127" width="120" height="22" rx="11" fill="#fde8e4" stroke="#c0392b"/><text x="686" y="142" text-anchor="middle" font-size="11.5" font-weight="700" fill="#c0392b">camp 판단 가능</text></g>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;400 0;400 0" keyTimes="0;0.9;1"/><line x1="214" y1="32" x2="214" y2="166" stroke="#c27a12" stroke-width="2.5"/><text x="214" y="182" text-anchor="middle" font-size="11.5" fill="#c27a12">읽는 중</text></g>
+  <text x="380" y="206" text-anchor="middle" font-size="12" fill="#5f6670">TAC를 알아야 금지 TA인지 알 수 있고, 그래야 suitable인지 판단할 수 있습니다</text>
+</svg>
+<figcaption>움직이는 그림: 주황 선이 왼쪽부터 방송을 읽어 갑니다. 위는 SIB1을 다 읽은 때, 아래는 마지막 SIB를 읽은 뒤에야 "판단 가능"이 켜집니다. 아래 줄은 가상의 배치이고, SIB를 읽는 순서와 간격은 실제와 다릅니다.</figcaption>
+</figure>
+<p>PLMN과 TAC를 한 묶음에 둔 것도 같은 이유로 볼 수 있습니다. 둘을 합쳐야 TAI가 되기 때문입니다.</p>
+<ul class="think">
+  <li>망을 공유하는 두 사업자가 서로 다른 TAC를 쓰고 싶다면 Rel-10의 SIB1로는 가능할까요? ("common for all the PLMNs listed"를 다시 읽어 보세요. 최신판 비교 절에 힌트가 있습니다.)</li>
+  <li>TAC가 16 bit이면 한 PLMN에 TA를 몇 개까지 만들 수 있을까요? TA 하나가 셀 수백 개라면 충분할까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: TAC가 SIB1의 cellAccessRelatedInfo에 있다는 점은 TS 36.331 ASN.1에, suitable cell 조건에 금지 TA가 들어간다는 점은 36.304 §4.3에 있습니다. "그래서 맨 앞에 두었다"는 인과와 표의 문제들은 <b>이 노트의 공학적 해석</b>입니다. spec은 배치의 이유를 적지 않습니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=50">메인 책 p.34</a></span>
+<p>메인 책은 TAI가 PLMN Identity와 TAC로 이루어지고, 셀의 Tracking Area가 SystemInformationBlockType1로 방송된다고 설명합니다.</p>
+<p><span class="check ok">일치</span> 둘 다 spec과 같습니다(TS 24.301 §9.9.3.32, TS 36.331 SIB1).</p>
+<p><span class="check diff">책에 빠진 디테일</span> TAC가 16 bit라는 크기, 그리고 PLMN이 여럿이어도 TAC는 하나("common for all the PLMNs listed")라는 점은 책 2.5절에 없습니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec</span>
+<ul>
+  <li>SIB1을 읽는 절차와 주기는 단원 9(§6.1)에서 봅니다. cellBarred와 intraFreqReselection은 단원 7에서 읽었습니다.</li>
+  <li><b>참고 B</b> <i>4G-LTE Networks</i>: 2.11.8.3 Tracking Area Updating(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=130">p.100</a>). 단말이 SIB1에서 TAC를 꺼낸다고 설명합니다. 무엇과 비교하는지는 8.3절에서 spec과 대조합니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 8.3 ============================ -->
+<h2 id="s3"><span class="num">8.3</span>TAI list와 TAU가 일어나는 때</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TS 24.301 §3.1, §5.5.1.2.4, §5.5.3.2.2</span>
+<blockquote class="spec-quote"><b>TAI list:</b> A list of TAIs that identify the tracking areas that the UE can enter without performing a tracking area updating procedure. The TAIs in a TAI list assigned by an MME to a UE pertain to the same MME area.
+<span class="cite">— TS 24.301 v10.15.0 §3.1 Definitions · <a href="../../specs/4G/ts_124301v101500p.pdf#page=23">PDF p.23</a></span></blockquote>
+<p>TAI list는 "<b>TAU 없이 들어가도 되는 TA들</b>"입니다. 36.304 §3.1의 <b>Registration Area</b>가 LTE에서는 이 목록입니다. MME가 <b>단말마다</b> 정해 줍니다.</p>
+
+<h3>언제 받나</h3>
+<blockquote class="spec-quote">The MME shall assign and include the TAI list the UE is registered to in the ATTACH ACCEPT message. The UE, upon receiving an ATTACH ACCEPT message, shall delete its old TAI list and store the received TAI list.
+<span class="cite">— TS 24.301 v10.15.0 §5.5.1.2.4 Attach accepted by the network · <a href="../../specs/4G/ts_124301v101500p.pdf#page=77">PDF p.77</a></span></blockquote>
+<blockquote class="spec-quote">The MME may include a new TAI list for the UE in the TRACKING AREA UPDATE ACCEPT message. … If the UE receives a new TAI list in the TRACKING AREA UPDATE ACCEPT message, the UE shall consider the new TAI list as valid and the old TAI list as invalid; otherwise, the UE shall consider the old TAI list as valid.
+<span class="cite">— TS 24.301 v10.15.0 §5.5.3.2.4 · <a href="../../specs/4G/ts_124301v101500p.pdf#page=105">PDF p.105–106</a></span></blockquote>
+<pre class="asn"><span class="k">ATTACH ACCEPT</span>   →  TAI list가 <span class="h">반드시</span> 들어 있음 ("shall … include")  →  옛 목록을 지우고 새 목록 저장
+<span class="k">TAU ACCEPT</span>      →  TAI list가 들어 있을 <span class="h">수도</span> 있음 ("may include")
+                   <span class="k">if</span>   새 목록이 왔다  →  새 목록이 유효, 옛 목록은 무효
+                   <span class="k">else</span>               →  옛 목록을 그대로 씀</pre>
+
+<h3>언제 TAU를 하나</h3>
+<blockquote class="spec-quote">The UE in state EMM-REGISTERED shall initiate the tracking area updating procedure by sending a TRACKING AREA UPDATE REQUEST message to the MME,<br>
+a) when the UE detects entering a tracking area that is not in the list of tracking areas that the UE previously registered in the MME, unless the UE is configured for "AttachWithIMSI" … and is entering a tracking area in a new PLMN that is neither the registered PLMN nor in the list of equivalent PLMNs;<br>
+b) when the periodic tracking area updating timer T3412 expires;<br>
+…<br>
+e) when the UE receives an indication from the lower layers that the RRC connection was released with cause "load balancing TAU required";<br>
+…<br>
+g) when the UE changes the UE network capability information or the MS network capability information or both;<br>
+h) when the UE changes the UE specific DRX parameter;<br>
+i) when the UE receives an indication of "RRC Connection failure" from the lower layers and has no signalling or user uplink data pending …;<br>
+…<br>
+k) when due to manual CSG selection the UE has selected a CSG cell whose CSG identity and associated PLMN identity are not included in the UE's Allowed CSG list or in the UE's Operator CSG list;<br>
+…<br>
+For all cases except case b, the UE shall set the EPS update type IE to "TA updating". For case b, the UE shall set the EPS update type IE to "periodic updating".
+<span class="cite">— TS 24.301 v10.15.0 §5.5.3.2.2 · <a href="../../specs/4G/ts_124301v101500p.pdf#page=102">PDF p.102</a></span></blockquote>
+<p>조건은 a)부터 <b>r)까지 18개</b>입니다. <b>EMM-REGISTERED</b>(등록된 상태)의 단말만 TAU를 합니다. 등록되지 않은 단말은 Attach를 합니다. Idle mode와 관계가 깊은 것만 골라 풉니다.</p>
+<table>
+  <tr><th>조건</th><th>뜻</th><th>누가 알려 주나</th></tr>
+  <tr><td><b>a)</b></td><td>TAI list에 <b>없는</b> TA에 들어갔다. 36.304 §4.1의 "does not belong to at least one tracking area to which the UE is registered"와 같은 조건입니다</td><td>AS의 보고(§5.4)</td></tr>
+  <tr><td><b>b)</b></td><td>주기 타이머 T3412가 끝났다 (8.4절)</td><td>NAS의 타이머</td></tr>
+  <tr><td>e)</td><td>망이 RRC 연결을 끊으면서 "load balancing TAU required"라고 했다. MME 부하를 나누려고 일부러 TAU를 시킵니다</td><td>RRC</td></tr>
+  <tr><td>g) h)</td><td>단말의 능력이나 UE specific DRX 값을 바꿨다. 망이 알아야 하는 값이 바뀌면 다시 알립니다</td><td>단말 자신</td></tr>
+  <tr><td>i)</td><td>RRC 연결이 실패했고 보낼 것이 없다. 망과 단말의 상태를 다시 맞춥니다</td><td>RRC</td></tr>
+  <tr><td><b>k)</b></td><td>수동 CSG 선택으로 whitelist에 없는 CSG cell을 골랐다 (8.7절)</td><td>사용자의 선택</td></tr>
+</table>
+<p>a)의 "<b>unless</b>" 뒤는 예외입니다. "AttachWithIMSI"로 설정된 단말이 등록된 PLMN도 equivalent PLMN도 아닌 <b>새 PLMN</b>의 TA에 들어가면 TAU가 아니라 Attach를 합니다(TS 23.122 §4.5.2, <a href="../../specs/4G/ts_123122v100500p.pdf#page=27">PDF p.27</a>).</p>
+<p><span class="check new">더 알기</span> EPS update type은 두 값뿐입니다. b)만 "periodic updating"이고 나머지는 모두 "TA updating"입니다. 거절 cause #14의 처리가 이 값에 따라 갈립니다(8.5절).</p>
+
+<h3>계산 예 — TA를 지나가는 단말</h3>
+<p>TA1~TA6이 한 줄로 늘어서 있다고 합시다(가정). 단말은 TA1에서 Attach했고, ATTACH ACCEPT로 TAI list ① = {TA1, TA2, TA3}을 받았습니다.</p>
+<table>
+  <tr><th>순서</th><th>이동</th><th>NAS의 비교</th><th>TAU?</th><th>그 뒤의 TAI list</th></tr>
+  <tr><td>①</td><td>TA1 → TA2</td><td>TA2는 목록 ①에 있음</td><td>안 함</td><td>{TA1, TA2, TA3}</td></tr>
+  <tr><td>②</td><td>TA2 → TA3</td><td>TA3은 목록 ①에 있음</td><td>안 함</td><td>{TA1, TA2, TA3}</td></tr>
+  <tr><td>③</td><td>TA3 → TA4</td><td>TA4는 목록 ①에 <b>없음</b></td><td><b>함</b> (조건 a)</td><td>TAU ACCEPT로 목록 ② = {TA3, TA4, TA5}를 받음(가정)</td></tr>
+  <tr><td>④</td><td>TA4 → TA3 (되돌아옴)</td><td>TA3은 목록 ②에 있음</td><td>안 함</td><td>{TA3, TA4, TA5}</td></tr>
+  <tr><td>⑤</td><td>TA3 → TA2</td><td>TA2는 목록 ②에 <b>없음</b></td><td><b>함</b></td><td>새 목록</td></tr>
+</table>
+<p>셀은 다섯 번 넘게 바뀌었을 수 있지만 TAU는 두 번입니다. ④가 중요합니다. MME가 새 목록에 <b>방금 떠나온 TA3을 넣어 주었기 때문에</b>, TA3과 TA4의 경계를 오가도 TAU가 반복되지 않습니다. 목록에 무엇을 넣을지는 MME가 정합니다. spec은 넣는 규칙을 정하지 않습니다.</p>
+
+<h3>TAI list는 얼마나 클 수 있나 — §9.9.3.33</h3>
+<blockquote class="spec-quote">The Tracking area identity list is a type 4 information element, with a minimum length of 8 octets and a maximum length of 98 octets. The list can contain a maximum of 16 different tracking area identities.
+<span class="cite">— TS 24.301 v10.15.0 §9.9.3.33 Tracking area identity list · <a href="../../specs/4G/ts_124301v101500p.pdf#page=259">PDF p.259</a></span></blockquote>
+<p>TAI는 <b>최대 16개</b>입니다. 목록은 "partial list" 여러 개로 이루어지고, partial list는 세 가지 모양(Type of list) 가운데 하나입니다. TAC 세 개를 담는 partial list의 크기를 Figure 9.9.3.33.2~4의 octet 번호로 세어 봅니다.</p>
+<table>
+  <tr><th>Type of list</th><th>뜻 (Table 9.9.3.33.1)</th><th>담는 것</th><th>TA k개일 때</th><th>k = 3</th></tr>
+  <tr><td>"000"</td><td>한 PLMN, TAC가 <b>연속이 아님</b></td><td>PLMN 한 번 + TAC k개</td><td>2k + 4 octet</td><td>10 octet</td></tr>
+  <tr><td>"001"</td><td>한 PLMN, TAC가 <b>연속</b></td><td>PLMN 한 번 + 첫 TAC 하나</td><td>6 octet</td><td>6 octet</td></tr>
+  <tr><td>"010"</td><td><b>서로 다른 PLMN</b>의 TAI들</td><td>(PLMN + TAC)를 k번</td><td>5k + 1 octet</td><td>16 octet</td></tr>
+</table>
+<p><span class="check new">더 알기</span> "010"이 있다는 것은 한 TAI list에 <b>여러 PLMN의 TA</b>가 섞일 수 있다는 뜻입니다. 망 공유를 위한 것입니다("For a shared network, the TAIs included in the TAI list can contain different PLMN identities", §5.5.3.2.4, <a href="../../specs/4G/ts_124301v101500p.pdf#page=106">PDF p.106</a>). 16개를 넘겨 받으면 단말은 앞의 16개만 저장합니다(Table 9.9.3.33.1, <a href="../../specs/4G/ts_124301v101500p.pdf#page=262">PDF p.262</a>).</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — TA "하나"가 아니라 "목록"을 주는 이유</span>
+<p class="q">Q. 2G와 3G처럼 "지금 있는 영역 하나"에 등록하면 간단할 텐데, 왜 LTE는 단말마다 TA의 목록을 따로 내려 주게 했을까?</p>
+<p>영역이 하나뿐이면 두 가지가 고정됩니다. <b>경계의 위치</b>와 <b>영역의 크기</b>입니다. 둘 다 모든 단말에게 똑같습니다. 여기서 문제가 생깁니다.</p>
+<table>
+  <tr><th>영역이 하나뿐이면</th><th>생기는 문제</th><th>TAI list가 푸는 방법</th></tr>
+  <tr><td>경계가 모두에게 같다</td><td>경계 위의 단말은 두 영역의 셀을 오갈 때마다 등록합니다(ping-pong). 기차역처럼 사람이 몰리는 곳에 경계가 있으면 등록이 한꺼번에 쏟아집니다</td><td>새 목록에 떠나온 TA를 넣어 주면 경계가 단말 뒤로 물러납니다. 단말마다 목록이 다르면 경계도 서로 다릅니다</td></tr>
+  <tr><td>크기가 모두에게 같다</td><td>크게 잡으면 가만히 있는 단말에게 Paging이 낭비됩니다. 작게 잡으면 빨리 움직이는 단말이 등록을 자주 합니다</td><td>TA 자체는 작게 만들고, 단말에 따라 목록에 1개에서 16개까지 넣습니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 270" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="16" y="62" font-weight="700" fill="#c0392b">영역이 하나뿐</text>
+  <text x="16" y="82" font-size="12" fill="#5f6670">경계가 모두에게 고정</text>
+  <rect x="230" y="44" width="170" height="60" rx="8" fill="#edf7f1" stroke="#2e8b57"/>
+  <rect x="400" y="44" width="170" height="60" rx="8" fill="#eef4fb" stroke="#2f6fb3"/>
+  <text x="250" y="64" font-size="12" fill="#2e8b57">영역 A</text>
+  <text x="550" y="64" text-anchor="end" font-size="12" fill="#2f6fb3">영역 B</text>
+  <line x1="400" y1="38" x2="400" y2="110" stroke="#c0392b" stroke-width="2" stroke-dasharray="5 4"/>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;0.18;0.18;1;0.18;0.18;1;0.18;0.18;1;0.18;0.18;1;0.18;0.18;1;0.18;0.18" keyTimes="0;0.073;0.083;0.143;0.24;0.25;0.31;0.407;0.417;0.477;0.573;0.583;0.643;0.74;0.75;0.81;0.907;0.917;0.977;1"/><rect x="368" y="10" width="64" height="24" rx="12" fill="#fde8e4" stroke="#c0392b"/><text x="400" y="27" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b">등록!</text></g>
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;120 0;0 0;120 0;0 0;120 0;0 0" keyTimes="0;0.1667;0.3333;0.5;0.6667;0.8333;1"/><circle cx="340" cy="84" r="10" fill="#c27a12"/><text x="340" y="88" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff">UE</text></g>
+  <text x="588" y="70" font-size="12">경계를 3번 왕복</text>
+  <text x="588" y="90" font-size="12" font-weight="700" fill="#c0392b">→ 등록 6번</text>
+
+  <line x1="16" y1="130" x2="744" y2="130" stroke="#9aa3ad" stroke-dasharray="3 5"/>
+
+  <text x="16" y="192" font-weight="700" fill="#2e8b57">TAI list = {A, B}</text>
+  <text x="16" y="212" font-size="12" fill="#5f6670">떠나온 TA도 목록에 있음</text>
+  <path d="M230 166 L230 156 L570 156 L570 166" fill="none" stroke="#2e8b57" stroke-width="2"/>
+  <text x="400" y="150" text-anchor="middle" font-size="12" fill="#2e8b57">신고 없이 다녀도 되는 범위</text>
+  <rect x="230" y="174" width="170" height="60" rx="8" fill="#edf7f1" stroke="#2e8b57"/>
+  <rect x="400" y="174" width="170" height="60" rx="8" fill="#edf7f1" stroke="#2e8b57"/>
+  <text x="250" y="194" font-size="12" fill="#2e8b57">TA A</text>
+  <text x="550" y="194" text-anchor="end" font-size="12" fill="#2e8b57">TA B</text>
+  <line x1="400" y1="174" x2="400" y2="234" stroke="#9aa3ad" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;120 0;0 0;120 0;0 0;120 0;0 0" keyTimes="0;0.1667;0.3333;0.5;0.6667;0.8333;1"/><circle cx="340" cy="214" r="10" fill="#c27a12"/><text x="340" y="218" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff">UE</text></g>
+  <text x="588" y="200" font-size="12">경계를 3번 왕복</text>
+  <text x="588" y="220" font-size="12" font-weight="700" fill="#2e8b57">→ 등록 0번</text>
+  <text x="380" y="260" text-anchor="middle" font-size="12" fill="#5f6670">같은 움직임인데, 목록이 경계를 덮으면 등록이 일어나지 않습니다</text>
+</svg>
+<figcaption>움직이는 그림: 경계 위를 오가는 단말. 위는 경계를 넘을 때마다 "등록!"이 켜지고, 아래는 켜지지 않습니다. 횟수는 이 그림에서 센 것이고 spec의 수치가 아닙니다.</figcaption>
+</figure>
+<p>TS 23.122는 경계 문제를 요구사항으로 적어 두었습니다. "Each change of registration area would require an LR, which would cause a heavy signalling load and increase the risk of a paging message being lost. The access stratum shall provide a mechanism to limit this effect." (§3.3) LTE는 여기에 NAS 쪽 도구인 TAI list를 하나 더 얹은 셈입니다.</p>
+<ul class="think">
+  <li>TAI list를 16개로 꽉 채워 주면 TAU는 줄어듭니다. 그 대가로 무엇이 늘어날까요? MME는 어떤 단말에게 큰 목록을, 어떤 단말에게 작은 목록을 주고 싶을까요?</li>
+  <li>TAI list 정의의 둘째 문장은 "pertain to the same MME area"입니다. 서로 다른 MME가 맡는 TA를 한 목록에 넣으면 Paging을 누가 보내야 할지 생각해 보세요.</li>
+</ul>
+<p class="basis"><b>근거</b>: TAI list가 잦은 TAU의 시그널링 부하를 줄이려고 Rel-8에 들어왔다는 점은 메인 책 p.34에, 경계에서의 반복 등록 문제는 TS 23.122 §3.3(<a href="../../specs/4G/ts_123122v100500p.pdf#page=14">PDF p.14</a>)에, 최대 16개는 TS 24.301 §9.9.3.33에 있습니다. 2G/3G의 등록 영역이 location area와 routing area라는 점은 TS 43.022 정의(8장 끝 비교)에 있습니다. "경계가 단말 뒤로 물러난다", "단말마다 크기를 다르게"는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — "이 구역들 안에서는 신고 없이 다니세요"</span>
+<p>본사는 신고를 받을 때마다 "<b>신고 없이 다녀도 되는 구역 목록</b>"을 새로 적어 줍니다. 목록 밖 구역에 텐트를 치면 다시 신고합니다. 본사가 새 목록에 방금 떠나온 구역을 넣어 주면, 경계에서 왔다 갔다 해도 신고가 반복되지 않습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 320" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs>
+    <marker id="b2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5f6670"/></marker>
+    <marker id="b2r" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#c0392b"/></marker>
+  </defs>
+  <text x="199" y="24" text-anchor="middle" font-size="12" fill="#2e8b57">TAI list ① (ATTACH ACCEPT로 받음): TA1, TA2, TA3</text>
+  <path d="M20 44 L20 34 L378 34 L378 44" fill="none" stroke="#2e8b57" stroke-width="2"/>
+  <g text-anchor="middle" font-weight="700">
+    <rect x="20" y="52" width="114" height="58" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="77" y="86">TA1</text>
+    <rect x="142" y="52" width="114" height="58" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="199" y="86">TA2</text>
+    <rect x="264" y="52" width="114" height="58" rx="8" fill="#edf7f1" stroke="#2f6fb3" stroke-width="2"/><text x="321" y="86">TA3</text>
+    <rect x="386" y="52" width="114" height="58" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="443" y="86">TA4</text>
+    <rect x="508" y="52" width="114" height="58" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="565" y="86">TA5</text>
+    <rect x="630" y="52" width="114" height="58" rx="8" fill="#ffffff" stroke="#9aa3ad"/><text x="687" y="86" fill="#5f6670">TA6</text>
+  </g>
+  <path d="M264 118 L264 128 L622 128 L622 118" fill="none" stroke="#2f6fb3" stroke-width="2"/>
+  <text x="443" y="148" text-anchor="middle" font-size="12" fill="#2f6fb3">TAI list ② (TAU ACCEPT로 받음): TA3, TA4, TA5</text>
+
+  <text x="20" y="190" font-size="12" fill="#5f6670">단말의 이동</text>
+  <g stroke="#5f6670" stroke-width="1.8" marker-end="url(#b2)">
+    <line x1="77" y1="212" x2="193" y2="212"/>
+    <line x1="205" y1="212" x2="315" y2="212"/>
+  </g>
+  <line x1="327" y1="212" x2="437" y2="212" stroke="#c0392b" stroke-width="2.2" marker-end="url(#b2r)"/>
+  <circle cx="77" cy="212" r="5" fill="#5f6670"/>
+  <text x="138" y="202" text-anchor="middle" font-size="12">① 신고 없음</text>
+  <text x="260" y="202" text-anchor="middle" font-size="12">② 신고 없음</text>
+  <text x="382" y="202" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b">③ TAU</text>
+  <path d="M443 222 L443 262 L327 262" fill="none" stroke="#5f6670" stroke-width="1.8" marker-end="url(#b2)"/>
+  <text x="455" y="258" font-size="12">④ TA3으로 되돌아와도 신고 없음</text>
+  <text x="455" y="276" font-size="11.5" fill="#5f6670">TA3이 목록 ②에 들어 있기 때문</text>
+  <text x="380" y="308" text-anchor="middle" font-size="12" fill="#5f6670">셀은 여러 번 바뀌어도, TAU는 목록 밖의 TA에 들어간 ③에서만 일어납니다</text>
+</svg>
+<figcaption>위 계산 예의 ①~④를 그린 것입니다. TA의 배치와 두 목록의 내용은 설명을 위한 가정입니다.</figcaption>
+</figure>
+<p><b>구역 목록을 얼마나 길게 줄지</b>는 맞바꿈입니다. 길면 신고(TAU)는 줄지만 찾을 때 방송(Paging)할 캠핑장이 늘어납니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=50">메인 책 p.34</a>, 참고 A · B · C</span>
+<p>메인 책은 Rel-8이 TAI list 개념을 써서 TAU의 시그널링 부하를 줄였고, 단말은 <b>TAI list에 없는 TA의 셀</b>에 들어갈 때만 TAU를 시작한다고 설명합니다. TAI list는 위치 등록 때 받는다고 합니다.</p>
+<p><span class="check ok">일치</span> 조건 a), 그리고 TAI list를 ATTACH ACCEPT와 TAU ACCEPT로 받는다는 점과 같습니다.</p>
+<p><span class="check diff">책에 빠진 디테일</span> 책은 TAU의 조건을 a) <b>하나만</b> 말합니다("only if"). spec에는 r)까지 18개가 있고, 움직이지 않아도 일어나는 b) 주기적 TAU, e) load balancing이 있습니다. TAI list의 최대 16개, ATTACH ACCEPT는 "shall"이고 TAU ACCEPT는 "may"라는 차이도 책에 없습니다.</p>
+<ul>
+  <li><b>참고 B</b> <i>4G-LTE Networks</i> 2.11.8.3(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=130">p.100</a>): SIB1의 TAC를 "마지막으로 방문한 TA의 저장된 값"과 비교해 다르면 TAU를 한다고 씁니다. <span class="check diff">책과 spec이 다름</span> spec의 비교 대상은 직전 TA 하나가 아니라 <b>TAI list 전체</b>입니다(조건 a). 목록에 TA가 하나뿐일 때만 책의 설명과 같아집니다.</li>
+  <li><b>참고 A</b> <i>LTE Signaling</i> 2.13 Normal/Periodical Tracking Area Update(<a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=229">p.211</a>): S1에서 TAU Request, Accept가 실제로 오가는 흐름과 메시지 예. Attach Accept 예(<a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=182">p.164</a>)에서는 Tracking Area List에 TAC가 하나만 들어 있는 실제 메시지를 보여 줍니다.</li>
+  <li><b>참고 C</b> <i>Mobile Network Engineering</i> 11.8.1 Idle Mode Mobility(<a href="../../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=235">p.214–215</a>): TA의 크기를 Paging 부하와 TAU 부하의 맞바꿈으로 설명하고, 3G의 Routing Area와 견줍니다.</li>
+</ul>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 무선 노트</span>
+<ul>
+  <li><a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-5">📡 무선 노트 2.5절</a>의 구역 그림과 TAU 조건 인용.</li>
+  <li>TS 23.122 §4.5.2(<a href="../../specs/4G/ts_123122v100500p.pdf#page=26">PDF p.26</a>): RAT에 공통인 말로 같은 규칙을 적습니다. 새 registration area에 들어갔더라도 그 TAI가 <b>금지 목록에 있으면 LR을 하지 않는다</b>는 조건이 붙어 있습니다. 8.5절로 이어집니다.</li>
+  <li>TAI list 밖으로 나가는 것은 <b>셀 재선택</b>의 결과입니다. 재선택 규칙은 단원 5, 6에 있습니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 8.4 ============================ -->
+<h2 id="s4"><span class="num">8.4</span>주기적 TAU와 T3412</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TS 24.301 §5.3.5</span>
+<blockquote class="spec-quote">Periodic tracking area updating is used to periodically notify the availability of the UE to the network. The procedure is controlled in the UE by the periodic tracking area update timer (timer T3412). The value of timer T3412 is sent by the network to the UE in the ATTACH ACCEPT message and can be sent in the TRACKING AREA UPDATE ACCEPT message. The UE shall apply this value in all tracking areas of the list of tracking areas assigned to the UE, until a new value is received.<br>
+…<br>
+If the timer T3412 received by the UE in an ATTACH ACCEPT or TRACKING AREA UPDATE ACCEPT contains an indication that the timer is deactivated or the timer value is zero, then the timer T3412 is deactivated and the UE shall not perform periodic tracking area updating procedure.<br>
+The timer T3412 is reset and started with its initial value, when the UE goes from EMM-CONNECTED to EMM-IDLE mode. The timer T3412 is stopped when the UE enters EMM-CONNECTED mode or EMM-DEREGISTERED state.<br>
+…<br>
+When a UE is not attached for emergency bearer services, and timer T3412 expires, the periodic tracking area updating procedure shall be started and the timer shall be set to its initial value for the next start.
+<span class="cite">— TS 24.301 v10.15.0 §5.3.5 · <a href="../../specs/4G/ts_124301v101500p.pdf#page=54">PDF p.54</a></span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>notify the <b>availability</b></td><td>주기적 TAU의 목적은 위치가 아니라 "<b>나 아직 켜져 있고 닿는다</b>"를 알리는 것입니다.</td></tr>
+  <tr><td>sent … in the ATTACH ACCEPT … <b>can be</b> sent in the TAU ACCEPT</td><td>값은 망이 정합니다. Attach 때 받고, TAU 때 바뀔 수 있습니다.</td></tr>
+  <tr><td>in all tracking areas of the list</td><td>TAI list 안의 어느 TA에 있든 같은 값을 씁니다.</td></tr>
+  <tr><td>deactivated or … zero</td><td>망이 "끔" 또는 0을 주면 주기적 TAU를 <b>하지 않습니다</b>.</td></tr>
+  <tr><td>reset and started … from EMM-CONNECTED to EMM-IDLE</td><td>타이머는 <b>Idle로 내려올 때</b> 처음 값부터 다시 셉니다.</td></tr>
+  <tr><td>stopped when … EMM-CONNECTED</td><td>연결 중에는 멈춥니다. 연결되어 있으면 망이 단말이 살아 있음을 이미 알기 때문입니다.</td></tr>
+  <tr><td>expires → periodic TAU</td><td>끝나면 TAU를 보냅니다. 이때 EPS update type은 "periodic updating"입니다(조건 b).</td></tr>
+</table>
+<pre class="asn"><span class="k">if</span>   T3412 값이 "deactivated" 또는 0        →  주기적 TAU 없음
+<span class="k">else if</span> 긴급 bearer만으로 attach한 단말     →  T3412가 끝나면 TAU 대신 <span class="h">locally detach</span>
+<span class="k">else if</span> 끝났을 때 NORMAL-SERVICE가 아님    →  NORMAL-SERVICE로 돌아올 때까지 <span class="h">미룸</span>
+<span class="k">else</span>                                       →  <span class="h">periodic TAU</span>, 타이머는 처음 값으로</pre>
+<p class="src">둘째와 셋째 가지의 원문: "If the UE is attached for emergency bearer services, and timer T3412 expires, the UE shall not initiate a periodic tracking area updating procedure, but shall locally detach from the network." · "… in another state than EMM-REGISTERED.NORMAL-SERVICE when the timer expires the periodic tracking area updating procedure is delayed until the UE returns to EMM-REGISTERED.NORMAL-SERVICE." (같은 절)</p>
+
+<h3>값과 계산 예</h3>
+<p>Table 10.2.1(<a href="../../specs/4G/ts_124301v101500p.pdf#page=286">PDF p.286</a>)의 T3412 값은 "<b>Default 54 min.</b>"입니다. NOTE 2는 값을 사업자가 Attach와 TAU 절차에서 준다고 하고, NOTE 5는 망이 TAU ACCEPT에 값을 넣지 않았고 단말에 저장된 값도 없을 때 default를 쓴다고 합니다(<a href="../../specs/4G/ts_124301v101500p.pdf#page=288">PDF p.288</a>).</p>
+<p><b>예</b>: T3412 = 54분이라고 합시다.</p>
+<table>
+  <tr><th>시각</th><th>일어난 일</th><th>T3412</th></tr>
+  <tr><td>10:00</td><td>Attach를 마치고 연결이 풀림 (EMM-IDLE)</td><td>54분부터 시작. 그대로 두면 10:54에 끝남</td></tr>
+  <tr><td>10:20</td><td>사용자가 데이터를 보냄 (EMM-CONNECTED)</td><td><b>멈춤</b></td></tr>
+  <tr><td>10:25</td><td>연결이 풀림 (EMM-IDLE)</td><td>처음 값 54분부터 <b>다시</b> 시작</td></tr>
+  <tr><td>11:19</td><td>10:25 + 54분. 그동안 아무것도 주고받지 않음</td><td>끝남 → <b>periodic TAU</b></td></tr>
+</table>
+<p>자주 쓰는 단말은 주기적 TAU를 거의 하지 않습니다. 연결할 때마다 타이머가 처음으로 돌아가기 때문입니다. 주기적 TAU는 <b>오래 조용한</b> 단말만 합니다.</p>
+
+<h3>망 쪽의 짝 — mobile reachable timer</h3>
+<blockquote class="spec-quote">The network supervises the periodic tracking area updating procedure of the UE by means of the mobile reachable timer.<br>
+If the UE is not attached for emergency bearer services, the mobile reachable timer shall be longer than T3412. In this case, by default, the mobile reachable timer is 4 minutes greater than T3412.<br>
+…<br>
+If ISR is not activated, the network behaviour upon expiry of the mobile reachable timer is network dependent, but typically the network stops sending paging messages to the UE on the first expiry, and may take other appropriate actions.
+<span class="cite">— TS 24.301 v10.15.0 §5.3.5 · <a href="../../specs/4G/ts_124301v101500p.pdf#page=55">PDF p.55</a></span></blockquote>
+<p>MME도 같은 때에 타이머를 겁니다. 기본값은 T3412보다 <b>4분 깁니다</b>. T3412가 54분이면 58분입니다. 이 시간 안에 단말의 TAU가 오지 않으면 망은 보통 그 단말에게 <b>Paging 보내기를 멈춥니다</b>.</p>
+<p><span class="check diff">확인하지 못함</span> Table 10.2.1은 텍스트 추출본에서 행이 뒤섞여 있습니다. "Default 54 min."과 NOTE 2, NOTE 5가 T3412 행의 것이라는 판단은 추출본에서 타이머 이름과 값이 나온 순서(T3402 12 min, T3410 15s, T3411 10s, T3412 54 min)에 기대었습니다. 표의 정확한 모양은 <a href="../../specs/4G/ts_124301v101500p.pdf#page=286">PDF p.286</a>에서 확인하세요.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 움직이지 않아도 신고하게 한 이유</span>
+<p class="q">Q. 위치가 바뀌지 않았으면 망이 아는 정보는 그대로입니다. 왜 배터리를 써 가며 "변한 것 없음"을 주기적으로 알리게 했을까?</p>
+<p>망이 알고 싶은 것은 위치만이 아닙니다. <b>단말이 아직 거기 있는지</b>입니다. 단말은 인사 없이 사라질 수 있습니다. 배터리가 갑자기 떨어지거나, 지하 주차장에 들어가거나, 전파가 없는 곳으로 나가면 Detach를 보내지 못합니다.</p>
+<table>
+  <tr><th>주기적 TAU가 없다면</th><th>생기는 문제</th></tr>
+  <tr><td>사라진 단말의 등록이 영원히 남음</td><td>MME가 그 단말의 context를 계속 들고 있습니다. 가입자가 수백만이면 쌓입니다</td></tr>
+  <tr><td>사라진 단말에게 착신이 옴</td><td>TAI list의 모든 셀에서 Paging을 보내고, 응답을 기다리고, 다시 보냅니다. 받을 사람이 없는 방송입니다</td></tr>
+  <tr><td>발신자는 기다림</td><td>"전원이 꺼져 있습니다"라는 안내를 바로 줄 수 없습니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 230" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="16" y="58" font-weight="700" fill="#c27a12">단말: T3412</text>
+  <text x="16" y="78" font-size="12" fill="#5f6670">전파가 없는 곳에 있음</text>
+  <rect x="200" y="46" width="324" height="26" rx="5" fill="#ffffff" stroke="#c27a12"/>
+  <rect x="200" y="46" width="0" height="26" rx="5" fill="#fdf5e7" stroke="#c27a12"><animate attributeName="width" dur="9s" repeatCount="indefinite" values="0;324;324" keyTimes="0;0.9;1"/></rect>
+  <text x="200" y="38" font-size="11.5" fill="#5f6670">0분</text>
+  <text x="524" y="38" text-anchor="middle" font-size="11.5" fill="#5f6670">54분</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18" keyTimes="0;0.89;0.9;0.99;1"/><rect x="560" y="44" width="188" height="30" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="654" y="64" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b">TAU를 보낼 수 없음</text></g>
+
+  <text x="16" y="138" font-weight="700" fill="#2f6fb3">MME: mobile reachable</text>
+  <text x="16" y="158" font-size="12" fill="#5f6670">timer (기본 4분 더 김)</text>
+  <rect x="200" y="126" width="348" height="26" rx="5" fill="#ffffff" stroke="#2f6fb3"/>
+  <rect x="200" y="126" width="0" height="26" rx="5" fill="#eef4fb" stroke="#2f6fb3"><animate attributeName="width" dur="9s" repeatCount="indefinite" values="0;348;348" keyTimes="0;0.967;1"/></rect>
+  <line x1="524" y1="80" x2="524" y2="160" stroke="#9aa3ad" stroke-dasharray="4 4"/>
+  <text x="548" y="118" text-anchor="middle" font-size="11.5" fill="#5f6670">58분</text>
+  <text x="536" y="176" text-anchor="middle" font-size="11.5" fill="#5f6670">4분</text>
+  <path d="M524 162 L548 162" stroke="#5f6670" stroke-width="1.5"/>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18" keyTimes="0;0.957;0.967;0.995;1"/><rect x="560" y="124" width="188" height="30" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="654" y="144" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b">소식 없음 → Paging 중단</text></g>
+  <text x="380" y="212" text-anchor="middle" font-size="12" fill="#5f6670">TAU가 54분에 도착했다면 MME의 막대는 처음으로 돌아갑니다. 오지 않으면 58분에 끝납니다.</text>
+</svg>
+<figcaption>움직이는 그림: 두 시계가 같은 때 출발합니다. 단말의 T3412(54분)가 먼저 끝나고, TAU가 오지 않으면 4분 뒤 MME의 mobile reachable timer(58분)가 끝나 Paging을 멈춥니다. 값은 TS 24.301의 default이고, "Paging 중단"은 §5.3.5의 "typically"에 해당하는 동작입니다.</figcaption>
+</figure>
+<p>그래서 "오래 소식이 없으면 없는 것으로 친다"는 규칙을 두었고, 그 "오래"를 양쪽이 같은 시계로 재도록 T3412와 mobile reachable timer를 짝지었습니다. 망 쪽을 4분 길게 잡은 것은 단말의 TAU가 조금 늦게 도착해도 성급하게 지우지 않기 위한 여유로 볼 수 있습니다.</p>
+<p>맞바꿈도 있습니다. T3412가 짧으면 사라진 단말을 빨리 알아채지만, 조용한 단말이 연결을 자주 맺어 배터리를 씁니다. 길면 그 반대입니다. 망이 값을 정하게 하고 "끔"까지 허용한 것은 이 선택을 사업자에게 맡긴 것입니다.</p>
+<ul class="think">
+  <li>하루에 한 번만 보고하는 수도 계량기 단말에게 54분마다 TAU를 시키면 배터리가 어떻게 될까요? Rel-10의 "T3412 extended value"는 무엇을 위한 것일까요?</li>
+  <li>연결 중에 타이머를 멈추는 대신 계속 돌리면 어떤 쓸모없는 일이 생길까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 주기적 TAU가 availability를 알리는 것이고, mobile reachable timer가 기본 4분 길며, 만료 때 망이 보통 Paging을 멈춘다는 점은 TS 24.301 §5.3.5에 있습니다. T3412 extended value IE가 있다는 점도 같은 절에 있습니다. 표의 세 문제와 "4분은 여유"라는 설명은 <b>이 노트의 공학적 해석</b>입니다. spec은 4분의 이유를 적지 않습니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — "별일 없어도 가끔 전화하세요"</span>
+<p>본사는 야영객이 무사한지 알아야 합니다. 그래서 "<b>54분 동안 본사와 통화한 적이 없으면 한 번 전화하세요</b>"라고 정해 둡니다. 사무소에 들러 체크인하면(연결) 그것이 곧 안부이므로 시계를 처음으로 돌립니다. 본사는 58분을 기다립니다. 그때까지 소식이 없으면 그 사람 이름으로는 더 이상 안내방송(Paging)을 하지 않습니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — 참고 A <a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=182">p.164</a></span>
+<p><b>메인 책</b> 2.5절(p.34)에는 주기적 TAU와 T3412가 나오지 않습니다. <span class="check diff">책에 빠진 디테일</span></p>
+<p><b>참고 A</b> <i>LTE Signaling</i>는 실제 Attach Accept 메시지의 T3412를 풀어 줍니다. 예로 든 값은 20 decihour이고, 1 decihour가 6분이므로 2시간마다 주기적 TAU를 하라는 뜻이라고 설명합니다. <span class="check ok">일치</span> T3412가 ATTACH ACCEPT로 온다는 §5.3.5와 같습니다. spec의 default(54분)는 값이 없을 때 쓰는 것이고, 실제 망은 이 예처럼 다른 값을 줍니다.</p>
+<p><b>참고 C</b> <i>Mobile Network Engineering</i>(<a href="../../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=235">p.214–215</a>)도 Idle의 이동성 관리를 다루며 TA 단위의 위치 관리를 설명합니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec</span>
+<ul>
+  <li>TS 23.122 §4.5.3 Periodic Location Registration(<a href="../../specs/4G/ts_123122v100500p.pdf#page=28">PDF p.28</a>): 2G의 Periodic Location Updating timer, GPRS의 Periodic Routing Area Update timer, EPS의 Periodic Tracking Area Update timer를 나란히 둡니다. 세 세대가 같은 장치를 씁니다.</li>
+  <li>36.304 §4.2 표의 "for instance <b>regularly</b> or when entering a new tracking area"에서 "regularly"가 이 절입니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 8.5 ============================ -->
+<h2 id="s5"><span class="num">8.5</span>등록이 거절되면 — cause #12 #13 #14 #15 #25</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — 36.304 §5.4의 넷째 문장이 가리키는 곳</span>
+<p>§5.4는 "거절 뒤의 동작은 [4]와 [16]에 있다"고만 했습니다. 먼저 [4] TS 22.011의 요구사항을 읽고, [16] TS 24.301의 cause별 동작을 읽습니다.</p>
+
+<h3>요구사항 — TS 22.011 §3.2.2.4.2</h3>
+<blockquote class="spec-quote">When a registration attempt by the UE is rejected by a network due to a "partial" or a "temporary" PLMN restriction, the UE shall perform one of the following procedures determined by the indication in the location update reject cause sent by the network …:<br>
+i) The UE shall store the tracking area identity or location area identity in the list of "forbidden TAs or LAs for regional provision of service" respectively and shall enter the limited service state. The UE shall remain in that state until it moves to a cell in a location area where service is allowed.<br>
+ii) The UE shall store the tracking area identity or the location area identity in the list of "forbidden TAs or LAs for roaming" respectively and shall use one of the following procedures according to the PLMN selection Mode: …<br>
+iii) The UE shall store the tracking area identity or location area identity in the list of "forbidden TAs or LAs for roaming" respectively and shall search for a suitable cell in the same PLMN.
+<span class="cite">— TS 22.011 v10.4.0 §3.2.2.4.2 "Partial" and "temporary" PLMN restrictions · <a href="../../specs/all_generations/ts_122011v100400p.pdf#page=14">PDF p.14</a></span></blockquote>
+<p>세 갈래입니다. <b>i)</b> 그 자리에 머물며 limited service, <b>ii)</b> PLMN을 다시 고름, <b>iii)</b> 같은 PLMN의 다른 곳을 찾음. 이 셋이 아래 cause #12, #13, #15와 하나씩 맞습니다.</p>
+
+<h3>cause의 뜻 — TS 24.301 Annex A.2</h3>
+<table>
+  <tr><th>EMM cause</th><th>이름</th><th>언제 보내나 (Annex A.2, <a href="../../specs/4G/ts_124301v101500p.pdf#page=292">PDF p.292–293</a>)</th></tr>
+  <tr><td>#12</td><td>Tracking area not allowed</td><td>HPLMN이 정한 가입 조건상 이 TA에서 쓸 수 없음. NOTE 1: 로밍 가입자에게 보내면 "등록할 수 있는 다른 PLMN이 있어도" 서비스가 거부됨</td></tr>
+  <tr><td>#13</td><td>Roaming not allowed in this tracking area</td><td>이 PLMN은 로밍을 제공하지만 <b>이 TA에서는</b> 아님</td></tr>
+  <tr><td>#14</td><td>EPS services not allowed in this PLMN</td><td>이 PLMN은 이 단말에게 EPS 로밍을 제공하지 않음</td></tr>
+  <tr><td>#15</td><td>No suitable cells in tracking area</td><td>이 TA는 안 되지만 "it should find another allowed tracking area in the same PLMN"</td></tr>
+  <tr><td>#25</td><td>Not authorized for this CSG</td><td>이 CSG에 가입이 없거나 기한이 지남. "it should find another cell in the same PLMN"</td></tr>
+</table>
+
+<h3>cause별 동작 — TAU가 거절됐을 때 (§5.5.3.2.5)</h3>
+<blockquote class="spec-quote"><b>#12 (Tracking area not allowed);</b> The UE shall set the EPS update status to EU3 ROAMING NOT ALLOWED … and shall delete any GUTI, last visited registered TAI, TAI list and eKSI. The UE shall reset the tracking area updating attempt counter and shall enter the state EMM-DEREGISTERED.LIMITED-SERVICE. The UE shall store the current TAI in the list of "forbidden tracking areas for regional provision of service".<br><br>
+<b>#13 (Roaming not allowed in this tracking area);</b> … shall delete the list of equivalent PLMNs. The UE shall reset the tracking area updating attempt counter and shall change to state EMM-REGISTERED.PLMN-SEARCH. The UE shall store the current TAI in the list of "forbidden tracking areas for roaming" and shall remove the current TAI from the stored TAI list if present. The UE shall perform a PLMN selection according to 3GPP TS 23.122 [6].<br><br>
+<b>#14 (EPS services not allowed in this PLMN);</b> … Furthermore the UE shall delete any GUTI, last visited registered TAI, TAI list and eKSI. The UE shall reset the tracking area updating attempt counter and shall enter the state EMM-DEREGISTERED.PLMN-SEARCH. The UE shall store the PLMN identity in the "forbidden PLMNs for GPRS service" list. If the EPS update type is "TA updating", or the EPS update type is "periodic updating" and the UE is in PS mode 1 or PS mode 2 of operation, the UE shall perform a PLMN selection according to 3GPP TS 23.122 [6]. …<br><br>
+<b>#15 (No suitable cells in tracking area);</b> … The UE shall reset the tracking area updating attempt counter and shall enter the state EMM-REGISTERED.LIMITED-SERVICE. The UE shall store the current TAI in the list of "forbidden tracking areas for roaming" and shall remove the current TAI from the stored TAI list if present. The UE shall search for a suitable cell in another tracking area or in another location area in the same PLMN according to 3GPP TS 36.304 [21].<br><br>
+<b>#25 (Not authorized for this CSG);</b> EMM cause #25 is only applicable when received from a CSG cell. … If the TRACKING AREA UPDATE REJECT message with EMM cause #25 was received without integrity protection, then the UE shall discard the message. … shall enter the state EMM-REGISTERED.LIMITED-SERVICE. If the CSG ID and associated PLMN identity of the cell where the UE has sent the TRACKING AREA UPDATE REQUEST message are contained in the Allowed CSG list, the UE shall remove the entry … from the Allowed CSG list. If … are contained in the Operator CSG list, the UE shall apply the procedures defined in 3GPP TS 23.122 [6] subclause 3.1A. The UE shall search for a suitable cell in the same PLMN according to 3GPP TS 36.304 [21].
+<span class="cite">— TS 24.301 v10.15.0 §5.5.3.2.5 · <a href="../../specs/4G/ts_124301v101500p.pdf#page=109">PDF p.109–111</a></span></blockquote>
+<p>다섯 cause 모두 EPS update status를 <b>EU3 ROAMING NOT ALLOWED</b>로 바꿉니다. EU3은 "절차는 제대로 됐지만 망의 답이 거절(로밍이나 가입 제한 때문)"이라는 표시입니다(§5.1.3.3, <a href="../../specs/4G/ts_124301v101500p.pdf#page=46">PDF p.46</a>). 다섯 모두 시도 횟수 counter를 0으로 되돌립니다. 같은 자리에서 다시 시도하지 않는다는 뜻입니다. 달라지는 것은 아래 세 가지입니다.</p>
+<table>
+  <tr><th>cause</th><th>① 어디에 적어 두나</th><th>② NAS 상태 (TAU 거절 때)</th><th>③ 그 다음에 하는 일</th><th>22.011</th></tr>
+  <tr><td><b>#12</b></td><td>현재 TAI → "forbidden tracking areas for <b>regional provision of service</b>"</td><td>EMM-DEREGISTERED. LIMITED-SERVICE</td><td><b>찾아 나서지 않습니다.</b> 그 셀에 머물며 limited service. 허용되는 TA로 옮겨 가면 다시 등록</td><td>i)</td></tr>
+  <tr><td><b>#13</b></td><td>현재 TAI → "forbidden tracking areas for <b>roaming</b>". TAI list에서도 뺌. equivalent PLMN 목록 삭제</td><td>EMM-REGISTERED. PLMN-SEARCH</td><td><b>PLMN 선택</b>을 다시 합니다 (TS 23.122)</td><td>ii)</td></tr>
+  <tr><td><b>#14</b></td><td>PLMN → "forbidden <b>PLMNs</b> for GPRS service"</td><td>EMM-DEREGISTERED. PLMN-SEARCH</td><td><b>PLMN 선택</b>을 다시 합니다. (periodic updating이고 CS/PS mode일 때의 가지는 따로 있음)</td><td>§3.2.2.4.3</td></tr>
+  <tr><td><b>#15</b></td><td>현재 TAI → "forbidden tracking areas for <b>roaming</b>". TAI list에서도 뺌</td><td>EMM-REGISTERED. LIMITED-SERVICE</td><td><b>같은 PLMN의 다른 TA</b>(또는 2G/3G의 다른 LA)에서 suitable cell을 찾습니다</td><td>iii)</td></tr>
+  <tr><td><b>#25</b></td><td>그 CSG를 Allowed CSG list에서 <b>삭제</b>. Operator CSG list에 있던 것이면 일정 시간 whitelist에서 뺌</td><td>EMM-REGISTERED. LIMITED-SERVICE</td><td><b>같은 PLMN의 다른 셀</b>에서 suitable cell을 찾습니다</td><td>—</td></tr>
+</table>
+<ul>
+  <li><b>Attach가 거절됐을 때</b>(§5.5.1.2.5, <a href="../../specs/4G/ts_124301v101500p.pdf#page=79">PDF p.79–81</a>)도 ①과 ③은 같습니다. 상태만 다릅니다. 아직 등록된 적이 없으므로 #15와 #25도 EMM-<b>DEREGISTERED</b>.LIMITED-SERVICE가 되고, #13은 "EMM-DEREGISTERED.LIMITED-SERVICE or optionally EMM-DEREGISTERED.PLMN-SEARCH"입니다.</li>
+  <li>#12와 #14는 GUTI와 TAI list를 <b>지웁니다</b>. 등록 자체가 없어집니다. #13, #15, #25의 TAU 거절은 지우라는 말이 없고 상태도 EMM-REGISTERED에 머뭅니다.</li>
+  <li>#25는 조건이 둘 더 있습니다. <b>CSG cell에서 받은 것만</b> 유효하고, <b>integrity protection이 없으면 버립니다</b>. 가짜 기지국이 보낸 거절로 whitelist가 지워지는 것을 막는 조건으로 읽을 수 있습니다(이 노트의 해석).</li>
+</ul>
+
+<h3>금지 TA 목록 두 개 — §5.3.2</h3>
+<blockquote class="spec-quote">The UE shall store a list of "forbidden tracking areas for roaming", as well as a list of "forbidden tracking areas for regional provision of service". These lists shall be erased when the UE is switched off or when the UICC containing the USIM is removed, and periodically (with a period in the range 12 to 24 hours). …<br>
+In S1 mode, the UE shall update the suitable list whenever an ATTACH REJECT, TRACKING AREA UPDATE REJECT, SERVICE REJECT or DETACH REQUEST message is received with the EMM cause #12 "tracking area not allowed", #13 "roaming not allowed in this tracking area", or #15 "no suitable cells in tracking area".<br>
+Each list shall accommodate 40 or more TAIs. When the list is full and a new entry has to be inserted, the oldest entry shall be deleted.
+<span class="cite">— TS 24.301 v10.15.0 §5.3.2 Lists of forbidden tracking areas · <a href="../../specs/4G/ts_124301v101500p.pdf#page=53">PDF p.53</a></span></blockquote>
+<table>
+  <tr><th>목록</th><th>넣는 cause</th><th>그 TA의 셀은 AS에게</th><th>근거</th></tr>
+  <tr><td>forbidden TAs for <b>roaming</b></td><td>#13, #15</td><td><b>suitable이 아닙니다.</b> camp 대상에서 빠집니다</td><td>36.304 §4.3: "The cell is part of at least one TA that is not part of the list of 'forbidden tracking areas for roaming'"</td></tr>
+  <tr><td>forbidden TAs for <b>regional provision of service</b></td><td>#12</td><td><b>suitable입니다.</b> 다만 limited service만 됩니다</td><td>36.304 §4.3: "… is suitable but provides only limited service"</td></tr>
+</table>
+<p>두 목록은 지워지는 때가 같습니다. <b>전원을 끌 때, USIM을 뺄 때, 그리고 12~24시간마다</b>입니다. 크기는 각각 <b>TAI 40개 이상</b>이고, 꽉 차면 가장 오래된 것을 지웁니다. "the suitable list"는 "그 cause에 맞는 목록"이라는 뜻입니다.</p>
+<blockquote class="spec-quote">Following exceptions to these definitions are applicable for UEs:<br>
+- camped on a cell that belongs to a registration area that is forbidden for regional provision of service; a cell that belongs to a registration area that is forbidden for regional provision service ([5], [16]) is suitable but provides only limited service.
+<span class="cite">— TS 36.304 v10.9.0 §4.3 · <a href="../../specs/4G/ts_136304v100900p.pdf#page=15">PDF p.15</a></span></blockquote>
+<blockquote class="spec-quote">When the MS is camped on a cell, the LA or TA of which belongs to the list of "forbidden LAs for regional provision of service" or "forbidden TAs for regional provision of service", the MS is not allowed to initiate establishment of a CM connection except for an emergency call; it may respond to paging.
+<span class="cite">— TS 23.122 v10.5.0 §3.4.2 · <a href="../../specs/4G/ts_123122v100500p.pdf#page=15">PDF p.15</a></span></blockquote>
+
+<h3>AS가 직접 하는 일 — 36.304 §5.2.4.4</h3>
+<blockquote class="spec-quote">If the highest ranked cell or best cell according to absolute priority reselection rules is an intra-frequency or inter-frequency cell which is not suitable due to being part of the "list of forbidden TAs for roaming" or belonging to a PLMN which is not indicated as being equivalent to the registered PLMN, the UE shall not consider this cell and other cells on the same frequency, as candidates for reselection for a maximum of 300s. If the UE enters into state any cell selection, any limitation shall be removed. …
+<span class="cite">— TS 36.304 v10.9.0 §5.2.4.4 · <a href="../../specs/4G/ts_136304v100900p.pdf#page=22">PDF p.22</a></span></blockquote>
+<p>재선택하려는 가장 좋은 셀이 금지 TA(roaming)에 속하면, 그 셀과 <b>같은 주파수의 모든 셀</b>을 최대 <b>300초</b> 동안 후보에서 뺍니다. 왜 주파수 전체를 빼는지는 단원 6에서 다룹니다. inter-RAT 셀이면 그 셀 하나만 뺍니다(같은 절의 다음 문단).</p>
+
+<h3 id="open-item">단원 1의 숙제 — 왜 #12, #14, #15, #25는 limited service 규칙에서 빠지나</h3>
+<p>36.304 §4.1은 "location registration이 실패하면 PLMN을 가리지 않고 아무 셀에나 camp를 시도한다. <b>단, #12, #14, #15, #25로 거절된 경우는 빼고</b>"라고 했습니다. 같은 예외가 §5.2.2의 상태 그림에도 있습니다.</p>
+<blockquote class="spec-quote">NAS indicates that registration on selected PLMN is rejected (except with cause #12, #14 , #15 or #25 [5][16])
+<span class="cite">— TS 36.304 v10.9.0 Figure 5.2.2-1 안의 글자 · <a href="../../specs/4G/ts_136304v100900p.pdf#page=17">PDF p.17</a></span></blockquote>
+<p>이 글자는 §4.1의 문장과 짝을 이루어, 등록이 거절되면 AS의 상태가 <b>Any Cell Selection</b>(아무 PLMN의 acceptable cell을 찾는 상태)으로 간다는 조건으로 읽힙니다. 네 cause는 이 길을 타지 않습니다. <span class="check diff">확인하지 못함</span> 그림은 눈으로 보지 못했습니다. 이 글자가 어느 상자에서 어느 상자로 가는 화살표에 붙어 있는지는 <a href="../../specs/4G/ts_136304v100900p.pdf#page=17">PDF p.17</a>에서 확인하세요. 위에서 읽은 cause별 동작을 넣어 보면, 넷 모두 <b>NAS 문서가 다른 길을 정해 두었기</b> 때문임을 알 수 있습니다.</p>
+<table>
+  <tr><th>cause</th><th>Any Cell Selection으로 가지 않고 하는 일</th><th>근거</th></tr>
+  <tr><td>#12</td><td>지금 셀은 여전히 <b>suitable</b>입니다(위 §4.3 예외). 그 셀에 camp한 채 보통의 재선택을 계속합니다. 서비스는 limited입니다. 목록에 없는 TA로 옮겨 가면 다시 등록합니다</td><td>36.304 §4.3, TS 22.011 i), TS 24.301 §5.2.2.3.2 "shall initiate an attach … when entering a cell which provides normal service"</td></tr>
+  <tr><td>#14</td><td>NAS가 <b>다른 PLMN을 고릅니다</b>. AS는 새 PLMN의 suitable cell을 찾습니다(그림의 "go here whenever a new PLMN is selected")</td><td>TS 24.301 §5.5.3.2.5, 36.304 Figure 5.2.2-1</td></tr>
+  <tr><td>#15</td><td>그 TA의 셀은 suitable이 아니게 됩니다. <b>같은 PLMN의 다른 TA</b>에서 suitable cell을 찾습니다. 못 찾으면 그때 PLMN 선택으로 갑니다</td><td>TS 23.122 §4.5.5 "If the MS is unable to find an LA or TA, the PLMN Automatic or Manual Mode Selection Procedure … shall be followed" (<a href="../../specs/4G/ts_123122v100500p.pdf#page=28">PDF p.28</a>)</td></tr>
+  <tr><td>#25</td><td>그 CSG가 whitelist에서 빠지므로 그 CSG cell은 suitable이 아니게 됩니다. <b>같은 PLMN의 다른 셀</b>에서 suitable cell을 찾습니다</td><td>TS 24.301 §5.5.3.2.5, 36.304 §4.3의 CSG 조건</td></tr>
+</table>
+<p><b>정리</b>: 네 cause는 "이 PLMN, 이 USIM으로 받을 수 있는 정상 서비스가 아직 남아 있을 수 있는" 거절이고, 각각에 대해 NAS 문서가 <b>어디를 다시 찾을지</b>(다른 TA, 다른 셀, 다른 PLMN) 또는 <b>그대로 머물지</b>(#12)를 정해 두었습니다. 그래서 AS가 곧바로 "PLMN을 가리지 않는" 상태로 내려가지 않습니다. 이 한 문장의 요약은 spec에 적힌 말이 아니라, 위 인용들을 모은 <b>이 노트의 정리</b>입니다.</p>
+<p><span class="check diff">헷갈리기 쉬운 곳</span> #12는 예외 목록에 있지만 결과는 <b>limited service</b>입니다(TS 23.122 §3.2 "The MS enters the limited service state", <a href="../../specs/4G/ts_123122v100500p.pdf#page=14">PDF p.14</a>). §4.1의 예외가 뜻하는 것은 "limited service가 안 된다"가 아니라 "<b>PLMN을 가리지 않고 아무 셀이나 찾는 동작을 하지 않는다</b>"입니다. Annex A.2의 NOTE 3도 #12는 같은 PLMN의 다른 TA를 찾게 만들지 않는다고 적습니다.</p>
+<p><span class="check diff">확인하지 못함</span> <b>#13</b>(그리고 #11 PLMN not allowed)도 PLMN 선택을 다시 하게 하는 cause인데, 36.304의 예외 목록에는 없습니다. 왜 #14는 넣고 #13과 #11은 넣지 않았는지를 설명하는 문장은 36.304, TS 23.122, TS 24.301, TS 22.011의 읽은 범위에서 찾지 못했습니다. v19.3.0에서도 목록은 그대로 네 개입니다.</p>
+
+<h3>거절 뒤, 언제 다시 등록을 시도하나 — TS 23.122 Table 2</h3>
+<table>
+  <tr><th>상태 (Roaming not allowed의 갈래)</th><th>셀만 바뀜</th><th>registration area가 바뀜</th><th>PLMN이 바뀜</th><th>Paging에 응답</th></tr>
+  <tr><td>a) PLMN not allowed</td><td>No</td><td>No</td><td>Yes</td><td>Optional if with IMSI</td></tr>
+  <tr><td>b) LA not allowed or TA not allowed (#12)</td><td>No</td><td>Yes(6)</td><td>Yes</td><td>Optional if with IMSI</td></tr>
+  <tr><td>c) Roaming not allowed in this LA or TA (#13)</td><td>No</td><td>Yes(6,8)</td><td>Yes</td><td>Optional if with IMSI</td></tr>
+  <tr><td>d) No Suitable Cells In LA or TA (#15)</td><td>No</td><td>Yes(6,8)</td><td>Yes</td><td>Optional if with IMSI</td></tr>
+  <tr><td>e) Not authorized for this CSG (#25)</td><td>No</td><td>Yes(6,8)</td><td>Yes</td><td>Optional if with IMSI</td></tr>
+</table>
+<p class="src">— TS 23.122 v10.5.0 Table 2: LR Process States and Allowed Actions · <a href="../../specs/4G/ts_123122v100500p.pdf#page=31">PDF p.31</a>. 괄호 속 cause 번호는 이 노트가 붙였습니다. 주 6): 새 영역이 금지 목록에 있거나, 새 셀이 Allowed CSG list와 Operator CSG list 어디에도 없는 CSG cell이면 LR을 하지 않습니다. 주 8): registration area에 들어서면, 저장된 영역이 무엇이든 LR을 합니다.</p>
+<p>어느 줄이든 <b>같은 TA 안에서 셀만 바꿔서는 다시 시도하지 않습니다</b>("Changing Cell: No"). 거절은 TA 단위(또는 PLMN, CSG 단위)의 판단이기 때문입니다. 이 표의 모든 줄에서 Normal Calls는 "No"이고, 긴급 호는 주 1)에 따라 언제나 됩니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 거절에 "이유"를 붙이고 목록에 적어 두는 이유</span>
+<p class="q">Q. 망은 "안 됩니다" 한마디만 하면 될 텐데, 왜 cause를 여러 개로 나누고 단말이 금지 목록까지 관리하게 했을까?</p>
+<p>단말은 거절을 받은 뒤에도 <b>혼자서</b> 다음 행동을 정해야 합니다. Idle에서는 망이 "저쪽으로 가라"고 지시할 연결이 없습니다. 그래서 거절 메시지 하나에 <b>다음에 어디를 찾을지</b>를 담아야 합니다. cause 번호가 그 지시입니다.</p>
+<table>
+  <tr><th>cause가 하나뿐이라면</th><th>생기는 문제</th></tr>
+  <tr><td>단말이 언제나 다른 PLMN으로 감</td><td>바로 옆 TA에서는 되는 가입자(#15)가 자기 사업자를 떠나 로밍망을 헤맵니다</td></tr>
+  <tr><td>단말이 언제나 같은 PLMN에서 다시 찾음</td><td>이 PLMN 어디에서도 안 되는 단말(#14)이 TA마다 거절을 받으며 돌아다닙니다</td></tr>
+  <tr><td>단말이 언제나 limited service로 감</td><td>옆 셀에서 정상 서비스를 받을 수 있는데도 긴급 호만 되는 상태에 머뭅니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 262" font-family="Malgun Gothic, sans-serif" font-size="13">
+
+  <text x="16" y="62" font-weight="700" fill="#c0392b">금지 목록이 없다면</text>
+  <text x="16" y="82" font-size="12" fill="#5f6670">거절을 기억하지 못함</text>
+  <rect x="230" y="42" width="170" height="56" rx="8" fill="#edf7f1" stroke="#2e8b57"/><rect x="400" y="42" width="170" height="56" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="246" y="60" font-size="12" fill="#2e8b57">허용 TA</text><text x="554" y="60" text-anchor="end" font-size="12" fill="#c0392b">거절된 TA</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;0.18;0.18;1;0.18;0.18;1;0.18;0.18" keyTimes="0;0.073;0.083;0.143;0.407;0.417;0.477;0.74;0.75;0.81;1"/><rect x="342" y="10" width="116" height="22" rx="11" fill="#fde8e4" stroke="#c0392b"/><text x="400" y="25" text-anchor="middle" font-size="11.5" font-weight="700" fill="#c0392b">TAU → 거절</text></g>
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;120 0;0 0;120 0;0 0;120 0;0 0" keyTimes="0;0.1667;0.3333;0.5;0.6667;0.8333;1"/><circle cx="340" cy="80" r="10" fill="#c27a12"/><text x="340" y="84" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff">UE</text></g>
+  <text x="588" y="64" font-size="12">3번 들어감</text>
+  <text x="588" y="84" font-size="12" font-weight="700" fill="#c0392b">→ 거절 3번</text>
+  <line x1="16" y1="118" x2="744" y2="118" stroke="#9aa3ad" stroke-dasharray="3 5"/>
+  <text x="16" y="184" font-weight="700" fill="#2e8b57">금지 목록이 있다면</text>
+  <text x="16" y="204" font-size="12" fill="#5f6670">첫 거절 때 적어 둠</text>
+  <rect x="230" y="164" width="170" height="56" rx="8" fill="#edf7f1" stroke="#2e8b57"/><rect x="400" y="164" width="170" height="56" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="246" y="182" font-size="12" fill="#2e8b57">허용 TA</text><text x="554" y="182" text-anchor="end" font-size="12" fill="#c0392b">금지 목록의 TA</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;0.18;0.18" keyTimes="0;0.073;0.083;0.143;1"/><rect x="342" y="132" width="116" height="22" rx="11" fill="#fde8e4" stroke="#c0392b"/><text x="400" y="147" text-anchor="middle" font-size="11.5" font-weight="700" fill="#c0392b">TAU → 거절</text></g>
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;120 0;0 0;40 0;0 0;40 0;0 0" keyTimes="0;0.1667;0.3333;0.5;0.6667;0.8333;1"/><circle cx="340" cy="202" r="10" fill="#c27a12"/><text x="340" y="206" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff">UE</text></g>
+  <text x="588" y="186" font-size="12">첫 번째만 시도</text>
+  <text x="588" y="206" font-size="12" font-weight="700" fill="#2e8b57">→ 거절 1번</text>
+  <text x="380" y="248" text-anchor="middle" font-size="12" fill="#5f6670">목록에 적힌 TA의 셀은 재선택 후보에서 빠지므로(roaming 목록) 다시 들어가지 않습니다</text>
+</svg>
+<figcaption>움직이는 그림: 단말이 거절되는 TA 쪽으로 세 번 다가갑니다. 위는 매번 TAU를 보내 거절당하고, 아래는 첫 거절 뒤로는 경계를 넘지 않습니다. 횟수는 이 그림에서 센 것이고 spec의 수치가 아닙니다.</figcaption>
+</figure>
+<p>금지 목록은 <b>같은 거절을 두 번 받지 않기 위한 기억</b>입니다. 목록이 없으면 단말은 그 TA의 셀로 재선택할 때마다 연결을 맺고, TAU를 보내고, 거절을 받습니다. 단말은 배터리를, 망은 시그널링을 버립니다. TS 23.122는 이 목적을 직접 적습니다("To prevent repeated attempts to have roaming service on a not allowed area …", §3.1).</p>
+<p>목록이 둘인 까닭은 AS에게 시키는 일이 다르기 때문입니다. roaming 목록은 "그 TA의 셀에 <b>camp하지 마라</b>"이고, regional 목록은 "camp는 하되 <b>서비스를 요청하지 마라</b>"입니다. 그리고 목록을 12~24시간마다 지우는 것은, 가입 조건이나 로밍 계약이 그사이 바뀌었을 수 있으니 영원히 막아 두지는 않겠다는 선택으로 볼 수 있습니다.</p>
+<ul class="think">
+  <li>#12는 왜 "다른 TA를 찾지 마라"일까요? 지역 한정 요금제 가입자가 허용 지역 밖에 있을 때, 근처의 다른 TA를 찾아다니는 것이 도움이 될지 생각해 보세요.</li>
+  <li>금지 목록을 전원을 꺼도 남게 하면 무엇이 좋아지고 무엇이 나빠질까요? "forbidden PLMNs" 목록은 SIM에 남는데(TS 23.122 §3.1), TA 목록은 왜 다르게 했을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 반복 시도를 막으려고 목록을 둔다는 점은 TS 23.122 §3.1, §3.2(<a href="../../specs/4G/ts_123122v100500p.pdf#page=12">PDF p.12</a>, p.14)에 있습니다. 두 목록이 AS에 주는 효과의 차이는 36.304 §4.3에, 12~24시간은 TS 24.301 §5.3.2에 있습니다. "cause가 하나뿐이라면" 표와 "가입 조건이 바뀌었을 수 있어서 지운다"는 설명은 <b>이 노트의 공학적 해석</b>입니다. spec은 12~24시간의 이유를 적지 않습니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — 본사가 "안 됩니다"라고 할 때의 다섯 가지 말</span>
+<p>본사에 위치를 신고했더니 거절당했습니다. 본사는 이유를 함께 말해 줍니다. 본사 담당(NAS)은 그 이유를 수첩에 적고, 답사팀(AS)에게 다음 할 일을 알려 줍니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 290" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <g text-anchor="middle">
+    <rect x="10" y="16" width="142" height="230" rx="12" fill="#fdf5e7" stroke="#c27a12"/>
+    <text x="81" y="44" font-weight="700" font-size="16" fill="#c27a12">#12</text>
+    <text x="81" y="64" font-size="11.5">Tracking area</text>
+    <text x="81" y="79" font-size="11.5">not allowed</text>
+    <text x="81" y="108" font-size="12">"요금제상 이 구역은</text>
+    <text x="81" y="124" font-size="12">안 됩니다"</text>
+    <text x="81" y="152" font-size="11.5" fill="#5f6670">수첩: 금지 구역</text>
+    <text x="81" y="167" font-size="11.5" fill="#5f6670">(regional)</text>
+    <text x="81" y="198" font-weight="700" font-size="12">그 자리에 머문다</text>
+    <text x="81" y="216" font-size="12">비상 전화만 가능</text>
+    <text x="81" y="234" font-size="11" fill="#5f6670">다른 곳을 찾지 않음</text>
+
+    <rect x="160" y="16" width="142" height="230" rx="12" fill="#eef4fb" stroke="#2f6fb3"/>
+    <text x="231" y="44" font-weight="700" font-size="16" fill="#2f6fb3">#13</text>
+    <text x="231" y="64" font-size="11.5">Roaming not allowed</text>
+    <text x="231" y="79" font-size="11.5">in this tracking area</text>
+    <text x="231" y="108" font-size="12">"손님 회사와는 이</text>
+    <text x="231" y="124" font-size="12">구역 제휴가 없어요"</text>
+    <text x="231" y="152" font-size="11.5" fill="#5f6670">수첩: 금지 구역</text>
+    <text x="231" y="167" font-size="11.5" fill="#5f6670">(roaming)</text>
+    <text x="231" y="198" font-weight="700" font-size="12">회사를 다시 고른다</text>
+    <text x="231" y="216" font-size="12">PLMN 선택</text>
+
+    <rect x="310" y="16" width="142" height="230" rx="12" fill="#eef4fb" stroke="#2f6fb3"/>
+    <text x="381" y="44" font-weight="700" font-size="16" fill="#2f6fb3">#14</text>
+    <text x="381" y="64" font-size="11.5">EPS services not</text>
+    <text x="381" y="79" font-size="11.5">allowed in this PLMN</text>
+    <text x="381" y="108" font-size="12">"우리 회사는 손님께</text>
+    <text x="381" y="124" font-size="12">이 서비스를 안 해요"</text>
+    <text x="381" y="152" font-size="11.5" fill="#5f6670">수첩: 금지 회사</text>
+    <text x="381" y="167" font-size="11.5" fill="#5f6670">(GPRS service)</text>
+    <text x="381" y="198" font-weight="700" font-size="12">회사를 다시 고른다</text>
+    <text x="381" y="216" font-size="12">PLMN 선택</text>
+
+    <rect x="460" y="16" width="142" height="230" rx="12" fill="#edf7f1" stroke="#2e8b57"/>
+    <text x="531" y="44" font-weight="700" font-size="16" fill="#2e8b57">#15</text>
+    <text x="531" y="64" font-size="11.5">No suitable cells</text>
+    <text x="531" y="79" font-size="11.5">in tracking area</text>
+    <text x="531" y="108" font-size="12">"이 구역은 안 되니</text>
+    <text x="531" y="124" font-size="12">옆 구역으로 가세요"</text>
+    <text x="531" y="152" font-size="11.5" fill="#5f6670">수첩: 금지 구역</text>
+    <text x="531" y="167" font-size="11.5" fill="#5f6670">(roaming)</text>
+    <text x="531" y="198" font-weight="700" font-size="12">같은 회사의</text>
+    <text x="531" y="216" font-weight="700" font-size="12">다른 구역을 찾는다</text>
+
+    <rect x="610" y="16" width="142" height="230" rx="12" fill="#f4effb" stroke="#7a4bb5"/>
+    <text x="681" y="44" font-weight="700" font-size="16" fill="#7a4bb5">#25</text>
+    <text x="681" y="64" font-size="11.5">Not authorized</text>
+    <text x="681" y="79" font-size="11.5">for this CSG</text>
+    <text x="681" y="108" font-size="12">"이 회원 전용장의</text>
+    <text x="681" y="124" font-size="12">회원이 아니에요"</text>
+    <text x="681" y="152" font-size="11.5" fill="#5f6670">수첩: 회원 목록에서</text>
+    <text x="681" y="167" font-size="11.5" fill="#5f6670">이 CSG를 지움</text>
+    <text x="681" y="198" font-weight="700" font-size="12">같은 회사의</text>
+    <text x="681" y="216" font-weight="700" font-size="12">다른 캠핑장을 찾는다</text>
+  </g>
+  <text x="380" y="274" text-anchor="middle" font-size="12" fill="#5f6670">36.304 §4.1의 예외는 #12, #14, #15, #25입니다. #13은 예외 목록에 없습니다.</text>
+</svg>
+<figcaption>TS 24.301 §5.5.3.2.5의 다섯 cause. 가운데 회색 글자는 "어디에 적어 두는가", 아래 굵은 글자는 "그 다음에 하는 일"입니다.</figcaption>
+</figure>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=60">메인 책 p.44</a> (2.8.1.1), 참고 A <a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=225">p.207</a></span>
+<p><b>메인 책</b> 2.8.1.1절은 재선택한 셀이 "forbidden Tracking Areas for roaming" 목록에 있거나 PLMN이 RPLMN과 equivalent하지 않으면 unsuitable이고, E-UTRAN 셀이면 그 주파수의 모든 셀을 최대 300초 동안 후보에서 뺀다고 설명합니다. inter-RAT 셀이면 그 셀만 뺍니다.</p>
+<p><span class="check ok">일치</span> 36.304 §5.2.4.4와 같습니다. 제한이 풀리는 조건(any cell selection 상태로 들어갈 때, 망이 그 주파수로 redirect할 때)도 같습니다.</p>
+<p><span class="check diff">책에 빠진 디테일</span> 책 2장에는 ① 금지 TA 목록이 <b>두 가지</b>라는 점, ② 어떤 cause가 어느 목록에 넣는지, ③ regional 목록의 TA는 suitable로 남는다는 점, ④ 목록이 12~24시간마다 지워지고 40개 이상을 담는다는 점, ⑤ cause #12~#15, #25 자체가 나오지 않습니다. 이것들은 NAS의 일이라 무선 프로토콜 책의 범위 밖입니다.</p>
+<p><b>참고 A</b> <i>LTE Signaling</i>의 Table 2.3(NAS EMM failure messages)은 Attach Reject와 TAU Reject를 망 분석의 눈으로 설명합니다. 로밍 계약이 없어서 생기는 "올바른 거절"과 코어망 장애로 생기는 거절을 구별하라고 하고, 거절된 단말은 대개 Attach를 되풀이해 시도한다고 씁니다. <span class="check diff">책에 빠진 디테일</span> 이 단원의 다섯 cause는 그 반대로 <b>되풀이를 막는</b> 쪽입니다. 시도 counter를 되돌리고 금지 목록에 적어 같은 곳에서는 다시 시도하지 않습니다. 되풀이 시도는 §5.5.1.2.5가 따로 다루지 않는 cause("Other values are considered as abnormal cases")와 타임아웃의 경우입니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 무선 노트</span>
+<ul>
+  <li><a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-2">📡 무선 노트 2.2절</a> 서비스와 Cell 분류(suitable의 조건), <a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-8">📡 무선 노트 2.8절</a> forbidden TA 때문에 unsuitable인 셀.</li>
+  <li>TS 23.122 §4.3.3(<a href="../../specs/4G/ts_123122v100500p.pdf#page=17">PDF p.17</a>): LR 상태 <b>L3 Roaming not allowed</b>에 들어가는 cause 아홉 가지를 나열합니다. 이 단원의 cause는 c), e), h), i)이고 #14는 f)의 EPS판입니다.</li>
+  <li>TS 23.122 §3.5(<a href="../../specs/4G/ts_123122v100500p.pdf#page=15">PDF p.15</a>): limited service 상태에 들어가는 경우 a)~e). "PLMN not allowed", "illegal MS" 같은 응답이 여기에 있고, 이 단원의 네 cause는 여기에 없습니다.</li>
+  <li>Any Cell Selection 상태와 Figure 5.2.2-1 전체는 단원 4에서 읽었습니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 8.6 ============================ -->
+<h2 id="s6"><span class="num">8.6</span>CSG는 어디에 방송되나 — SIB1, SIB9</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TS 36.331 SIB1, SIB9 · TS 23.122 §3.1A</span>
+<pre class="asn"><span class="c">-- SystemInformationBlockType1의 cellAccessRelatedInfo 안 (8.2절의 ASN.1)</span>
+        <span class="h">csg-Indication</span>                <span class="k">BOOLEAN</span>,
+        <span class="h">csg-Identity</span>                  CSG-Identity    <span class="k">OPTIONAL</span>   <span class="c">-- Need OR</span>
+
+CSG-Identity ::=                  <span class="k">BIT STRING</span> (<span class="k">SIZE</span> (27))
+
+SystemInformationBlockType9 ::=   <span class="k">SEQUENCE</span> {
+    <span class="h">hnb-Name</span>                      <span class="k">OCTET STRING</span> (<span class="k">SIZE</span>(1..48))   <span class="k">OPTIONAL</span>,   <span class="c">-- Need OR</span>
+    ...,
+    lateNonCriticalExtension      <span class="k">OCTET STRING</span>                <span class="k">OPTIONAL</span>    <span class="c">-- Need OP</span>
+}</pre>
+<p class="src">— TS 36.331 v10.22.0 SIB1 · <a href="../../specs/4G/ts_136331v102200p.pdf#page=142">PDF p.142</a>, CSG-Identity · <a href="../../specs/4G/ts_136331v102200p.pdf#page=208">PDF p.208</a>, SIB9 · <a href="../../specs/4G/ts_136331v102200p.pdf#page=163">PDF p.163</a>. SIB9도 추출본에서 "OPTIONAL -- Need" 주석의 줄이 어긋나 있어 순서대로 짝지었습니다(8.2절과 같은 주의).</p>
+<blockquote class="spec-quote"><b>csg-Identity</b><br>Identity of the Closed Subscriber Group the cell belongs to.<br>
+<b>csg-Indication</b><br>If set to TRUE the UE is only allowed to access the cell if it is a CSG member cell, if selected during manual CSG selection or to obtain limited service, see TS 36.304 [4].
+<span class="cite">— TS 36.331 v10.22.0 SystemInformationBlockType1 field descriptions · <a href="../../specs/4G/ts_136331v102200p.pdf#page=144">PDF p.144</a></span></blockquote>
+<blockquote class="spec-quote"><b>hnb-Name</b><br>Carries the name of the home eNB, coded in UTF-8 with variable number of bytes per character, see TS 22.011 [10].
+<span class="cite">— TS 36.331 v10.22.0 SystemInformationBlockType9 field descriptions · <a href="../../specs/4G/ts_136331v102200p.pdf#page=164">PDF p.164</a></span></blockquote>
+<table>
+  <tr><th>필드</th><th>어디</th><th>크기</th><th>누가 읽나</th></tr>
+  <tr><td><b>csg-Indication</b></td><td>SIB1</td><td>BOOLEAN. 모든 셀이 방송</td><td>단말. TRUE이면 접속이 제한된 셀</td></tr>
+  <tr><td><b>csg-Identity</b></td><td>SIB1</td><td>27 bit. OPTIONAL</td><td>단말. whitelist와 비교</td></tr>
+  <tr><td><b>hnb-Name</b></td><td>SIB9</td><td>1~48 octet, UTF-8. OPTIONAL</td><td><b>사람</b>. 수동 선택 화면에 보여 줄 이름</td></tr>
+</table>
+<p>csg-Indication의 설명은 TRUE인 셀에 접속할 수 있는 <b>세 경우</b>를 적습니다.</p>
+<pre class="asn"><span class="k">if</span> csg-Indication == TRUE <span class="k">then</span> 접속은 다음 셋 중 하나일 때만
+   ① CSG member cell이다               <span class="c">(csg-Identity가 whitelist에 있음 — 자동)</span>
+   ② manual CSG selection으로 골랐다   <span class="c">(8.7절)</span>
+   ③ limited service를 얻으려 한다     <span class="c">(긴급 호)</span></pre>
+<p>SIB9를 받은 단말이 할 일은 한 줄입니다. "if hnb-Name is included, forward the hnb-Name to upper layers"(§5.2.2.16, <a href="../../specs/4G/ts_136331v102200p.pdf#page=33">PDF p.33</a>). AS는 이름을 해석하지 않고 NAS로 올리기만 합니다.</p>
+
+<h3>whitelist는 두 목록의 합 — TS 23.122 §3.1A</h3>
+<blockquote class="spec-quote">If the MS supports CSG, it is provisioned with an Allowed CSG list and an Operator CSG list and associated PLMN identities. … These lists have zero or more entries.<br>
+…<br>
+The CSG whitelist is a combination of Operator CSG list and the Allowed CSG list. NAS shall provide the CSG whitelist to the AS. If the contents of the CSG whitelist have changed, NAS shall provide an updated CSG whitelist to the AS.
+<span class="cite">— TS 23.122 v10.5.0 §3.1A CSG selection / restriction · <a href="../../specs/4G/ts_123122v100500p.pdf#page=13">PDF p.13</a></span></blockquote>
+<ul>
+  <li>AS가 아는 것은 <b>CSG whitelist</b> 하나입니다(36.304 §3.1). NAS는 그것을 <b>Allowed CSG list</b>와 <b>Operator CSG list</b> 둘로 나누어 관리하고, 합쳐서 AS에 줍니다.</li>
+  <li>항목은 "CSG ID + PLMN"의 쌍입니다. CSG ID는 한 PLMN 안에서만 유일합니다(TS 24.301 §3.1 "CSG ID: … a unique identifier within the scope of one PLMN").</li>
+  <li>목록이 바뀌면 NAS가 AS에 <b>다시</b> 줍니다. #25를 받아 항목이 빠질 때가 그 예입니다.</li>
+</ul>
+<blockquote class="spec-quote">If a message with cause value #25 … is received by an MS for a CSG ID present in the Operator CSG list, then for an implementation dependent time no shorter than 60 minutes, or until the MS is switched off, or the SIM/USIM is removed, or the Operator CSG list is updated, then:<br>
+a) The NAS shall not include this CSG ID and the associated PLMN in the CSG whitelist provided to the AS; …
+<span class="cite">— TS 23.122 v10.5.0 §3.1A · <a href="../../specs/4G/ts_123122v100500p.pdf#page=13">PDF p.13</a></span></blockquote>
+<p>8.5절의 #25에서 "Operator CSG list에 있던 것이면 §3.1A를 따른다"가 이 문장입니다. Allowed CSG list의 항목은 <b>지우고</b>, Operator CSG list의 항목은 지우지 않되 <b>60분 이상</b> whitelist에서 뺍니다. 단말이 사업자의 목록을 마음대로 고치지 못하기 때문입니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 사람이 읽는 이름을 SIB9에 따로 둔 이유</span>
+<p class="q">Q. CSG 정보는 세 가지인데, 왜 둘(Indication, Identity)은 SIB1에 넣고 이름(hnb-Name)만 SIB9로 떼어 냈을까?</p>
+<p>쓰이는 때가 다릅니다. Indication과 Identity는 <b>단말이</b> camp할지 정할 때마다 봅니다. 이름은 <b>사람이</b> 수동으로 고를 때만 봅니다.</p>
+<table>
+  <tr><th>이름까지 SIB1에 넣는다면</th><th>생기는 문제</th></tr>
+  <tr><td>SIB1이 최대 48 octet 커짐</td><td>SIB1은 셀을 평가하는 모든 단말이 읽습니다. 크기가 커지면 셀 가장자리에서 받기 어려워지고, 읽는 시간과 전력이 듭니다</td></tr>
+  <tr><td>대부분의 단말에게 쓸모없는 정보</td><td>자동 선택은 27 bit ID만 whitelist와 비교합니다. 이름은 보지 않습니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 200" font-family="Malgun Gothic, sans-serif" font-size="13">
+
+  <text x="16" y="50" font-weight="700" fill="#7a4bb5">SIB1: 단말이 읽음</text>
+  <text x="16" y="70" font-size="12" fill="#5f6670">camp 판단 때마다</text>
+  <rect x="214" y="38" width="35" height="32" rx="4" fill="#f4effb" stroke="#7a4bb5"/>
+  <text x="262" y="52" font-size="12">csg-Indication 1 bit + csg-Identity 27 bit</text>
+  <text x="262" y="70" font-size="12" font-weight="700" fill="#7a4bb5">= 28 bit</text>
+  <line x1="16" y1="92" x2="744" y2="92" stroke="#9aa3ad" stroke-dasharray="3 5"/>
+  <text x="16" y="126" font-weight="700" fill="#c27a12">SIB9: 사람이 읽음</text>
+  <text x="16" y="146" font-size="12" fill="#5f6670">수동 선택 때만</text>
+  <rect x="214" y="110" width="480" height="32" rx="4" fill="#fdf5e7" stroke="#c27a12"/>
+  <text x="454" y="131" text-anchor="middle" font-size="12">hnb-Name 최대 48 octet <tspan font-weight="700" fill="#c27a12">= 384 bit</tspan></text>
+  <text x="380" y="180" text-anchor="middle" font-size="12" fill="#5f6670">막대의 길이는 bit 수에 비례합니다 (1 bit = 1.25). 이름은 ID보다 13배 넘게 클 수 있습니다.</text>
+</svg>
+<figcaption>SIB1에 실리는 CSG 정보와 SIB9의 이름을 크기로 견준 그림입니다. BOOLEAN을 1 bit로 세었고, ASN.1 부호화의 덧붙는 bit는 넣지 않았습니다.</figcaption>
+</figure>
+<p>Indication과 Identity를 <b>둘로</b> 나눈 것도 쓸모가 있습니다. 조합이 셋이 되기 때문입니다. FALSE이고 ID 없음은 보통 셀, TRUE이고 ID 있음은 CSG cell, <b>FALSE인데 ID 있음</b>은 hybrid cell입니다(36.304 §3.1, 단원 1). 필드를 하나로 합쳤다면 "누구나 쓰되 회원은 우대"하는 셋째 종류를 나타낼 수 없습니다.</p>
+<ul class="think">
+  <li>hnb-Name은 사람이 읽는 자유 문자열입니다. 누군가 다른 집 Home eNB와 같은 이름을 방송하면 어떻게 될까요? 단말은 이름과 ID 가운데 무엇으로 접속 자격을 판단해야 할까요?</li>
+  <li>CSG ID는 27 bit입니다. 가정마다 Home eNB를 하나씩 둔다면 한 PLMN에서 충분한 개수일까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 필드의 위치와 크기는 TS 36.331 ASN.1에, 세 종류의 셀을 구별하는 조합은 36.304 §3.1 정의에, 이름이 "human readable name"이라는 점은 36.304 §3.1의 HNB Name 정의(<a href="../../specs/4G/ts_136304v100900p.pdf#page=9">PDF p.9</a>)에 있습니다. "쓰이는 때가 달라서 SIB를 나누었다"는 설명과 표의 문제들은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — 회원 전용 캠핑장의 팻말</span>
+<p>회원 전용 캠핑장의 입구 팻말(SIB1)에는 두 가지가 더 적혀 있습니다. "<b>회원 전용</b>"이라는 표시(csg-Indication)와 <b>회원 그룹 번호</b>(csg-Identity)입니다. 답사팀은 번호를 회원증 목록(whitelist)과 맞춰 봅니다. 번호는 사람이 외우기 어렵습니다. 그래서 안쪽 게시판(SIB9)에 "<b>김씨네 캠핑장</b>" 같은 이름(hnb-Name)을 따로 써 붙여 둡니다. 이름은 사람이 목록에서 고를 때만 읽습니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=201">메인 책 p.190–191</a> (9.2.1, 9.3.1)</span>
+<p>메인 책 9장(Home eNB)은 CSG ID가 27 bit이고 SIB1로 방송되며, CSG Indication은 Boolean이고 <b>모든</b> E-UTRAN 셀이 방송한다고 설명합니다. HNB Name은 사람이 읽을 수 있는 자유 형식의 문자열이라고 합니다. whitelist가 Allowed CSG list와 Operator CSG list로 이루어지고, Operator CSG list는 망만 채울 수 있다는 점도 설명합니다.</p>
+<p><span class="check ok">일치</span> 27 bit, Boolean, SIB1, whitelist의 구성이 모두 spec과 같습니다(TS 36.331, TS 23.122 §3.1A).</p>
+<p><span class="check diff">책에 빠진 디테일</span> hnb-Name의 크기(1~48 octet, UTF-8), 그리고 #25를 받았을 때 Operator CSG list의 항목은 지우지 않고 60분 이상 whitelist에서 뺀다는 규칙은 책의 이 절들에 없습니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec</span>
+<ul>
+  <li>SIB4의 <b>csg-PhysCellIdRange</b>(<a href="../../specs/4G/ts_136331v102200p.pdf#page=155">PDF p.155</a>): CSG cell용으로 떼어 둔 PCI의 범위입니다("Set of physical cell identities reserved for CSG cells on the frequency on which this field was received"). 받은 지 24시간 안에만 적용합니다.</li>
+  <li>CSG cell로의 <b>자동</b> 재선택(autonomous search function)은 §5.2.4.8이고 단원 6에서 읽었습니다. 이 단원의 §5.5는 <b>수동</b> 선택만 다룹니다.</li>
+  <li>CSG cell이 barred일 때의 규칙은 §5.3.1(단원 7)에 있습니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 8.7 ============================ -->
+<h2 id="s7"><span class="num">8.7</span>Support for manual CSG selection (§5.5)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — §5.5.1 E-UTRA case, §5.5.2 UTRA case</span>
+<blockquote class="spec-quote">In the UE on request of NAS, the AS shall scan all RF channels in the E-UTRA bands according to its capabilities to find available CSGs. On each carrier, the UE shall at least search for the strongest cell, read its system information and report available CSG ID(s) together with their 'HNB name' (if broadcast) and PLMN(s) to the NAS. The search for available CSGs may be stopped on request of the NAS.<br>
+If NAS has selected a CSG and provided this selection to AS, the UE shall search for an acceptable or suitable cell belonging to the selected CSG to camp on.
+<span class="cite">— TS 36.304 v10.9.0 §5.5.1 E-UTRA case · <a href="../../specs/4G/ts_136304v100900p.pdf#page=29">PDF p.29</a></span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① on request of NAS</td><td>AS가 스스로 시작하지 않습니다. 사용자가 화면에서 "CSG 찾기"를 누르면 NAS가 시킵니다.</td></tr>
+  <tr><td>② scan all RF channels in the E-UTRA bands according to its capabilities</td><td>단말이 지원하는 E-UTRA band의 <b>모든 주파수</b>를 훑습니다. PLMN을 찾을 때(§5.1.2.2, 단원 3)와 같은 방식입니다.</td></tr>
+  <tr><td>③ at least search for the strongest cell</td><td>주파수마다 <b>적어도</b> 가장 센 셀 하나는 읽습니다. "at least"이므로 더 읽어도 됩니다.</td></tr>
+  <tr><td>④ report available CSG ID(s) together with their 'HNB name' (if broadcast) and PLMN(s)</td><td>올리는 것은 세 가지입니다. <b>CSG ID</b>(SIB1), <b>HNB name</b>(SIB9, 방송할 때만), <b>PLMN</b>(SIB1).</td></tr>
+  <tr><td>⑤ may be stopped on request of the NAS</td><td>NAS가 그만하라고 하면 멈춥니다.</td></tr>
+  <tr><td>⑥ search for an <b>acceptable or suitable</b> cell belonging to the selected CSG</td><td>NAS가 CSG를 골라 주면 그 CSG의 셀을 찾아 camp합니다. <b>acceptable</b>이 들어 있는 것이 핵심입니다. 아래에서 풉니다.</td></tr>
+</table>
+<blockquote class="spec-quote">Support for manual CSG selection in UTRA is described in [8].
+<span class="cite">— TS 36.304 v10.9.0 §5.5.2 UTRA case · <a href="../../specs/4G/ts_136304v100900p.pdf#page=29">PDF p.29</a></span></blockquote>
+<p>§5.5.2는 한 문장입니다. 3G 셀의 CSG 찾기는 [8] = TS 25.304에 있습니다. 단원 끝의 비교에서 원문을 봅니다.</p>
+
+<h3>⑥의 "acceptable" — §4.3의 둘째 예외</h3>
+<blockquote class="spec-quote">- as an outcome of the manual CSG selection procedure the UE is allowed to access an acceptable cell which fulfils the cell selection criteria and is not barred or reserved for operator use for UEs not belonging to AC 11 or 15 and inform NAS that access is possible (for location registration procedure).
+<span class="cite">— TS 36.304 v10.9.0 §4.3 · <a href="../../specs/4G/ts_136304v100900p.pdf#page=15">PDF p.15</a></span></blockquote>
+<p>보통은 suitable cell에서만 등록을 시도합니다. 그런데 사용자가 고른 CSG가 whitelist에 <b>없으면</b> 그 셀은 정의상 suitable이 될 수 없습니다(§4.3 "For a CSG cell, the CSG ID broadcast by the cell is present in the CSG whitelist …"). 그러면 수동 선택이 아무 쓸모가 없습니다. 그래서 예외를 둡니다.</p>
+<pre class="asn"><span class="k">if</span>   수동 CSG 선택의 결과로 고른 셀이고
+<span class="k">and</span>  cell selection criteria(S 기준)를 만족하고
+<span class="k">and</span>  barred가 아니고
+<span class="k">and</span>  (AC 11, 15가 아닌 단말에게) operator use로 reserved되어 있지 않으면
+<span class="k">then</span> acceptable cell이어도 접속 가능  →  AS가 NAS에 <span class="h">"access is possible"</span>이라고 알림  →  NAS가 등록 시도</pre>
+<p>§4.2 표의 AS 칸에도 같은 문장이 있습니다("On selection of a CSG by NAS, select any cell belonging to the selected CSG fulfilling the cell selection criteria and not barred or reserved … and give an indication to NAS that access is possible (for the registration procedure)", <a href="../../specs/4G/ts_136304v100900p.pdf#page=14">PDF p.14</a>).</p>
+
+<h3>NAS 쪽 — TS 23.122 §4.4.3.1.3과 TS 24.301</h3>
+<blockquote class="spec-quote">In the absence of such configuration from the HPLMN for a certain PLMN, the MS shall by default provide to the user CSGs for that PLMN without any restriction.<br>
+For PLMNs where no restriction is configured, the MS provides to the user the CSGs that are available and the associated PLMNs … For each entry in the list, an indication is provided whether that CSG identity is in the Allowed CSG list or in the Operator CSG list stored in the MS for this PLMN.<br>
+…<br>
+The user may select a CSG from the indicated CSGs.<br>
+If the MS has a PDN connection for emergency bearer services, manual CSG selection shall not be performed.
+<span class="cite">— TS 23.122 v10.5.0 §4.4.3.1.3.1 General · <a href="../../specs/4G/ts_123122v100500p.pdf#page=22">PDF p.22</a></span></blockquote>
+<blockquote class="spec-quote">If the user selects a CSG whose CSG identity is not included in the Allowed CSG list or Operator CSG list, then the MS shall attempt to register on a cell that corresponds to the CSG.
+<span class="cite">— TS 23.122 v10.5.0 §4.4.3.1.3.2 Manual CSG selection within the RPLMN · <a href="../../specs/4G/ts_123122v100500p.pdf#page=22">PDF p.22</a></span></blockquote>
+<ul>
+  <li>화면에 보여 주는 목록은 기본으로 <b>제한이 없습니다</b>. 회원이 아닌 CSG도 보여 줍니다. HPLMN이 설정하면 Operator CSG list에 있는 것만 보여 주게 할 수 있습니다.</li>
+  <li>항목마다 "이 CSG는 내 목록에 있다"는 표시를 붙입니다.</li>
+  <li>목록에 <b>없는</b> CSG를 고르면 그 셀에서 <b>등록을 시도합니다</b>. 이것이 8.3절의 TAU 조건 k)입니다.</li>
+  <li>긴급 bearer용 PDN 연결이 있는 동안에는 수동 CSG 선택을 하지 않습니다.</li>
+</ul>
+<p>고른 CSG가 <b>다른 PLMN</b>의 것이면 절차가 하나 더 있습니다(§4.4.3.1.3.3, 같은 쪽).</p>
+<pre class="asn">i)   지금의 RPLMN과 PLMN 선택 모드를 <span class="h">복사해 둔다</span>
+ii)  PLMN 선택을 Manual 모드의 M4 (Trying PLMN) 상태로 바꾼다
+iii) 그 CSG의 PLMN을 고르고, 고른 CSG cell에서 등록을 시도한다
+iv)  <span class="k">if</span> 등록 실패 <span class="k">or</span> 그 CSG의 coverage를 벗어남  →  복사해 둔 모드와 RPLMN으로 <span class="h">되돌아간다</span></pre>
+<p>36.304 §5.1.2.2의 마지막 문장이 iv)의 "coverage를 벗어남"을 알려 주는 장치입니다. "When the UE is no longer camped on a cell with the provided CSG ID, AS shall inform NAS."(<a href="../../specs/4G/ts_136304v100900p.pdf#page=16">PDF p.16</a>)</p>
+
+<h3>등록의 결과</h3>
+<blockquote class="spec-quote">If the UE has initiated the tracking area updating procedure due to manual CSG selection and receives a TRACKING AREA UPDATE ACCEPT message, and the UE sent the TRACKING AREA UPDATE REQUEST message in a CSG cell, the UE shall check if the CSG ID and associated PLMN identity of the cell where the UE has sent the TRACKING AREA UPDATE REQUEST message are contained in the Allowed CSG list. If not, the UE shall add that CSG ID and associated PLMN identity to the Allowed CSG list and the UE may add the HNB Name (if provided by lower layers) to the Allowed CSG list if the HNB Name is present in neither the Operator CSG list nor the Allowed CSG list.
+<span class="cite">— TS 24.301 v10.15.0 §5.5.3.2.4 · <a href="../../specs/4G/ts_124301v101500p.pdf#page=107">PDF p.107</a> (Attach의 같은 문장은 §5.5.1.2.4, <a href="../../specs/4G/ts_124301v101500p.pdf#page=77">PDF p.77</a>)</span></blockquote>
+<table>
+  <tr><th>망의 답</th><th>단말이 하는 일</th><th>그 뒤</th></tr>
+  <tr><td><b>ACCEPT</b></td><td>그 CSG ID와 PLMN을 <b>Allowed CSG list에 추가</b>합니다(없었다면). HNB Name도 함께 적어 둘 수 있습니다("may")</td><td>whitelist가 바뀌었으므로 NAS가 AS에 새 whitelist를 줍니다. 이제 그 셀은 suitable이고, 다음부터는 <b>자동으로</b> 찾아갑니다</td></tr>
+  <tr><td><b>REJECT #25</b></td><td>Allowed CSG list에 있었다면 지웁니다. EMM-REGISTERED.LIMITED-SERVICE</td><td>같은 PLMN의 다른 suitable cell을 찾습니다(8.5절)</td></tr>
+</table>
+<p>수동 선택은 <b>whitelist를 채우는 길</b>이기도 합니다. 한 번 손으로 골라 망의 허락을 받으면, 그 CSG는 자동 선택의 대상이 됩니다.</p>
+<p><span class="check new">더 알기</span> §4.3의 NOTE는 "UE is not required to support manual search and selection of PLMN or CSGs while in RRC CONNECTED state"라고 합니다. 연결 중에는 수동 찾기를 지원하지 않아도 되고, 필요하면 단말이 RRC 연결을 스스로 풀고(local release) 찾아도 됩니다(<a href="../../specs/4G/ts_136304v100900p.pdf#page=15">PDF p.15</a>).</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 자동 선택이 있는데 수동 선택을 따로 둔 이유</span>
+<p class="q">Q. 단말은 whitelist에 있는 CSG cell을 스스로 찾아갑니다. 그것으로 충분할 텐데, 왜 사람이 목록에서 고르는 절차와 그것을 위한 예외(acceptable cell 접속)까지 만들었을까?</p>
+<p>자동 선택은 <b>이미 whitelist에 있는</b> CSG만 다룹니다. 그러면 "whitelist에 처음 들어가는 길"이 문제로 남습니다.</p>
+<table>
+  <tr><th>수동 선택이 없다면</th><th>생기는 문제</th></tr>
+  <tr><td>새 Home eNB를 샀을 때</td><td>사업자가 단말의 목록을 원격으로 고쳐 줄 때까지 내 집 기지국을 쓸 수 없습니다</td></tr>
+  <tr><td>친구 집에 놀러 갔을 때</td><td>집주인이 손님을 회원으로 넣어 주어도, 손님 단말의 목록이 바뀌기 전에는 접속을 시도조차 못 합니다</td></tr>
+  <tr><td>단말의 목록과 망의 가입 정보가 어긋났을 때</td><td>망은 허락하는데 단말이 스스로 포기합니다. 고칠 방법이 없습니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 220" font-family="Malgun Gothic, sans-serif" font-size="13">
+
+  <rect x="14" y="24" width="136" height="78" rx="10" fill="#fde8e4" stroke="#c0392b"/><text x="82" y="46" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b">① 목록에 없음</text><text x="82" y="68" text-anchor="middle" font-size="11.5">자동 선택은</text><text x="82" y="86" text-anchor="middle" font-size="11.5">시도하지 않음</text><path d="M152 63 L160 63" stroke="#5f6670" stroke-width="1.6"/><rect x="162" y="24" width="136" height="78" rx="10" fill="#eef4fb" stroke="#2f6fb3"/><text x="230" y="46" text-anchor="middle" font-size="12" font-weight="700" fill="#2f6fb3">② 사람이 고름</text><text x="230" y="68" text-anchor="middle" font-size="11.5">수동 CSG 선택</text><text x="230" y="86" text-anchor="middle" font-size="11.5"></text><path d="M300 63 L308 63" stroke="#5f6670" stroke-width="1.6"/><rect x="310" y="24" width="136" height="78" rx="10" fill="#f4effb" stroke="#7a4bb5"/><text x="378" y="46" text-anchor="middle" font-size="12" font-weight="700" fill="#7a4bb5">③ 한 번 물어봄</text><text x="378" y="68" text-anchor="middle" font-size="11.5">Attach 또는 TAU</text><text x="378" y="86" text-anchor="middle" font-size="11.5">(acceptable cell)</text><path d="M448 63 L456 63" stroke="#5f6670" stroke-width="1.6"/><rect x="458" y="24" width="136" height="78" rx="10" fill="#fdf5e7" stroke="#c27a12"/><text x="526" y="46" text-anchor="middle" font-size="12" font-weight="700" fill="#c27a12">④ 망이 판단</text><text x="526" y="68" text-anchor="middle" font-size="11.5">ACCEPT</text><text x="526" y="86" text-anchor="middle" font-size="11.5"></text><path d="M596 63 L604 63" stroke="#5f6670" stroke-width="1.6"/><rect x="606" y="24" width="136" height="78" rx="10" fill="#edf7f1" stroke="#2e8b57"/><text x="674" y="46" text-anchor="middle" font-size="12" font-weight="700" fill="#2e8b57">⑤ 목록에 추가</text><text x="674" y="68" text-anchor="middle" font-size="11.5">다음부터는</text><text x="674" y="86" text-anchor="middle" font-size="11.5">자동으로 감</text>
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;592 0;592 0" keyTimes="0;0.8;1"/><circle cx="82" cy="122" r="9" fill="#c27a12"/></g>
+  <text x="16" y="170" font-weight="700" fill="#2e8b57">Allowed CSG list</text>
+  <rect x="160" y="152" width="110" height="28" rx="6" fill="#ffffff" stroke="#9aa3ad"/><text x="215" y="171" text-anchor="middle" font-size="12" fill="#5f6670">CSG A</text>
+  <rect x="278" y="152" width="110" height="28" rx="6" fill="#ffffff" stroke="#9aa3ad"/><text x="333" y="171" text-anchor="middle" font-size="12" fill="#5f6670">CSG B</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18" keyTimes="0;0.78;0.8;0.98;1"/><rect x="396" y="152" width="140" height="28" rx="6" fill="#edf7f1" stroke="#2e8b57"/><text x="466" y="171" text-anchor="middle" font-size="12" font-weight="700" fill="#2e8b57">친구네 CSG (새로)</text></g>
+  <text x="380" y="206" text-anchor="middle" font-size="12" fill="#5f6670">②가 없으면 ①에서 멈춥니다. 목록에 없어서 못 가고, 못 가서 목록에 못 들어갑니다.</text>
+</svg>
+<figcaption>움직이는 그림: 주황 점이 ①에서 ⑤로 갑니다. ⑤에 닿으면 Allowed CSG list에 새 항목이 켜집니다. 목록의 항목 이름은 가정입니다.</figcaption>
+</figure>
+<p>수동 선택은 이 닭과 달걀 문제를 풉니다. 단말의 목록은 "아마 될 것"의 기록일 뿐이고, <b>최종 판단은 망이 등록 절차에서</b> 합니다. 그러니 목록에 없더라도 사람이 원하면 한 번 물어보게 하고, 망이 허락하면 그 결과를 목록에 적습니다. acceptable cell에서의 등록 시도라는 예외는 이 "한 번 물어보기"를 가능하게 하는 최소한의 구멍입니다. 구멍이 넓어지지 않도록 S 기준, barred, reserved 조건은 그대로 지키게 했습니다.</p>
+<p>반대쪽의 안전장치도 있습니다. #25를 받으면 목록에서 지우고, integrity protection이 없는 #25는 버립니다.</p>
+<ul class="think">
+  <li>목록에 없는 CSG를 <b>자동으로</b> 시도해 보게 하면 어떻게 될까요? 아파트 단지에 남의 집 Home eNB가 수십 대 보일 때를 생각해 보세요.</li>
+  <li>HPLMN이 "Operator CSG list에 있는 것만 보여 줘라"로 설정하면 사용자는 무엇을 잃고 사업자는 무엇을 얻을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 목록에 없는 CSG를 고르면 등록을 시도하고, ACCEPT를 받으면 Allowed CSG list에 더한다는 점은 TS 23.122 §4.4.3.1.3.2와 TS 24.301 §5.5.3.2.4에 있습니다. 망이 회원이 아닌 단말의 요청을 받아들여 임시 접속을 줄 수 있다는 설명은 메인 책 p.194에 있습니다. 표의 세 상황과 "닭과 달걀", "최소한의 구멍"은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — 회원증이 없어도 "한 번 물어보기"</span>
+<p>회원 전용 캠핑장은 보통 회원증 목록에 있는 곳만 갑니다. 그런데 오늘은 친구네 전용 캠핑장에 가고 싶습니다. 야영객이 "<b>근처 회원 전용장을 다 보여 줘</b>"라고 하면, 답사팀이 주변을 돌며 팻말의 그룹 번호와 게시판의 이름을 적어 옵니다. 야영객이 하나를 고르면, 답사팀은 그곳에 일단 텐트를 치고 본사 담당이 본사에 묻습니다. 본사가 "됩니다"라고 하면 회원증 목록에 적어 넣습니다. 다음부터는 묻지 않고 갑니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 462" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs><marker id="b4" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5f6670"/></marker></defs>
+  <g text-anchor="middle" font-weight="700">
+    <rect x="30" y="14" width="140" height="34" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="100" y="36" fill="#2f6fb3">사용자</text>
+    <rect x="270" y="14" width="140" height="34" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="340" y="36" fill="#c27a12">NAS (본사 담당)</text>
+    <rect x="510" y="14" width="140" height="34" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="580" y="36" fill="#7a4bb5">AS (답사팀)</text>
+  </g>
+  <g stroke="#9aa3ad" stroke-width="1.4" stroke-dasharray="4 4">
+    <line x1="100" y1="48" x2="100" y2="446"/><line x1="340" y1="48" x2="340" y2="446"/><line x1="580" y1="48" x2="580" y2="446"/>
+  </g>
+  <g stroke="#5f6670" stroke-width="1.6" marker-end="url(#b4)">
+    <line x1="100" y1="82" x2="338" y2="82"/>
+    <line x1="340" y1="116" x2="578" y2="116"/>
+    <line x1="580" y1="208" x2="342" y2="208"/>
+    <line x1="340" y1="242" x2="102" y2="242"/>
+    <line x1="100" y1="276" x2="338" y2="276"/>
+    <line x1="340" y1="310" x2="578" y2="310"/>
+    <line x1="580" y1="388" x2="342" y2="388"/>
+  </g>
+  <text x="220" y="74" text-anchor="middle" font-size="12">① CSG 목록을 보여 줘</text>
+  <text x="460" y="108" text-anchor="middle" font-size="12">② available CSG를 찾아라</text>
+  <rect x="470" y="130" width="276" height="56" rx="8" fill="#f4effb" stroke="#7a4bb5"/>
+  <text x="482" y="152" font-size="12">③ 모든 주파수를 훑는다. 주파수마다</text>
+  <text x="482" y="172" font-size="12">가장 센 셀의 SIB1, SIB9를 읽는다</text>
+  <text x="460" y="200" text-anchor="middle" font-size="12">④ CSG ID, HNB name, PLMN</text>
+  <text x="220" y="234" text-anchor="middle" font-size="12">⑤ 목록 표시 (내 목록 여부 포함)</text>
+  <text x="220" y="268" text-anchor="middle" font-size="12">⑥ 이것으로 할게</text>
+  <text x="460" y="302" text-anchor="middle" font-size="12">⑦ 고른 CSG</text>
+  <rect x="470" y="322" width="276" height="34" rx="8" fill="#f4effb" stroke="#7a4bb5"/>
+  <text x="482" y="344" font-size="12">⑧ 그 CSG의 셀에 camp (acceptable도 됨)</text>
+  <text x="460" y="380" text-anchor="middle" font-size="12">⑨ access is possible</text>
+  <rect x="150" y="408" width="340" height="34" rx="8" fill="#fdf5e7" stroke="#c27a12"/>
+  <text x="320" y="430" text-anchor="middle" font-size="12">⑩ Attach 또는 TAU → ACCEPT면 Allowed CSG list에 추가</text>
+</svg>
+<figcaption>수동 CSG 선택의 흐름. ②~④, ⑦~⑨가 36.304 §5.5.1과 §4.3, ⑤~⑥이 TS 23.122 §4.4.3.1.3, ⑩이 TS 24.301입니다. 화살표의 이름은 spec의 신호 이름이 아니라 문장을 줄여 쓴 것입니다.</figcaption>
+</figure>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=204">메인 책 p.193–194</a> (9.4.2 Manual CSG Selection)</span>
+<p>메인 책 9.4.2절은 수동 선택을 자동 찾기를 <b>보완하는</b> 기능이라고 소개합니다. NAS가 요청하면 AS가 지원하는 E-UTRA band의 모든 주파수를 훑어 CSG와 HNB name, PLMN을 올리고, NAS가 하나를 고르면 AS가 그 CSG의 suitable 또는 acceptable cell에 camp를 시도한다고 설명합니다. 회원이 아닌 CSG를 고르면 Attach나 TAU로 망에 알리고, 망이 받아들이면 Allowed CSG list에 더한다고 합니다. 망이 임시 접속을 줄 수 있고 유효 기간을 정할 수 있다는 설명도 있습니다.</p>
+<p><span class="check ok">일치</span> §5.5.1의 두 문단, TS 24.301의 조건 k)와 ACCEPT 뒤의 동작이 책과 같습니다.</p>
+<p><span class="check diff">책에 빠진 디테일</span> 책은 AS가 올리는 CSG가 회원 CSG로 제한되지 않는다고만 씁니다. TS 23.122 v10.5.0에는 HPLMN이 <b>"Operator CSG list에 있는 것만 보여 주라"고 설정할 수 있다</b>는 갈래가 있습니다(§3.1A, §4.4.3.1.3.1). 다른 PLMN의 CSG를 골랐을 때 RPLMN과 선택 모드를 복사해 두었다가 되돌아가는 절차(§4.4.3.1.3.3), "주파수마다 at least the strongest cell"이라는 조건, 긴급 bearer 연결 중에는 수동 선택을 하지 않는다는 조건도 책에 없습니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 무선 노트</span>
+<ul>
+  <li>§5.2.3.3(<a href="../../specs/4G/ts_136304v100900p.pdf#page=19">PDF p.19</a>): "In addition to normal cell selection rules a manual selection of CSGs shall be supported by the UE upon request from higher layers as defined in subclause 5.5." 셀 선택 절이 이 절을 가리키는 한 문장입니다.</li>
+  <li>Figure 4.1-1의 "Available (PLMN, CSG ID)s to NAS"와 "CSG selected" 화살표(단원 1)가 이 절의 ④와 ⑦입니다.</li>
+  <li>TS 24.301 §5.5.3.1(<a href="../../specs/4G/ts_124301v101500p.pdf#page=101">PDF p.101</a>): "While a UE has a PDN connection for emergency bearer services, the UE shall not perform manual CSG selection."</li>
+  <li><a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-2">📡 무선 노트 2.2절</a> suitable cell의 CSG 조건.</li>
+</ul>
+</div>
+
+<!-- ============================ gen ============================ -->
+<h2 id="gen"><span class="num">＋</span>최신판 · 5G · 3G와 비교</h2>
+
+<div class="block ref"><span class="tag">📚 같은 절이 그 뒤 어떻게 바뀌었나</span>
+<h3>TS 36.304 v19.3.0 §5.4, §5.5 — LTE 최신판</h3>
+<p>§5.4의 네 문장과 §5.5.1의 두 문단은 Rel-10과 <b>내용이 같습니다</b>. 참조 번호에 문서 이름이 붙고 따옴표 모양이 바뀌었을 뿐입니다("specified in TS 23.122 [5]", "TS 22.011 [4] and TS 24.301 [16]", <a href="../../specs/4G/ts_136304v190300p.pdf#page=49">PDF p.49</a>). 바뀐 것은 주변입니다.</p>
+<blockquote class="spec-quote">For E-UTRA a cell may be associated with more than one tracking area. The UE reports all the broadcasted tracking area codes in the selected cell to NAS for registration procedure.
+<span class="cite">— TS 36.304 v19.3.0 §4.1 Overview · <a href="../../specs/4G/ts_136304v190300p.pdf#page=14">PDF p.14</a></span></blockquote>
+<ul>
+  <li><span class="check new">그 뒤 추가</span> 한 셀이 <b>TAC를 여러 개</b> 방송할 수 있게 되었고, AS는 방송된 TAC를 모두 NAS에 올립니다. Rel-10의 "trackingAreaCode that is common for all the PLMNs listed"에서 달라진 점입니다.</li>
+  <li><span class="check new">그 뒤 추가</span> §4.1 c)에 "(in RRC_IDLE state) or RNAs (in RRC_INACTIVE state)"가 들어갔습니다(<a href="../../specs/4G/ts_136304v190300p.pdf#page=15">PDF p.15</a>). 망이 단말의 위치를 아는 단위가 상태에 따라 둘이 되었습니다.</li>
+  <li><span class="check ok">그대로</span> limited service의 예외 cause는 v19.3.0에서도 #12, #14, #15, #25입니다(§4.1, <a href="../../specs/4G/ts_136304v190300p.pdf#page=15">PDF p.15</a>).</li>
+</ul>
+<p>TS 24.301 v19.8.0 §5.3.2(<a href="../../specs/4G/ts_124301v190800p.pdf#page=94">PDF p.94</a>)의 금지 TA 목록도 뼈대는 같습니다(두 목록, 12~24시간, 40개 이상). 한 가지가 더해졌습니다.</p>
+<blockquote class="spec-quote">… or an ATTACH ACCEPT or a TRACKING AREA UPDATE ACCEPT message is received with the forbidden TAI(s).<br>
+In S1 mode, if the UE receives the "forbidden tracking areas for roaming" IE or the "forbidden tracking areas for regional provision of service" IE in the ATTACH REJECT, ATTACH ACCEPT, TRACKING AREA UPDATE REJECT, TRACKING AREA UPDATE ACCEPT, SERVICE REJECT or DETACH REQUEST message, the UE shall update the suitable list with the TAI(s) included in the IEs …
+<span class="cite">— TS 24.301 v19.8.0 §5.3.2 · <a href="../../specs/4G/ts_124301v190800p.pdf#page=94">PDF p.94</a></span></blockquote>
+<p><span class="check new">그 뒤 추가</span> Rel-10에서는 단말이 거절당한 <b>그 TA 하나</b>만 목록에 넣었습니다. 최신판에서는 망이 금지 TAI를 <b>여러 개 한꺼번에</b>, ACCEPT 메시지로도 알려 줄 수 있습니다. 단말이 TA마다 한 번씩 거절을 받아 가며 배우지 않아도 됩니다.</p>
+
+<h3>TS 38.304 v19.3.0 — 5G</h3>
+<blockquote class="spec-quote"><b>5.4 Tracking Area registration</b><br>
+In the UE, the AS shall report tracking area information to the NAS.<br>
+If the UE reads more than one PLMN identity in the current cell, the UE shall report the found PLMN identities that make the cell suitable in the tracking area information to NAS.<br>
+If the UE operating in SNPN access mode reads more than one SNPN identity in the current cell, the UE shall report the found SNPN identities that make the cell suitable in the tracking area information to NAS. …<br>
+<b>5.5 RAN Area registration</b><br>
+The UE performs a RAN-based notification area update (RNAU) periodically or when the UE selects a cell that does not belong to the configured RNA.
+<span class="cite">— TS 38.304 v19.3.0 §5.4, §5.5 · <a href="../../specs/5G/ts_138304v190300p.pdf#page=49">PDF p.49</a></span></blockquote>
+<blockquote class="spec-quote">For UE not operating in SNPN access mode, search of available CAGs may be triggered by NAS to support manual CAG selection. The AS shall report available CAG-ID(s) together with their HRNN (if broadcast) and PLMN(s) to the NAS.
+<span class="cite">— TS 38.304 v19.3.0 §4.1 Overview · <a href="../../specs/5G/ts_138304v190300p.pdf#page=12">PDF p.12</a></span></blockquote>
+<table>
+  <tr><th></th><th>LTE Rel-10 (36.304)</th><th>5G (38.304 v19.3.0)</th></tr>
+  <tr><td>§5.4</td><td>Tracking Area registration. 문장 넷</td><td>같은 제목, 앞의 두 문장은 같음. SNPN(비공개 망) 문장이 더해짐</td></tr>
+  <tr><td>§5.5</td><td>Support for manual CSG selection</td><td><b>RAN Area registration</b>. CSG 절이 있던 자리에 RNA update가 들어옴</td></tr>
+  <tr><td>등록 영역</td><td>TAI list 하나 (NAS, 코어가 관리)</td><td>둘. TA 묶음(NAS)과 <b>RNA</b>(RRC_INACTIVE에서, RAN이 관리)</td></tr>
+  <tr><td>주기적 갱신</td><td>periodic TAU</td><td>"RNAU periodically"도 있음</td></tr>
+  <tr><td>회원 전용 셀</td><td>CSG, CSG ID, HNB name</td><td>38.304 본문에 "CSG"라는 낱말이 <b>없음</b>. 대신 <b>CAG</b>(Closed Access Group), CAG-ID, HRNN</td></tr>
+  <tr><td>수동 선택</td><td>manual CSG selection (§5.5, process의 하나)</td><td>manual CAG selection. 별도의 절이 아니라 §4.1과 §4.2 표 안에서 다룸</td></tr>
+</table>
+<p>5G의 RNA는 8.3절의 생각을 한 층 더 내린 것입니다. RRC_INACTIVE 단말은 코어에서 보면 연결 상태이고, 위치는 RAN이 RNA 단위로 압니다. RNA 밖으로 나가거나 주기가 되면 RNA update를 합니다. "영역 밖으로 나갈 때, 그리고 주기적으로"라는 두 조건은 TAU의 a), b)와 같은 모양입니다.</p>
+<p><span class="check diff">확인하지 못함</span> CAG가 CSG와 무엇이 같고 다른지(목록의 구조, 거절 cause)는 5G NAS 문서(TS 24.501, TS 23.501)에 있고 이 단원에서는 읽지 않았습니다. 위 표는 38.304에 적힌 낱말까지만 대조한 것입니다.</p>
+
+<h3>TS 25.304 v19.1.0 — 3G</h3>
+<blockquote class="spec-quote"><b>5.5 Location Registration</b><br>
+In the UE, the AS shall report registration area information to the NAS.<br>
+If the UE reads more than one PLMN identity in the current cell, the UE shall report the found PLMN identities that make the cell suitable in the registration area information to NAS. …<br>
+<b>5.6.1 UTRA case</b><br>
+In the UE on request of NAS, the AS shall scan all RF channels in the UTRA bands according to its capabilities to find available CSGs. On each carrier, the UE shall at least search for the strongest cell, read its system information and report available CSG ID(s) together with their "HNB name" (if broadcast) and PLMN(s) to the NAS. …
+<span class="cite">— TS 25.304 v19.1.0 §5.5, §5.6 · <a href="../../specs/3G/ts_125304v190100p.pdf#page=45">PDF p.45–46</a></span></blockquote>
+<p>36.304 §5.5.2가 "[8]을 보라"고 한 곳이 이 §5.6.1입니다. 문장은 "E-UTRA bands"가 "UTRA bands"로 바뀐 것 말고는 같습니다. 3G의 §5.5는 "tracking area information" 대신 "<b>registration area</b> information"이라고 씁니다. 3G의 등록 영역은 TA가 아니기 때문입니다.</p>
+
+<h3>TS 43.022 v19.1.0 — 2G</h3>
+<blockquote class="spec-quote"><b>Registration Area</b> A registration area is an area in which mobile stations may roam without a need to perform location registration. The registration area corresponds to location area (LA) for performing location updating procedure and it corresponds to routing area for performing the routing area update procedure.
+<span class="cite">— TS 43.022 v19.1.0 Definitions · <a href="../../specs/2G/ts_143022v190100p.pdf#page=9">PDF p.9</a></span></blockquote>
+<table>
+  <tr><th></th><th>2G / 3G</th><th>LTE</th><th>5G</th></tr>
+  <tr><td>등록 영역</td><td>location area 하나 (CS), routing area 하나 (PS)</td><td>TAI list (TA 최대 16개, 단말마다 다름)</td><td>TA 묶음 + RNA</td></tr>
+  <tr><td>갱신 절차</td><td>Location Updating, Routing Area Update</td><td>Tracking Area Updating</td><td>Registration, RNA update</td></tr>
+  <tr><td>금지 목록</td><td>forbidden LAs for roaming / for regional provision of service</td><td>forbidden TAs for roaming / for regional provision of service</td><td>(이 단원에서 읽지 않음)</td></tr>
+  <tr><td>회원 전용 셀</td><td>2G: 43.022에 "CSG"라는 낱말 없음. 3G: CSG 있음</td><td>CSG</td><td>CAG</td></tr>
+</table>
+<p>금지 목록이 "LA"와 "TA"로 이름만 바뀌어 이어진다는 점은 TS 23.122 §3.1, §3.2가 두 RAT를 나란히 적은 데서 볼 수 있습니다. 세대별 비교의 전체는 단원 10에서 합니다.</p>
+</div>
+
+<!-- ============================ summary ============================ -->
+<h2 id="summary"><span class="num">✔</span>핵심 정리 · 셀프 퀴즈</h2>
+<div class="key"><b class="t">단원 8을 한 문단으로</b>
+위치 등록에서 <b>AS가 하는 일은 보고뿐</b>입니다. SIB1의 PLMN과 TAC(16 bit)를 읽어, 셀을 suitable하게 만드는 PLMN과 함께 NAS에 올립니다(§5.4). NAS는 그 TAI를 <b>TAI list</b>(최대 16개, ATTACH ACCEPT와 TAU ACCEPT로 받음)와 견주어, 목록 밖이면 <b>TAU</b>를 합니다. 움직이지 않아도 <b>T3412</b>(default 54분, Idle로 내려올 때 다시 시작)가 끝나면 주기적 TAU를 합니다. 등록이 거절되면 cause가 다음 행동을 정합니다. <b>#12</b>는 regional 금지 목록에 넣고 그 자리에서 limited service, <b>#13</b>과 <b>#14</b>는 PLMN을 다시 고르고, <b>#15</b>는 roaming 금지 목록에 넣고 같은 PLMN의 다른 TA를, <b>#25</b>는 whitelist에서 빼고 같은 PLMN의 다른 셀을 찾습니다. 금지 TA 목록은 전원을 끌 때와 12~24시간마다 지워집니다. <b>수동 CSG 선택</b>(§5.5)에서는 NAS의 요청으로 AS가 모든 주파수를 훑어 CSG ID, HNB name(SIB9), PLMN을 올리고, 고른 CSG의 셀이 acceptable이어도 camp해 등록을 시도합니다. 망이 받아들이면 그 CSG가 Allowed CSG list에 들어갑니다.</div>
+
+<details class="quiz"><summary>Q1. 새 셀에 camp한 뒤 TAU를 할지 말지는 AS가 정합니까 NAS가 정합니까? AS는 무엇을 합니까?</summary>NAS가 정합니다. AS는 tracking area information을 NAS에 보고할 뿐입니다(36.304 §5.4 "the AS shall report tracking area information to the NAS", §4.2 표의 "Report registration area information to NAS"). TAI list와 금지 목록은 NAS가 갖고 있습니다.</details>
+<details class="quiz"><summary>Q2. 한 셀이 PLMN A, B와 TAC 하나를 방송합니다. 이 셀은 몇 개의 TA에 속합니까? AS는 NAS에 어떤 PLMN을 올립니까?</summary>두 개입니다. PLMN마다 TAC를 붙여 만든 TAI 모두에 속한 것으로 칩니다(§4.3). AS는 방송된 PLMN 가운데 "셀을 suitable하게 만드는" PLMN만 올립니다(§5.4 둘째 문장). 예를 들어 A만 selected 또는 equivalent PLMN이면 A만 올립니다.</details>
+<details class="quiz"><summary>Q3. TAI list가 {TA3, TA4, TA5}인 단말이 TA4 → TA3 → TA2로 움직입니다. TAU는 몇 번, 어디에서 일어납니까?</summary>한 번, TA2에 들어갈 때입니다. TA3은 목록에 있으므로 TAU가 없고, TA2는 목록에 없으므로 조건 a)로 TAU를 합니다(TS 24.301 §5.5.3.2.2).</details>
+<details class="quiz"><summary>Q4. T3412가 54분인 단말이 10:00에 Idle이 되었고, 10:40에 5분 동안 데이터를 주고받은 뒤 10:45에 다시 Idle이 되었습니다. 그 뒤 조용하다면 periodic TAU는 언제입니까?</summary>11:39입니다. 타이머는 EMM-CONNECTED에 들어가면 멈추고, EMM-IDLE로 내려올 때 처음 값부터 다시 시작합니다(§5.3.5). 10:45 + 54분 = 11:39.</details>
+<details class="quiz"><summary>Q5. cause #12와 #15는 둘 다 "이 TA는 안 된다"입니다. 단말의 동작은 어떻게 다릅니까?</summary>#12는 TAI를 "forbidden tracking areas for regional provision of service"에 넣고 그 자리에서 limited service로 머뭅니다. 다른 TA를 찾아 나서지 않습니다. #15는 TAI를 "forbidden tracking areas for roaming"에 넣고 같은 PLMN의 다른 TA에서 suitable cell을 찾습니다(TS 24.301 §5.5.3.2.5, Annex A.2 NOTE 3). AS에게도 다릅니다. regional 목록의 TA에 속한 셀은 suitable로 남고, roaming 목록의 TA에 속한 셀은 suitable이 아닙니다(36.304 §4.3).</details>
+<details class="quiz"><summary>Q6. 금지 TA 목록에 들어간 TA는 영원히 못 씁니까?</summary>아닙니다. 두 목록은 전원을 끌 때, USIM을 뺄 때, 그리고 12~24시간 주기로 지워집니다. 또 목록이 꽉 차면(40개 이상) 가장 오래된 항목이 지워지고, 망이 그 TA를 TAI list 등으로 다시 주면 목록에서 빠집니다(TS 24.301 §5.3.2).</details>
+<details class="quiz"><summary>Q7. 사용자가 whitelist에 없는 CSG를 수동으로 골랐습니다. 그 CSG cell은 suitable이 아닌데 어떻게 등록을 시도할 수 있습니까? 성공하면 무엇이 바뀝니까?</summary>§4.3의 예외 때문입니다. 수동 CSG 선택의 결과로 고른 셀은 acceptable cell이어도, S 기준을 만족하고 barred나 reserved가 아니면 접속할 수 있고, AS가 NAS에 "access is possible"이라고 알립니다(§5.5.1도 "acceptable or suitable cell"이라고 씁니다). NAS는 Attach 또는 TAU(조건 k)를 보냅니다. ACCEPT를 받으면 그 CSG ID와 PLMN을 Allowed CSG list에 더합니다(TS 24.301 §5.5.3.2.4). 그 뒤로는 자동 선택의 대상이 됩니다.</details>
+
+<div class="pager"><a href="u07-reservation-access.html">← 단원 7 셀 예약과 접속 제한</a><a href="u09-broadcast-paging.html">단원 9 방송 수신 · Paging과 DRX →</a></div>
+</main></div></body></html>

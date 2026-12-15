@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>단원 9 방송 수신 · Paging과 DRX · Logged measurements — Idle Mode 학습 노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav class="toc">
+  <a class="home" href="index.html">← Idle Mode 목차</a>
+  <ol>
+    <li><a href="#intro">9.0 이 단원에서 읽는 곳</a></li>
+    <li><a href="#s1">9.1 System Information 수신과 변경 알림 (§6.1)</a></li>
+    <li><a href="#s2">9.2 MBMS 수신 (§6.2)</a></li>
+    <li><a href="#s3">9.3 Paging과 DRX — PF와 PO의 뜻 (§7.1)</a></li>
+    <li><a href="#s4">9.4 PF와 PO를 정하는 식과 변수 (§7.1)</a></li>
+    <li><a href="#s5">9.5 Subframe Patterns와 계산 예 (§7.2)</a></li>
+    <li><a href="#s6">9.6 Logged measurements (§8)</a></li>
+    <li><a href="#gen">＋ 최신판 · 5G · 3G와 비교</a></li>
+    <li><a href="#summary">핵심 정리 · 셀프 퀴즈</a></li>
+  </ol>
+</nav>
+<main>
+<header class="chapter-head">
+  <div class="kicker">단원 9 · TS 36.304 v10.9.0 §6–§8 · PDF p.29–31</div>
+  <h1>방송 수신 · Paging과 DRX · Logged measurements — 자면서도 듣는 법</h1>
+  <p>TS 36.304의 마지막 세 절을 읽습니다. 분량은 세 쪽뿐이지만 Idle 단말이 <b>실제로 깨어나는 시각</b>을 정하는 식이 여기에 있습니다. §6은 게시판(System Information)과 방송(MBMS)을 받는 법, §7은 <b>Paging을 언제 들을지</b>(PF와 PO), §8은 Idle에서 측정값을 적어 두는 <b>Logged measurements</b>입니다. 비유는 캠핑을 이어 씁니다(DRX = 텐트에서 잠, Paging = 정해진 시각의 안내방송, System Information = 게시판).</p>
+  <div class="legend">
+    <span class="l-spec">📜 ① spec 원문과 풀이</span>
+    <span class="l-why">🤔 왜 이렇게 만들었을까</span>
+    <span class="l-analogy">🏕️ ② 일상 비유 + 삽화</span>
+    <span class="l-book">📖 ③ 책에서는 어떻게 설명하나</span>
+    <span class="l-ref">📚 ④ 관련 spec · 다른 세대 · 최신판</span>
+  </div>
+</header>
+
+<h2 id="intro"><span class="num">9.0</span>이 단원에서 읽는 곳</h2>
+<div class="block spec" style="margin-top:0"><span class="tag">📜 이 단원에서 쓰는 spec</span>
+<table>
+  <tr><th>Spec</th><th>읽는 곳</th><th>역할</th></tr>
+  <tr><td><a href="../../specs/4G/ts_136304v100900p.pdf#page=29">TS 36.304</a> v10.9.0</td><td>§6.1, §6.2, §7.1, §7.2, §8</td><td><b>교재</b></td></tr>
+  <tr><td><a href="../../specs/4G/ts_136331v102200p.pdf#page=26">TS 36.331</a> v10.22.0</td><td>§5.2.1.3~5 (SI 변경 · ETWS · CMAS 알림), §5.2.2.9 (SIB2 수신), §5.3.2 (Paging), §5.6.6~8 (Logged measurement), §5.8 (MBMS), §6.2.2 Paging 메시지, §6.3.2 PCCH-Config</td><td>방송되는 파라미터와 메시지의 실제 필드</td></tr>
+  <tr><td><a href="../../specs/4G/ts_124301v101500p.pdf#page=75">TS 24.301</a> v10.15.0</td><td>§5.5.1.2.2, §5.5.1.2.4, §5.5.3.2.2, §9.9.3.8</td><td>UE specific DRX를 NAS가 정하는 법</td></tr>
+  <tr><td><a href="../../specs/2G_3G_common/ts_124008v190500p.pdf#page=604">TS 24.008</a> v19.5.0</td><td>§10.5.5.6 DRX parameter</td><td>DRX parameter IE의 값 (Rel-10판은 받지 않아 Rel-19판으로 봄)</td></tr>
+  <tr><td><a href="../../specs/4G/ts_136321v101000p.pdf#page=46">TS 36.321</a> v10.10.0</td><td>§5.5, §7.1</td><td>P-RNTI의 값, PCH 수신</td></tr>
+  <tr><td><a href="../../specs/4G/ts_136304v190300p.pdf#page=52">TS 36.304</a> v19.3.0</td><td>§6~§10</td><td>Rel-10 뒤에 바뀐 것</td></tr>
+  <tr><td><a href="../../specs/5G/ts_138304v190300p.pdf#page=49">TS 38.304</a> v19.3.0, <a href="../../specs/3G/ts_125304v190100p.pdf#page=53">TS 25.304</a> v19.1.0</td><td>§6.1, §7.1 / §8.3</td><td>5G와 3G의 같은 절</td></tr>
+</table>
+<p class="src">시간 단위: <b>radio frame</b> 하나는 10 ms이고 그 안에 <b>subframe</b>이 10개(0~9) 있습니다. 프레임에는 <b>SFN</b>(System Frame Number)이라는 번호가 붙고, 0부터 1023까지 돈 뒤 다시 0이 됩니다(SFN은 10비트: MIB가 위 8비트를 싣고 아래 2비트는 PBCH 복호 시점으로 압니다 — TS 36.331 v10.22.0 MasterInformationBlock field descriptions, <a href="../../specs/4G/ts_136331v102200p.pdf#page=120">PDF p.120</a>). 이 단원의 식은 모두 이 두 숫자, <b>SFN과 subframe 번호</b>를 구하는 식입니다.</p>
+</div>
+
+<!-- ============================ 9.1 ============================ -->
+<h2 id="s1"><span class="num">9.1</span>System Information 수신과 변경 알림 (§6.1)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — §6.1 Reception of system information</span>
+<blockquote class="spec-quote">The NAS is informed if the cell selection and reselection results in changes in the received NAS system information.<br><br>
+UE shall monitor PCH as described in chapter 7.1 to receive System Information change notifications in RRC_IDLE. Changes in the system information are indicated by the network using a Paging message. When the Paging message indicates system information changes then UE shall re-acquire all system information as specified in [3].
+<span class="cite">— TS 36.304 v10.9.0 §6.1 Reception of system information · <a href="../../specs/4G/ts_136304v100900p.pdf#page=29">PDF p.29</a></span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① The NAS is informed if … changes in the received <b>NAS system information</b></td><td>셀을 고르거나 옮긴 결과, 방송 정보 가운데 <b>NAS가 쓰는 것</b>(PLMN identity, Tracking Area Code, CSG identity 같은 것)이 달라지면 AS가 NAS에 알립니다. NAS는 이것을 보고 TAU가 필요한지 판단합니다(단원 8).</td></tr>
+  <tr><td>② UE shall <b>monitor PCH</b> as described in chapter 7.1</td><td>Idle 단말은 게시판을 계속 다시 읽지 않습니다. 대신 <b>Paging 채널</b>(PCH)을 §7.1의 방법(자기 PO에서만)으로 듣습니다. 게시판이 바뀐다는 소식도 이 채널로 옵니다.</td></tr>
+  <tr><td>③ Changes … are indicated by the network using a <b>Paging message</b></td><td>"바뀐다"는 알림은 Paging 메시지 안의 한 필드입니다. 36.331에서 이름은 <b>systemInfoModification</b>입니다.</td></tr>
+  <tr><td>④ then UE shall <b>re-acquire all</b> system information as specified in [3]</td><td>알림에는 "무엇이 바뀌는지"가 없습니다. 그래서 단말은 System Information을 다시 받습니다. 받는 절차는 [3] = TS 36.331에 있습니다.</td></tr>
+</table>
+
+<h3>[3]에는 무엇이 있나 — modification period</h3>
+<blockquote class="spec-quote">Change of system information (other than for ETWS and CMAS) only occurs at specific radio frames, i.e. the concept of a modification period is used. … The modification period boundaries are defined by SFN values for which SFN mod m= 0, where m is the number of radio frames comprising the modification period. …<br><br>
+When the network changes (some of the) system information, it first notifies the UEs about this change, i.e. this may be done throughout a modification period. In the next modification period, the network transmits the updated system information. … Upon receiving a change notification, the UE acquires the new system information immediately from the start of the next modification period. The UE applies the previously acquired system information until the UE acquires the new system information.
+<span class="cite">— TS 36.331 v10.22.0 §5.2.1.3 System information validity and notification of changes · <a href="../../specs/4G/ts_136331v102200p.pdf#page=26">PDF p.26</a></span></blockquote>
+<ul>
+  <li><b>modification period</b>: System Information은 아무 때나 바뀌지 않습니다. <code>SFN mod m = 0</code>인 프레임에서만 바뀝니다. m은 한 period의 프레임 수입니다.</li>
+  <li><b>먼저 알리고, 다음 period에 바꿉니다.</b> period n 동안 알림을 보내고, period n+1의 시작부터 새 내용을 보냅니다.</li>
+  <li>단말은 알림을 받아도 <b>다음 period가 시작될 때까지 옛 정보를 그대로 씁니다.</b></li>
+</ul>
+<p>m의 크기는 SIB2의 두 값을 곱해 정합니다. 여기서 Paging 주기가 다시 나옵니다.</p>
+<blockquote class="spec-quote"><b>modificationPeriodCoeff</b><br>Actual modification period, expressed in number of radio frames= modificationPeriodCoeff * defaultPagingCycle. n2 corresponds to value 2, n4 corresponds to value 4, n8 corresponds to value 8 and n16 corresponds to value 16.
+<span class="cite">— TS 36.331 v10.22.0 §6.3.2 RadioResourceConfigCommon field descriptions · <a href="../../specs/4G/ts_136331v102200p.pdf#page=187">PDF p.187</a></span></blockquote>
+<p><b>계산 예</b>: <code>modificationPeriodCoeff = n4</code>, <code>defaultPagingCycle = rf128</code>이면 m = 4 × 128 = <b>512 프레임 = 5.12초</b>입니다. 경계는 SFN 0과 512입니다.</p>
+
+<h3>단말은 얼마나 자주 확인해야 하나</h3>
+<blockquote class="spec-quote">The UE verifies that stored system information remains valid by either checking systemInfoValueTag in SystemInformationBlockType1 after the modification period boundary, or attempting to find the systemInfoModification indication at least modificationPeriodCoeff times during the modification period in case no paging is received, in every modification period. If no paging message is received by the UE during a modification period, the UE may assume that no change of system information will occur at the next modification period boundary.
+<span class="cite">— TS 36.331 v10.22.0 §5.2.1.3 · <a href="../../specs/4G/ts_136331v102200p.pdf#page=26">PDF p.26</a></span></blockquote>
+<p>이 문장은 "<b>either A, or B</b>" 구조입니다.</p>
+<pre class="asn"><span class="k">either</span> period 경계가 지난 뒤 SIB1의 <span class="h">systemInfoValueTag</span>를 확인한다
+<span class="k">or</span>     period 동안 systemInfoModification을 <span class="h">modificationPeriodCoeff번 이상</span> 찾아본다
+         <span class="c">→ 그동안 Paging을 하나도 못 받았으면 "다음 경계에서는 안 바뀐다"고 보아도 된다(may)</span></pre>
+<p>period의 길이가 "coeff × defaultPagingCycle"이므로, 단말이 <b>defaultPagingCycle마다 한 번</b> PO를 보면 한 period에 정확히 coeff번 보게 됩니다. B 방법은 평소의 Paging 감시만으로 채워집니다. 따로 깨어날 필요가 없습니다.</p>
+<p><span class="check new">더 알기</span> 저장해 둔 System Information에는 유효 기간도 있습니다. 같은 절이 "the UE considers stored system information to be invalid after <b>3 hours</b> from the moment it was successfully confirmed as valid"라고 정합니다.</p>
+
+<h3>ETWS와 CMAS는 period를 기다리지 않습니다</h3>
+<blockquote class="spec-quote">1&gt; if the systemInfoModification is included:<br>
+&nbsp;&nbsp;2&gt; re-acquire the required system information using the system information acquisition procedure as specified in 5.2.2.<br>
+1&gt; if the etws-Indication is included and the UE is ETWS capable:<br>
+&nbsp;&nbsp;2&gt; re-acquire SystemInformationBlockType1 immediately, i.e., without waiting until the next system information modification period boundary;<br>
+&nbsp;&nbsp;2&gt; if the schedulingInfoList indicates that SystemInformationBlockType10 is present:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;3&gt; acquire SystemInformationBlockType10;<br>
+&nbsp;&nbsp;2&gt; if the schedulingInfoList indicates that SystemInformationBlockType11 is present:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;3&gt; acquire SystemInformationBlockType11;<br>
+1&gt; if the cmas-Indication is included and the UE is CMAS capable:<br>
+&nbsp;&nbsp;2&gt; re-acquire SystemInformationBlockType1 immediately, …<br>
+&nbsp;&nbsp;2&gt; if the schedulingInfoList indicates that SystemInformationBlockType12 is present:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;3&gt; acquire SystemInformationBlockType12;
+<span class="cite">— TS 36.331 v10.22.0 §5.3.2.3 Reception of the Paging message by the UE · <a href="../../specs/4G/ts_136331v102200p.pdf#page=39">PDF p.39</a></span></blockquote>
+<table>
+  <tr><th>Paging의 필드</th><th>뜻</th><th>단말이 하는 일</th><th>언제</th></tr>
+  <tr><td><code>systemInfoModification</code></td><td>SIB10, SIB11, SIB12가 아닌 BCCH 내용이 바뀜</td><td>필요한 System Information을 다시 받음</td><td><b>다음 modification period부터</b></td></tr>
+  <tr><td><code>etws-Indication</code></td><td>ETWS primary 또는 secondary notification이 있음</td><td>SIB1을 다시 읽고, 일정표(schedulingInfoList)에 있으면 SIB10, SIB11을 받음</td><td><b>즉시</b></td></tr>
+  <tr><td><code>cmas-Indication</code></td><td>CMAS notification이 있음</td><td>SIB1을 다시 읽고, 일정표에 있으면 SIB12를 받음</td><td><b>즉시</b></td></tr>
+</table>
+<p><span class="check diff">헷갈리기 쉬운 곳</span> 36.304 §6.1은 "re-acquire <b>all</b> system information"이라고 쓰고, 36.331 §5.3.2.3은 "re-acquire <b>the required</b> system information"이라고 씁니다. 실제 절차를 정하는 쪽은 36.331입니다. 최신판 36.304(v19.3.0)는 이 낱말을 "the <b>concerned</b> system information"으로 고쳤습니다(＋ 절 참고).</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 예고하고 한꺼번에 바꾸는 이유</span>
+<p class="q">Q. 게시판 내용이 바뀌면 그 자리에서 바로 바꿔 방송하면 간단할 텐데, 왜 "한 구간 동안 예고하고 다음 구간에 바꾸는" 번거로운 방식을 썼을까?</p>
+<p>Idle 단말은 <b>자고 있고, 깨는 시각이 서로 다르기</b> 때문입니다. System Information에는 접속에 쓰는 자원, 재선택 문턱, Paging 주기처럼 단말과 기지국이 <b>같은 값을 쓰고 있어야</b> 하는 것들이 들어 있습니다. 망이 아무 때나 바꾸면 어떤 단말은 새 값을, 어떤 단말은 옛 값을 쓰는 시간이 생깁니다.</p>
+<table>
+  <tr><th>이것이 없다면</th><th>생기는 문제</th><th>modification period가 푸는 방법</th></tr>
+  <tr><td>예고 없이 바로 바꿈</td><td>단말은 바뀐 줄 모릅니다. 알려면 게시판을 주기적으로 다시 읽어야 하고, 그만큼 깨어 있어야 합니다</td><td>어차피 듣는 Paging에 "바뀜" 한 비트를 얹습니다. 추가로 깨지 않습니다</td></tr>
+  <tr><td>예고는 하되 구간이 짧음</td><td>그 사이에 PO가 한 번도 오지 않은 단말은 예고를 놓칩니다</td><td>구간을 defaultPagingCycle의 정수배로 잡아 모든 단말에 기회를 줍니다</td></tr>
+  <tr><td>단말마다 알림을 받은 즉시 바꿈</td><td>단말마다 바꾸는 순간이 달라, 망은 누가 어느 값을 쓰는지 모릅니다</td><td>모두가 <b>같은 경계</b>에서 바꿉니다. 망도 그 경계에서 바꿉니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 226" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="150" y="40" width="370" height="120" fill="#fdf5e7"/>
+  <rect x="520" y="40" width="190" height="120" fill="#edf7f1"/>
+  <text x="335" y="30" text-anchor="middle" font-size="12" font-weight="700" fill="#c27a12">period n — 옛 값을 쓰면서 예고를 들음</text>
+  <text x="615" y="30" text-anchor="middle" font-size="12" font-weight="700" fill="#2e8b57">period n+1 — 새 값</text>
+  <text x="14" y="64" font-weight="700">단말 A</text><text x="70" y="64" font-size="11.5" fill="#5f6670">의 PO</text>
+  <line x1="150" y1="60" x2="710" y2="60" stroke="#9aa3ad"/>
+  <rect x="187" y="49" width="6" height="22" fill="#c27a12"/>
+  <g opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;0.18;0.18" keyTimes="0;0.059;0.071;0.161;1"/><circle cx="190" cy="60" r="15" fill="none" stroke="#c27a12" stroke-width="2.5"/></g>
+  <rect x="372" y="49" width="6" height="22" fill="#c27a12"/>
+  <g opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;0.18;0.18" keyTimes="0;0.390;0.402;0.492;1"/><circle cx="375" cy="60" r="15" fill="none" stroke="#c27a12" stroke-width="2.5"/></g>
+  <rect x="557" y="49" width="6" height="22" fill="#9aa3ad"/>
+  <text x="14" y="104" font-weight="700">단말 B</text><text x="70" y="104" font-size="11.5" fill="#5f6670">의 PO</text>
+  <line x1="150" y1="100" x2="710" y2="100" stroke="#9aa3ad"/>
+  <rect x="247" y="89" width="6" height="22" fill="#c27a12"/>
+  <g opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;0.18;0.18" keyTimes="0;0.167;0.179;0.269;1"/><circle cx="250" cy="100" r="15" fill="none" stroke="#c27a12" stroke-width="2.5"/></g>
+  <rect x="432" y="89" width="6" height="22" fill="#c27a12"/>
+  <g opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;0.18;0.18" keyTimes="0;0.497;0.509;0.599;1"/><circle cx="435" cy="100" r="15" fill="none" stroke="#c27a12" stroke-width="2.5"/></g>
+  <rect x="617" y="89" width="6" height="22" fill="#9aa3ad"/>
+  <text x="14" y="144" font-weight="700">단말 C</text><text x="70" y="144" font-size="11.5" fill="#5f6670">의 PO</text>
+  <line x1="150" y1="140" x2="710" y2="140" stroke="#9aa3ad"/>
+  <rect x="307" y="129" width="6" height="22" fill="#c27a12"/>
+  <g opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;0.18;0.18" keyTimes="0;0.274;0.286;0.376;1"/><circle cx="310" cy="140" r="15" fill="none" stroke="#c27a12" stroke-width="2.5"/></g>
+  <rect x="492" y="129" width="6" height="22" fill="#c27a12"/>
+  <g opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;0.18;0.18" keyTimes="0;0.604;0.616;0.706;1"/><circle cx="495" cy="140" r="15" fill="none" stroke="#c27a12" stroke-width="2.5"/></g>
+  <rect x="677" y="129" width="6" height="22" fill="#9aa3ad"/>
+  <line x1="520" y1="36" x2="520" y2="166" stroke="#c0392b" stroke-width="2.5"/>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" from="0 0" to="560 0"/><line x1="150" y1="40" x2="150" y2="160" stroke="#2f6fb3" stroke-width="2"/><circle cx="150" cy="40" r="4" fill="#2f6fb3"/></g>
+  <text x="14" y="190" font-size="12">주황 막대 = "곧 바뀜"이 실린 Paging을 듣는 PO. 세 단말은 깨는 시각이 다르지만 period n 안에 모두 예고를 듣습니다.</text>
+  <text x="14" y="212" font-size="12" fill="#c0392b">전환은 빨간 경계에서 한 번, 세 단말과 기지국이 같은 순간에 합니다.</text>
+</svg>
+<figcaption>움직이는 그림: 파란 선이 시간입니다. 선이 주황 막대를 지날 때 그 단말이 예고를 듣습니다(동그라미). 예고 없이 중간에 바꾸었다면, 그 순간 뒤에 PO가 오는 단말만 한동안 옛 값을 쓰게 됩니다. period가 defaultPagingCycle의 2배인 경우를 그렸습니다.</figcaption>
+</figure>
+<p>치르는 값은 <b>지연</b>입니다. 사업자가 값을 바꾸기로 한 뒤 실제로 적용되기까지 길면 두 구간이 걸립니다. 설정값은 급하지 않으니 이 지연을 받아들인 것입니다. 반대로 <b>재난 경보는 초가 급하고</b>, 모든 단말이 같은 순간에 "전환"해야 하는 설정값도 아닙니다. 그래서 ETWS와 CMAS만 경계를 기다리지 않는 예외로 두었습니다.</p>
+<ul class="think">
+  <li>modificationPeriodCoeff를 n16으로 크게 잡으면 무엇이 좋아지고 무엇이 나빠질까요?</li>
+  <li>알림에 "무엇이 바뀌는지"를 넣지 않은 것은 왜일까요? 넣었다면 Paging 메시지와 단말 동작이 어떻게 달라졌을까요? (힌트: 최신판은 "concerned system information"이라고 씁니다.)</li>
+</ul>
+<p class="basis"><b>근거</b>: 예고 뒤 다음 구간에 바꾼다는 절차, 구간 = modificationPeriodCoeff × defaultPagingCycle, ETWS · CMAS의 즉시 수신은 TS 36.331 §5.2.1.3, §5.3.2.3, §6.3.2에 있습니다. "깨는 시각이 달라서", "같은 경계에서 함께 바꾸려고", "설정값은 급하지 않아서"라는 이유는 spec에 적힌 문장이 아니라 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — "게시판은 다음 정각에 바뀝니다"라는 안내방송</span>
+<p>캠핑장 게시판(System Information)은 <b>정해진 시각에만</b> 바뀝니다(modification period 경계). 관리사무소는 바꾸기 전 한 구간 동안 안내방송(Paging)에 "게시판이 곧 바뀝니다"라는 말을 끼워 넣습니다. 무엇이 바뀌는지는 말해 주지 않습니다. 캠퍼는 자기 방송 시각에만 깨어 이 말을 듣고, 다음 구간이 시작되면 게시판을 다시 읽습니다. 그때까지는 옛 게시물대로 지냅니다.</p>
+<p>재난 경보(ETWS, CMAS)는 다릅니다. "경보 있음"이라는 말을 들으면 <b>기다리지 않고 곧바로</b> 게시판 목차(SIB1)를 보고 경보문(SIB10~12)을 찾아 읽습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 270" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="210" y="24" text-anchor="middle" font-weight="700" fill="#5f6670">modification period (n)</text>
+  <text x="550" y="24" text-anchor="middle" font-weight="700" fill="#5f6670">modification period (n+1)</text>
+  <line x1="40" y1="34" x2="40" y2="204" stroke="#9aa3ad" stroke-dasharray="4 4"/>
+  <line x1="380" y1="34" x2="380" y2="204" stroke="#c0392b" stroke-width="2"/>
+  <line x1="720" y1="34" x2="720" y2="204" stroke="#9aa3ad" stroke-dasharray="4 4"/>
+  <text x="40" y="222" text-anchor="middle" font-size="12" fill="#5f6670">SFN 0</text>
+  <text x="380" y="222" text-anchor="middle" font-size="12" fill="#c0392b">SFN 512 (경계)</text>
+  <text x="720" y="222" text-anchor="middle" font-size="12" fill="#5f6670">SFN 0</text>
+
+  <text x="52" y="58" font-size="12" font-weight="700" fill="#c27a12">PCCH (안내방송)</text>
+  <g fill="#fdf5e7" stroke="#c27a12">
+    <rect x="96" y="66" width="34" height="30" rx="5"/><rect x="181" y="66" width="34" height="30" rx="5"/><rect x="266" y="66" width="34" height="30" rx="5"/><rect x="351" y="66" width="22" height="30" rx="5"/>
+  </g>
+  <text x="210" y="116" text-anchor="middle" font-size="12" fill="#c27a12">Paging에 systemInfoModification — "곧 바뀝니다"</text>
+  <g fill="#ffffff" stroke="#9aa3ad" stroke-dasharray="3 3">
+    <rect x="436" y="66" width="34" height="30" rx="5"/><rect x="521" y="66" width="34" height="30" rx="5"/><rect x="606" y="66" width="34" height="30" rx="5"/>
+  </g>
+  <text x="550" y="116" text-anchor="middle" font-size="12" fill="#5f6670">알림 없음</text>
+
+  <text x="52" y="150" font-size="12" font-weight="700" fill="#2f6fb3">BCCH (게시판)</text>
+  <rect x="44" y="158" width="332" height="36" rx="6" fill="#eef4fb" stroke="#2f6fb3"/>
+  <text x="210" y="181" text-anchor="middle">옛 내용 — 단말은 이것을 계속 씀</text>
+  <rect x="384" y="158" width="332" height="36" rx="6" fill="#edf7f1" stroke="#2e8b57"/>
+  <text x="550" y="181" text-anchor="middle">새 내용 — 경계부터 다시 받음</text>
+  <text x="380" y="252" text-anchor="middle" font-size="12" fill="#5f6670">예: modificationPeriodCoeff n4 × defaultPagingCycle rf128 = 512 프레임 = 5.12초</text>
+</svg>
+<figcaption>TS 36.331 Figure 5.2.1.3-1 "Change of system Information"을 본문 설명에 따라 다시 그린 것입니다. 원문 그림에는 "Change notification", "Updated information", "BCCH modification period (n)", "(n+1)" 글자가 있습니다. 주황 상자의 개수와 위치, SFN 숫자는 예로 넣은 것이고 원문 그림의 모양은 눈으로 대조하지 못했습니다.</figcaption>
+</figure>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=69">메인 책 p.54–55</a> (3.2.2, Fig 3.2)</span>
+<p>메인 책은 이 내용을 2장이 아니라 <b>3장 RRC</b>의 3.2.2 System Information Update에서 설명합니다. modification period, "알리고 다음 구간에 바꾼다", Paging의 systemInfoModification, SIB1의 value tag가 모두 나옵니다.</p>
+<p><span class="check ok">일치</span> "무엇이 바뀌는지는 알려 주지 않는다", "새 정보를 얻을 때까지 옛 정보를 쓴다"는 설명이 36.331 §5.2.1.3과 같습니다.</p>
+<p><span class="check diff">책에 빠진 디테일</span> 책은 modification period가 "SIB2로 설정된다"까지만 말합니다. <b>period = modificationPeriodCoeff × defaultPagingCycle</b>이라는 식과, 단말이 한 period에 <b>coeff번 이상</b> 확인해야 한다는 요구, 그리고 ETWS · CMAS는 경계를 기다리지 않는다는 점은 그 절에 없습니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 무선 노트</span>
+<ul>
+  <li><a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-2-2">📡 무선 노트 3.2.2절</a> System Information 변경, <a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-2-1">📡 무선 노트 3.2.1절</a> MIB · SIB1 · SI 메시지의 일정.</li>
+  <li><b>systemInfoValueTag</b>가 오르지 않는 변경도 있습니다. TS 36.331 §5.2.1.3은 ETWS 정보, CMAS 정보, CDMA2000 system time처럼 자주 바뀌는 값은 value tag를 올리지 않아도 된다고 적습니다(<a href="../../specs/4G/ts_136331v102200p.pdf#page=26">PDF p.26</a>).</li>
+  <li>RRC_CONNECTED 단말도 같은 Paging으로 변경 알림을 받습니다. ETWS나 CMAS를 지원하는 CONNECTED 단말은 "at least once every defaultPagingCycle" Paging을 읽어야 합니다(같은 절).</li>
+  <li>①의 "NAS system information"이 정확히 어떤 항목인지는 단원 2(§4.2의 AS · NAS 역할 표)와 단원 8에서 봅니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 9.2 ============================ -->
+<h2 id="s2"><span class="num">9.2</span>MBMS 수신 (§6.2)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — §6.2 Reception of MBMS</span>
+<blockquote class="spec-quote">A UE interested to receive MBMS services shall apply the MCCH information acquision procedure as specified in [3] to receive the MCCH information upon entering the corresponding MBSFN area and upon receiving a notification that the MCCH information has changed. A UE interested to receive MBMS services identifies if a service that it is interested to receive is started or ongoing by receiving the MCCH information, and then receives a MTCH corresponding to the identified service.
+<span class="cite">— TS 36.304 v10.9.0 §6.2 Reception of MBMS · <a href="../../specs/4G/ts_136304v100900p.pdf#page=29">PDF p.29</a> ("acquision"은 원문의 철자 그대로)</span></blockquote>
+<table>
+  <tr><th>낱말</th><th>뜻</th></tr>
+  <tr><td><b>MBMS</b></td><td>여러 단말이 같은 내용을 함께 받는 방송형 서비스입니다. 연결(RRC connection) 없이 Idle에서도 받을 수 있습니다.</td></tr>
+  <tr><td><b>MBSFN area</b></td><td>여러 셀이 같은 신호를 같은 시각에 보내는 구역입니다.</td></tr>
+  <tr><td><b>MCCH</b></td><td>MBMS의 제어 채널입니다. "지금 어떤 서비스가 어느 자원에서 나가는가"라는 편성표가 실립니다.</td></tr>
+  <tr><td><b>MTCH</b></td><td>MBMS의 내용이 실제로 실리는 채널입니다.</td></tr>
+</table>
+<p>문장은 "언제 MCCH를 읽는가"와 "읽고 나서 무엇을 하는가" 두 가지를 말합니다.</p>
+<pre class="asn"><span class="k">대상</span>   MBMS를 받으려는 단말만 <span class="c">(interested to receive)</span>
+<span class="k">언제</span>   ① 해당 MBSFN area에 <span class="h">들어갔을 때</span>
+       ② MCCH 정보가 <span class="h">바뀌었다는 알림</span>을 받았을 때
+<span class="k">그 뒤</span>  MCCH로 원하는 서비스가 시작되었거나 진행 중인지 확인 → 그 서비스의 <span class="h">MTCH</span>를 수신</pre>
+<p>②의 "알림"은 Paging이 아닙니다. 36.331이 따로 정합니다.</p>
+<blockquote class="spec-quote">Indication of an MBMS specific RNTI, the M-RNTI (see TS 36.321 [6]), on PDCCH is used to inform UEs in RRC_IDLE and UEs in RRC_CONNECTED about an MCCH information change. When receiving an MCCH information change notification, the UE knows that the MCCH information will change at the next modification period boundary.
+<span class="cite">— TS 36.331 v10.22.0 §5.8.1.3 MCCH information validity and notification of changes · <a href="../../specs/4G/ts_136331v102200p.pdf#page=104">PDF p.104</a></span></blockquote>
+<p><span class="check diff">헷갈리기 쉬운 곳</span> System Information의 변경 알림은 <b>P-RNTI</b>로 표시한 Paging 메시지로 오고, MCCH의 변경 알림은 <b>M-RNTI</b>로 표시한 PDCCH로 옵니다. 둘 다 "modification period의 다음 경계에서 바뀐다"는 같은 방식을 쓰지만, period는 서로 다릅니다. MCCH의 period는 SIB13으로 정합니다("The modification period is configured by means of SystemInformationBlockType13", 같은 절, <a href="../../specs/4G/ts_136331v102200p.pdf#page=104">PDF p.104</a>).</p>
+<p><span class="check new">더 알기</span> §6.2는 "받는 법"만 말합니다. MBMS를 받으려고 <b>어느 주파수를 우선할지</b>는 재선택 우선순위 규칙에 있습니다(§5.2.4.1, 단원 5).</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 방송은 "관심 있는 단말만"</span>
+<p class="q">Q. MCCH가 바뀌었다는 알림도 Paging 메시지에 한 비트 넣으면 될 텐데, 왜 M-RNTI라는 알림을 따로 만들었을까?</p>
+<p>§6.2의 문장은 주어가 다릅니다. 다른 절은 "the UE shall"인데 여기는 "<b>A UE interested to receive MBMS services</b> shall"입니다. MBMS는 모든 단말의 일이 아닙니다. 이 차이가 설계를 가릅니다.</p>
+<table>
+  <tr><th>만약 이렇게 했다면</th><th>생기는 문제</th></tr>
+  <tr><td>MCCH 변경을 Paging 메시지로 알림</td><td>MBMS를 보지 않는 단말도 그 알림을 받고 해석해야 합니다. 방송 편성이 바뀔 때마다 셀의 모든 PO에 알림을 실어야 합니다</td></tr>
+  <tr><td>MCCH를 System Information의 한 블록으로 둠</td><td>편성이 바뀔 때마다 systemInfoModification이 나가고, 관심 없는 단말까지 게시판을 다시 읽습니다</td></tr>
+  <tr><td>연결한 단말에게만 방송</td><td>듣기만 하는 서비스에 단말마다 연결을 잡아야 합니다. 여러 단말이 같은 것을 함께 받는다는 방송의 이점이 사라집니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 232" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="38" font-size="12" font-weight="700" fill="#2e8b57">M-RNTI 알림</text>
+  <line x1="150" y1="34" x2="710" y2="34" stroke="#9aa3ad"/>
+  <rect x="326" y="22" width="8" height="24" fill="#2e8b57"/>
+  <text x="318" y="28" text-anchor="end" font-size="11.5" fill="#2e8b57">"MCCH가 바뀝니다"</text>
+  <line x1="450" y1="14" x2="450" y2="176" stroke="#c0392b" stroke-width="2" stroke-dasharray="5 4"/>
+  <text x="456" y="24" font-size="11.5" fill="#c0392b">MCCH modification period 경계</text>
+  <text x="14" y="86" font-weight="700">방송을 보는 단말</text>
+  <text x="14" y="104" font-size="11.5" fill="#5f6670">interested</text>
+  <rect x="150" y="70" width="560" height="30" fill="#f1f3f5" stroke="#9aa3ad"/>
+  <rect x="326" y="66" width="8" height="38" fill="#2e8b57"/>
+  <g opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18;0.18" keyTimes="0;0.309;0.321;0.381;0.393;1"/><circle cx="330" cy="85" r="15" fill="none" stroke="#2e8b57" stroke-width="2.5"/></g>
+  <rect x="450" y="66" width="70" height="38" fill="#edf7f1" stroke="#2e8b57"/>
+  <text x="485" y="90" text-anchor="middle" font-size="11.5" fill="#2e8b57">MCCH 읽음</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18;0.18" keyTimes="0;0.524;0.536;0.656;0.668;1"/><rect x="447" y="63" width="76" height="44" fill="none" stroke="#2e8b57" stroke-width="2.5"/></g>
+  <text x="234" y="90" text-anchor="middle" font-size="11.5" fill="#5f6670">옛 편성표 사용</text>
+  <text x="610" y="90" text-anchor="middle" font-size="11.5" fill="#5f6670">새 편성표 사용</text>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" from="0 0" to="560 0"/><line x1="150" y1="70" x2="150" y2="100" stroke="#2f6fb3" stroke-width="2"/><circle cx="150" cy="70" r="4" fill="#2f6fb3"/></g>
+  <text x="14" y="146" font-weight="700">안 보는 단말</text>
+  <text x="14" y="164" font-size="11.5" fill="#5f6670">not interested</text>
+  <rect x="150" y="130" width="560" height="30" fill="#f1f3f5" stroke="#9aa3ad"/>
+  <g fill="#7a4bb5"><rect x="247" y="126" width="6" height="38"/><rect x="537" y="126" width="6" height="38"/></g>
+  <text x="395" y="150" text-anchor="middle" font-size="11.5" fill="#5f6670">잠 — M-RNTI도 MCCH도 보지 않음</text>
+  <text x="625" y="150" text-anchor="middle" font-size="11.5" fill="#5f6670">잠</text>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" from="0 0" to="560 0"/><line x1="150" y1="130" x2="150" y2="160" stroke="#2f6fb3" stroke-width="2"/><circle cx="150" cy="130" r="4" fill="#2f6fb3"/></g>
+  <text x="14" y="198" font-size="12">초록 = MBMS 때문에 깨는 순간, 보라 = 자기 PO. 편성이 바뀌어도 아래 단말이 깨는 횟수는 그대로입니다.</text>
+  <text x="14" y="218" font-size="12" fill="#5f6670">알림을 Paging 메시지에 실었다면 아래 단말도 자기 PO에서 그 알림을 받아 처리해야 합니다.</text>
+</svg>
+<figcaption>움직이는 그림: 파란 선이 시간입니다. 위 단말만 M-RNTI 알림에서 깨고, 경계가 지나면 MCCH를 다시 읽습니다. 아래 단말은 자기 PO(보라)만 봅니다. 막대의 위치와 개수는 설명을 위해 정한 것입니다.</figcaption>
+</figure>
+<p>그래서 MBMS는 <b>자기만의 제어 채널(MCCH), 자기만의 변경 알림(M-RNTI), 자기만의 modification period</b>를 갖습니다. 관심 없는 단말은 SIB13도 MCCH도 보지 않고 평소대로 잡니다. Idle에서 받을 수 있게 한 것도 같은 맥락입니다. 방송은 내려받기만 하므로 단말이 망에 보낼 것이 없고, 연결을 맺을 까닭이 없습니다.</p>
+<ul class="think">
+  <li>단말이 "관심 있는지"는 망이 모릅니다. 그러면 망은 아무도 보지 않는 방송을 계속 내보낼 수도 있습니다. 이것을 어떻게 알아낼 수 있을까요? (힌트: 36.331 §5.8.4 MBMS Counting)</li>
+  <li>MBMS를 보려는 Idle 단말은 그 방송이 나오는 주파수에 머물러야 합니다. 재선택 규칙과 부딪치면 어떻게 될까요? (단원 5)</li>
+</ul>
+<p class="basis"><b>근거</b>: "interested to receive"라는 주어는 §6.2에, M-RNTI와 SIB13으로 정하는 별도의 modification period는 TS 36.331 §5.8.1.3에 있습니다. 표의 "만약 이렇게 했다면"과 "관심 없는 단말을 깨우지 않으려고"는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — 야외 영화 상영과 편성표</span>
+<p>몇몇 캠핑장이 한 구역(MBSFN area)으로 묶여 같은 영화를 같은 시각에 틉니다. 영화를 보고 싶은 캠퍼만 <b>편성표</b>(MCCH)를 봅니다. 편성표는 그 구역에 들어섰을 때 한 번 읽고, "편성표가 바뀝니다"라는 표시등(M-RNTI)이 켜지면 다시 읽습니다. 보고 싶은 영화가 시작되었으면 그 <b>상영관</b>(MTCH)으로 갑니다. 영화에 관심이 없는 캠퍼는 아무것도 하지 않습니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=237">메인 책 p.229</a> (11.5.2, Fig 11.9)</span>
+<p>메인 책 2장은 MBMS를 Idle에서도 받을 수 있다고만 하고 11장으로 넘깁니다. 11.5.2 MCCH Information Acquisition and MRB Configuration의 그림은 "MBMS에 관심 있는 단말 → SIB13 수신 → MCCH 설정과 감시"의 순서를 보여 줍니다. 36.304 §6.2의 두 문장을 절차 그림으로 풀어 놓은 것입니다.</p>
+<p><span class="check ok">일치</span> 관심 있는 단말만 MCCH를 읽는다는 점, SIB13에서 MCCH의 위치를 안다는 점이 spec과 같습니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec</span>
+<ul>
+  <li>TS 36.331 v10.22.0 §5.8.2.2 Initiation(<a href="../../specs/4G/ts_136331v102200p.pdf#page=105">PDF p.105</a>)은 36.304 §6.2와 거의 같은 문장에 예를 더합니다: "upon entering the corresponding MBSFN area <b>(e.g. upon power on, following UE mobility)</b>". 또 서비스를 <b>받는 중인</b> 단말은 modification period가 시작될 때마다 MCCH를 다시 받습니다.</li>
+  <li>M-RNTI의 값은 TS 36.321 v10.10.0 Table 7.1-1에서 <b>FFFD</b>입니다(<a href="../../specs/4G/ts_136321v101000p.pdf#page=46">PDF p.46</a>).</li>
+</ul>
+</div>
+
+<!-- ============================ 9.3 ============================ -->
+<h2 id="s3"><span class="num">9.3</span>Paging과 DRX — PF와 PO의 뜻 (§7.1)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — §7.1 첫 문단</span>
+<blockquote class="spec-quote">The UE may use Discontinuous Reception (DRX) in idle mode in order to reduce power consumption. One Paging Occasion (PO) is a subframe where there may be P-RNTI transmitted on PDCCH addressing the paging message. One Paging Frame (PF) is one Radio Frame, which may contain one or multiple Paging Occasion(s). When DRX is used the UE needs only to monitor one PO per DRX cycle.
+<span class="cite">— TS 36.304 v10.9.0 §7.1 Discontinuous Reception for paging · <a href="../../specs/4G/ts_136304v100900p.pdf#page=30">PDF p.30</a></span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① The UE <b>may</b> use DRX … to reduce power consumption</td><td>DRX는 "끊어서 받기"입니다. 수신기를 꺼 두었다가 정해진 때만 켭니다. 목적은 <b>전력 절약</b> 하나입니다. "may"이므로 써도 되는 것이지만, 쓰지 않으면 모든 subframe을 들어야 합니다.</td></tr>
+  <tr><td>② One <b>PO</b> is a <b>subframe</b> where there <b>may be</b> P-RNTI transmitted on PDCCH</td><td>PO는 <b>1 ms짜리 subframe 하나</b>입니다. 그 subframe의 PDCCH에 <b>P-RNTI</b>가 "있을 수도" 있습니다. 없으면 Paging이 없는 것이고 단말은 다시 잡니다.</td></tr>
+  <tr><td>③ One <b>PF</b> is one Radio Frame, which may contain one or multiple PO(s)</td><td>PF는 PO가 들어 있는 <b>10 ms짜리 프레임 하나</b>입니다. 한 PF 안에 PO가 1개, 2개 또는 4개 있습니다(§7.2).</td></tr>
+  <tr><td>④ the UE needs <b>only</b> to monitor <b>one PO per DRX cycle</b></td><td>단말 하나가 볼 것은 <b>DRX cycle마다 PO 하나</b>뿐입니다. cycle이 1.28초이면 1280 ms 가운데 1 ms만 PDCCH를 봅니다.</td></tr>
+</table>
+<p>P-RNTI는 단말마다 다른 값이 아닙니다. 모든 단말이 같은 값을 씁니다.</p>
+<blockquote class="spec-quote">FFFE &nbsp; P-RNTI<br>FFFF &nbsp; SI-RNTI
+<span class="cite">— TS 36.321 v10.10.0 §7.1 Table 7.1-1: RNTI values · <a href="../../specs/4G/ts_136321v101000p.pdf#page=46">PDF p.46</a></span></blockquote>
+<p>그래서 Paging 수신은 <b>두 단계</b>입니다. 먼저 PO의 PDCCH에서 P-RNTI(FFFE)를 찾고, 있으면 그것이 가리키는 PCH를 복호해 Paging 메시지를 읽습니다(TS 36.321 §5.5 PCH reception, <a href="../../specs/4G/ts_136321v101000p.pdf#page=30">PDF p.30</a>). 그 메시지가 정말 나를 부르는지는 내용을 봐야 압니다.</p>
+
+<h3>Paging 메시지에는 무엇이 들어 있나</h3>
+<pre class="asn">Paging ::= <span class="k">SEQUENCE</span> {
+    <span class="h">pagingRecordList</span>          PagingRecordList        <span class="k">OPTIONAL</span>,  <span class="c">-- 부르는 단말의 목록</span>
+    <span class="h">systemInfoModification</span>    <span class="k">ENUMERATED</span> {true}       <span class="k">OPTIONAL</span>,  <span class="c">-- 게시판이 곧 바뀜 (9.1절)</span>
+    <span class="h">etws-Indication</span>           <span class="k">ENUMERATED</span> {true}       <span class="k">OPTIONAL</span>,  <span class="c">-- ETWS 경보 있음</span>
+    nonCriticalExtension      Paging-v890-IEs         <span class="k">OPTIONAL</span>
+}
+Paging-v920-IEs ::= <span class="k">SEQUENCE</span> {
+    <span class="h">cmas-Indication-r9</span>        <span class="k">ENUMERATED</span> {true}       <span class="k">OPTIONAL</span>,  <span class="c">-- CMAS 경보 있음 (Rel-9에 추가)</span>
+    nonCriticalExtension      <span class="k">SEQUENCE</span> {}             <span class="k">OPTIONAL</span>
+}
+PagingRecordList ::= <span class="k">SEQUENCE</span> (<span class="k">SIZE</span> (1..maxPageRec)) <span class="k">OF</span> PagingRecord   <span class="c">-- maxPageRec = 16</span>
+PagingRecord ::= <span class="k">SEQUENCE</span> {
+    ue-Identity               PagingUE-Identity,                  <span class="c">-- CHOICE { s-TMSI, imsi }</span>
+    cn-Domain                 <span class="k">ENUMERATED</span> {ps, cs},
+    ...
+}</pre>
+<p class="src">— TS 36.331 v10.22.0 §6.2.2 Paging · <a href="../../specs/4G/ts_136331v102200p.pdf#page=125">PDF p.125</a> (필드 설명은 <a href="../../specs/4G/ts_136331v102200p.pdf#page=126">p.126</a>, maxPageRec은 <a href="../../specs/4G/ts_136331v102200p.pdf#page=253">p.253</a>). OPTIONAL 뒤의 Need 표시는 줄였습니다.</p>
+<ul>
+  <li>네 필드가 <b>모두 OPTIONAL</b>입니다. 한 메시지가 "단말 호출", "게시판 변경 알림", "ETWS", "CMAS"의 네 가지 일을 따로 또는 함께 합니다.</li>
+  <li><b>pagingRecordList</b>: 한 메시지로 <b>최대 16개</b> 단말을 부릅니다. 같은 PO를 쓰는 단말들이 한 메시지를 함께 읽기 때문입니다.</li>
+  <li><b>ue-Identity</b>: 보통 S-TMSI이고 IMSI도 가능합니다. <b>cn-Domain</b>은 호출이 PS 쪽에서 왔는지 CS 쪽에서 왔는지입니다("Indicates the origin of paging").</li>
+</ul>
+<blockquote class="spec-quote">Upon receiving the Paging message, the UE shall:<br>
+1&gt; if in RRC_IDLE, for each of the PagingRecord, if any, included in the Paging message:<br>
+&nbsp;&nbsp;2&gt; if the ue-Identity included in the PagingRecord matches one of the UE identities allocated by upper layers:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;3&gt; forward the ue-Identity and the cn-Domain to the upper layers;
+<span class="cite">— TS 36.331 v10.22.0 §5.3.2.3 · <a href="../../specs/4G/ts_136331v102200p.pdf#page=38">PDF p.38–39</a></span></blockquote>
+<p>조건문은 세 겹입니다. <b>RRC_IDLE일 때만</b> record를 봅니다 → record마다 ue-Identity가 <b>NAS가 준 내 ID와 같은지</b> 봅니다 → 같으면 ue-Identity와 cn-Domain을 <b>NAS에 올립니다</b>. AS가 하는 일은 여기까지입니다. 연결을 시작할지는 NAS가 정합니다("which in response <b>may</b> initiate RRC connection establishment", §5.3.2.1). 같지 않으면 아무것도 올리지 않습니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 부르는 시각을 미리 정해 둔 이유</span>
+<p class="q">Q. 착신이 오면 망이 그 순간 바로 단말을 부르면 가장 빠를 텐데, 왜 "정해진 시각에만 부른다"는 제약을 스스로 걸었을까?</p>
+<p>망이 아무 때나 부를 수 있으려면 단말은 <b>아무 때나 듣고 있어야</b> 합니다. 수신기를 켜 두는 것은 Idle 단말이 쓰는 전력의 큰 몫입니다. 그런데 Paging은 드문 일입니다. 대부분의 PO에는 내 이름이 없습니다. 드문 일을 위해 늘 깨어 있는 것은 낭비입니다. 그래서 <b>"언제 부를지"를 양쪽이 미리 약속</b>하고, 그 밖의 시간에는 단말이 수신기를 끕니다.</p>
+<table>
+  <tr><th>고른 것</th><th>얻은 것</th><th>치른 값</th></tr>
+  <tr><td>cycle마다 PO 하나만 봄</td><td>1.28초 cycle이면 1280 ms 가운데 1 ms 남짓만 깨어 있음</td><td><b>착신 지연</b>. 착신이 PO 직후에 오면 거의 한 cycle(1.28초)을 기다려야 부를 수 있음</td></tr>
+  <tr><td>PDCCH의 P-RNTI를 먼저 봄</td><td>Paging이 없는 PO에서는 메시지 본문을 복호하지 않고 바로 다시 잠</td><td>P-RNTI가 있으면 남을 부르는 메시지여도 끝까지 읽어야 함</td></tr>
+  <tr><td>한 PO를 여러 단말이 함께 씀</td><td>PO의 수를 줄여 망의 자원을 아낌</td><td>남의 호출 때문에 깨어 있는 시간이 늘어남</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 256" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="66" font-weight="700">늘 듣기</text>
+  <text x="14" y="84" font-size="11.5" fill="#5f6670">DRX 없음</text>
+  <rect x="150" y="48" width="560" height="34" fill="#fde8e4" stroke="#c0392b"/>
+  <text x="560" y="70" text-anchor="middle" font-size="12" fill="#c0392b">수신기가 계속 켜져 있음</text>
+  <text x="300" y="38" text-anchor="middle" font-size="12">📞 착신</text>
+  <line x1="300" y1="42" x2="300" y2="48" stroke="#5f6670"/>
+  <circle cx="300" cy="65" r="7" fill="#c0392b"/>
+  <g opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;0.18;0.18" keyTimes="0;0.256;0.268;0.358;1"/><circle cx="300" cy="65" r="14" fill="none" stroke="#c0392b" stroke-width="2.5"/></g>
+  <text x="322" y="70" font-size="12" fill="#c0392b">바로 Paging</text>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" from="0 0" to="560 0"/><line x1="150" y1="48" x2="150" y2="82" stroke="#2f6fb3" stroke-width="2"/><circle cx="150" cy="48" r="4" fill="#2f6fb3"/></g>
+  <text x="710" y="104" text-anchor="end" font-size="12" fill="#c0392b">깨어 있는 시간: cycle 길이 전부 (1280 ms) · 착신 지연 없음</text>
+  <line x1="14" y1="120" x2="746" y2="120" stroke="#9aa3ad" stroke-dasharray="3 4"/>
+  <text x="14" y="176" font-weight="700">DRX</text>
+  <text x="14" y="194" font-size="11.5" fill="#5f6670">cycle마다 PO 하나</text>
+  <rect x="150" y="158" width="560" height="34" fill="#f1f3f5" stroke="#9aa3ad"/>
+  <g fill="#7a4bb5"><rect x="247" y="154" width="6" height="42"/><rect x="467" y="154" width="6" height="42"/><rect x="687" y="154" width="6" height="42"/></g>
+  <g font-size="11.5" fill="#7a4bb5" text-anchor="middle" font-weight="700"><text x="250" y="148">PO</text><text x="470" y="148">PO</text><text x="690" y="148">PO</text></g>
+  <text x="300" y="148" text-anchor="middle" font-size="12">📞 착신</text>
+  <line x1="300" y1="152" x2="300" y2="158" stroke="#5f6670"/>
+  <path d="M300 200 L300 207 L470 207 L470 200" fill="none" stroke="#c27a12" stroke-width="1.5"/>
+  <text x="385" y="224" text-anchor="middle" font-size="12" fill="#c27a12">다음 PO까지 기다림 (지연)</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;0.18;0.18" keyTimes="0;0.167;0.179;0.269;1"/><circle cx="250" cy="175" r="14" fill="none" stroke="#7a4bb5" stroke-width="2.5"/></g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;0.18;0.18" keyTimes="0;0.559;0.571;0.661;1"/><circle cx="470" cy="175" r="14" fill="none" stroke="#c0392b" stroke-width="2.5"/></g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;0.18;0.18" keyTimes="0;0.952;0.964;1.000;1"/><circle cx="690" cy="175" r="14" fill="none" stroke="#7a4bb5" stroke-width="2.5"/></g>
+  <text x="490" y="180" font-size="12" fill="#c0392b">여기서 Paging</text>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" from="0 0" to="560 0"/><line x1="150" y1="158" x2="150" y2="192" stroke="#2f6fb3" stroke-width="2"/><circle cx="150" cy="158" r="4" fill="#2f6fb3"/></g>
+  <text x="710" y="246" text-anchor="end" font-size="12" fill="#2e8b57">깨어 있는 시간: cycle마다 PO의 1 ms 남짓 · 착신 지연 최대 1 cycle</text>
+</svg>
+<figcaption>움직이는 그림: 파란 선이 시간입니다. 같은 순간에 착신이 와도 위는 바로 부르고, 아래는 그 단말의 다음 PO까지 기다립니다. 그 대신 아래 단말은 보라 막대(PO)에서만 깨어 있습니다. 막대의 폭은 보이도록 크게 그린 것이고 실제 PO는 cycle의 1280분의 1입니다.</figcaption>
+</figure>
+<p>T는 이 저울의 눈금입니다. 짧게 잡으면 착신이 빠르고 배터리가 닳고, 길게 잡으면 그 반대입니다. 네 값(0.32초 ~ 2.56초)은 "전화가 걸려 오는 데 걸려도 되는 시간" 안에서 고른 범위로 볼 수 있습니다.</p>
+<p>3G도 같은 생각이었습니다(TS 25.304 §8.3의 첫 문장이 거의 같습니다). 다만 3G는 Paging Occasion에서 <b>Page Indicator</b>라는 표시를 따로 둔 채널(PICH)로 보았습니다. LTE는 그 채널을 없애고, 어차피 있는 PDCCH에 P-RNTI를 실어 같은 일을 합니다.</p>
+<ul class="think">
+  <li>하루에 한 번 측정값을 올리는 계량기라면 T = 2.56초도 너무 잦습니다. cycle을 몇 분, 몇 시간으로 늘리려면 SFN(10.24초에 한 바퀴)만으로는 무엇이 모자랄까요? (힌트: ＋ 절의 eDRX와 H-SFN)</li>
+  <li>P-RNTI가 모든 단말에 같은 값이라, 내 PO에 다른 단말의 호출이 많으면 나는 헛되이 메시지를 읽습니다. 이것을 줄이려면 무엇을 더할 수 있을까요? (힌트: 최신판 §7.4의 Wake Up Signal, 5G의 Paging Early Indication)</li>
+</ul>
+<p class="basis"><b>근거</b>: DRX의 목적이 전력 절약이라는 점("in order to reduce power consumption")과 cycle마다 PO 하나라는 점은 §7.1에 있습니다. LTE의 P-RNTI가 3G의 PICH를 대신한다는 설명은 참고 B(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=116">p.86</a>)에 있습니다. 착신 지연과의 저울질, 표의 "치른 값", T의 범위에 대한 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — 텐트에서 자다가 내 방송 시각에만 귀를 엽니다</span>
+<p>캠퍼는 텐트에서 잡니다(DRX). 관리사무소는 <b>캠퍼마다 정해진 시각</b>에만 그 캠퍼를 부릅니다. 캠퍼는 그 시각(PO)에 잠깐 깨어 스피커에서 "호출 방송 시작" 신호음(P-RNTI)이 나는지 듣습니다. 신호음이 없으면 바로 다시 잡니다. 신호음이 나면 방송(Paging 메시지)을 끝까지 듣고, 명단(pagingRecordList)에 <b>내 회원번호</b>가 있는지 확인합니다. 있으면 본사 담당(NAS)에게 알리고, 없으면 다시 잡니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 300" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="20" y="24" font-weight="700">DRX cycle T = 128 프레임(1.28초)인 단말의 하루</text>
+  <!-- timeline -->
+  <g stroke="#5f6670" stroke-width="1.2" fill="none">
+    <path d="M155 60 L155 52 L379 52 L379 60"/><path d="M383 60 L383 52 L607 52 L607 60"/>
+  </g>
+  <text x="268" y="46" text-anchor="middle" font-size="12" fill="#5f6670">DRX cycle T (128 프레임)</text>
+  <text x="494" y="46" text-anchor="middle" font-size="12" fill="#5f6670">DRX cycle T (128 프레임)</text>
+  <rect x="40" y="70" width="680" height="34" rx="6" fill="#f1f3f5" stroke="#9aa3ad"/>
+  <g fill="#f4effb" stroke="#7a4bb5" stroke-width="1.5">
+    <rect x="150" y="66" width="10" height="42" rx="2"/><rect x="376" y="66" width="10" height="42" rx="2"/><rect x="602" y="66" width="10" height="42" rx="2"/>
+  </g>
+  <text x="96" y="92" text-anchor="middle" font-size="12" fill="#5f6670">잠</text>
+  <text x="268" y="92" text-anchor="middle" font-size="12" fill="#5f6670">잠</text>
+  <text x="494" y="92" text-anchor="middle" font-size="12" fill="#5f6670">잠</text>
+  <text x="668" y="92" text-anchor="middle" font-size="12" fill="#5f6670">잠</text>
+  <text x="381" y="124" text-anchor="middle" font-size="12" fill="#7a4bb5" font-weight="700">PF</text>
+  <text x="607" y="124" text-anchor="middle" font-size="12" fill="#7a4bb5" font-weight="700">PF</text>
+  <text x="128" y="124" text-anchor="end" font-size="12" fill="#7a4bb5" font-weight="700">PF</text>
+  <!-- zoom -->
+  <path d="M150 110 L60 174 M160 110 L700 174" stroke="#7a4bb5" stroke-dasharray="4 4" fill="none"/>
+  <g font-size="12" text-anchor="middle">
+    <g fill="#ffffff" stroke="#9aa3ad">
+      <rect x="60" y="176" width="64" height="40"/><rect x="124" y="176" width="64" height="40"/><rect x="188" y="176" width="64" height="40"/><rect x="252" y="176" width="64" height="40"/><rect x="316" y="176" width="64" height="40"/><rect x="380" y="176" width="64" height="40"/><rect x="444" y="176" width="64" height="40"/><rect x="508" y="176" width="64" height="40"/><rect x="572" y="176" width="64" height="40"/>
+    </g>
+    <rect x="636" y="176" width="64" height="40" fill="#f4effb" stroke="#7a4bb5" stroke-width="2"/>
+    <text x="92" y="201">0</text><text x="156" y="201">1</text><text x="220" y="201">2</text><text x="284" y="201">3</text><text x="348" y="201">4</text><text x="412" y="201">5</text><text x="476" y="201">6</text><text x="540" y="201">7</text><text x="604" y="201">8</text>
+    <text x="668" y="201" font-weight="700" fill="#7a4bb5">9</text>
+  </g>
+  <text x="668" y="236" text-anchor="middle" font-size="12" font-weight="700" fill="#7a4bb5">PO</text>
+  <text x="60" y="236" font-size="12" fill="#5f6670">PF 한 장을 펼친 모습 (10 ms) · 숫자는 subframe 번호, 1칸 = 1 ms</text>
+  <text x="20" y="268" font-size="12.5">① PO에서 PDCCH에 P-RNTI(FFFE)가 있는지 봄 → ② 있으면 Paging 메시지를 읽음 → ③ 내 ID가 있으면 NAS에 알림</text>
+  <text x="20" y="288" font-size="12" fill="#5f6670">P-RNTI가 없으면 ①에서 끝나고 다시 잡니다. 깨어 있는 시간은 1280 ms 가운데 PO의 1 ms 남짓입니다.</text>
+</svg>
+<figcaption>DRX cycle, PF, PO의 관계. PF는 cycle마다 한 번 돌아오는 프레임이고, PO는 그 프레임 안의 subframe 하나입니다(그림은 FDD, Ns = 1인 경우: subframe 9).</figcaption>
+</figure>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=60">메인 책 p.44–45</a> (2.9), <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=70">p.55–56</a> (3.3, Fig 3.3)</span>
+<p>메인 책 2.9절은 망 쪽 흐름을 먼저 말합니다. MME가 S1AP Paging을 Tracking Area의 eNB들에 보내고, eNB가 그 TA의 셀에서 RRC Paging을 보냅니다. 단말 쪽은 "P-RNTI로 표시된 PDCCH를 PF 안의 PO에서 본다"까지 말하고, 계산은 TS 36.304를 보라고 넘깁니다. 3.3절은 Paging을 받은 뒤 NAS가 Service Request를 보내고 RRC 연결이 시작되는 흐름을 그림으로 보여 줍니다.</p>
+<p><span class="check ok">일치</span> PF가 PO를 하나 이상 담는다는 점, IMSI로 PO를 흩어 놓는다는 점, 내 ID가 record에 있을 때만 호출로 본다는 점이 spec과 같습니다.</p>
+<p><span class="check diff">헷갈리기 쉬운 곳</span> 책은 DRX를 쓰는 단말이 DRX cycle 동안 "<b>at least one</b> PO"를 봐야 한다고 씁니다. spec의 문장은 "needs <b>only</b> to monitor <b>one</b> PO per DRX cycle"입니다. 뜻은 같습니다(하나는 꼭 보고, 그보다 더 볼 의무는 없음). spec 쪽이 "하나면 된다"를 더 분명히 말합니다.</p>
+<p><span class="check diff">책과 spec 값이 다름</span> 참고 A <i>LTE Signaling</i> 1.4.6.1(<a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=41">p.23</a>)은 P-RNTI가 IMSI에서 유도된다고 설명합니다. TS 36.321 Table 7.1-1에서 P-RNTI는 <b>고정 값 FFFE</b>입니다. IMSI에서 계산하는 것은 P-RNTI가 아니라 <b>PF와 PO</b>(언제 볼 것인가)입니다. 같은 책 뒤쪽(<a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=128">p.110</a>)은 "P-RNTI = 0xFFFE"라고 바르게 적습니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 다른 책 · 무선 노트</span>
+<ul>
+  <li><a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-9">📡 무선 노트 2.9절</a> Paging 수신, <a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-3">📡 무선 노트 3.3절</a> Paging에서 RRC 연결까지.</li>
+  <li>TS 36.331 v10.22.0 §5.3.2.2 Initiation(<a href="../../specs/4G/ts_136331v102200p.pdf#page=38">PDF p.38</a>): "E-UTRAN initiates the paging procedure by transmitting the Paging message <b>at the UE's paging occasion as specified in TS 36.304</b>." 곧 36.304 §7의 식은 단말만 쓰는 것이 아닙니다. <b>eNB도 같은 식</b>으로 그 단말의 PO를 계산해 그때 보냅니다.</li>
+  <li><b>참고 B</b> <i>4G-LTE Networks</i> 2.11.8.4 Paging Procedure(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=130">p.100</a>): PO가 DRX cycle과 IMSI의 함수라는 점, PDCCH의 P-RNTI → PDSCH의 Paging 메시지라는 두 단계를 짧게 정리합니다.</li>
+  <li><b>참고 C</b> <i>Mobile Network Engineering</i> 11.29.5 Paging(<a href="../../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=299">p.278</a>): P-RNTI를 "단말 무리에 주는 group identity"로 설명합니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 9.4 ============================ -->
+<h2 id="s4"><span class="num">9.4</span>PF와 PO를 정하는 식과 변수 (§7.1)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — §7.1의 식</span>
+<blockquote class="spec-quote">PF and PO is determined by following formulae using the DRX parameters provided in System Information:<br>
+&nbsp;&nbsp;PF is given by following equation:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<b>SFN mod T= (T div N)*(UE_ID mod N)</b><br>
+&nbsp;&nbsp;Index i_s pointing to PO from subframe pattern defined in 7.2 will be derived from following calculation:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<b>i_s = floor(UE_ID/N) mod Ns</b>
+<span class="cite">— TS 36.304 v10.9.0 §7.1 · <a href="../../specs/4G/ts_136304v100900p.pdf#page=30">PDF p.30</a></span></blockquote>
+<p>식은 둘입니다. 첫째 식은 <b>어느 프레임인가(PF)</b>, 둘째 식은 <b>그 프레임의 몇 번째 PO인가(i_s)</b>를 정합니다. i_s는 subframe 번호가 아니라 <b>순번</b>이고, 이것을 §7.2의 표에 넣어야 subframe 번호가 나옵니다.</p>
+<blockquote class="spec-quote">The following Parameters are used for the calculation of the PF and i_s:<br>
+- T: DRX cycle of the UE. T is determined by the shortest of the UE specific DRX value, if allocated by upper layers, and a default DRX value broadcast in system information. If UE specific DRX is not configured by upper layers, the default value is applied.<br>
+- nB: 4T, 2T, T, T/2, T/4, T/8, T/16, T/32.<br>
+- N: min(T,nB)<br>
+- Ns: max(1,nB/T)<br>
+- UE_ID: IMSI mod 1024.
+<span class="cite">— TS 36.304 v10.9.0 §7.1 · <a href="../../specs/4G/ts_136304v100900p.pdf#page=30">PDF p.30</a></span></blockquote>
+<table>
+  <tr><th>변수</th><th>정의</th><th>뜻</th><th>어디서 오나</th></tr>
+  <tr><td><b>T</b></td><td>DRX cycle of the UE</td><td>이 단말이 PO를 보는 간격. 단위는 radio frame</td><td>SIB2의 <code>defaultPagingCycle</code>과 NAS가 준 UE specific DRX 가운데 <b>짧은 쪽</b></td></tr>
+  <tr><td><b>nB</b></td><td>4T, 2T, T, T/2, …, T/32</td><td><b>한 cycle T 안에 있는 PO의 총 개수</b>(셀 전체). 망이 Paging 용량을 조절하는 손잡이</td><td>SIB2의 <code>nB</code></td></tr>
+  <tr><td><b>N</b></td><td>min(T, nB)</td><td>한 cycle 안의 <b>PF 개수</b></td><td>계산</td></tr>
+  <tr><td><b>Ns</b></td><td>max(1, nB/T)</td><td><b>PF 하나 안의 PO 개수</b>. 1, 2, 4 중 하나</td><td>계산</td></tr>
+  <tr><td><b>UE_ID</b></td><td>IMSI mod 1024</td><td>단말을 0~1023의 한 칸에 넣는 번호</td><td>USIM의 IMSI</td></tr>
+</table>
+
+<h3>nB가 T보다 큰가 작은가에 따라 갈립니다</h3>
+<p>N과 Ns의 정의에 min과 max가 있어서 경우가 둘로 나뉩니다. 어느 경우든 <b>N × Ns = nB</b>입니다.</p>
+<table>
+  <tr><th>nB</th><th>N = min(T, nB)</th><th>Ns = max(1, nB/T)</th><th>T div N</th><th>모양</th></tr>
+  <tr><td>4T</td><td>T</td><td>4</td><td>1</td><td><b>모든 프레임</b>이 PF, PF마다 PO 4개</td></tr>
+  <tr><td>2T</td><td>T</td><td>2</td><td>1</td><td>모든 프레임이 PF, PF마다 PO 2개</td></tr>
+  <tr><td>T</td><td>T</td><td>1</td><td>1</td><td>모든 프레임이 PF, PF마다 PO 1개</td></tr>
+  <tr><td>T/2</td><td>T/2</td><td>1</td><td>2</td><td>2프레임마다 PF 하나, PO 1개</td></tr>
+  <tr><td>T/4</td><td>T/4</td><td>1</td><td>4</td><td>4프레임마다 PF 하나, PO 1개</td></tr>
+  <tr><td>T/32</td><td>T/32</td><td>1</td><td>32</td><td>32프레임마다 PF 하나, PO 1개</td></tr>
+</table>
+<ul>
+  <li><b>nB ≥ T</b>이면 프레임을 다 쓰고도 모자라 <b>한 프레임 안에 PO를 여러 개</b> 둡니다(Ns가 2 또는 4).</li>
+  <li><b>nB &lt; T</b>이면 PF를 <b>띄엄띄엄</b> 둡니다. 식의 <code>T div N</code>이 그 간격입니다. PF는 0, T/N, 2T/N … 번째 프레임에만 옵니다.</li>
+</ul>
+
+<h3>첫째 식을 낱말로 읽기 — <code>SFN mod T = (T div N) × (UE_ID mod N)</code></h3>
+<ul>
+  <li><b>왼쪽</b> <code>SFN mod T</code>: 지금 프레임이 cycle 안에서 몇 번째인지입니다(0 ~ T−1).</li>
+  <li><b>오른쪽</b> <code>UE_ID mod N</code>: 단말을 N개의 PF 가운데 하나에 배정합니다(0 ~ N−1).</li>
+  <li><code>(T div N) ×</code>: 그 PF 순번을 프레임 위치로 바꿉니다. "div"는 나머지를 버리는 정수 나눗셈입니다.</li>
+  <li>등식이 성립하는 SFN이 PF입니다. cycle마다 하나씩, SFN 0~1023 사이에 <b>1024/T개</b> 있습니다.</li>
+</ul>
+<h3>둘째 식 — <code>i_s = floor(UE_ID/N) mod Ns</code></h3>
+<ul>
+  <li><code>floor(UE_ID/N)</code>: UE_ID에서 PF를 정하는 데 쓴 부분(나머지)을 떼고 남은 <b>몫</b>입니다. 같은 PF에 배정된 단말들을 이 몫으로 다시 나눕니다.</li>
+  <li><code>mod Ns</code>: 그 몫을 PF 안의 Ns개 PO 가운데 하나에 배정합니다. Ns = 1이면 i_s는 언제나 0입니다.</li>
+</ul>
+
+<h3>UE_ID와 IMSI — 나머지 세 문장</h3>
+<blockquote class="spec-quote">System Information DRX parameters stored in the UE shall be updated locally in the UE whenever the DRX parameter values are changed in SI. If the UE has no IMSI, for instance when making an emergency call without USIM, the UE shall use as default identity UE_ID = 0 in the PF and i_s formulas above.<br>…<br>
+IMSI is given as sequence of digits of type Integer (0..9), IMSI shall in the formulae above be interpreted as a decimal integer number, where the first digit given in the sequence represents the highest order digit.<br>
+For example:<br>
+&nbsp;&nbsp;IMSI = 12 (digit1=1, digit2=2)<br>
+In the calculations, this shall be interpreted as the decimal integer "12", not "1x16+2 = 18".
+<span class="cite">— TS 36.304 v10.9.0 §7.1 · <a href="../../specs/4G/ts_136304v100900p.pdf#page=30">PDF p.30</a></span></blockquote>
+<ul>
+  <li><b>updated locally … whenever … changed in SI</b>: SIB2의 defaultPagingCycle이나 nB가 바뀌면 단말은 저장해 둔 값을 고치고 PF와 PO를 <b>다시 계산</b>합니다. 따로 신호를 주고받지 않습니다.</li>
+  <li><b>UE has no IMSI → UE_ID = 0</b>: USIM 없이 긴급 호를 거는 단말에는 IMSI가 없습니다. 이때는 UE_ID를 0으로 놓습니다. 그러면 PF는 <code>SFN mod T = 0</code>, i_s = 0입니다.</li>
+  <li><b>decimal integer</b>: IMSI는 숫자 한 자리씩 저장됩니다(36.331에서 <code>IMSI ::= SEQUENCE (SIZE (6..21)) OF IMSI-Digit</code>). 식에 넣을 때는 이것을 <b>십진수</b>로 읽습니다. 자리마다 4비트로 저장했다고 16진수처럼 읽으면 안 된다는 것이 "not 1x16+2 = 18"의 뜻입니다.</li>
+</ul>
+<p><span class="check new">더 알기</span> UE_ID가 0~1023의 1024가지뿐이므로, <b>IMSI의 아래 부분이 같은 단말들은 같은 PO</b>를 씁니다. 셀에 단말이 많으면 한 PO를 여러 단말이 함께 봅니다. Paging 메시지가 record를 16개까지 담는 까닭입니다.</p>
+
+<h3>T와 nB는 SIB2의 PCCH-Config로 옵니다</h3>
+<pre class="asn">RadioResourceConfigCommonSIB ::= <span class="k">SEQUENCE</span> {
+    ...
+    pcch-Config               PCCH-Config,
+    ...
+}
+BCCH-Config ::= <span class="k">SEQUENCE</span> {
+    modificationPeriodCoeff   <span class="k">ENUMERATED</span> {n2, n4, n8, n16}
+}
+PCCH-Config ::= <span class="k">SEQUENCE</span> {
+    <span class="h">defaultPagingCycle</span>        <span class="k">ENUMERATED</span> {rf32, rf64, rf128, rf256},     <span class="c">-- 32, 64, 128, 256 프레임</span>
+    <span class="h">nB</span>                        <span class="k">ENUMERATED</span> {fourT, twoT, oneT, halfT, quarterT,
+                                          oneEighthT, oneSixteenthT, oneThirtySecondT}
+}</pre>
+<p class="src">— TS 36.331 v10.22.0 §6.3.2 RadioResourceConfigCommon · <a href="../../specs/4G/ts_136331v102200p.pdf#page=186">PDF p.186–187</a></p>
+<blockquote class="spec-quote"><b>defaultPagingCycle</b><br>Default paging cycle, used to derive 'T' in TS 36.304 [4]. Value rf32 corresponds to 32 radio frames, rf64 corresponds to 64 radio frames and so on.<br>
+<b>nB</b><br>Parameter: nB is used as one of parameters to derive the Paging Frame and Paging Occasion according to TS 36.304 [4]. Value in multiples of 'T' as defined in TS 36.304 [4]. A value of fourT corresponds to 4 * T, a value of twoT corresponds to 2 * T and so on.
+<span class="cite">— TS 36.331 v10.22.0 §6.3.2 RadioResourceConfigCommon field descriptions · <a href="../../specs/4G/ts_136331v102200p.pdf#page=187">PDF p.187</a></span></blockquote>
+<table>
+  <tr><th>defaultPagingCycle</th><th>프레임</th><th>시간</th><th>SFN 0~1023 동안 PF 횟수</th></tr>
+  <tr><td>rf32</td><td>32</td><td>0.32초</td><td>32</td></tr>
+  <tr><td>rf64</td><td>64</td><td>0.64초</td><td>16</td></tr>
+  <tr><td>rf128</td><td>128</td><td>1.28초</td><td>8</td></tr>
+  <tr><td>rf256</td><td>256</td><td>2.56초</td><td>4</td></tr>
+</table>
+<p><span class="check diff">헷갈리기 쉬운 곳</span> nB는 프레임 수로 방송되지 않습니다. "<b>T의 몇 배</b>"로 방송됩니다(<code>fourT</code>, <code>quarterT</code>). 그리고 그 T는 "36.304가 정의한 T", 곧 <b>그 단말의 DRX cycle</b>입니다. 그래서 UE specific DRX로 T가 줄어든 단말은 nB의 실제 값도 함께 줄어듭니다(9.5절 예 4).</p>
+
+<h3>왜 "짧은 쪽"인가 — UE specific DRX</h3>
+<p>T를 정하는 문장을 다시 봅니다.</p>
+<blockquote class="spec-quote">T is determined by the shortest of the UE specific DRX value, if allocated by upper layers, and a default DRX value broadcast in system information. If UE specific DRX is not configured by upper layers, the default value is applied.
+<span class="cite">— TS 36.304 v10.9.0 §7.1 · <a href="../../specs/4G/ts_136304v100900p.pdf#page=30">PDF p.30</a></span></blockquote>
+<pre class="asn"><span class="k">if</span>   upper layers(NAS)가 UE specific DRX 값을 주었다
+<span class="k">then</span> T = <span class="h">min</span>(UE specific DRX, defaultPagingCycle)
+<span class="k">else</span> T = defaultPagingCycle</pre>
+<p>RRC spec도 SIB2를 받았을 때의 동작으로 같은 규칙을 적습니다.</p>
+<blockquote class="spec-quote">1&gt; if upper layers indicate that a (UE specific) paging cycle is configured:<br>
+&nbsp;&nbsp;2&gt; apply the shortest of the (UE specific) paging cycle and the defaultPagingCycle included in the radioResourceConfigCommon;
+<span class="cite">— TS 36.331 v10.22.0 §5.2.2.9 Actions upon reception of SystemInformationBlockType2 · <a href="../../specs/4G/ts_136331v102200p.pdf#page=31">PDF p.31</a></span></blockquote>
+<p>UE specific DRX는 <b>단말이 NAS로 요청</b>합니다.</p>
+<blockquote class="spec-quote">If UE supports A/Gb mode or Iu mode or if the UE wants to indicate its UE specific DRX parameter to the network, the UE shall include the UE specific DRX parameter in the DRX parameter IE in the ATTACH REQUEST message.
+<span class="cite">— TS 24.301 v10.15.0 §5.5.1.2.2 Attach procedure initiation · <a href="../../specs/4G/ts_124301v101500p.pdf#page=75">PDF p.75</a></span></blockquote>
+<blockquote class="spec-quote">If the UE specific DRX parameter was included in the DRX Parameter IE in the ATTACH REQUEST message, the MME shall replace any stored UE specific DRX parameter with the received parameter and use it for the downlink transfer of signalling and user data.
+<span class="cite">— TS 24.301 v10.15.0 §5.5.1.2.4 Attach accepted by the network · <a href="../../specs/4G/ts_124301v101500p.pdf#page=77">PDF p.77</a></span></blockquote>
+<ul>
+  <li>단말이 <b>ATTACH REQUEST</b>의 DRX parameter IE에 원하는 값을 넣고, MME는 그것을 저장해 씁니다. 망이 값을 깎아 돌려주는 절차는 이 문장에 없습니다.</li>
+  <li>나중에 바꾸려면 <b>TAU</b>를 합니다. TAU를 시작하는 조건 목록에 "h) when the UE changes the UE specific DRX parameter"가 있습니다(§5.5.3.2.2, <a href="../../specs/4G/ts_124301v101500p.pdf#page=102">PDF p.102</a>).</li>
+  <li>IE의 모양은 TS 24.301 §9.9.3.8이 "See subclause 10.5.5.6 in 3GPP TS 24.008"로 넘깁니다(<a href="../../specs/4G/ts_124301v101500p.pdf#page=245">PDF p.245</a>). 거기서 S1 mode의 값은 넷입니다: <b>T = 32, 64, 128, 256</b>, 그리고 "DRX value not specified by the MS"(TS 24.008 v19.5.0 Table 10.5.139, <a href="../../specs/2G_3G_common/ts_124008v190500p.pdf#page=605">PDF p.605</a>).</li>
+</ul>
+<p><b>그러면 왜 둘 중 짧은 쪽일까요?</b> spec은 이유를 문장으로 적지 않습니다. 아래는 위에서 인용한 조항들에서 이끌어 낸 풀이입니다.</p>
+<table>
+  <tr><th>경우</th><th>T</th><th>짧은 쪽을 써야 하는 까닭</th></tr>
+  <tr><td>단말이 셀 기본값보다 <b>짧게</b> 요청 (예: 기본 128, 요청 64)</td><td>64</td><td>단말이 착신을 더 빨리 받으려고 전력을 더 쓰겠다는 것입니다. 요청한 값을 그대로 쓰면 됩니다.</td></tr>
+  <tr><td>단말이 셀 기본값보다 <b>길게</b> 요청 (예: 기본 64, 요청 256)</td><td>64</td><td>요청대로 256을 쓰면 문제가 생깁니다. modification period는 "coeff × <b>defaultPagingCycle</b>"이고 단말은 그 안에 변경 알림을 <b>coeff번 이상</b> 찾아봐야 합니다(9.1절). T가 defaultPagingCycle보다 길면 그 횟수를 채우지 못합니다. T ≤ defaultPagingCycle이면 언제나 채워집니다.</td></tr>
+  <tr><td>요청 없음</td><td>기본값</td><td>else 가지.</td></tr>
+</table>
+<p>또 하나의 까닭은 <b>양쪽이 같은 답을 내야 한다</b>는 것입니다. eNB는 "the UE's paging occasion"에 Paging을 보내야 하므로(36.331 §5.3.2.2) 단말과 똑같은 T를 계산해야 합니다. "둘 중 짧은 쪽"은 협상 없이 양쪽이 같은 값에 이르는 규칙입니다.</p>
+<p><span class="check diff">확인하지 못함</span> eNB가 그 단말의 UE specific DRX와 UE_ID를 어떻게 아는지는 MME가 보내는 S1AP Paging 메시지(TS 36.413)에 있습니다. 36.413은 받아 두지 않아 필드 이름을 원문으로 확인하지 못했습니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 시각표를 "나눠 주지" 않고 "계산하게" 한 이유</span>
+<p class="q">Q. 망이 단말마다 "너는 이 프레임, 이 subframe"이라고 정해서 알려 주면 될 텐데, 왜 IMSI를 식에 넣어 계산하게 했을까?</p>
+<p><b>Idle 단말은 기지국이 모르는 단말</b>이기 때문입니다. 기지국에는 그 단말의 기록이 없고, 단말은 알리지 않고 셀을 옮깁니다. 시각을 "배정"하려면 누군가 기억해야 하고, 셀을 옮길 때마다 다시 받아야 합니다. 그것은 Idle을 만든 목적(조용히 옮겨 다니기)과 어긋납니다.</p>
+<table>
+  <tr><th>식으로 계산하면</th><th>뜻</th></tr>
+  <tr><td>신호가 필요 없음</td><td>단말은 자기 IMSI와 그 셀의 SIB2만 있으면 됩니다. 새 셀로 옮기면 SIB2를 읽고 다시 계산합니다</td></tr>
+  <tr><td>어느 기지국이든 같은 답</td><td>Tracking Area의 모든 셀이 그 단말을 부릅니다. 기지국마다 단말의 ID만 받으면 같은 식으로 각자 PO를 구합니다</td></tr>
+  <tr><td>고르게 흩어짐</td><td>나머지(mod)를 쓰므로 단말들이 PF와 PO에 거의 같은 수로 나뉩니다. 한 PO에 몰리지 않습니다</td></tr>
+  <tr><td>바뀌지 않는 ID</td><td>IMSI는 단말이 등록하기 전에도, 임시 ID가 바뀌어도 그대로입니다. 시각이 흔들리지 않습니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 222" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="56" font-weight="700">단말이 혼자</text>
+  <text x="14" y="74" font-weight="700">셀을 옮김</text>
+  <text x="14" y="96" font-size="11.5" fill="#5f6670">UE_ID = 759</text>
+  <text x="14" y="128" font-size="11.5" fill="#5f6670">단말이 계산한</text>
+  <text x="14" y="144" font-size="11.5" fill="#5f6670">PF와 PO →</text>
+  <rect x="150" y="30" width="186" height="126" fill="#f4effb" stroke="#7a4bb5"/>
+  <text x="243" y="50" text-anchor="middle" font-weight="700" fill="#7a4bb5">셀 1</text>
+  <text x="243" y="68" text-anchor="middle" font-size="11.5" fill="#5f6670">SIB2: rf128, nB = oneT</text>
+  <text x="243" y="126" text-anchor="middle" font-size="12" font-weight="700">SFN mod 128 = 119</text>
+  <text x="243" y="144" text-anchor="middle" font-size="12">subframe 9</text>
+  <g opacity="1"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="1;1;0.18;0.18" keyTimes="0;0.311;0.321;1"/><rect x="164" y="108" width="158" height="44" rx="8" fill="none" stroke="#c27a12" stroke-width="2.5"/></g>
+  <rect x="337" y="30" width="186" height="126" fill="#f4effb" stroke="#7a4bb5"/>
+  <text x="430" y="50" text-anchor="middle" font-weight="700" fill="#7a4bb5">셀 2</text>
+  <text x="430" y="68" text-anchor="middle" font-size="11.5" fill="#5f6670">SIB2: rf128, nB = oneT</text>
+  <text x="430" y="126" text-anchor="middle" font-size="12" font-weight="700">SFN mod 128 = 119</text>
+  <text x="430" y="144" text-anchor="middle" font-size="12">subframe 9</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18;0.18" keyTimes="0;0.311;0.321;0.671;0.681;1"/><rect x="351" y="108" width="158" height="44" rx="8" fill="none" stroke="#c27a12" stroke-width="2.5"/></g>
+  <rect x="524" y="30" width="186" height="126" fill="#eef4fb" stroke="#2f6fb3"/>
+  <text x="617" y="50" text-anchor="middle" font-weight="700" fill="#2f6fb3">셀 3</text>
+  <text x="617" y="68" text-anchor="middle" font-size="11.5" fill="#5f6670">SIB2: rf128, nB = quarterT</text>
+  <text x="617" y="126" text-anchor="middle" font-size="12" font-weight="700">SFN mod 128 = 92</text>
+  <text x="617" y="144" text-anchor="middle" font-size="12">subframe 9</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.671;0.681;1"/><rect x="538" y="108" width="158" height="44" rx="8" fill="none" stroke="#c27a12" stroke-width="2.5"/></g>
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" from="0 0" to="520 0"/><circle cx="170" cy="90" r="10" fill="#c27a12"/><text x="170" y="94" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fff">UE</text></g>
+  <text x="14" y="184" font-size="12">셀을 옮길 때마다 SIB2만 읽고 다시 계산합니다. 셀 3은 nB가 달라 답이 달라집니다(9.5절 예 1, 예 3의 숫자).</text>
+  <text x="14" y="206" font-size="12" fill="#2e8b57" font-weight="700">PO를 정하려고 망과 주고받은 신호: 0번 · 기지국이 기억해 둘 것: 없음</text>
+</svg>
+<figcaption>움직이는 그림: 단말(주황 점)이 세 셀을 지나갑니다. 주황 테두리가 지금 쓰는 계산 결과입니다. 망이 시각을 "배정"하는 방식이었다면 셀 경계마다 연결을 맺어 새로 받아야 합니다.</figcaption>
+</figure>
+<p>식이 둘로 나뉜 것도 같은 UE_ID를 <b>두 번 나눠 쓰려는</b> 것입니다. 나머지(UE_ID mod N)로 프레임을 고르고, 몫(floor(UE_ID/N))으로 프레임 안의 자리를 고릅니다. 나머지와 몫은 서로 겹치지 않는 정보라, 같은 PF에 모인 단말이 다시 고르게 갈라집니다.</p>
+<p><b>nB</b>는 사업자에게 준 손잡이입니다. 단말이 많은 셀은 PO를 늘려(4T) 한 PO에 몰리는 단말을 줄이고, 한적한 셀은 PO를 줄여(T/32) Paging에 떼어 두는 자원을 아낍니다. 단말이 깨는 횟수는 건드리지 않고 <b>셀 쪽 용량만</b> 바꿉니다.</p>
+<p>영구 ID를 쓰는 데에는 값도 따릅니다. PO의 위치가 가입자에 묶이므로, 누가 어느 PO를 보는지가 가입자에 대한 단서가 될 수 있습니다. 5G는 UE_ID를 임시 ID(5G-S-TMSI)로 바꾸었습니다(＋ 절).</p>
+<ul class="think">
+  <li>UE_ID를 mod 1024로 자른 것은 SFN이 0~1023인 것과 관계가 있을까요? T = 256, nB = 4T일 때 서로 다른 (PF, PO) 조합이 몇 개인지 세어 보세요.</li>
+  <li>IMSI 대신 임시 ID로 PO를 정하면, 임시 ID가 바뀌는 순간 단말과 망의 계산이 잠깐 어긋날 수 있습니다. 어떻게 막아야 할까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 식과 변수, UE_ID = IMSI mod 1024, eNB가 "the UE's paging occasion"에 보낸다는 점은 §7.1과 TS 36.331 §5.3.2.2에 있습니다. 5G의 UE_ID가 5G-S-TMSI라는 점은 TS 38.304 §7.1에 있습니다. "기지국이 모르는 단말이라 계산하게 했다", "고르게 흩으려고", nB를 용량 손잡이로 보는 설명, 프라이버시에 관한 설명은 spec에 이유로 적힌 것이 아니라 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — 회원번호로 방송 시각을 나눠 갖기</span>
+<p>캠퍼가 수천 명이면 한 번의 방송으로 모두를 부를 수 없습니다. 그래서 관리사무소는 <b>방송 시간표</b>를 만들고 회원번호(IMSI)로 캠퍼를 나눕니다.</p>
+<ul>
+  <li><b>T</b>: 시간표 한 바퀴의 길이. "1.28초마다 한 바퀴".</li>
+  <li><b>nB</b>: 한 바퀴 안의 <b>방송 칸 수</b>. 캠퍼가 많은 캠핑장은 칸을 늘리고(4T), 적은 곳은 줄입니다(T/4). 칸이 적으면 관리사무소가 방송에 쓰는 시간이 줄지만, 한 칸에 몰리는 캠퍼는 많아집니다.</li>
+  <li><b>UE_ID</b>: 회원번호를 1024로 나눈 나머지. 내 칸을 정하는 번호입니다.</li>
+  <li><b>짧은 쪽 규칙</b>: 캠핑장이 "64프레임마다 방송"이라고 게시했는데 내가 "256프레임마다만 듣겠다"고 하면, 그 사이에 나간 "게시판 바뀜" 방송을 놓칩니다. 그래서 내 간격은 캠핑장 간격보다 길 수 없습니다. 반대로 더 자주 듣겠다는 것은 내 마음입니다.</li>
+</ul>
+<figure class="illu">
+<svg viewBox="0 0 760 290" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="20" y="22" font-weight="700">같은 T = 128 프레임, nB만 바꾼 세 가지 시간표 (앞의 12프레임만 그림)</text>
+  <g font-size="11" fill="#5f6670" text-anchor="middle">
+    <text x="205" y="46">0</text><text x="250" y="46">1</text><text x="295" y="46">2</text><text x="340" y="46">3</text><text x="385" y="46">4</text><text x="430" y="46">5</text><text x="475" y="46">6</text><text x="520" y="46">7</text><text x="565" y="46">8</text><text x="610" y="46">9</text><text x="655" y="46">10</text><text x="700" y="46">11</text>
+  </g>
+  <text x="20" y="46" font-size="11" fill="#5f6670">SFN mod 128 →</text>
+
+  <!-- row 1: nB = 4T -->
+  <text x="20" y="76" font-weight="700" fill="#c27a12">nB = 4T (512)</text>
+  <text x="20" y="94" font-size="12" fill="#5f6670">N = 128, Ns = 4</text>
+  <g fill="#fdf5e7" stroke="#c27a12">
+    <rect x="184" y="58" width="42" height="42"/><rect x="229" y="58" width="42" height="42"/><rect x="274" y="58" width="42" height="42"/><rect x="319" y="58" width="42" height="42"/><rect x="364" y="58" width="42" height="42"/><rect x="409" y="58" width="42" height="42"/><rect x="454" y="58" width="42" height="42"/><rect x="499" y="58" width="42" height="42"/><rect x="544" y="58" width="42" height="42"/><rect x="589" y="58" width="42" height="42"/><rect x="634" y="58" width="42" height="42"/><rect x="679" y="58" width="42" height="42"/>
+  </g>
+  <g fill="#c27a12">
+    <g id="p4"><rect x="188" y="66" width="5" height="26"/><rect x="199" y="66" width="5" height="26"/><rect x="205" y="66" width="5" height="26"/><rect x="217" y="66" width="5" height="26"/></g>
+    <use href="#p4" x="45"/><use href="#p4" x="90"/><use href="#p4" x="135"/><use href="#p4" x="180"/><use href="#p4" x="225"/><use href="#p4" x="270"/><use href="#p4" x="315"/><use href="#p4" x="360"/><use href="#p4" x="405"/><use href="#p4" x="450"/><use href="#p4" x="495"/>
+  </g>
+
+  <!-- row 2: nB = T -->
+  <text x="20" y="140" font-weight="700" fill="#7a4bb5">nB = T (128)</text>
+  <text x="20" y="158" font-size="12" fill="#5f6670">N = 128, Ns = 1</text>
+  <g fill="#f4effb" stroke="#7a4bb5">
+    <rect x="184" y="122" width="42" height="42"/><rect x="229" y="122" width="42" height="42"/><rect x="274" y="122" width="42" height="42"/><rect x="319" y="122" width="42" height="42"/><rect x="364" y="122" width="42" height="42"/><rect x="409" y="122" width="42" height="42"/><rect x="454" y="122" width="42" height="42"/><rect x="499" y="122" width="42" height="42"/><rect x="544" y="122" width="42" height="42"/><rect x="589" y="122" width="42" height="42"/><rect x="634" y="122" width="42" height="42"/><rect x="679" y="122" width="42" height="42"/>
+  </g>
+  <g fill="#7a4bb5">
+    <g id="p1"><rect x="217" y="130" width="5" height="26"/></g>
+    <use href="#p1" x="45"/><use href="#p1" x="90"/><use href="#p1" x="135"/><use href="#p1" x="180"/><use href="#p1" x="225"/><use href="#p1" x="270"/><use href="#p1" x="315"/><use href="#p1" x="360"/><use href="#p1" x="405"/><use href="#p1" x="450"/><use href="#p1" x="495"/>
+  </g>
+
+  <!-- row 3: nB = T/4 -->
+  <text x="20" y="204" font-weight="700" fill="#2f6fb3">nB = T/4 (32)</text>
+  <text x="20" y="222" font-size="12" fill="#5f6670">N = 32, Ns = 1</text>
+  <g fill="#ffffff" stroke="#9aa3ad" stroke-dasharray="3 3">
+    <rect x="229" y="186" width="42" height="42"/><rect x="274" y="186" width="42" height="42"/><rect x="319" y="186" width="42" height="42"/><rect x="409" y="186" width="42" height="42"/><rect x="454" y="186" width="42" height="42"/><rect x="499" y="186" width="42" height="42"/><rect x="589" y="186" width="42" height="42"/><rect x="634" y="186" width="42" height="42"/><rect x="679" y="186" width="42" height="42"/>
+  </g>
+  <g fill="#eef4fb" stroke="#2f6fb3">
+    <rect x="184" y="186" width="42" height="42"/><rect x="364" y="186" width="42" height="42"/><rect x="544" y="186" width="42" height="42"/>
+  </g>
+  <g fill="#2f6fb3"><rect x="217" y="194" width="5" height="26"/><rect x="397" y="194" width="5" height="26"/><rect x="577" y="194" width="5" height="26"/></g>
+  <text x="20" y="258" font-size="12" fill="#5f6670">색칠한 칸 = PF, 칸 안의 굵은 줄 = PO(FDD의 subframe 위치). 점선 칸은 PF가 아닌 프레임입니다.</text>
+  <text x="20" y="278" font-size="12" fill="#5f6670">한 cycle(128프레임) 안의 PO 수는 위에서부터 512개, 128개, 32개 = nB.</text>
+</svg>
+<figcaption>nB는 한 cycle 안의 PO 총수입니다. nB가 T보다 크면 PF 안의 PO가 늘고(Ns), 작으면 PF가 띄엄띄엄 놓입니다(T div N = 4).</figcaption>
+</figure>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=60">메인 책 p.44–45</a> (2.9)</span>
+<p>메인 책은 "PO는 IMSI를 써서 단말마다 흩어지게 배정된다"고만 하고, 계산은 참고 문헌 [1](TS 36.304)을 보라고 합니다.</p>
+<p><span class="check diff">책에 빠진 디테일</span> 책 2.9절에는 다음이 없습니다. ① 두 식과 다섯 변수(T, nB, N, Ns, UE_ID), ② <b>nB</b>라는 파라미터와 그것이 Paging 용량을 정한다는 점, ③ T가 UE specific DRX와 기본값 가운데 <b>짧은 쪽</b>이라는 규칙, ④ USIM이 없을 때 UE_ID = 0, ⑤ IMSI를 십진수로 읽는다는 규칙. 다섯 가지 모두 §7.1의 본문입니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 무선 노트</span>
+<ul>
+  <li><a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-9">📡 무선 노트 2.9절</a>에 다른 숫자(UE_ID = 722)로 푼 예가 있습니다.</li>
+  <li>TS 24.301 v10.15.0 §5.5.3.2.2(<a href="../../specs/4G/ts_124301v101500p.pdf#page=103">PDF p.103</a>): 단말이 2G/3G에 있을 때 이미 DRX parameter를 알렸다면, LTE로 들어와 하는 TAU에는 UE specific DRX parameter를 넣지 않습니다("the UE shall not include …"). 같은 IE가 2G/3G의 DRX 값도 함께 싣기 때문입니다.</li>
+  <li>TS 24.008의 DRX parameter IE는 Rel-19판(v19.5.0)으로 확인했습니다. <span class="check diff">확인하지 못함</span> Rel-10판 24.008에서 S1 mode의 값이 같은 넷(32, 64, 128, 256)인지는 그 판을 받지 않아 대조하지 못했습니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 9.5 ============================ -->
+<h2 id="s5"><span class="num">9.5</span>Subframe Patterns와 계산 예 (§7.2)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — §7.2 Subframe Patterns</span>
+<p>§7.2는 본문 없이 표 두 개뿐입니다. i_s(순번)를 <b>subframe 번호</b>로 바꿔 줍니다.</p>
+<table>
+  <tr><th colspan="5">FDD:</th></tr>
+  <tr><th>Ns</th><th>PO when i_s=0</th><th>PO when i_s=1</th><th>PO when i_s=2</th><th>PO when i_s=3</th></tr>
+  <tr><td>1</td><td><b>9</b></td><td>N/A</td><td>N/A</td><td>N/A</td></tr>
+  <tr><td>2</td><td><b>4</b></td><td><b>9</b></td><td>N/A</td><td>N/A</td></tr>
+  <tr><td>4</td><td><b>0</b></td><td><b>4</b></td><td><b>5</b></td><td><b>9</b></td></tr>
+</table>
+<table>
+  <tr><th colspan="5">TDD (all UL/DL configurations):</th></tr>
+  <tr><th>Ns</th><th>PO when i_s=0</th><th>PO when i_s=1</th><th>PO when i_s=2</th><th>PO when i_s=3</th></tr>
+  <tr><td>1</td><td><b>0</b></td><td>N/A</td><td>N/A</td><td>N/A</td></tr>
+  <tr><td>2</td><td><b>0</b></td><td><b>5</b></td><td>N/A</td><td>N/A</td></tr>
+  <tr><td>4</td><td><b>0</b></td><td><b>1</b></td><td><b>5</b></td><td><b>6</b></td></tr>
+</table>
+<p class="src">— TS 36.304 v10.9.0 §7.2 Subframe Patterns · <a href="../../specs/4G/ts_136304v100900p.pdf#page=30">PDF p.30</a> (FDD 표), <a href="../../specs/4G/ts_136304v100900p.pdf#page=31">p.31</a> (TDD 표). 표의 숫자는 PDF에서 뽑은 글자로 확인했습니다.</p>
+<ul>
+  <li><b>읽는 법</b>: Ns로 행을 고르고 i_s로 열을 고릅니다. 칸의 숫자가 PO의 subframe 번호(0~9)입니다. N/A는 그 Ns에서는 나올 수 없는 i_s입니다(i_s는 0 ~ Ns−1).</li>
+  <li><b>FDD는 0, 4, 5, 9만</b>, <b>TDD는 0, 1, 5, 6만</b> 씁니다. PO가 올 수 있는 subframe은 프레임의 10개 가운데 4개뿐입니다. 그래서 Ns의 최댓값이 4이고 nB의 최댓값이 4T입니다.</li>
+  <li><b>TDD (all UL/DL configurations)</b>: TDD는 설정에 따라 어떤 subframe이 uplink가 됩니다. 표의 0, 1, 5, 6은 "모든 UL/DL 설정"에 쓴다고 적혀 있으니, 어느 설정에서도 PDCCH를 받을 수 있는 자리를 고른 것으로 읽을 수 있습니다. <span class="check diff">확인하지 못함</span> 이 네 subframe이 모든 TDD 설정에서 downlink 또는 special subframe인지는 TS 36.211의 표로 대조하지 않았습니다.</li>
+</ul>
+
+<h3>계산 예 — IMSI 하나로 네 가지 설정</h3>
+<p>단말의 IMSI를 <code>450061122334455</code>라고 합시다(예로 만든 번호). 먼저 UE_ID입니다.</p>
+<pre class="asn">IMSI   = 450061122334455                 <span class="c">-- 십진수로 읽음</span>
+1024 × 439512814779 = 450061122333696
+UE_ID  = 450061122334455 − 450061122333696 = <span class="h">759</span>    <span class="c">-- IMSI mod 1024</span></pre>
+
+<h3>예 1 — nB = T (defaultPagingCycle = rf128, nB = oneT, UE specific DRX 없음)</h3>
+<table>
+  <tr><th>단계</th><th>계산</th><th>결과</th></tr>
+  <tr><td>T</td><td>UE specific DRX가 없으므로 기본값</td><td><b>128</b></td></tr>
+  <tr><td>nB</td><td>oneT = 1 × 128</td><td>128</td></tr>
+  <tr><td>N</td><td>min(128, 128)</td><td>128</td></tr>
+  <tr><td>Ns</td><td>max(1, 128/128)</td><td>1</td></tr>
+  <tr><td>T div N</td><td>128 div 128</td><td>1</td></tr>
+  <tr><td>UE_ID mod N</td><td>759 mod 128 = 759 − 5×128</td><td>119</td></tr>
+  <tr><td><b>PF</b></td><td>SFN mod 128 = 1 × 119</td><td>SFN = <b>119</b>, 247, 375, 503, 631, 759, 887, 1015</td></tr>
+  <tr><td>i_s</td><td>floor(759/128) mod 1 = 5 mod 1</td><td>0</td></tr>
+  <tr><td><b>PO</b></td><td>표: Ns = 1, i_s = 0</td><td>FDD <b>subframe 9</b> · TDD subframe 0</td></tr>
+</table>
+<p>이 단말은 FDD 셀에서 SFN 119의 subframe 9에 깨어나고, 128프레임(1.28초) 뒤 SFN 247의 subframe 9에 다시 깨어납니다. SFN이 한 바퀴(0~1023) 도는 10.24초 동안 여덟 번입니다.</p>
+
+<h3>예 2 — nB = 4T (rf128, nB = fourT)</h3>
+<table>
+  <tr><th>단계</th><th>계산</th><th>결과</th></tr>
+  <tr><td>T</td><td>기본값</td><td><b>128</b></td></tr>
+  <tr><td>nB</td><td>fourT = 4 × 128</td><td>512</td></tr>
+  <tr><td>N</td><td>min(128, 512)</td><td>128</td></tr>
+  <tr><td>Ns</td><td>max(1, 512/128)</td><td><b>4</b></td></tr>
+  <tr><td><b>PF</b></td><td>SFN mod 128 = (128 div 128) × (759 mod 128) = 1 × 119</td><td>SFN mod 128 = <b>119</b> (예 1과 같음)</td></tr>
+  <tr><td>i_s</td><td>floor(759/128) mod 4 = 5 mod 4</td><td><b>1</b></td></tr>
+  <tr><td><b>PO</b></td><td>표: Ns = 4, i_s = 1</td><td>FDD <b>subframe 4</b> · TDD <b>subframe 1</b></td></tr>
+</table>
+<p>PF는 예 1과 같고 PO만 달라졌습니다. 예 1에서는 UE_ID mod 128 = 119인 단말 여덟 무리(UE_ID = 119, 247, 375, …, 1015)가 모두 subframe 9 하나를 함께 썼습니다. 예 2에서는 이들이 몫(0~7)을 4로 나눈 나머지에 따라 <b>네 subframe(0, 4, 5, 9)으로 갈라집니다</b>. 한 PO에 몰리는 단말이 4분의 1로 줄어듭니다.</p>
+
+<h3>예 3 — nB = T/4 (rf128, nB = quarterT)</h3>
+<table>
+  <tr><th>단계</th><th>계산</th><th>결과</th></tr>
+  <tr><td>T</td><td>기본값</td><td><b>128</b></td></tr>
+  <tr><td>nB</td><td>quarterT = 128/4</td><td>32</td></tr>
+  <tr><td>N</td><td>min(128, 32)</td><td><b>32</b></td></tr>
+  <tr><td>Ns</td><td>max(1, 32/128) = max(1, 0.25)</td><td>1</td></tr>
+  <tr><td>T div N</td><td>128 div 32</td><td><b>4</b></td></tr>
+  <tr><td>UE_ID mod N</td><td>759 mod 32 = 759 − 23×32</td><td>23</td></tr>
+  <tr><td><b>PF</b></td><td>SFN mod 128 = 4 × 23</td><td>SFN mod 128 = <b>92</b> → SFN = 92, 220, 348, 476, 604, 732, 860, 988</td></tr>
+  <tr><td>i_s</td><td>floor(759/32) mod 1 = 23 mod 1</td><td>0</td></tr>
+  <tr><td><b>PO</b></td><td>표: Ns = 1, i_s = 0</td><td>FDD <b>subframe 9</b> · TDD subframe 0</td></tr>
+</table>
+<p>PF가 119에서 92로 바뀌었습니다. 이 셀에서 PF는 4의 배수 프레임(SFN mod 128 = 0, 4, 8, …, 124)에만 옵니다. 92 = 4 × 23이 그 가운데 하나입니다. 단말이 깨는 횟수는 예 1과 같습니다(cycle마다 한 번). 달라진 것은 <b>셀 쪽</b>입니다. Paging이 나갈 수 있는 subframe이 cycle마다 128개에서 32개로 줄고, 한 PO를 함께 쓰는 단말은 네 배가 됩니다.</p>
+
+<h3>예 4 — UE specific DRX가 있을 때 (rf128, nB = fourT, 단말이 NAS로 T = 64를 알림)</h3>
+<table>
+  <tr><th>단계</th><th>계산</th><th>결과</th></tr>
+  <tr><td>T</td><td>min(UE specific 64, 기본값 128)</td><td><b>64</b></td></tr>
+  <tr><td>nB</td><td>fourT = 4 × T = 4 × 64</td><td>256</td></tr>
+  <tr><td>N</td><td>min(64, 256)</td><td>64</td></tr>
+  <tr><td>Ns</td><td>max(1, 256/64)</td><td>4</td></tr>
+  <tr><td>UE_ID mod N</td><td>759 mod 64 = 759 − 11×64</td><td>55</td></tr>
+  <tr><td><b>PF</b></td><td>SFN mod 64 = (64 div 64) × 55</td><td>SFN mod 64 = <b>55</b> → SFN = 55, 119, 183, 247, …</td></tr>
+  <tr><td>i_s</td><td>floor(759/64) mod 4 = 11 mod 4</td><td><b>3</b></td></tr>
+  <tr><td><b>PO</b></td><td>표: Ns = 4, i_s = 3</td><td>FDD <b>subframe 9</b> · TDD <b>subframe 6</b></td></tr>
+</table>
+<p>같은 셀, 같은 IMSI인데 예 2와 PO가 다릅니다(subframe 4 → 9). T가 바뀌면 N이 바뀌고, 그러면 몫과 나머지가 다 바뀌기 때문입니다. 단말은 이제 0.64초마다 깨어납니다. eNB도 이 단말에 대해서는 T = 64로 계산해야 같은 PO에 이릅니다.</p>
+<p>거꾸로 단말이 T = 256을 알렸다면 T = min(256, 128) = <b>128</b>이고 결과는 예 2와 같습니다. 기본값보다 긴 요청은 효과가 없습니다.</p>
+<table>
+  <tr><th>예</th><th>T</th><th>nB</th><th>N</th><th>Ns</th><th>PF (SFN mod T)</th><th>i_s</th><th>PO (FDD)</th><th>PO (TDD)</th></tr>
+  <tr><td>1</td><td>128</td><td>T = 128</td><td>128</td><td>1</td><td>119</td><td>0</td><td>9</td><td>0</td></tr>
+  <tr><td>2</td><td>128</td><td>4T = 512</td><td>128</td><td>4</td><td>119</td><td>1</td><td>4</td><td>1</td></tr>
+  <tr><td>3</td><td>128</td><td>T/4 = 32</td><td>32</td><td>1</td><td>92</td><td>0</td><td>9</td><td>0</td></tr>
+  <tr><td>4</td><td>64</td><td>4T = 256</td><td>64</td><td>4</td><td>55</td><td>3</td><td>9</td><td>6</td></tr>
+</table>
+<p class="src">네 예의 산수는 node로 다시 계산해 맞추었습니다(IMSI는 BigInt로 나머지를 구함).</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 하필 0, 4, 5, 9번 subframe</span>
+<p class="q">Q. subframe은 10개인데 왜 PO는 네 자리에만 올 수 있고, 그것도 FDD는 0·4·5·9, TDD는 0·1·5·6일까?</p>
+<p>spec은 표만 주고 이유를 적지 않습니다. 그런데 다른 표 하나와 나란히 놓으면 무늬가 보입니다. SIB2는 일부 subframe을 <b>MBSFN subframe</b>(MBMS 방송 등에 떼어 주는 자리)으로 지정할 수 있는데, 지정할 수 있는 자리가 정해져 있습니다.</p>
+<blockquote class="spec-quote">FDD: The first/leftmost bit defines the MBSFN allocation for subframe #1, the second bit for #2, third bit for #3 , fourth bit for #6, fifth bit for #7, sixth bit for #8.<br>
+TDD: The first/leftmost bit defines the allocation for subframe #3, the second bit for #4, third bit for #7, fourth bit for #8, fifth bit for #9. Uplink subframes are not allocated. The last bit is not used.
+<span class="cite">— TS 36.331 v10.22.0 §6.3.7 MBSFN-SubframeConfig field descriptions (oneFrame) · <a href="../../specs/4G/ts_136331v102200p.pdf#page=251">PDF p.251</a></span></blockquote>
+<table>
+  <tr><th></th><th>MBSFN으로 내줄 수 있는 subframe</th><th>PO가 올 수 있는 subframe (§7.2)</th></tr>
+  <tr><td>FDD</td><td>1, 2, 3, 6, 7, 8</td><td><b>0, 4, 5, 9</b></td></tr>
+  <tr><td>TDD</td><td>3, 4, 7, 8, 9</td><td><b>0, 1, 5, 6</b></td></tr>
+</table>
+<p>두 집합이 <b>겹치지 않습니다.</b> FDD에서는 10개를 정확히 둘로 가릅니다. 곧 PO는 "방송용으로 내줄 수 없는, 언제나 보통의 downlink로 남는 자리"에만 놓여 있습니다. 셀이 MBSFN을 어떻게 설정하든 Paging 자리가 사라지지 않습니다. 단말은 MBSFN 설정을 몰라도 PO를 계산할 수 있습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 224" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="200" y="22" font-size="12" fill="#5f6670">subframe 번호 →</text>
+  <text x="14" y="56" font-weight="700">FDD</text>
+  <rect x="200" y="32" width="52" height="38" fill="#7a4bb5" stroke="#7a4bb5"/><text x="226" y="56" text-anchor="middle" fill="#fff" font-weight="700">0</text>
+  <rect x="252" y="32" width="52" height="38" fill="#ffffff" stroke="#9aa3ad"/><g opacity="0.18"><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18" keyTimes="0;0.25;0.4;0.85;1"/><rect x="252" y="32" width="52" height="38" fill="#c27a12"/></g><text x="278" y="56" text-anchor="middle">1</text>
+  <rect x="304" y="32" width="52" height="38" fill="#ffffff" stroke="#9aa3ad"/><g opacity="0.18"><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18" keyTimes="0;0.25;0.4;0.85;1"/><rect x="304" y="32" width="52" height="38" fill="#c27a12"/></g><text x="330" y="56" text-anchor="middle">2</text>
+  <rect x="356" y="32" width="52" height="38" fill="#ffffff" stroke="#9aa3ad"/><g opacity="0.18"><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18" keyTimes="0;0.25;0.4;0.85;1"/><rect x="356" y="32" width="52" height="38" fill="#c27a12"/></g><text x="382" y="56" text-anchor="middle">3</text>
+  <rect x="408" y="32" width="52" height="38" fill="#7a4bb5" stroke="#7a4bb5"/><text x="434" y="56" text-anchor="middle" fill="#fff" font-weight="700">4</text>
+  <rect x="460" y="32" width="52" height="38" fill="#7a4bb5" stroke="#7a4bb5"/><text x="486" y="56" text-anchor="middle" fill="#fff" font-weight="700">5</text>
+  <rect x="512" y="32" width="52" height="38" fill="#ffffff" stroke="#9aa3ad"/><g opacity="0.18"><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18" keyTimes="0;0.25;0.4;0.85;1"/><rect x="512" y="32" width="52" height="38" fill="#c27a12"/></g><text x="538" y="56" text-anchor="middle">6</text>
+  <rect x="564" y="32" width="52" height="38" fill="#ffffff" stroke="#9aa3ad"/><g opacity="0.18"><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18" keyTimes="0;0.25;0.4;0.85;1"/><rect x="564" y="32" width="52" height="38" fill="#c27a12"/></g><text x="590" y="56" text-anchor="middle">7</text>
+  <rect x="616" y="32" width="52" height="38" fill="#ffffff" stroke="#9aa3ad"/><g opacity="0.18"><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18" keyTimes="0;0.25;0.4;0.85;1"/><rect x="616" y="32" width="52" height="38" fill="#c27a12"/></g><text x="642" y="56" text-anchor="middle">8</text>
+  <rect x="668" y="32" width="52" height="38" fill="#7a4bb5" stroke="#7a4bb5"/><text x="694" y="56" text-anchor="middle" fill="#fff" font-weight="700">9</text>
+  <text x="14" y="116" font-weight="700">TDD</text>
+  <rect x="200" y="92" width="52" height="38" fill="#7a4bb5" stroke="#7a4bb5"/><text x="226" y="116" text-anchor="middle" fill="#fff" font-weight="700">0</text>
+  <rect x="252" y="92" width="52" height="38" fill="#7a4bb5" stroke="#7a4bb5"/><text x="278" y="116" text-anchor="middle" fill="#fff" font-weight="700">1</text>
+  <rect x="304" y="92" width="52" height="38" fill="#f1f3f5" stroke="#9aa3ad"/><text x="330" y="116" text-anchor="middle" fill="#5f6670">2</text>
+  <rect x="356" y="92" width="52" height="38" fill="#ffffff" stroke="#9aa3ad"/><g opacity="0.18"><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18" keyTimes="0;0.25;0.4;0.85;1"/><rect x="356" y="92" width="52" height="38" fill="#c27a12"/></g><text x="382" y="116" text-anchor="middle">3</text>
+  <rect x="408" y="92" width="52" height="38" fill="#ffffff" stroke="#9aa3ad"/><g opacity="0.18"><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18" keyTimes="0;0.25;0.4;0.85;1"/><rect x="408" y="92" width="52" height="38" fill="#c27a12"/></g><text x="434" y="116" text-anchor="middle">4</text>
+  <rect x="460" y="92" width="52" height="38" fill="#7a4bb5" stroke="#7a4bb5"/><text x="486" y="116" text-anchor="middle" fill="#fff" font-weight="700">5</text>
+  <rect x="512" y="92" width="52" height="38" fill="#7a4bb5" stroke="#7a4bb5"/><text x="538" y="116" text-anchor="middle" fill="#fff" font-weight="700">6</text>
+  <rect x="564" y="92" width="52" height="38" fill="#ffffff" stroke="#9aa3ad"/><g opacity="0.18"><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18" keyTimes="0;0.25;0.4;0.85;1"/><rect x="564" y="92" width="52" height="38" fill="#c27a12"/></g><text x="590" y="116" text-anchor="middle">7</text>
+  <rect x="616" y="92" width="52" height="38" fill="#ffffff" stroke="#9aa3ad"/><g opacity="0.18"><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18" keyTimes="0;0.25;0.4;0.85;1"/><rect x="616" y="92" width="52" height="38" fill="#c27a12"/></g><text x="642" y="116" text-anchor="middle">8</text>
+  <rect x="668" y="92" width="52" height="38" fill="#ffffff" stroke="#9aa3ad"/><g opacity="0.18"><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18" keyTimes="0;0.25;0.4;0.85;1"/><rect x="668" y="92" width="52" height="38" fill="#c27a12"/></g><text x="694" y="116" text-anchor="middle">9</text>
+  <rect x="14" y="150" width="16" height="14" fill="#7a4bb5"/><text x="36" y="162" font-size="12">PO가 올 수 있는 자리 (§7.2)</text>
+  <rect x="250" y="150" width="16" height="14" fill="#c27a12"/><text x="272" y="162" font-size="12">MBSFN으로 내줄 수 있는 자리 (36.331 oneFrame의 비트)</text>
+  <text x="14" y="190" font-size="12" fill="#5f6670">주황이 켜지든 꺼지든 보라 자리는 그대로입니다. 두 색이 같은 칸에 놓이는 일이 없습니다.</text>
+  <text x="14" y="210" font-size="12" fill="#5f6670">TDD의 회색 2번 칸은 두 표 어디에도 없는 자리입니다.</text>
+</svg>
+<figcaption>움직이는 그림: 주황이 켜지는 것은 셀이 그 subframe들을 MBSFN으로 설정한 경우입니다(실제로는 일부만 켤 수도 있습니다). 어느 경우에도 PO 자리(보라)는 가려지지 않습니다.</figcaption>
+</figure>
+<p>표의 채우는 순서에도 뜻이 보입니다. FDD에서 Ns = 1이면 9, Ns = 2이면 4와 9, Ns = 4이면 0·4·5·9입니다. PO가 적을 때는 subframe 0과 5를 피합니다. 이 두 자리에는 동기 신호가 실리고 subframe 0에는 MIB도 실리므로, Paging까지 얹으면 자리가 비좁아진다고 볼 수 있습니다.</p>
+<ul class="think">
+  <li>TDD 표는 Ns = 1일 때 subframe 0을 씁니다. FDD와 달리 0을 먼저 쓰는 까닭은 무엇일까요? (TDD에서 어떤 설정에서도 downlink인 자리가 몇 개인지 생각해 보세요.)</li>
+  <li>PO 자리를 네 개보다 늘릴 수 있었다면 nB의 최댓값은 얼마가 되었을까요? 그 대신 무엇을 잃었을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 두 표의 숫자는 TS 36.304 §7.2와 TS 36.331 §6.3.7에 있는 그대로입니다. "MBSFN과 겹치지 않게 골랐다", "동기 신호가 있는 0과 5를 뒤로 미뤘다"는 것은 두 표를 견주어 얻은 <b>이 노트의 공학적 해석</b>이고, spec에 이유로 적혀 있지 않습니다. subframe 0과 5의 동기 신호, subframe 0의 MIB는 이 단원에서 TS 36.211 원문으로 대조하지 않았습니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — 방송 시간표에서 내 칸 찾기</span>
+<p>방송 시간표의 한 줄(PF)은 10칸(subframe)입니다. 방송은 <b>정해진 네 칸에서만</b> 나갑니다. 우리 캠핑장 체인(FDD)은 0, 4, 5, 9번 칸, 다른 체인(TDD)은 0, 1, 5, 6번 칸입니다. 회원번호로 "몇 번째 줄"(PF)과 "그 줄의 몇 번째 방송 칸"(i_s)이 정해집니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 330" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="20" y="22" font-weight="700">UE_ID = 759인 단말의 PO (보라 = 내 PO, 연보라 = 같은 PF의 다른 PO)</text>
+  <g font-size="12" fill="#5f6670" text-anchor="middle">
+    <text x="330" y="48">0</text><text x="372" y="48">1</text><text x="414" y="48">2</text><text x="456" y="48">3</text><text x="498" y="48">4</text><text x="540" y="48">5</text><text x="582" y="48">6</text><text x="624" y="48">7</text><text x="666" y="48">8</text><text x="708" y="48">9</text>
+  </g>
+  <text x="300" y="48" text-anchor="end" font-size="12" fill="#5f6670">subframe →</text>
+
+  <defs>
+    <g id="row10" fill="#ffffff" stroke="#9aa3ad">
+      <rect x="309" y="0" width="42" height="36"/><rect x="351" y="0" width="42" height="36"/><rect x="393" y="0" width="42" height="36"/><rect x="435" y="0" width="42" height="36"/><rect x="477" y="0" width="42" height="36"/><rect x="519" y="0" width="42" height="36"/><rect x="561" y="0" width="42" height="36"/><rect x="603" y="0" width="42" height="36"/><rect x="645" y="0" width="42" height="36"/><rect x="687" y="0" width="42" height="36"/>
+    </g>
+  </defs>
+
+  <!-- ex1 -->
+  <text x="20" y="74" font-weight="700">예 1 · FDD · nB = T</text>
+  <text x="20" y="91" font-size="12" fill="#5f6670">PF: SFN 119 · Ns = 1 · i_s = 0</text>
+  <use href="#row10" y="58"/>
+  <rect x="687" y="58" width="42" height="36" fill="#7a4bb5" stroke="#7a4bb5"/>
+  <text x="708" y="81" text-anchor="middle" fill="#ffffff" font-weight="700">PO</text>
+
+  <!-- ex2 FDD -->
+  <text x="20" y="130" font-weight="700">예 2 · FDD · nB = 4T</text>
+  <text x="20" y="147" font-size="12" fill="#5f6670">PF: SFN 119 · Ns = 4 · i_s = 1</text>
+  <use href="#row10" y="114"/>
+  <g fill="#f4effb" stroke="#7a4bb5"><rect x="309" y="114" width="42" height="36"/><rect x="519" y="114" width="42" height="36"/><rect x="687" y="114" width="42" height="36"/></g>
+  <rect x="477" y="114" width="42" height="36" fill="#7a4bb5" stroke="#7a4bb5"/>
+  <text x="498" y="137" text-anchor="middle" fill="#ffffff" font-weight="700">PO</text>
+  <g font-size="11" fill="#7a4bb5" text-anchor="middle"><text x="330" y="137">i_s 0</text><text x="540" y="137">i_s 2</text><text x="708" y="137">i_s 3</text></g>
+
+  <!-- ex2 TDD -->
+  <text x="20" y="186" font-weight="700">예 2 · TDD · nB = 4T</text>
+  <text x="20" y="203" font-size="12" fill="#5f6670">PF: SFN 119 · Ns = 4 · i_s = 1</text>
+  <use href="#row10" y="170"/>
+  <g fill="#f4effb" stroke="#7a4bb5"><rect x="309" y="170" width="42" height="36"/><rect x="519" y="170" width="42" height="36"/><rect x="561" y="170" width="42" height="36"/></g>
+  <rect x="351" y="170" width="42" height="36" fill="#7a4bb5" stroke="#7a4bb5"/>
+  <text x="372" y="193" text-anchor="middle" fill="#ffffff" font-weight="700">PO</text>
+  <g font-size="11" fill="#7a4bb5" text-anchor="middle"><text x="330" y="193">i_s 0</text><text x="540" y="193">i_s 2</text><text x="582" y="193">i_s 3</text></g>
+
+  <!-- ex4 -->
+  <text x="20" y="242" font-weight="700">예 4 · FDD · T = 64, nB = 4T</text>
+  <text x="20" y="259" font-size="12" fill="#5f6670">PF: SFN 55 · Ns = 4 · i_s = 3</text>
+  <use href="#row10" y="226"/>
+  <g fill="#f4effb" stroke="#7a4bb5"><rect x="309" y="226" width="42" height="36"/><rect x="477" y="226" width="42" height="36"/><rect x="519" y="226" width="42" height="36"/></g>
+  <rect x="687" y="226" width="42" height="36" fill="#7a4bb5" stroke="#7a4bb5"/>
+  <text x="708" y="249" text-anchor="middle" fill="#ffffff" font-weight="700">PO</text>
+  <g font-size="11" fill="#7a4bb5" text-anchor="middle"><text x="330" y="249">i_s 0</text><text x="498" y="249">i_s 1</text><text x="540" y="249">i_s 2</text></g>
+
+  <text x="20" y="294" font-size="12" fill="#5f6670">FDD의 PO 자리는 subframe 0, 4, 5, 9 / TDD의 PO 자리는 subframe 0, 1, 5, 6 (§7.2의 Ns = 4 행).</text>
+  <text x="20" y="314" font-size="12" fill="#5f6670">예 3(nB = T/4)은 PF가 SFN 92로 옮겨질 뿐 칸 모양은 예 1과 같습니다.</text>
+</svg>
+<figcaption>§7.2의 표를 프레임 한 장 위에 놓은 그림. 네 줄 모두 같은 IMSI입니다. 설정이 바뀌면 같은 단말의 PO가 옮겨 갑니다.</figcaption>
+</figure>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=60">메인 책 p.45</a> (2.9)</span>
+<p><span class="check diff">책에 빠진 디테일</span> 메인 책에는 subframe pattern 표와 계산 예가 없습니다. "PO들이 subframe에 걸쳐 흩어진다"는 한 문장이 이 표를 가리킵니다. 실제로는 아무 subframe에나 흩어지는 것이 아니라 <b>FDD는 0, 4, 5, 9, TDD는 0, 1, 5, 6</b>의 네 자리에만 놓입니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 무선 노트</span>
+<ul>
+  <li><a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-9">📡 무선 노트 2.9절</a>의 예(UE_ID = 722, nB = T와 T/2)와 견주어 보세요. 식은 같고 숫자만 다릅니다.</li>
+  <li>재선택을 위한 측정도 DRX cycle에 맞춰 합니다. 측정 주기를 "DRX cycle의 몇 배"로 정한 요구사항은 TS 36.133에 있습니다(단원 6에서 다룸). T가 짧으면 Paging뿐 아니라 측정도 잦아집니다.</li>
+  <li>최신판(v19.3.0)의 §7.2에는 표가 넷으로 늘었습니다. MPDCCH로 Paging을 받는 단말용 표가 더해졌습니다(＋ 절).</li>
+</ul>
+</div>
+
+<!-- ============================ 9.6 ============================ -->
+<h2 id="s6"><span class="num">9.6</span>Logged measurements (§8)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — §8 Logged measurements</span>
+<blockquote class="spec-quote">The UE may be configured to perform logging of measurement results in RRC_IDLE mode with the LoggedMeasurementsConfiguration message as specified in TS 36.331 [3]. This configuration is valid while the logging duration timer is running.<br><br>
+If the configuration of logged measurements is valid, the UE shall perform logging of measurement results if all of the following conditions are met:<br>
+- The UE is in camped normally state in RRC_IDLE mode;<br>
+- RPLMN of the UE is the same as the RPLMN at the point of time of LoggedMeasurementConfiguration message reception;<br>
+- The UE is camped on a cell belonging to the areaConfiguration (see TS 36.331 [3]), if configured;<br>
+- The UE is camped on the RAT where the logged measurement configuration was received.<br>
+Otherwise, the logging of measurement results shall be suspended.<br>
+NOTE: Even if logging of measurement results is suspended, the logging duration timer and time stamp will continue, and the logged measurement configuration and corresponding log are kept.
+<span class="cite">— TS 36.304 v10.9.0 §8 Logged measurements · <a href="../../specs/4G/ts_136304v100900p.pdf#page=31">PDF p.31</a> (첫 문장의 "LoggedMeasurement<b>s</b>Configuration"은 원문의 철자. 36.331의 메시지 이름은 LoggedMeasurementConfiguration)</span></blockquote>
+<p>이 절은 Rel-10에 새로 들어왔습니다(Annex B의 변경 이력: "36.304 CR on MDT", 9.5.0 → 10.0.0). 사업자가 차를 몰고 다니며 전파를 재는 일(drive test)을 줄이려고, <b>보통 단말이 Idle에서 잰 값을 적어 두었다가 나중에 내게</b> 하는 기능입니다. 이름이 MDT(Minimization of Drive Tests)입니다.</p>
+<p>구조는 "설정이 유효한가" → "네 조건이 모두 맞는가"의 두 겹입니다.</p>
+<pre class="asn"><span class="k">if</span>   logging duration timer가 돌고 있다          <span class="c">-- 설정이 유효(valid)</span>
+  <span class="k">if</span>   ① RRC_IDLE의 <span class="h">camped normally</span> 상태
+  <span class="k">and</span>  ② 지금의 RPLMN = 설정을 받았을 때의 RPLMN
+  <span class="k">and</span>  ③ camp한 셀이 areaConfiguration에 속함     <span class="c">-- areaConfiguration이 설정된 경우에만 따짐</span>
+  <span class="k">and</span>  ④ 설정을 받은 RAT에 camp 중
+  <span class="k">then</span> 측정 결과를 <span class="h">기록</span>
+  <span class="k">else</span> 기록을 <span class="h">중단(suspend)</span>                       <span class="c">-- 타이머와 time stamp는 계속 감. 설정과 기록은 보관</span></pre>
+<table>
+  <tr><th>조건</th><th>풀이</th></tr>
+  <tr><td>① camped normally</td><td>suitable cell에 camp한 정상 상태에서만 적습니다. "camped on any cell"(긴급 호만 가능)이나 셀을 찾는 중에는 적지 않습니다(상태는 단원 4).</td></tr>
+  <tr><td>② 같은 RPLMN</td><td>RPLMN은 등록된 PLMN입니다. 설정을 준 사업자의 망에 있을 때만 적습니다. 다른 사업자 망으로 넘어가면 멈춥니다.</td></tr>
+  <tr><td>③ areaConfiguration</td><td>사업자가 "이 구역에서만 재라"고 정할 수 있습니다. "if configured"이므로 정하지 않았으면 이 조건은 없는 것입니다.</td></tr>
+  <tr><td>④ 같은 RAT</td><td>LTE에서 받은 설정은 LTE 셀에 camp했을 때만 씁니다. 3G로 재선택하면 멈춥니다.</td></tr>
+  <tr><td>Otherwise … suspended</td><td>넷 중 하나라도 어긋나면 <b>멈춥니다. 지우지 않습니다.</b></td></tr>
+  <tr><td>NOTE</td><td>멈춘 동안에도 <b>타이머는 흐릅니다.</b> 조건이 다시 맞으면 이어서 적습니다. 타이머가 다 가면 설정은 끝납니다.</td></tr>
+</table>
+
+<h3>설정 메시지 — 36.331의 LoggedMeasurementConfiguration</h3>
+<pre class="asn">LoggedMeasurementConfiguration-r10-IEs ::= <span class="k">SEQUENCE</span> {
+    traceReference-r10              TraceReference-r10,
+    traceRecordingSessionRef-r10    <span class="k">OCTET STRING</span> (<span class="k">SIZE</span> (2)),
+    tce-Id-r10                      <span class="k">OCTET STRING</span> (<span class="k">SIZE</span> (1)),
+    absoluteTimeInfo-r10            AbsoluteTimeInfo-r10,                 <span class="c">-- 기준 시각</span>
+    <span class="h">areaConfiguration-r10</span>           AreaConfiguration-r10   <span class="k">OPTIONAL</span>,     <span class="c">-- 조건 ③의 구역</span>
+    <span class="h">loggingDuration-r10</span>             LoggingDuration-r10,                  <span class="c">-- 타이머 T330의 값</span>
+    <span class="h">loggingInterval-r10</span>             LoggingInterval-r10,                  <span class="c">-- 적는 간격</span>
+    nonCriticalExtension            <span class="k">SEQUENCE</span> {}             <span class="k">OPTIONAL</span>
+}
+AreaConfiguration-r10 ::= <span class="k">CHOICE</span> {
+    cellGlobalIdList-r10            CellGlobalIdList-r10,                 <span class="c">-- 셀 목록 (최대 32개)</span>
+    trackingAreaCodeList-r10        TrackingAreaCodeList-r10              <span class="c">-- 또는 TA 목록</span>
+}
+LoggingDuration-r10 ::= <span class="k">ENUMERATED</span> { min10, min20, min40, min60, min90, min120, spare2, spare1 }
+LoggingInterval-r10 ::= <span class="k">ENUMERATED</span> { ms1280, ms2560, ms5120, ms10240, ms20480,
+                                    ms30720, ms40960, ms61440 }</pre>
+<p class="src">— TS 36.331 v10.22.0 §6.2.2 LoggedMeasurementConfiguration · <a href="../../specs/4G/ts_136331v102200p.pdf#page=118">PDF p.118–119</a>, AreaConfiguration · <a href="../../specs/4G/ts_136331v102200p.pdf#page=233">p.233</a>, LoggingDuration · LoggingInterval · <a href="../../specs/4G/ts_136331v102200p.pdf#page=234">p.234</a></p>
+<blockquote class="spec-quote">The purpose of this procedure is to configure the UE to perform logging of measurement results while in RRC_IDLE. The procedure applies to logged measurements capable UEs that are in RRC_CONNECTED.
+<span class="cite">— TS 36.331 v10.22.0 §5.6.6.1 General · <a href="../../specs/4G/ts_136331v102200p.pdf#page=99">PDF p.99</a></span></blockquote>
+<ul>
+  <li><b>설정은 CONNECTED에서 받고, 기록은 IDLE에서 합니다.</b> 메시지는 SRB1, DCCH로 옵니다. 받은 단말은 타이머 <b>T330</b>을 loggingDuration 값으로 시작합니다(§5.6.6.3, <a href="../../specs/4G/ts_136331v102200p.pdf#page=100">PDF p.100</a>). 36.304가 "logging duration timer"라고 부른 것이 T330입니다.</li>
+  <li><b>loggingDuration</b>: 10분 ~ 120분. <b>loggingInterval</b>: 1.28초 ~ 61.44초. 간격의 값들이 1.28초의 배수로, DRX cycle의 값과 같은 꼴입니다.</li>
+  <li>T330이 끝나면 설정(VarLogMeasConfig)은 지우지만 기록은 남깁니다. 기록은 T330이 끝나고 <b>48시간</b> 뒤부터 지워도 됩니다(§5.6.6.4, <a href="../../specs/4G/ts_136331v102200p.pdf#page=100">PDF p.100</a>).</li>
+</ul>
+<p>기록할 때의 동작은 36.331 §5.6.8.2에 있습니다. 36.304 §8의 조건이 여기에 다시 나옵니다.</p>
+<blockquote class="spec-quote">While T330 is running, the UE shall:<br>
+1&gt; perform the logging in accordance with the following:<br>
+&nbsp;&nbsp;2&gt; if the UE is camping normally on an E-UTRA cell and the RPLMN of the UE is the same as the plmn-Identity stored in VarLogMeasReport and, if the cell is part of the area indicated by areaConfiguration if configured in VarLogMeasConfig:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;3&gt; perform the logging at regular time intervals, as defined by the loggingInterval in VarLogMeasConfig;<br>
+…<br>
+NOTE: The UE includes the latest results of the available measurements as used for cell reselection evaluation, …
+<span class="cite">— TS 36.331 v10.22.0 §5.6.8.2 Initiation · <a href="../../specs/4G/ts_136331v102200p.pdf#page=100">PDF p.100–101</a></span></blockquote>
+<table>
+  <tr><th>36.304 §8의 조건</th><th>36.331 §5.6.8.2의 같은 조건</th></tr>
+  <tr><td>logging duration timer is running</td><td>While T330 is running</td></tr>
+  <tr><td>① camped normally · ④ 설정을 받은 RAT</td><td>camping normally <b>on an E-UTRA cell</b></td></tr>
+  <tr><td>② 같은 RPLMN</td><td>RPLMN이 VarLogMeasReport에 저장한 plmn-Identity와 같음</td></tr>
+  <tr><td>③ areaConfiguration</td><td>the cell is part of the area indicated by areaConfiguration if configured</td></tr>
+</table>
+<p><span class="check ok">일치</span> 두 문서의 조건이 같습니다. 36.304는 "언제 적는가"를, 36.331은 "무엇을 어떤 필드에 적는가"를 맡습니다.</p>
+<p><span class="check new">더 알기</span> NOTE가 중요합니다. 단말은 Logged measurement 때문에 <b>측정을 더 하지 않습니다.</b> 셀 재선택을 위해 어차피 재고 있던 값 가운데 가장 새 것을 적을 뿐입니다. 한 번의 기록에는 serving cell 값과, 이웃 셀 값(intra-frequency 6개, inter-frequency는 주파수마다 3개, inter-RAT 3개까지)이 들어갑니다(§5.6.8.2, <a href="../../specs/4G/ts_136331v102200p.pdf#page=101">PDF p.101</a>). 메모리가 차면 T330을 멈추고 만료 때와 같은 동작을 합니다.</p>
+<p><span class="check diff">확인하지 못함</span> MDT의 전체 구조(누가 단말을 고르고 기록이 어디로 모이는가)는 [21] TS 37.320에 있습니다. 이 문서는 받아 두지 않아 원문으로 확인하지 못했습니다. 위 내용은 36.304와 36.331에 적힌 것만입니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 자는 단말에게 일지를 맡긴 이유</span>
+<p class="q">Q. 전파 상태가 궁금하면 연결된 단말에게 측정 보고를 시키면 되는데, 왜 굳이 Idle 단말에게 "적어 두었다가 나중에 내라"고 했을까?</p>
+<p>사업자는 "어디에서 전파가 약한가"를 알아야 합니다. 전에는 측정 장비를 실은 차로 돌아다니며 쟀습니다(drive test). 돈과 시간이 들고, 차가 못 가는 곳(건물 안, 골목)은 재지 못합니다. 가입자의 단말은 이미 그 모든 곳에 있습니다. 이것을 쓰자는 것이 MDT입니다.</p>
+<table>
+  <tr><th>설계의 선택</th><th>그렇게 하지 않았다면</th></tr>
+  <tr><td><b>Idle에서</b> 적음</td><td>연결된 단말만 재면, 단말이 연결되어 있던 곳과 시간만 보입니다. 단말은 대부분의 시간을 Idle로 보냅니다. 커버리지의 구멍은 Idle 단말도 겪습니다</td></tr>
+  <tr><td><b>바로 보고하지 않고</b> 모아 둠</td><td>잴 때마다 보고하려면 그때마다 연결을 맺어야 합니다. Idle의 이점(배터리, 시그널링)이 사라집니다</td></tr>
+  <tr><td><b>추가 측정을 하지 않음</b></td><td>가입자의 배터리를 사업자의 조사에 씁니다. 재선택용으로 어차피 잰 값만 적으면 드는 것은 메모리뿐입니다</td></tr>
+  <tr><td><b>타이머</b>로 끝을 정함</td><td>망이 "그만"이라고 말해 줄 방법이 없습니다. Idle 단말에는 명령을 보낼 연결이 없습니다. 시작할 때 끝을 함께 정해 두어야 합니다</td></tr>
+  <tr><td>조건이 어긋나면 <b>지우지 않고 멈춤</b></td><td>잠깐 3G에 다녀오거나 구역을 벗어났다고 기록을 버리면, 그때까지 모은 것이 헛됩니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 236" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="46" font-weight="700">T330</text>
+  <text x="14" y="62" font-size="11.5" fill="#5f6670">loggingDuration</text>
+  <rect x="150" y="32" width="490" height="22" rx="5" fill="#eef4fb" stroke="#2f6fb3"/>
+  <text x="395" y="48" text-anchor="middle" font-size="12" fill="#2f6fb3">타이머는 멈추지 않고 끝까지 감</text>
+  <line x1="640" y1="24" x2="640" y2="136" stroke="#c0392b" stroke-width="2"/>
+  <text x="646" y="46" font-size="11.5" fill="#c0392b">만료</text>
+  <text x="14" y="104" font-weight="700">단말이 있는 곳</text>
+  <text x="14" y="122" font-size="11.5" fill="#5f6670">초록 줄 = 기록 한 건</text>
+  <rect x="150" y="90" width="210" height="34" fill="#edf7f1" stroke="#2e8b57"/>
+  <rect x="360" y="90" width="140" height="34" fill="#fde8e4" stroke="#c0392b"/>
+  <rect x="500" y="90" width="140" height="34" fill="#edf7f1" stroke="#2e8b57"/>
+  <rect x="640" y="90" width="70" height="34" fill="#f1f3f5" stroke="#9aa3ad"/>
+  <rect x="168" y="96" width="4" height="22" fill="#2e8b57"/><rect x="203" y="96" width="4" height="22" fill="#2e8b57"/><rect x="238" y="96" width="4" height="22" fill="#2e8b57"/><rect x="273" y="96" width="4" height="22" fill="#2e8b57"/><rect x="308" y="96" width="4" height="22" fill="#2e8b57"/><rect x="343" y="96" width="4" height="22" fill="#2e8b57"/><rect x="513" y="96" width="4" height="22" fill="#2e8b57"/><rect x="548" y="96" width="4" height="22" fill="#2e8b57"/><rect x="583" y="96" width="4" height="22" fill="#2e8b57"/><rect x="618" y="96" width="4" height="22" fill="#2e8b57"/>
+  <text x="255" y="84" text-anchor="middle" font-size="12" fill="#2e8b57">LTE · 조건 맞음 → 기록</text>
+  <text x="430" y="84" text-anchor="middle" font-size="12" fill="#c0392b">3G로 재선택 → 중단</text>
+  <text x="430" y="112" text-anchor="middle" font-size="11.5" fill="#c0392b">기록 없음 · 보관</text>
+  <text x="570" y="84" text-anchor="middle" font-size="12" fill="#2e8b57">LTE로 복귀 → 재개</text>
+  <text x="675" y="112" text-anchor="middle" font-size="11.5" fill="#5f6670">설정 끝</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18;0.18" keyTimes="0;0.363;0.375;0.435;0.447;1"/><circle cx="360" cy="107" r="15" fill="none" stroke="#c0392b" stroke-width="2.5"/></g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18;0.18" keyTimes="0;0.613;0.625;0.685;0.697;1"/><circle cx="500" cy="107" r="15" fill="none" stroke="#2e8b57" stroke-width="2.5"/></g>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" from="0 0" to="560 0"/><line x1="150" y1="32" x2="150" y2="124" stroke="#2f6fb3" stroke-width="2"/><circle cx="150" cy="32" r="4" fill="#2f6fb3"/></g>
+  <text x="14" y="164" font-size="12">기록 10건(앞 6건 + 뒤 4건)이 모두 남습니다. 3G에 있던 동안은 비어 있지만, 그 전의 6건을 버리지 않습니다.</text>
+  <text x="14" y="186" font-size="12" fill="#5f6670">타이머가 중단 동안 멈춘다면: 단말이 LTE로 돌아오지 않을 때 설정이 끝없이 남습니다.</text>
+  <text x="14" y="208" font-size="12" fill="#5f6670">중단할 때 지운다면: 잠깐의 재선택 한 번으로 앞의 기록이 사라집니다.</text>
+  <text x="14" y="228" font-size="11.5" fill="#5f6670">(건수와 구간 길이는 설명을 위해 정한 것)</text>
+</svg>
+<figcaption>움직이는 그림: 파란 선이 시간입니다. 빨간 구간(3G)에서는 기록이 멈추지만 위의 T330 막대는 계속 갑니다. LTE로 돌아오면 이어서 기록하고, T330이 끝나면 설정이 끝납니다.</figcaption>
+</figure>
+<p>네 조건은 모두 "<b>이 기록이 부탁한 사업자에게 쓸모 있는 값인가</b>"를 가립니다. 다른 사업자의 망(②), 부탁하지 않은 구역(③), 다른 RAT(④)에서 잰 값은 쓸모가 없거나 넘겨서는 안 되는 값입니다. 비상 야영 중(①)의 값은 정상 서비스의 커버리지를 말해 주지 않습니다.</p>
+<ul class="think">
+  <li>"전파가 아예 없는 곳"이야말로 사업자가 가장 알고 싶은 곳입니다. 그런데 Rel-10의 조건 ①은 camped normally일 때만 적으라고 합니다. 무엇을 놓칠까요? (힌트: ＋ 절의 v19.3.0 §8, "any cell selection state")</li>
+  <li>기록에는 위치와 시각이 들어갑니다. 가입자의 동의는 어디에서 다뤄야 할까요? 무선 규격(36.304, 36.331)일까요, 다른 곳일까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 네 조건과 중단 · 보관은 §8에, 추가 측정 없이 재선택용 측정값을 쓴다는 점은 TS 36.331 §5.6.8.2의 NOTE와 메인 책 p.284에 있습니다. MDT의 설계 원칙으로 배터리와 메모리 부담을 적당히 유지한다는 점은 메인 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=284">p.278</a>(14.1)에 있습니다. drive test를 줄이려는 기능이라는 점은 이름(Minimization of Drive Tests)과 메인 책 14장에 있습니다. 표의 "그렇게 하지 않았다면"과 네 조건을 "쓸모 있는 값인가"로 묶은 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — 본사가 부탁한 "답사 일지"</span>
+<p>본사는 직원을 보내 캠핑장마다 스피커 소리가 잘 들리는지 조사하는 대신, <b>캠퍼에게 일지를 부탁</b>합니다. 체크인했을 때(RRC_CONNECTED) "앞으로 1시간 동안, 10초마다, 들리는 스피커 세기를 적어 주세요"라는 쪽지(LoggedMeasurementConfiguration)를 줍니다. 캠퍼는 체크아웃한 뒤(RRC_IDLE) 텐트에서 일지를 씁니다. 따로 돌아다니며 재는 것이 아니라, 캠핑장을 옮길지 판단하려고 <b>어차피 듣고 있던 것</b>을 적습니다.</p>
+<p>일지를 쓰는 조건이 넷 있습니다. 하나라도 어긋나면 <b>펜을 내려놓지만 시계는 멈추지 않습니다.</b> 조건이 다시 맞으면 이어 씁니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 290" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs><marker id="a9" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5f6670"/></marker></defs>
+  <rect x="20" y="16" width="720" height="40" rx="10" fill="#f1f3f5" stroke="#9aa3ad"/>
+  <text x="380" y="41" text-anchor="middle">⏱️ logging duration timer (T330)가 도는 동안 = 설정이 유효한 동안</text>
+  <g text-anchor="middle">
+    <rect x="20" y="80" width="168" height="92" rx="12" fill="#f4effb" stroke="#7a4bb5"/>
+    <text x="104" y="108" font-weight="700" fill="#7a4bb5">① 정상 야영 중</text>
+    <text x="104" y="130" font-size="12">camped normally</text>
+    <text x="104" y="150" font-size="11.5" fill="#5f6670">비상 야영이면 중단</text>
+
+    <rect x="204" y="80" width="168" height="92" rx="12" fill="#fdf5e7" stroke="#c27a12"/>
+    <text x="288" y="108" font-weight="700" fill="#c27a12">② 같은 회사</text>
+    <text x="288" y="130" font-size="12">RPLMN이 그대로</text>
+    <text x="288" y="150" font-size="11.5" fill="#5f6670">다른 회사 망이면 중단</text>
+
+    <rect x="388" y="80" width="168" height="92" rx="12" fill="#eef4fb" stroke="#2f6fb3"/>
+    <text x="472" y="108" font-weight="700" fill="#2f6fb3">③ 부탁받은 구역</text>
+    <text x="472" y="130" font-size="12">areaConfiguration</text>
+    <text x="472" y="150" font-size="11.5" fill="#5f6670">구역을 안 정했으면 통과</text>
+
+    <rect x="572" y="80" width="168" height="92" rx="12" fill="#edf7f1" stroke="#2e8b57"/>
+    <text x="656" y="108" font-weight="700" fill="#2e8b57">④ 같은 체인</text>
+    <text x="656" y="130" font-size="12">설정을 받은 RAT</text>
+    <text x="656" y="150" font-size="11.5" fill="#5f6670">3G로 옮기면 중단</text>
+  </g>
+  <g stroke="#5f6670" stroke-width="1.5" fill="none" marker-end="url(#a9)">
+    <path d="M250 174 L250 208"/><path d="M510 174 L510 208"/>
+  </g>
+  <text x="240" y="196" text-anchor="end" font-size="12" fill="#5f6670">넷 모두 맞음</text>
+  <text x="520" y="196" font-size="12" fill="#5f6670">하나라도 어긋남</text>
+  <rect x="100" y="210" width="300" height="58" rx="12" fill="#edf7f1" stroke="#2e8b57"/>
+  <text x="250" y="235" text-anchor="middle" font-weight="700" fill="#2e8b57">📝 일지를 씀 (logging)</text>
+  <text x="250" y="255" text-anchor="middle" font-size="12">loggingInterval마다 한 줄</text>
+  <rect x="420" y="210" width="320" height="58" rx="12" fill="#fde8e4" stroke="#c0392b"/>
+  <text x="580" y="235" text-anchor="middle" font-weight="700" fill="#c0392b">✋ 펜을 내려놓음 (suspended)</text>
+  <text x="580" y="255" text-anchor="middle" font-size="12">시계는 계속 감 · 일지와 쪽지는 보관</text>
+</svg>
+<figcaption>§8의 구조. 타이머가 도는 동안 네 조건을 계속 따집니다. 중단은 삭제가 아닙니다.</figcaption>
+</figure>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=290">메인 책 p.284–285</a> (14.2.2 Logging Phase), <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=289">p.283</a> (14.2.1, Table 14.1)</span>
+<p>메인 책은 2장에서 이 절을 다루지 않고 <b>14장 MDT</b>에서 다룹니다. 14.2.2절은 기록 조건을 다섯 가지로 듭니다: T330이 도는 중, E-UTRA 셀에 camp, CampedNormally 상태, 같은 등록 PLMN, (설정된 경우) 구역 안.</p>
+<p><span class="check ok">일치</span> 책의 다섯 조건은 36.304 §8의 "설정이 유효" + 네 조건과 같습니다. 중단되어도 기록을 버리지 않는다는 점, Rel-10에서는 주기적 기록만 된다는 점, 재선택용 측정 말고 추가 측정을 하지 않는다는 점도 spec과 맞습니다.</p>
+<p><span class="check diff">헷갈리기 쉬운 곳</span> 책은 RAT 조건을 "E-UTRA 셀에 camp"라고 씁니다. 36.304의 문장은 "<b>the RAT where the logged measurement configuration was received</b>"입니다. LTE에서 받은 설정이면 둘은 같은 말입니다. spec의 표현은 RAT를 가리지 않게 쓴 것입니다.</p>
+<p><span class="check new">더 알기</span> 책 14.2.3절은 그 뒤를 설명합니다. 단말이 다시 연결될 때 "기록이 있다"고 알리고(logMeasAvailable), 망이 UE Information 절차로 가져갑니다. 이것은 RRC_CONNECTED의 일이라 36.304에는 없습니다. 36.331 §5.6.6.1의 NOTE가 "E-UTRAN may retrieve stored logged measurement information by means of the UE Information procedure"라고만 적습니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec</span>
+<ul>
+  <li>TS 36.331 v10.22.0 §5.6.7 Release of Logged Measurement Configuration(<a href="../../specs/4G/ts_136331v102200p.pdf#page=100">PDF p.100</a>): <b>다른 RAT에서 새 설정을 받거나, 전원을 끄거나, detach하면</b> 설정과 기록을 모두 버립니다. 36.304 §8의 "중단"과 다른 "삭제"의 조건입니다.</li>
+  <li>①의 "camped normally"는 §5.2.8의 상태 이름입니다(단원 4). ②의 RPLMN은 §3.1의 Registered PLMN입니다(<a href="u01-overview.html#s3">단원 1의 1.3절</a>).</li>
+</ul>
+</div>
+
+<!-- ============================ gen ============================ -->
+<h2 id="gen"><span class="num">＋</span>최신판 · 5G · 3G와 비교</h2>
+
+<div class="block ref"><span class="tag">📚 같은 절이 그 뒤 어떻게 바뀌었나</span>
+<h3>TS 36.304 v19.3.0 §6~§10 — LTE 최신판</h3>
+<p>Rel-10에서 세 쪽이던 §6~§8이 열세 쪽(<a href="../../specs/4G/ts_136304v190300p.pdf#page=52">PDF p.52</a>–64)이 되었습니다. 두 식과 FDD · TDD의 기본 표는 <b>글자 하나 바뀌지 않았습니다.</b> 그 둘레에 저전력 단말(MTC, NB-IoT)을 위한 내용이 붙었습니다.</p>
+<blockquote class="spec-quote">One Paging Occasion (PO) is a subframe where there may be P-RNTI transmitted on PDCCH or MPDCCH or, for NB-IoT on NPDCCH addressing the paging message. …<br>
+One Paging Narrowband (PNB) is one narrowband, on which the UE performs the paging message reception.<br>
+PF, PO, and PNB are determined by following formulae: …<br>
+&nbsp;&nbsp;If P-RNTI is monitored on MPDCCH, the PNB is determined by the following equation:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;PNB = floor(UE_ID/(N*Ns)) mod Nn
+<span class="cite">— TS 36.304 v19.3.0 §7.1 · <a href="../../specs/4G/ts_136304v190300p.pdf#page=53">PDF p.53</a></span></blockquote>
+<blockquote class="spec-quote">- Except for NB-IoT: If a UE specific extended DRX value of 512 radio frames is configured by upper layers according to 7.3, T =512. Otherwise, T is determined by the shortest of the UE specific DRX value, if allocated by upper layers, and a default DRX value broadcast in system information. …<br>
+- nB: 4T, 2T, T, T/2, T/4, T/8, T/16, T/32, T/64, T/128, and T/256, and for NB-IoT also T/512, and T/1024.<br>
+…<br>
+- UE_ID<br>
+&nbsp;&nbsp;If the UE supports E-UTRA connected to 5GC and NAS indicated to use 5GC for the selected cell:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;5G-S-TMSI mod 1024, if P-RNTI is monitored on PDCCH. …<br>
+&nbsp;&nbsp;else<br>
+&nbsp;&nbsp;&nbsp;&nbsp;IMSI mod 1024, if P-RNTI is monitored on PDCCH and Accepted IMSI Offset is not available. …<br>
+&nbsp;&nbsp;&nbsp;&nbsp;IMSI mod 4096, if P-RNTI is monitored on NPDCCH.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;IMSI mod 16384, if P-RNTI is monitored on MPDCCH …
+<span class="cite">— TS 36.304 v19.3.0 §7.1 · <a href="../../specs/4G/ts_136304v190300p.pdf#page=53">PDF p.53</a>–<a href="../../specs/4G/ts_136304v190300p.pdf#page=54">54</a></span></blockquote>
+<table>
+  <tr><th>항목</th><th>Rel-10 (v10.9.0)</th><th>Rel-19 (v19.3.0)</th></tr>
+  <tr><td>§6.1 변경 알림</td><td>Paging message. "re-acquire <b>all</b> system information"</td><td>Paging message 또는 <b>Direct Indication information</b>(MPDCCH, NPDCCH). "re-acquire the <b>concerned</b> system information"</td></tr>
+  <tr><td>§6.2 MBMS</td><td>MBSFN(MCCH → MTCH)만</td><td><b>SC-PTM</b>(SC-MCCH → SC-MTCH)이 더해짐</td></tr>
+  <tr><td>P-RNTI가 실리는 곳</td><td>PDCCH</td><td>PDCCH, <b>MPDCCH</b>, NB-IoT는 <b>NPDCCH</b></td></tr>
+  <tr><td>정하는 것</td><td>PF, PO</td><td>PF, PO, <b>PNB</b>(paging narrowband), NB-IoT의 paging carrier</td></tr>
+  <tr><td>T</td><td>min(UE specific, default)</td><td>같은 규칙에 eDRX 512프레임, RRC_INACTIVE의 <b>RAN paging cycle</b>이 더해짐</td></tr>
+  <tr><td>nB의 범위</td><td>4T ~ T/32</td><td>4T ~ <b>T/256</b>, NB-IoT는 T/1024까지</td></tr>
+  <tr><td>UE_ID</td><td>IMSI mod 1024</td><td>PDCCH면 그대로. MPDCCH는 mod <b>16384</b>, NPDCCH는 mod <b>4096</b>. 5GC에 붙은 LTE는 <b>5G-S-TMSI</b></td></tr>
+  <tr><td>§7.2 표</td><td>FDD, TDD 두 개</td><td>네 개. MPDCCH이고 system bandwidth가 1.4 MHz, 3 MHz일 때의 표가 더해짐(FDD는 모두 subframe 5, TDD는 1과 6)</td></tr>
+  <tr><td>§7의 절</td><td>7.1, 7.2</td><td>7.3 Paging in extended DRX · 7.4 Paging with Wake Up Signal · 7.5 Paging with Group Wake Up Signal · 7.6 NRS presence on non-anchor paging carrier in NB-IoT · 7.7 Coverage based paging</td></tr>
+  <tr><td>§8 Logged measurements</td><td>조건 넷</td><td>조건이 늘어남: plmn-IdentityList, targetMBSFN-AreaList, in-device coexistence 간섭이 없을 것. any cell selection 상태에서의 기록, event-triggered 기록도 더해짐</td></tr>
+  <tr><td>§8 뒤</td><td>끝</td><td>§9 Accessibility measurements · §10 Mobility History Information · §11 Sidelink operation …</td></tr>
+</table>
+
+<p><span class="check new">그 뒤 추가</span> <b>eDRX</b>(§7.3)는 DRX cycle을 SFN 한 바퀴(10.24초)보다 길게 늘리는 장치입니다. SFN 위에 <b>H-SFN</b>(Hyper SFN)을 두고, 단말은 자기 <b>Paging Hyperframe</b>의 <b>Paging Time Window</b> 동안만 §7.1의 방법으로 PO를 봅니다.</p>
+<blockquote class="spec-quote">The PH is the H-SFN satisfying the following equation:<br>
+&nbsp;&nbsp;H-SFN mod T<sub>eDRX,H</sub>= (UE_ID_H mod T<sub>eDRX,H</sub>), where<br>
+&nbsp;&nbsp;- UE_ID_H: 10 most significant bits of the Hashed ID, if P-RNTI is monitored on PDCCH or MPDCCH …<br>
+&nbsp;&nbsp;- T<sub>eDRX,H</sub> : eDRX cycle of the UE in Hyper-frames, (T<sub>eDRX,H</sub> =1, 2, …, 256 Hyper-frames) (for NB-IoT, T<sub>eDRX,H</sub> =2, …, 1024 Hyper-frames) and configured by upper layers.
+<span class="cite">— TS 36.304 v19.3.0 §7.3 Paging in extended DRX · <a href="../../specs/4G/ts_136304v190300p.pdf#page=56">PDF p.56</a></span></blockquote>
+<p>식의 꼴이 PF의 식과 같습니다("번호 mod 주기 = 단말 ID mod 주기"). 다만 단말 ID가 IMSI가 아니라 <b>S-TMSI를 해시한 값</b>입니다. 256 Hyper-frame은 256 × 10.24초로 약 43.7분입니다.</p>
+
+<h3>TS 38.304 v19.3.0 §6.1, §7.1 — 5G</h3>
+<blockquote class="spec-quote">The UE monitors one paging occasion (PO) per DRX cycle. A PO is a set of PDCCH monitoring occasions and can consist of multiple time slots (e.g. subframe or OFDM symbol) where paging DCI can be sent (TS 38.213 [4]). One Paging Frame (PF) is one Radio Frame and may contain one or multiple PO(s) or starting point of a PO. …<br>
+&nbsp;&nbsp;SFN for the PF is determined by:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;(SFN + PF_offset) mod T = (T div N)*(UE_ID mod N)<br>
+&nbsp;&nbsp;Index (i_s), indicating the index of the PO is determined by:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;i_s = floor (UE_ID/N) mod Ns
+<span class="cite">— TS 38.304 v19.3.0 §7.1 Discontinuous Reception for paging · <a href="../../specs/5G/ts_138304v190300p.pdf#page=50">PDF p.50</a>–<a href="../../specs/5G/ts_138304v190300p.pdf#page=51">51</a></span></blockquote>
+<table>
+  <tr><th></th><th>LTE Rel-10 (36.304)</th><th>5G (38.304 v19.3.0)</th></tr>
+  <tr><td>PF의 식</td><td>SFN mod T = (T div N)*(UE_ID mod N)</td><td>왼쪽에 <b>PF_offset</b>이 더해짐. 나머지는 같음</td></tr>
+  <tr><td>i_s의 식</td><td>floor(UE_ID/N) mod Ns</td><td>같음</td></tr>
+  <tr><td>PO</td><td>subframe 하나. §7.2의 고정 표로 정함</td><td><b>PDCCH monitoring occasion의 묶음</b>. 고정 표가 없고 pagingSearchSpace 설정으로 정함. 빔마다 같은 Paging을 되풀이함</td></tr>
+  <tr><td>UE_ID</td><td>IMSI mod 1024</td><td><b>5G-S-TMSI</b> mod 1024 (eDRX가 아닐 때)</td></tr>
+  <tr><td>N, Ns</td><td>nB에서 계산</td><td>nB가 없음. "N: number of total paging frames in T", "Ns: number of paging occasions for a PF"를 SIB1이 직접 줌(nAndPagingFrameOffset, Ns)</td></tr>
+  <tr><td>T</td><td>min(UE specific, default)</td><td>"the shortest of" 셋: RRC가 준 UE specific DRX, upper layers가 준 UE specific DRX, default DRX</td></tr>
+  <tr><td>SI 변경 알림</td><td>Paging 메시지의 systemInfoModification</td><td><b>Short Message</b>(§6.1, <a href="../../specs/5G/ts_138304v190300p.pdf#page=50">PDF p.50</a>)</td></tr>
+  <tr><td>다루는 상태</td><td>RRC_IDLE</td><td>RRC_IDLE과 RRC_INACTIVE</td></tr>
+</table>
+<p>5G가 UE_ID를 영구 ID(IMSI)에서 임시 ID(5G-S-TMSI)로 바꾼 것이 가장 눈에 띕니다. "짧은 쪽을 쓴다"는 규칙은 그대로이고 후보만 셋으로 늘었습니다. 38.304에는 "Logged measurements"라는 절이 없습니다(§8은 Sidelink Operation).</p>
+
+<h3>TS 25.304 v19.1.0 §8.3 — 3G</h3>
+<blockquote class="spec-quote">The UE may use Discontinuous Reception (DRX) in idle mode in order to reduce power consumption. When DRX is used the UE needs only to monitor one Page Indicator, PI, … in one Paging Occasion per DRX cycle.<br>
+The DRX cycle length shall be MAX(2<sup>k</sup>, PBP) frames, where k is an integer and PBP is the Paging Block Periodicity. …<br>
+The UE may be attached to different CN domains with different CN domain specific DRX cycle lengths. The UE shall store each CN domain specific DRX cycle length for each CN domain the UE is attached to and use the shortest of those DRX cycle lengths.
+<span class="cite">— TS 25.304 v19.1.0 §8.3 Discontinuous Reception for Paging · <a href="../../specs/3G/ts_125304v190100p.pdf#page=53">PDF p.53</a> (2<sup>k</sup>의 위첨자는 뽑은 글자에서 "2k"로 나와 위첨자로 옮겼습니다)</span></blockquote>
+<ul>
+  <li>첫 문장이 36.304 §7.1의 첫 문장과 거의 같습니다. LTE가 3G의 문장을 물려받았습니다.</li>
+  <li>3G는 Paging Occasion에서 <b>Page Indicator</b>(PICH라는 따로 둔 채널의 표시)를 봅니다. LTE는 이 채널을 없애고 PDCCH의 P-RNTI로 대신했습니다.</li>
+  <li>"<b>use the shortest of those DRX cycle lengths</b>": 3G에서는 CS와 PS 두 CN domain의 cycle 가운데 짧은 쪽을 씁니다. LTE의 "UE specific과 default 중 짧은 쪽"과 같은 생각입니다.</li>
+  <li>3G의 식도 IMSI를 씁니다: "Paging Occasion= {(IMSI div K) mod (DRX cycle length div PBP)} * PBP + n * DRX cycle length + Frame Offset"(<a href="../../specs/3G/ts_125304v190100p.pdf#page=54">PDF p.54</a>).</li>
+</ul>
+<p>세대별 비교는 단원 10에서 한 표로 모읍니다.</p>
+</div>
+
+<!-- ============================ summary ============================ -->
+<h2 id="summary"><span class="num">✔</span>핵심 정리 · 셀프 퀴즈</h2>
+<div class="key"><b class="t">단원 9를 한 문단으로</b>
+Idle 단말은 DRX로 자다가 <b>DRX cycle T마다 PO 하나</b>에서만 PDCCH의 P-RNTI(FFFE)를 봅니다. PF는 <code>SFN mod T = (T div N) × (UE_ID mod N)</code>, PO의 순번은 <code>i_s = floor(UE_ID/N) mod Ns</code>이고, i_s를 §7.2의 표에 넣어 subframe 번호(FDD 0·4·5·9, TDD 0·1·5·6)를 얻습니다. <b>T</b>는 SIB2의 defaultPagingCycle과 NAS의 UE specific DRX 가운데 <b>짧은 쪽</b>, <b>nB</b>는 한 cycle 안의 PO 총수, N = min(T, nB), Ns = max(1, nB/T), UE_ID = IMSI mod 1024입니다. 같은 Paging 메시지가 <b>System Information 변경</b>(다음 modification period부터 적용)과 <b>ETWS · CMAS</b>(즉시)도 알립니다. MBMS에 관심 있는 단말은 MBSFN area에 들어갈 때와 변경 알림 때 MCCH를 읽습니다. <b>Logged measurements</b>는 타이머(T330)가 도는 동안 네 조건(camped normally, 같은 RPLMN, 구역, 같은 RAT)이 모두 맞을 때만 기록하고, 아니면 지우지 않고 멈춥니다.</div>
+
+<details class="quiz"><summary>Q1. IMSI mod 1024 = 300, defaultPagingCycle = rf64, nB = twoT, UE specific DRX 없음. FDD에서 PF와 PO는?</summary>T = 64, nB = 128, N = min(64, 128) = 64, Ns = max(1, 2) = 2. PF: SFN mod 64 = (64 div 64) × (300 mod 64) = 44. i_s = floor(300/64) mod 2 = 4 mod 2 = 0. §7.2 FDD 표의 Ns = 2, i_s = 0은 subframe 4입니다. 답: SFN mod 64 = 44인 프레임(44, 108, 172, …)의 subframe 4.</details>
+<details class="quiz"><summary>Q2. 셀의 defaultPagingCycle은 rf64인데 단말이 Attach 때 UE specific DRX로 T = 256을 알렸습니다. 단말의 T는 얼마입니까? 반대로 셀이 rf256이고 단말이 32를 알렸다면?</summary>앞의 경우 64, 뒤의 경우 32입니다. §7.1: "T is determined by the shortest of the UE specific DRX value, if allocated by upper layers, and a default DRX value broadcast in system information." 기본값보다 긴 요청은 효과가 없고, 짧은 요청은 그대로 쓰입니다.</details>
+<details class="quiz"><summary>Q3. nB를 T에서 T/4로 바꾸면 단말이 깨어나는 횟수가 줄어듭니까?</summary>아닙니다. 단말은 여전히 DRX cycle T마다 PO 하나를 봅니다(§7.1). 줄어드는 것은 셀 전체의 PO 수입니다(cycle마다 T개 → T/4개). PF가 4프레임에 하나씩만 놓이고(T div N = 4), 한 PO를 함께 쓰는 단말이 네 배가 됩니다.</details>
+<details class="quiz"><summary>Q4. USIM이 없는 단말이 긴급 호를 위해 camp했습니다. PF와 i_s는 어떻게 정합니까?</summary>UE_ID = 0을 씁니다(§7.1 "If the UE has no IMSI … the UE shall use as default identity UE_ID = 0"). 그러면 PF는 SFN mod T = 0, i_s = 0입니다.</details>
+<details class="quiz"><summary>Q5. Paging 메시지에 systemInfoModification이 있었습니다. 단말은 언제부터 새 System Information을 씁니까? etws-Indication이었다면?</summary>systemInfoModification이면 다음 modification period의 시작부터 새 정보를 받고, 그때까지는 옛 정보를 씁니다(TS 36.331 §5.2.1.3). etws-Indication이면 경계를 기다리지 않고 즉시 SIB1을 다시 읽어 SIB10, SIB11을 받습니다(§5.3.2.3).</details>
+<details class="quiz"><summary>Q6. modificationPeriodCoeff = n2, defaultPagingCycle = rf256이면 modification period는 몇 초입니까?</summary>2 × 256 = 512 프레임 = 5.12초입니다(TS 36.331 §6.3.2 "modificationPeriodCoeff * defaultPagingCycle").</details>
+<details class="quiz"><summary>Q7. Logged measurement가 설정된 단말이 LTE에서 3G 셀로 재선택했습니다. 기록과 타이머는 어떻게 됩니까?</summary>기록은 중단됩니다("camped on the RAT where the logged measurement configuration was received" 조건이 깨짐). 그러나 §8의 NOTE대로 logging duration timer와 time stamp는 계속 가고, 설정과 이미 적은 기록은 보관됩니다. 타이머가 끝나기 전에 LTE로 돌아와 조건이 다시 맞으면 이어서 기록합니다.</details>
+
+<div class="pager"><a href="u08-ta-registration-csg.html">← 단원 8 Tracking Area 등록 · CSG 수동 선택</a><a href="u10-comparison.html">단원 10 세대별 · 판별 비교 →</a></div>
+</main></div></body></html>

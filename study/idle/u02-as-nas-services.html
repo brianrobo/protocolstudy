@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>단원 2 AS와 NAS의 역할 분담 · 서비스 종류 — Idle Mode 학습 노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav class="toc">
+  <a class="home" href="index.html">← Idle Mode 목차</a>
+  <ol>
+    <li><a href="#intro">2.0 이 단원에서 읽는 곳</a></li>
+    <li><a href="#s1">2.1 표의 틀과 PLMN Selection 행 (§4.2)</a></li>
+    <li><a href="#s2">2.2 Cell Selection · Reselection 행 (§4.2)</a></li>
+    <li><a href="#s3">2.3 Location registration · 수동 CSG 선택 행 (§4.2)</a></li>
+    <li><a href="#s4">2.4 세 가지 서비스 수준 (§4.3)</a></li>
+    <li><a href="#s5">2.5 acceptable cell과 suitable cell의 조건 (§4.3)</a></li>
+    <li><a href="#s6">2.6 barred · reserved cell과 세 가지 예외 (§4.3)</a></li>
+    <li><a href="#gen">＋ 최신판 · 다른 세대와 비교</a></li>
+    <li><a href="#summary">핵심 정리 · 셀프 퀴즈</a></li>
+  </ol>
+</nav>
+<main>
+<header class="chapter-head">
+  <div class="kicker">단원 2 · TS 36.304 v10.9.0 §4.2–§4.3 · PDF p.12–15</div>
+  <h1>AS와 NAS의 역할 분담 · 서비스 종류 — 누가 무엇을 하고, 어떤 셀에서 무엇을 받는가</h1>
+  <p>단원 1의 Figure 4.1-1은 process 사이의 신호를 보여 주었습니다. 이 단원은 그 그림을 <b>글로 푼 표</b>(Table 4.2-1)를 한 줄씩 읽습니다. process마다 NAS가 하는 일과 AS가 하는 일이 나란히 적혀 있습니다. 이어서 §4.3에서 <b>서비스 세 가지</b>(Limited, Normal, Operator)와 <b>셀 네 종류</b>(acceptable, suitable, barred, reserved)의 조건을 읽습니다. 비유는 <b>캠핑</b>을 이어 씁니다(NAS = 본사 담당, AS = 현장 답사팀, 셀 = 캠핑장).</p>
+  <div class="legend">
+    <span class="l-spec">📜 ① spec 원문과 풀이</span>
+    <span class="l-why">🤔 왜 이렇게 만들었을까</span>
+    <span class="l-analogy">🏕️ ② 일상 비유 + 삽화</span>
+    <span class="l-book">📖 ③ 책에서는 어떻게 설명하나</span>
+    <span class="l-ref">📚 ④ 관련 spec · 다른 세대 · 최신판</span>
+  </div>
+</header>
+
+<h2 id="intro"><span class="num">2.0</span>이 단원에서 읽는 곳</h2>
+<div class="block spec" style="margin-top:0"><span class="tag">📜 이 단원에서 쓰는 spec</span>
+<table>
+  <tr><th>Spec</th><th>읽는 곳</th><th>역할</th></tr>
+  <tr><td><a href="../../specs/4G/ts_136304v100900p.pdf#page=12">TS 36.304</a> v10.9.0</td><td>§4.2 Functional division between AS and NAS in Idle mode (Table 4.2-1), §4.3 Service types in Idle Mode. 그리고 §5.3.1의 앞부분</td><td><b>교재</b></td></tr>
+  <tr><td><a href="../../specs/4G/ts_123122v100500p.pdf#page=15">TS 23.122</a> v10.5.0</td><td>§2, §3.2, §3.4.2, §3.5, §4.4.3.1.3</td><td>NAS 쪽에서 본 limited service, 금지 지역, 수동 CSG 선택</td></tr>
+  <tr><td><a href="../../specs/4G/ts_124301v101500p.pdf#page=53">TS 24.301</a> v10.15.0</td><td>§5.3.2, §5.5.1.2.5</td><td>금지 Tracking Area 목록 두 개와 거기에 넣는 때</td></tr>
+  <tr><td><a href="../../specs/4G/ts_136331v102200p.pdf#page=142">TS 36.331</a> v10.22.0</td><td>SystemInformationBlockType1, SystemInformationBlockType9, §5.2.2.7</td><td>barred, reserved, CSG를 알리는 실제 필드</td></tr>
+  <tr><td><a href="../../specs/4G/ts_136304v190300p.pdf#page=15">TS 36.304</a> v19.3.0</td><td>§4.2, §4.3, §4.4</td><td>Rel-10 뒤에 더해진 것</td></tr>
+  <tr><td><a href="../../specs/5G/ts_138304v190300p.pdf#page=14">TS 38.304</a> v19.3.0</td><td>§4.2–§4.5</td><td>5G</td></tr>
+  <tr><td><a href="../../specs/3G/ts_125304v190100p.pdf#page=17">TS 25.304</a> v19.1.0 · <a href="../../specs/2G/ts_143022v190100p.pdf#page=10">TS 43.022</a> v19.1.0</td><td>§4.3 · §3.2, §3.7</td><td>3G와 2G의 같은 정의</td></tr>
+</table>
+<p class="src">읽는 요령: Table 4.2-1은 한 칸에 문장이 여러 개 들어 있습니다. 이 노트는 칸을 문장 단위로 끊어 번호를 붙입니다. 표에서 NAS 칸의 "provide … to AS"와 AS 칸의 "report … to NAS"를 찾으면 두 층 사이를 오가는 것이 보입니다.</p>
+</div>
+
+<!-- ============================ 2.1 ============================ -->
+<h2 id="s1"><span class="num">2.1</span>표의 틀과 PLMN Selection 행 (§4.2)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — §4.2 첫 문장, Table 4.2-1의 첫 행</span>
+<blockquote class="spec-quote">Table 1 presents the functional division between UE non-access stratum (NAS) and UE access stratum (AS) in idle mode. The NAS part is specified in [5] and the AS part in the present document.
+<span class="cite">— TS 36.304 v10.9.0 §4.2 Functional division between AS and NAS in Idle mode · <a href="../../specs/4G/ts_136304v100900p.pdf#page=12">PDF p.12</a></span></blockquote>
+<ul>
+  <li><b>UE</b> non-access stratum, <b>UE</b> access stratum: 둘 다 <b>단말 안</b>의 층입니다. 이 표는 단말과 망 사이의 분담이 아니라 <b>단말 소프트웨어 안의 분담</b>입니다.</li>
+  <li><b>[5]</b>는 TS 23.122입니다. 표의 NAS 칸은 그 문서의 요약이고, AS 칸이 36.304 본문(§5 이후)의 요약입니다.</li>
+  <li>문장은 "Table 1"이라고 부르지만 표 아래의 제목은 "Table 4.2-1"입니다. 같은 표입니다. §4.1이 Figure 4.1-1을 "Figure 1"이라고 부른 것과 같은 흔적입니다.</li>
+</ul>
+<p>표는 세 열입니다. <b>Idle Mode Process</b>(어느 일인가), <b>UE Non-Access Stratum</b>(NAS의 몫), <b>UE Access Stratum</b>(AS의 몫). 행은 다섯입니다: PLMN Selection, Cell Selection, Cell Reselection, Location registration, Support for manual CSG selection. 첫 행부터 봅니다.</p>
+<table>
+  <tr><th>PLMN Selection</th><th>원문 (Table 4.2-1)</th></tr>
+  <tr><td><b>NAS</b></td><td>Maintain a list of PLMNs in priority order according to [5]. Select a PLMN using automatic or manual mode as specified in [5] and request AS to select a cell belonging to this PLMN. For each PLMN, associated RAT(s) may be set.<br>Evaluate reports of available PLMNs from AS for PLMN selection.<br>Maintain a list of equivalent PLMN identities.</td></tr>
+  <tr><td><b>AS</b></td><td>Search for available PLMNs.<br>If associated RAT(s) is (are) set for the PLMN, search in this (these) RAT(s) and other RAT(s) for that PLMN as specified in [5].<br>Perform measurements to support PLMN selection.<br>Synchronise to a broadcast channel to identify found PLMNs.<br>Report available PLMNs with associated RAT(s) to NAS on request from NAS or autonomously.</td></tr>
+</table>
+<p class="src">— TS 36.304 v10.9.0 Table 4.2-1 · <a href="../../specs/4G/ts_136304v100900p.pdf#page=13">PDF p.13</a></p>
+
+<h3>NAS 칸</h3>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① Maintain a list of PLMNs in priority order</td><td>NAS는 PLMN을 <b>우선순위 순서</b>로 적은 목록을 들고 있습니다. 순서를 정하는 규칙은 23.122에 있습니다(단원 3).</td></tr>
+  <tr><td>② Select a PLMN using automatic or manual mode</td><td><b>고르는 것은 NAS</b>입니다. automatic은 목록 순서대로 단말이 스스로, manual은 사용자가 화면에서 고릅니다.</td></tr>
+  <tr><td>③ request AS to select a cell belonging to this PLMN</td><td>고른 뒤 AS에 <b>"이 PLMN에 속한 셀을 골라라"</b>고 요청합니다. Figure 4.1-1의 "PLMN selected" 화살표입니다.</td></tr>
+  <tr><td>④ For each PLMN, associated RAT(s) may be set</td><td>PLMN마다 <b>어느 RAT로 찾을지</b>를 붙일 수 있습니다. "may"이므로 붙이지 않을 수도 있습니다.</td></tr>
+  <tr><td>⑤ Evaluate reports of available PLMNs from AS</td><td>AS가 올린 보고를 <b>평가</b>해서 ②의 선택에 씁니다.</td></tr>
+  <tr><td>⑥ Maintain a list of equivalent PLMN identities</td><td>"같은 것으로 칠 PLMN" 목록도 NAS가 관리합니다. 이 목록은 2.2절에서 AS로 내려갑니다.</td></tr>
+</table>
+
+<h3>AS 칸</h3>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① Search for available PLMNs</td><td>AS는 주파수를 훑어 <b>어떤 PLMN이 있는지</b> 찾습니다. 찾는 방법은 §5.1.2.2에 있습니다(단원 3).</td></tr>
+  <tr><td>② If associated RAT(s) is (are) set … search in this (these) RAT(s) and other RAT(s)</td><td>조건문입니다. NAS가 RAT를 붙였으면 <b>그 RAT에서 찾고, 그 PLMN의 다른 RAT에서도</b> [5]가 정한 대로 찾습니다. RAT가 붙지 않은 경우는 표가 따로 말하지 않습니다.</td></tr>
+  <tr><td>③ Perform measurements to support PLMN selection</td><td>PLMN 선택에 쓸 <b>측정</b>을 합니다. 재료는 신호 세기입니다.</td></tr>
+  <tr><td>④ Synchronise to a broadcast channel to identify found PLMNs</td><td>셀의 방송 채널에 동기를 맞춰 <b>PLMN identity를 읽습니다</b>. 읽어야 "어느 PLMN의 셀인지"를 압니다.</td></tr>
+  <tr><td>⑤ Report … to NAS <b>on request from NAS or autonomously</b></td><td>보고하는 때가 둘입니다. <b>NAS가 시켰을 때</b>, 그리고 <b>AS가 스스로</b>. 보고에는 PLMN과 함께 그 PLMN을 찾은 RAT가 붙습니다("with associated RAT(s)").</td></tr>
+</table>
+<p><span class="check diff">헷갈리기 쉬운 곳</span> "PLMN 선택"이라는 process 이름만 보면 NAS 혼자 하는 일 같습니다. 표를 보면 <b>찾기, 측정, 읽기, 보고는 모두 AS</b>가 합니다. NAS는 목록을 들고 <b>판단</b>만 합니다. 이 "NAS는 판단, AS는 발품"이라는 틀이 다섯 행에 똑같이 되풀이됩니다.</p>
+<p><span class="check diff">확인하지 못함</span> 표는 PDF 안에 그림이 아닌 글자로 들어 있어 문장은 그대로 읽었습니다. 다만 <b>어느 문장이 어느 행에 속하는지</b>는 추출한 텍스트의 줄 배치로 판단했고, 표의 가로줄을 눈으로 보지는 못했습니다. 줄 배치가 더 뚜렷한 v19.3.0과 TS 38.304의 같은 표와 맞춰 보아 정했습니다. 정확한 경계는 <a href="../../specs/4G/ts_136304v100900p.pdf#page=13">PDF p.13</a>에서 확인하세요.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 고르는 사람과 돌아다니는 사람을 나눈 이유</span>
+<p class="q">Q. 주파수를 훑어 PLMN을 찾는 것은 AS입니다. 찾은 김에 AS가 바로 고르면 간단할 텐데, 왜 굳이 NAS에 보고하고 다시 지시를 받게 했을까?</p>
+<p>고르는 데 필요한 지식과 찾는 데 필요한 지식이 <b>서로 다른 곳</b>에 있기 때문입니다.</p>
+<table>
+  <tr><th></th><th>아는 것</th><th>모르는 것</th></tr>
+  <tr><td><b>AS</b></td><td>어느 주파수에 어떤 셀이 얼마나 세게 잡히는가. RAT마다 방법이 다릅니다</td><td>가입자가 어느 사업자와 계약했는가, 어느 PLMN이 등록을 거절했는가</td></tr>
+  <tr><td><b>NAS</b></td><td>PLMN의 우선순위, 사용자의 선택(manual), 등록의 성공과 거절</td><td>지금 전파가 어떤가</td></tr>
+</table>
+<p>AS가 혼자 고른다면 생기는 문제는 이렇습니다.</p>
+<table>
+  <tr><th>AS가 혼자 고른다면</th><th>생기는 문제</th></tr>
+  <tr><td>가장 센 PLMN을 고름</td><td>국경 근처에서 이웃 나라 망이 더 세면 그쪽으로 붙습니다. 가입자는 원하지 않은 로밍을 합니다</td></tr>
+  <tr><td>RAT마다 고르는 규칙을 따로 둠</td><td>2G, 3G, LTE의 AS가 저마다 다른 PLMN을 고를 수 있습니다. multi-RAT 단말에서 판단이 갈립니다</td></tr>
+  <tr><td>거절당한 PLMN을 기억하지 못함</td><td>등록 결과는 NAS 메시지로 옵니다. AS는 같은 PLMN을 다시 고르고 다시 거절당합니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 262" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="60" font-weight="700">AS가 혼자 고르면</text>
+  <text x="14" y="78" font-size="11.5" fill="#5f6670">기준: 신호 세기뿐</text>
+  <g text-anchor="middle" font-size="11.5">
+    <rect x="190" y="38" width="170" height="52" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="275" y="60" font-weight="700">PLMN X (이웃 나라)</text><text x="275" y="78" fill="#5f6670">신호 셈</text>
+    <rect x="380" y="38" width="170" height="52" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="465" y="60" font-weight="700">PLMN H (내 사업자)</text><text x="465" y="78" fill="#5f6670">신호 약함</text>
+  </g>
+  <rect x="185" y="33" width="180" height="62" rx="11" fill="none" stroke="#c0392b" stroke-width="3" opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18;0.18" keyTimes="0;0.2;0.22;0.9;0.92;1"/></rect>
+  <text x="745" y="116" text-anchor="end" font-size="12" fill="#c0392b">가장 센 X를 고름 → 원하지 않은 로밍</text>
+  <line x1="14" y1="130" x2="746" y2="130" stroke="#9aa3ad" stroke-dasharray="3 4"/>
+  <text x="14" y="182" font-weight="700">AS는 보고, NAS가 선택</text>
+  <text x="14" y="200" font-size="11.5" fill="#5f6670">기준: NAS의 순위표</text>
+  <g text-anchor="middle" font-size="11.5">
+    <rect x="190" y="160" width="170" height="52" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="275" y="182" font-weight="700">PLMN X (이웃 나라)</text><text x="275" y="200" fill="#5f6670">신호 셈</text>
+    <rect x="380" y="160" width="170" height="52" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="465" y="182" font-weight="700">PLMN H (내 사업자)</text><text x="465" y="200" fill="#5f6670">신호 약함</text>
+    <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18;0.18" keyTimes="0;0.2;0.22;0.5;0.52;1"/><rect x="590" y="160" width="156" height="52" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="668" y="182" font-weight="700" fill="#c27a12">NAS의 순위표</text><text x="668" y="200">1순위 H · 그다음 X</text></g>
+  </g>
+  <rect x="375" y="155" width="180" height="62" rx="11" fill="none" stroke="#2e8b57" stroke-width="3" opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18;0.18" keyTimes="0;0.55;0.57;0.93;0.95;1"/></rect>
+  <text x="745" y="240" text-anchor="end" font-size="12" fill="#2e8b57">X, H를 모두 보고 → 순위표와 대조 → H를 고름</text>
+</svg>
+<figcaption>움직이는 그림: 국경 근처에서 두 PLMN이 잡히는 상황입니다. 위는 신호 세기만으로 X에 테두리가 켜집니다. 아래는 NAS의 순위표가 먼저 켜지고, 그 뒤 H에 테두리가 켜집니다. 상황과 순위는 설명을 위해 지어낸 것이고, 이 노트의 해석을 그린 그림입니다.</figcaption>
+</figure>
+<p>그래서 <b>RAT에 따라 달라지는 일</b>(찾기, 측정, 읽기)은 RAT별 AS에 두고, <b>RAT가 바뀌어도 같은 일</b>(순위, 선택)은 NAS 하나에 모았습니다. NAS 문서인 TS 23.122 한 권이 GSM, UTRAN, E-UTRAN을 함께 다루는 것이 이 구조를 보여 줍니다. 대가는 두 층 사이를 오가는 신호입니다. Table 4.2-1은 그 신호의 목록이기도 합니다.</p>
+<ul class="think">
+  <li>AS는 NAS의 요청이 없어도 "스스로(autonomously)" 보고할 수 있습니다. 어떤 때에 이것이 쓸모 있을까요? (힌트: 단원 3의 주기적인 상위 순위 PLMN 찾기)</li>
+  <li>NAS가 PLMN에 RAT를 붙여 주는 것("associated RAT(s)")은 누구에게 이득일까요? 찾는 시간과 배터리를 생각해 보세요.</li>
+</ul>
+<p class="basis"><b>근거</b>: 표의 문장들은 Table 4.2-1에, 23.122가 여러 RAT를 함께 다룬다는 점은 TS 23.122 §2, §3.2(GSM, UTRAN, E-UTRAN을 나누어 적음)에 있습니다. "아는 것과 모르는 것"의 표와 "AS가 혼자 고른다면"의 세 가지는 spec에 적힌 문장이 아니라 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — 본사 담당은 고르고, 답사팀은 돌아다닌다</span>
+<p>여행자 안에 두 사람이 있습니다. <b>본사 담당</b>(NAS)은 "제휴 회사 순위표"(PLMN 우선순위 목록)를 들고 책상에 앉아 있습니다. <b>현장 답사팀</b>(AS)은 직접 돌아다니며 간판을 읽고(broadcast channel), 어느 회사 캠핑장이 있는지 무전으로 알립니다. 본사 담당은 그 보고를 순위표와 맞춰 보고 한 회사를 고른 뒤 "그 회사 캠핑장을 찾아 주세요"라고 다시 시킵니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 330" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs><marker id="m1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5f6670"/></marker></defs>
+  <rect x="60" y="12" width="200" height="38" rx="10" fill="#fdf5e7" stroke="#c27a12"/>
+  <text x="160" y="36" text-anchor="middle" font-weight="700" fill="#c27a12">NAS — 본사 담당</text>
+  <rect x="500" y="12" width="200" height="38" rx="10" fill="#f4effb" stroke="#7a4bb5"/>
+  <text x="600" y="36" text-anchor="middle" font-weight="700" fill="#7a4bb5">AS — 현장 답사팀</text>
+  <line x1="160" y1="50" x2="160" y2="316" stroke="#9aa3ad" stroke-dasharray="4 4"/>
+  <line x1="600" y1="50" x2="600" y2="316" stroke="#9aa3ad" stroke-dasharray="4 4"/>
+
+  <text x="380" y="76" text-anchor="middle" font-size="12.5">① 어떤 PLMN이 있는지 찾아 주세요 (on request from NAS)</text>
+  <line x1="160" y1="84" x2="598" y2="84" stroke="#5f6670" stroke-width="1.6" marker-end="url(#m1)"/>
+
+  <rect x="470" y="98" width="270" height="62" rx="8" fill="#f4effb" stroke="#7a4bb5"/>
+  <text x="605" y="121" text-anchor="middle" font-size="12.5">② Search · 측정 · 방송 채널 동기</text>
+  <text x="605" y="141" text-anchor="middle" font-size="12.5">PLMN identity 읽기</text>
+
+  <text x="380" y="186" text-anchor="middle" font-size="12.5">③ Report available PLMNs with associated RAT(s)</text>
+  <line x1="600" y1="194" x2="162" y2="194" stroke="#5f6670" stroke-width="1.6" marker-end="url(#m1)"/>
+
+  <rect x="20" y="208" width="290" height="62" rx="8" fill="#fdf5e7" stroke="#c27a12"/>
+  <text x="165" y="231" text-anchor="middle" font-size="12.5">④ 보고를 평가하고 (Evaluate)</text>
+  <text x="165" y="251" text-anchor="middle" font-size="12.5">순위표에 따라 PLMN 하나를 고름</text>
+
+  <text x="380" y="294" text-anchor="middle" font-size="12.5">⑤ request AS to select a cell belonging to this PLMN</text>
+  <line x1="160" y1="302" x2="598" y2="302" stroke="#5f6670" stroke-width="1.6" marker-end="url(#m1)"/>
+</svg>
+<figcaption>PLMN Selection 행을 시간 순서로 늘어놓은 것입니다. 순서는 이 노트가 붙였습니다. 표는 순서를 정하지 않고 할 일만 적습니다. ①이 없어도 AS는 스스로(autonomously) ③을 올릴 수 있습니다.</figcaption>
+</figure>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=43">메인 책 p.27–29</a> (2.1절), <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=48">p.32</a> (2.4.2절)</span>
+<p>메인 책 2.1절은 Idle에서 하는 일을 <b>목적별로</b> 한 표(Table 2.1)에 정리합니다. 누가 하는지는 그 표에 없습니다. 대신 2.4절에서 "UE AS가 찾은 PLMN을 UE NAS에 보고하고, UE NAS가 평가해서 고른다"고 풀어 씁니다. 내용은 Table 4.2-1의 첫 행과 같습니다.</p>
+<p><span class="check ok">일치</span> AS가 보고하고 NAS가 고른다는 흐름.</p>
+<p><span class="check diff">책에 빠진 디테일</span> <b>Table 4.2-1 자체</b>가 책 2장에 없습니다. 그래서 "AS가 NAS의 요청 없이 스스로 보고할 수도 있다"(or autonomously)와 "equivalent PLMN 목록을 관리하는 쪽은 NAS"라는 점은 표를 읽어야 보입니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 무선 노트</span>
+<ul>
+  <li><a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-1">📡 무선 노트 2.1절</a> Idle Mode 기능 한눈에. 캠핑 여행의 순서 그림이 있습니다.</li>
+  <li>TS 23.122 §2는 Idle의 일을 <b>다섯</b> process로 셉니다(PLMN selection, CSG selection, Cell selection and reselection, Location registration, CTS fixed part selection). 마지막은 "A/Gb mode only", 곧 2G 전용입니다. 36.304는 LTE만 다루므로 넷입니다(<a href="../../specs/4G/ts_123122v100500p.pdf#page=11">23.122 PDF p.11–12</a>).</li>
+  <li>PLMN을 찾고 고르는 자세한 절차는 단원 3에서 읽습니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 2.2 ============================ -->
+<h2 id="s2"><span class="num">2.2</span>Cell Selection · Cell Reselection 행 (§4.2)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — Table 4.2-1의 둘째, 셋째 행</span>
+<table>
+  <tr><th>Cell Selection</th><th>원문 (Table 4.2-1)</th></tr>
+  <tr><td><b>NAS</b></td><td>Control cell selection for example by indicating RAT(s) associated with the selected PLMN to be used initially in the search of a cell in the cell selection. NAS is also maintaining lists of forbidden registration areas and a list of CSG IDs and their associated PLMN ID on which the UE is allowed (CSG whitelist) and provide these lists to AS.</td></tr>
+  <tr><td><b>AS</b></td><td>Perform measurements needed to support cell selection.<br>Detect and synchronise to a broadcast channel. Receive and handle broadcast information. Forward NAS system information to NAS.<br>Search for a suitable cell. The cells broadcast one or more 'PLMN identity' in the system information. Respond to NAS whether such cell is found or not.<br>If associated RATs is (are) set for the PLMN, perform the search in this (these) RAT(s) and other RATs for that PLMN as specified in [5].<br>If such a cell is found, the cell is selected to camp on.</td></tr>
+</table>
+<table>
+  <tr><th>Cell Reselection</th><th>원문 (Table 4.2-1)</th></tr>
+  <tr><td><b>NAS</b></td><td>Control cell reselection by for example, maintaining lists of forbidden registration areas.<br>Maintain a list of equivalent PLMN identities and provide the list to AS.<br>Maintain a list of forbidden registration areas and provide the list to AS.<br>Maintain a list of CSG IDs and their associated PLMN ID on which the UE is allowed (CSG whitelist) to camp and provide the list to AS.</td></tr>
+  <tr><td><b>AS</b></td><td>Perform measurements needed to support cell reselection.<br>Detect and synchronise to a broadcast channel. Receive and handle broadcast information. Forward NAS system information to NAS.<br>Change cell if a more suitable cell is found.</td></tr>
+</table>
+<p class="src">— TS 36.304 v10.9.0 Table 4.2-1 · <a href="../../specs/4G/ts_136304v100900p.pdf#page=13">PDF p.13</a></p>
+
+<h3>NAS는 셀을 고르지 않고 "제어"한다</h3>
+<p>두 행의 NAS 칸은 모두 <b>Control</b>로 시작합니다. NAS는 셀을 직접 고르지 않습니다. 대신 AS가 고를 때 쓸 <b>조건</b>을 내려 줍니다. 내려 주는 것은 넷입니다.</p>
+<table>
+  <tr><th>NAS가 주는 것</th><th>원문 표현</th><th>AS가 쓰는 곳</th></tr>
+  <tr><td><b>처음 찾을 RAT</b></td><td>RAT(s) associated with the selected PLMN to be used <b>initially</b></td><td>셀 찾기를 어느 RAT부터 시작할지. "initially"이므로 출발점일 뿐입니다. AS 칸의 넷째 문장이 "and other RATs"로 받습니다</td></tr>
+  <tr><td><b>Equivalent PLMN 목록</b></td><td>a list of equivalent PLMN identities</td><td>selected PLMN이 아니어도 이 목록의 PLMN이면 suitable 후보(2.5절)</td></tr>
+  <tr><td><b>Forbidden registration areas</b></td><td>lists of forbidden registration areas</td><td>이 지역에 속한 셀을 어떻게 다룰지(2.5절, 2.6절). "lists"로 복수입니다. 목록이 둘이기 때문입니다(2.6절)</td></tr>
+  <tr><td><b>CSG whitelist</b></td><td>a list of CSG IDs and their associated PLMN ID on which the UE is allowed</td><td>CSG cell이 내 회원 셀인지 판단(2.5절)</td></tr>
+</table>
+
+<h3>AS 칸 — 문장별 풀이</h3>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① Perform measurements needed to support cell selection / reselection</td><td>측정은 언제나 AS의 일입니다. 선택 때는 S criterion(§5.2.3.2, 단원 4), 재선택 때는 순위와 문턱(§5.2.4, 단원 5~6)에 씁니다.</td></tr>
+  <tr><td>② Detect and synchronise to a broadcast channel. Receive and handle broadcast information.</td><td>셀을 찾아 동기를 맞추고 System Information을 받아 처리합니다.</td></tr>
+  <tr><td>③ Forward NAS system information to NAS</td><td>방송 정보 가운데 <b>NAS가 쓸 것</b>은 위로 넘깁니다. TS 36.331 §5.2.2.7은 SIB1을 받으면 "forward the cellIdentity to upper layers", "forward the trackingAreaCode to upper layers"라고 적습니다(<a href="../../specs/4G/ts_136331v102200p.pdf#page=30">PDF p.30</a>).</td></tr>
+  <tr><td>④ Search for a suitable cell. The cells broadcast one or more 'PLMN identity' …</td><td>찾는 대상은 <b>suitable cell</b>입니다. 셀은 PLMN identity를 <b>하나 이상</b> 방송합니다. 한 셀을 여러 사업자가 같이 쓸 수 있기 때문입니다(2.5절).</td></tr>
+  <tr><td>⑤ Respond to NAS whether such cell is found or not</td><td>찾았는지 못 찾았는지 <b>둘 다</b> NAS에 답합니다. 못 찾았다는 답을 받아야 NAS가 다른 PLMN을 고를 수 있습니다.</td></tr>
+  <tr><td>⑥ If such a cell is found, the cell is selected to camp on</td><td>찾았으면 그 셀에 camp합니다.</td></tr>
+  <tr><td>⑦ Change cell if a more suitable cell is found (재선택 행)</td><td>재선택 행에서 ④~⑥ 자리에 있는 문장입니다. 더 나은 셀이 있으면 옮깁니다. "찾았는가"를 답하는 문장은 재선택 행에 없습니다.</td></tr>
+</table>
+<p><span class="check new">더 알기</span> 선택 행과 재선택 행의 차이를 보면 두 process의 성격이 드러납니다. <b>선택</b>은 NAS의 요청으로 시작하고 결과를 답합니다(found or not). <b>재선택</b>은 AS가 camp한 뒤 스스로 계속 하는 일입니다. NAS는 목록만 최신으로 유지해 줍니다.</p>
+<p><span class="check diff">헷갈리기 쉬운 곳</span> CSG whitelist의 설명이 선택 행에서는 "on which the UE is allowed"이고 재선택 행에서는 "on which the UE is allowed <b>to camp</b>"입니다. 같은 목록입니다. §3.1의 정의는 "the CSGs to which the subscriber belongs"입니다(단원 1).</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 목록을 "미리 내려 주는" 이유</span>
+<p class="q">Q. 셀을 고를 때마다 AS가 NAS에 "이 셀 괜찮습니까?"라고 물으면 목록을 넘길 필요가 없을 텐데, 왜 목록을 통째로 내려 주게 했을까?</p>
+<p>재선택은 <b>자주, 그리고 조용히</b> 일어나야 하는 일이기 때문입니다. Idle 단말은 잠깐 깨어나 측정하고 다시 잡니다. 이웃 셀을 볼 때마다 위층에 묻고 답을 기다린다면 깨어 있는 시간이 길어집니다. 목록을 미리 받아 두면 AS는 <b>혼자서</b> 후보를 거를 수 있습니다.</p>
+<table>
+  <tr><th>방식</th><th>좋은 점</th><th>나쁜 점</th></tr>
+  <tr><td>셀마다 NAS에 묻기</td><td>NAS의 정보가 언제나 최신</td><td>후보 셀 하나마다 층 사이 왕복. 깨어 있는 시간과 구현 복잡도가 늘어남</td></tr>
+  <tr><td><b>목록을 미리 주기</b> (채택)</td><td>AS가 측정 주기 안에서 혼자 판단</td><td>목록이 낡을 수 있음 → "latest information provided by NAS"로 보완</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 196" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="52" font-weight="700">셀마다 NAS에 묻기</text>
+  <text x="14" y="70" font-size="11.5" fill="#5f6670">후보 셀 3개</text>
+  <g font-size="11" text-anchor="middle">
+    <rect x="170" y="36" width="100" height="40" fill="#eef4fb" stroke="#2f6fb3"/><text x="220" y="60">측정</text>
+    <rect x="270" y="36" width="56" height="40" fill="#fdf5e7" stroke="#c27a12"/><text x="298" y="60">묻기</text>
+    <rect x="326" y="36" width="50" height="40" fill="#f1f2f4" stroke="#9aa3ad"/><text x="351" y="60">대기</text>
+    <rect x="376" y="36" width="56" height="40" fill="#fdf5e7" stroke="#c27a12"/><text x="404" y="60">묻기</text>
+    <rect x="432" y="36" width="50" height="40" fill="#f1f2f4" stroke="#9aa3ad"/><text x="457" y="60">대기</text>
+    <rect x="482" y="36" width="56" height="40" fill="#fdf5e7" stroke="#c27a12"/><text x="510" y="60">묻기</text>
+    <rect x="538" y="36" width="50" height="40" fill="#f1f2f4" stroke="#9aa3ad"/><text x="563" y="60">대기</text>
+    <text x="622" y="60" font-size="16">💤</text>
+  </g>
+  <line x1="172" y1="30" x2="172" y2="82" stroke="#c0392b" stroke-width="2.5"><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;416 0;416 0" keyTimes="0;0.9;1"/></line>
+  <text x="745" y="98" text-anchor="end" font-size="12" fill="#c0392b">층 사이 왕복 3번 · 깨어 있는 시간이 김</text>
+  <line x1="14" y1="112" x2="746" y2="112" stroke="#9aa3ad" stroke-dasharray="3 4"/>
+  <text x="14" y="146" font-weight="700">목록을 미리 받기</text>
+  <text x="14" y="164" font-size="11.5" fill="#5f6670">후보 셀 3개</text>
+  <g font-size="11" text-anchor="middle">
+    <rect x="170" y="130" width="100" height="40" fill="#eef4fb" stroke="#2f6fb3"/><text x="220" y="154">측정</text>
+    <rect x="270" y="130" width="80" height="40" fill="#f4effb" stroke="#7a4bb5"/><text x="310" y="154">목록 대조</text>
+    <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18" keyTimes="0;0.39;0.41;0.95;1"/><text x="384" y="154" font-size="16">💤</text></g>
+  </g>
+  <line x1="172" y1="124" x2="172" y2="176" stroke="#2e8b57" stroke-width="2.5"><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;178 0;178 0" keyTimes="0;0.385;1"/></line>
+  <text x="745" y="188" text-anchor="end" font-size="12" fill="#2e8b57">층 사이 왕복 0번 · 금방 다시 잠</text>
+</svg>
+<figcaption>움직이는 그림: 단말이 한 번 깨어나 이웃 셀 셋을 살피는 동안의 일입니다. 세로선이 지금 하는 일을 가리키며 두 줄에서 같은 빠르기로 갑니다. 아래 줄은 먼저 끝나 💤가 켜집니다. 막대의 길이는 설명을 위한 것이고 실제 시간이 아닙니다. 이 노트의 해석을 그린 그림입니다.</figcaption>
+</figure>
+<p>목록의 내용이 <b>NAS만 알 수 있는 것</b>이라는 점도 있습니다. 어느 지역이 금지인지는 등록 거절 메시지의 cause로 알게 되고, 어느 PLMN이 equivalent인지는 망이 NAS에 알려 줍니다. AS는 이 메시지들을 실어 나르기만 하고 내용을 읽지 않습니다. 그러니 NAS가 정리해서 내려 주는 수밖에 없습니다.</p>
+<ul class="think">
+  <li>세 목록은 모두 "이 셀을 후보에서 뺄까"를 정합니다. "어느 셀이 더 좋은가"를 정하는 정보(우선순위, 문턱)는 누가 줄까요? (힌트: 단원 5의 방송 파라미터와 전용 시그널링)</li>
+  <li>재선택 행에는 "찾았는지 답한다"는 문장이 없습니다. 재선택한 뒤 AS는 NAS에 아무것도 알리지 않아도 될까요? (힌트: 2.3절의 한 문장)</li>
+</ul>
+<p class="basis"><b>근거</b>: NAS가 세 목록을 관리해 AS에 준다는 점은 Table 4.2-1에, 금지 목록이 거절 cause로 채워진다는 점은 TS 24.301 §5.3.2에 있습니다. "자주, 조용히"와 두 방식의 비교표는 spec에 적힌 문장이 아니라 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — 답사팀이 들고 다니는 수첩 세 권</span>
+<p>본사 담당은 현장에 나가지 않습니다. 대신 답사팀에게 수첩 세 권을 쥐여 줍니다. <b>제휴 회사 목록</b>(Equivalent PLMN), <b>출입 금지 지역 목록</b>(Forbidden registration areas), <b>회원 전용 구역 회원증 목록</b>(CSG whitelist)입니다. 답사팀은 캠핑장 간판을 읽을 때마다 수첩과 맞춰 봅니다. 수첩 내용이 바뀌면 본사 담당이 새로 줍니다. §4.3이 "According to the <b>latest</b> information provided by NAS"라고 쓰는 까닭입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 300" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs><marker id="m2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5f6670"/></marker></defs>
+  <rect x="20" y="14" width="720" height="122" rx="12" fill="#fdf5e7" stroke="#c27a12"/>
+  <text x="40" y="38" font-weight="700" fill="#c27a12">NAS — 목록을 관리한다 (Maintain)</text>
+  <g text-anchor="middle">
+    <rect x="40" y="52" width="216" height="70" rx="8" fill="#ffffff" stroke="#c27a12"/>
+    <text x="148" y="78" font-weight="700">Equivalent PLMN 목록</text>
+    <text x="148" y="102" font-size="12" fill="#5f6670">같은 것으로 칠 PLMN</text>
+    <rect x="272" y="52" width="216" height="70" rx="8" fill="#ffffff" stroke="#c27a12"/>
+    <text x="380" y="78" font-weight="700">Forbidden registration areas</text>
+    <text x="380" y="102" font-size="12" fill="#5f6670">등록이 거절된 지역</text>
+    <rect x="504" y="52" width="216" height="70" rx="8" fill="#ffffff" stroke="#c27a12"/>
+    <text x="612" y="78" font-weight="700">CSG whitelist</text>
+    <text x="612" y="102" font-size="12" fill="#5f6670">회원인 CSG ID + PLMN ID</text>
+  </g>
+  <line x1="200" y1="136" x2="200" y2="176" stroke="#5f6670" stroke-width="1.6" marker-end="url(#m2)"/>
+  <text x="210" y="161" font-size="12" fill="#5f6670">provide the list to AS</text>
+  <line x1="470" y1="178" x2="470" y2="138" stroke="#5f6670" stroke-width="1.6" marker-end="url(#m2)"/>
+  <text x="480" y="161" font-size="12" fill="#5f6670">NAS system information · 찾음/못 찾음</text>
+  <rect x="20" y="178" width="720" height="106" rx="12" fill="#f4effb" stroke="#7a4bb5"/>
+  <text x="40" y="204" font-weight="700" fill="#7a4bb5">AS — 목록으로 후보를 거르고, 측정해서 고른다</text>
+  <text x="40" y="232">선택: 측정 → 방송 정보 수신 → suitable cell 찾기 → camp</text>
+  <text x="40" y="258">재선택: 측정 → 방송 정보 수신 → 더 나은 셀이 있으면 옮김</text>
+</svg>
+<figcaption>Cell Selection 행과 Cell Reselection 행을 한 장에 모은 것입니다. 내려가는 것은 목록, 올라가는 것은 방송 정보와 결과입니다.</figcaption>
+</figure>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=50">메인 책 p.34</a> (2.6절)</span>
+<p>메인 책 2.6절은 "셀 선택의 대상 RAT는 NAS가 제어할 수 있다"고 한 문장으로 말합니다. 표의 "Control cell selection … by indicating RAT(s)"와 같은 내용입니다.</p>
+<p><span class="check ok">일치</span> RAT를 NAS가 정해 줄 수 있다는 점.</p>
+<p><span class="check diff">책에 빠진 디테일</span> NAS가 AS에 주는 <b>세 목록</b>을 한자리에 모아 말하는 곳이 책 2장에는 없습니다. Equivalent PLMN과 금지 TA는 Table 2.2의 suitable 조건 속에, CSG는 9장에 흩어져 있습니다. 표는 이 셋이 모두 "NAS가 관리해서 AS에 준다"는 같은 모양임을 보여 줍니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 무선 노트</span>
+<ul>
+  <li><a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-6">📡 무선 노트 2.6절</a> Cell 선택과 S 기준, <a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-7">📡 무선 노트 2.7절</a> Cell 재선택.</li>
+  <li>"forbidden registration areas"는 RAT에 상관없는 이름입니다. LTE에서 실제 이름은 TS 24.301 §5.3.2의 <b>"forbidden tracking areas for roaming"</b>과 <b>"forbidden tracking areas for regional provision of service"</b>입니다(<a href="../../specs/4G/ts_124301v101500p.pdf#page=53">PDF p.53</a>). 2.6절에서 읽습니다.</li>
+  <li>이 노트의 단원 4(셀 선택), 단원 5~6(재선택)이 AS 칸의 본문입니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 2.3 ============================ -->
+<h2 id="s3"><span class="num">2.3</span>Location registration · 수동 CSG 선택 행 (§4.2)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — Table 4.2-1의 넷째, 다섯째 행</span>
+<table>
+  <tr><th>Location registration</th><th>원문 (Table 4.2-1)</th></tr>
+  <tr><td><b>NAS</b></td><td>Register the UE as active after power on.<br>Register the UE's presence in a registration area, for instance regularly or when entering a new tracking area.<br>Maintain lists of forbidden registration areas.<br>Deregister UE when shutting down.</td></tr>
+  <tr><td><b>AS</b></td><td>Report registration area information to NAS.</td></tr>
+</table>
+<p class="src">— TS 36.304 v10.9.0 Table 4.2-1 · <a href="../../specs/4G/ts_136304v100900p.pdf#page=13">PDF p.13</a></p>
+<table>
+  <tr><th>NAS의 문장</th><th>LTE에서 실제 절차 (TS 24.301)</th></tr>
+  <tr><td>Register the UE as active after power on</td><td>전원을 켠 뒤의 <b>Attach</b></td></tr>
+  <tr><td>… regularly or when entering a new tracking area</td><td>주기적 <b>Tracking Area Update</b>, 그리고 이동에 따른 TAU</td></tr>
+  <tr><td>Maintain lists of forbidden registration areas</td><td>등록이 거절되면 그 지역을 목록에 적어 둡니다. 이 목록이 2.2절에서 AS로 내려갑니다</td></tr>
+  <tr><td>Deregister UE when shutting down</td><td>전원을 끌 때의 <b>Detach</b></td></tr>
+</table>
+<p>이 행에서 <b>AS의 일은 한 문장</b>뿐입니다. camp한 셀이 어느 registration area(Tracking Area)에 속하는지를 NAS에 알립니다. 등록할지 말지는 NAS가 판단합니다. Figure 4.1-1의 "Registration Area changes" 화살표가 이 문장입니다.</p>
+<p><span class="check diff">헷갈리기 쉬운 곳</span> 위치 등록은 무선으로 메시지를 보내는 일이지만 <b>AS의 process가 아닙니다</b>. Attach와 TAU 메시지는 NAS가 만들고, AS는 그것을 실어 나를 뿐입니다. 그래서 36.304에는 등록 절차의 본문이 없고 §5.4의 짧은 절(PDF p.29, 여덟 줄 남짓)만 있습니다(단원 8).</p>
+
+<table>
+  <tr><th>Support for manual CSG selection</th><th>원문 (Table 4.2-1)</th></tr>
+  <tr><td><b>NAS</b></td><td>Provide request to search for available CSGs.<br>Evaluate reports of available CSGs from AS for CSG selection.<br>Select a CSG and request AS to select a cell belonging to this CSG.</td></tr>
+  <tr><td><b>AS</b></td><td>Search for cells with a CSG ID.<br>Read the HNB name from BCCH on SIB9 if a cell with a CSG ID is found.<br>Report CSG ID of the found cell broadcasting a CSG ID together with the HNB name and PLMN(s) to NAS.<br>On selection of a CSG by NAS, select any cell belonging to the selected CSG fulfilling the cell selection criteria and not barred or reserved for operator use for UEs not belonging to AC 11 or 15 and give an indication to NAS that access is possible (for the registration procedure).</td></tr>
+</table>
+<p class="src">— TS 36.304 v10.9.0 Table 4.2-1 · <a href="../../specs/4G/ts_136304v100900p.pdf#page=14">PDF p.14</a></p>
+<p>모양이 PLMN Selection 행과 똑같습니다. NAS가 <b>요청</b>하고, AS가 <b>찾아서 보고</b>하고, NAS가 <b>평가해서 고르고</b>, AS에 <b>그 CSG의 셀을 고르라</b>고 시킵니다. 다른 점은 셋입니다.</p>
+<ul>
+  <li><b>HNB name</b>: AS는 CSG ID뿐 아니라 그 셀의 <b>이름</b>도 읽어 올립니다. 사용자가 화면에서 숫자가 아닌 이름을 보고 고르게 하려는 것입니다. 이름은 <code>SystemInformationBlockType9</code>의 <code>hnb-Name</code>(OCTET STRING, 크기 1..48)에 있습니다(<a href="../../specs/4G/ts_136331v102200p.pdf#page=163">36.331 PDF p.163</a>).</li>
+  <li><b>if a cell with a CSG ID is found</b>: 조건문입니다. CSG ID를 방송하는 셀을 찾았을 때만 SIB9를 읽습니다.</li>
+  <li><b>마지막 문장의 조건</b>: NAS가 CSG를 고르면 AS는 그 CSG에 속한 셀 가운데 아래를 만족하는 <b>아무 셀이나</b>(any cell) 고릅니다.</li>
+</ul>
+<pre class="asn"><span class="k">select any cell</span> belonging to the selected CSG
+  <span class="k">and</span> fulfilling the cell selection criteria        <span class="c">← S criterion (§5.2.3.2)</span>
+  <span class="k">and</span> not barred                                   <span class="c">← cellBarred (§5.3.1)</span>
+  <span class="k">and</span> not reserved for operator use               <span class="c">← AC 11, 15가 아닌 단말에게 (§5.3.1)</span>
+<span class="k">then</span> give an indication to NAS that <span class="h">access is possible</span>   <span class="c">← 등록 절차를 시작해도 된다는 신호</span></pre>
+<p><span class="check diff">헷갈리기 쉬운 곳</span> "not barred or reserved for operator use for UEs not belonging to AC 11 or 15"는 한 번에 읽히지 않는 구절입니다. 이 노트는 §5.3.1의 규칙(reserved 셀은 AC 11, 15 단말만 후보로 삼고, 다른 단말은 barred처럼 다룬다)에 맞춰 위처럼 끊어 읽었습니다. 이 조건 목록에는 <b>PLMN과 whitelist가 없습니다</b>. 사용자가 손으로 고른 CSG는 whitelist에 없을 수도 있기 때문입니다. 이 점이 §4.3의 둘째 예외로 이어집니다(2.6절).</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 등록에서 AS의 일이 한 문장뿐인 이유</span>
+<p class="q">Q. 위치 등록은 전파로 메시지를 보내는 일입니다. 무선을 맡은 AS가 등록까지 하면 될 텐데, 왜 AS는 "지역 정보를 보고한다"만 하고 나머지는 모두 NAS에 두었을까?</p>
+<p>등록의 상대가 <b>기지국이 아니라 코어</b>이기 때문입니다. Idle 단말을 기억하는 곳은 코어이고, 기지국은 Idle 단말을 모릅니다(단원 1). 등록을 받아 주고 거절하는 판단도 가입 정보를 가진 코어가 합니다. 그 대화의 단말 쪽 끝이 NAS입니다.</p>
+<table>
+  <tr><th>등록을 AS가 맡는다면</th><th>생기는 문제</th></tr>
+  <tr><td>등록 상대가 기지국이 됨</td><td>기지국이 조용한 단말까지 모두 기억해야 합니다. Idle을 만든 이유가 사라집니다</td></tr>
+  <tr><td>RAT마다 등록 절차가 따로 생김</td><td>RAT를 넘나들 때마다 가입 확인과 거절 처리를 각 무선 규격이 다시 정의해야 합니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 236" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="14" y="20" width="216" height="170" rx="12" fill="#ffffff" stroke="#9aa3ad"/>
+  <text x="122" y="14" text-anchor="middle" font-size="11.5" fill="#5f6670">단말 (UE)</text>
+  <rect x="26" y="32" width="192" height="62" rx="8" fill="#fdf5e7" stroke="#c27a12"/>
+  <text x="122" y="58" text-anchor="middle" font-weight="700" fill="#c27a12">NAS</text><text x="122" y="78" text-anchor="middle" font-size="11.5">등록 메시지를 만듦</text>
+  <rect x="26" y="118" width="192" height="62" rx="8" fill="#f4effb" stroke="#7a4bb5"/>
+  <text x="122" y="144" text-anchor="middle" font-weight="700" fill="#7a4bb5">AS</text><text x="122" y="164" text-anchor="middle" font-size="11.5">셀의 TA를 읽어 알림</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18;0.18" keyTimes="0;0.04;0.06;0.2;0.22;1"/><path d="M122 116 L122 98 M116 105 L122 97 L128 105" fill="none" stroke="#7a4bb5" stroke-width="2.4"/><text x="134" y="111" font-size="11" fill="#7a4bb5">TA 정보</text></g>
+  <rect x="300" y="70" width="160" height="70" rx="12" fill="#eef4fb" stroke="#2f6fb3"/>
+  <text x="380" y="98" text-anchor="middle" font-weight="700" fill="#2f6fb3">eNB</text><text x="380" y="120" text-anchor="middle" font-size="11.5">읽지 않고 전달만</text>
+  <rect x="540" y="48" width="206" height="114" rx="12" fill="#edf7f1" stroke="#2e8b57"/>
+  <text x="643" y="76" text-anchor="middle" font-weight="700" fill="#2e8b57">MME (코어)</text>
+  <text x="643" y="100" text-anchor="middle" font-size="11.5">가입 확인 · 수락 또는 거절</text>
+  <text x="643" y="120" text-anchor="middle" font-size="11.5">Idle 단말의 위치를 기억</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18;0.18" keyTimes="0;0.72;0.74;0.94;0.96;1"/><text x="643" y="146" text-anchor="middle" font-size="12" font-weight="700" fill="#2e8b57">등록됨 ✓</text></g>
+  <line x1="230" y1="170" x2="540" y2="170" stroke="#9aa3ad" stroke-dasharray="4 4"/>
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;0 0;270 0;270 0" keyTimes="0;0.22;0.70;1"/><rect x="238" y="158" width="30" height="22" rx="3" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.6"/><path d="M238 158 L253 171 L268 158" fill="none" stroke="#c27a12" stroke-width="1.6"/></g>
+  <text x="380" y="210" text-anchor="middle" font-size="12" fill="#5f6670">등록의 대화는 NAS와 MME 사이 · AS와 eNB는 봉투를 나를 뿐</text>
+</svg>
+<figcaption>움직이는 그림: 먼저 AS가 읽은 TA 정보가 NAS로 올라갑니다. 그다음 NAS가 만든 등록 메시지(봉투)가 eNB를 지나 MME까지 갑니다. eNB는 봉투를 열지 않습니다. 이 노트의 해석을 그린 그림입니다.</figcaption>
+</figure>
+<p>그래도 AS만 할 수 있는 일이 하나 있습니다. <b>지금 camp한 셀이 어느 지역인지</b>는 방송 정보를 읽어야 알 수 있습니다. 그래서 AS의 일은 "읽어서 알려 주기" 한 문장으로 줄었습니다.</p>
+<p>수동 CSG 선택에서 AS가 <b>HNB name</b>까지 읽는 이유는 사람 때문입니다. 고르는 주체가 사용자이므로, 숫자인 CSG ID가 아니라 읽을 수 있는 이름이 화면에 나와야 합니다.</p>
+<ul class="think">
+  <li>NAS 칸의 "regularly"(주기적 등록)는 단말이 움직이지 않아도 합니다. 왜 필요할까요? (힌트: 단원 1의 "in most cases")</li>
+  <li>AS는 CSG를 고른 뒤 "access is possible"만 알리고, 회원인지는 확인하지 않습니다. 회원이 아니면 어디에서 걸러질까요? (힌트: 단원 1의 EMM cause #25)</li>
+</ul>
+<p class="basis"><b>근거</b>: 등록과 등록 해제가 NAS의 일이고 AS는 registration area 정보를 보고한다는 점은 Table 4.2-1에, HNB name을 SIB9에서 읽어 위로 넘긴다는 점은 Table 4.2-1과 TS 36.331 §5.2.2.16에 있습니다. "상대가 코어이기 때문"이라는 설명과 표, HNB name이 "사람을 위한 것"이라는 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — 회원 전용 구역을 손으로 고르기</span>
+<p>여행자가 "근처에 회원 전용 구역이 있는지 보여 주세요"라고 합니다(수동 CSG 선택). 본사 담당이 답사팀에 찾아 달라고 하고, 답사팀은 회원 전용 팻말이 붙은 구역을 찾아 <b>팻말의 이름</b>(HNB name)까지 읽어 옵니다. 여행자가 하나를 고르면, 답사팀은 그 구역에서 자리가 되고 출입 금지가 아닌 곳을 잡은 뒤 "들어갈 수 있습니다"라고 알립니다. 회원증 확인은 그다음에 본사가 합니다(등록 절차).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 170" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs><marker id="m3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5f6670"/></marker></defs>
+  <g text-anchor="middle">
+    <rect x="10" y="24" width="115" height="96" rx="10" fill="#fdf5e7" stroke="#c27a12"/>
+    <text x="67" y="54" font-weight="700" font-size="12.5">① 찾기 요청</text><text x="67" y="76" font-size="11.5">available CSGs</text><text x="67" y="104" font-size="11" fill="#5f6670">NAS</text>
+    <rect x="135" y="24" width="115" height="96" rx="10" fill="#f4effb" stroke="#7a4bb5"/>
+    <text x="192" y="54" font-weight="700" font-size="12.5">② CSG 셀 탐색</text><text x="192" y="76" font-size="11.5">CSG ID가 있는 셀</text><text x="192" y="104" font-size="11" fill="#5f6670">AS</text>
+    <rect x="260" y="24" width="115" height="96" rx="10" fill="#f4effb" stroke="#7a4bb5"/>
+    <text x="317" y="54" font-weight="700" font-size="12.5">③ 이름 읽기</text><text x="317" y="76" font-size="11.5">SIB9 HNB name</text><text x="317" y="104" font-size="11" fill="#5f6670">AS</text>
+    <rect x="385" y="24" width="115" height="96" rx="10" fill="#f4effb" stroke="#7a4bb5"/>
+    <text x="442" y="54" font-weight="700" font-size="12.5">④ 보고</text><text x="442" y="76" font-size="11.5">ID · 이름 · PLMN</text><text x="442" y="104" font-size="11" fill="#5f6670">AS → NAS</text>
+    <rect x="510" y="24" width="115" height="96" rx="10" fill="#fdf5e7" stroke="#c27a12"/>
+    <text x="567" y="54" font-weight="700" font-size="12.5">⑤ CSG 선택</text><text x="567" y="76" font-size="11.5">평가하고 고름</text><text x="567" y="104" font-size="11" fill="#5f6670">NAS</text>
+    <rect x="635" y="24" width="115" height="96" rx="10" fill="#f4effb" stroke="#7a4bb5"/>
+    <text x="692" y="54" font-weight="700" font-size="12.5">⑥ 셀 선택</text><text x="692" y="76" font-size="11.5">접속 가능 알림</text><text x="692" y="104" font-size="11" fill="#5f6670">AS → NAS</text>
+  </g>
+  <g stroke="#5f6670" stroke-width="1.5" marker-end="url(#m3)">
+    <line x1="125" y1="72" x2="134" y2="72"/><line x1="250" y1="72" x2="259" y2="72"/><line x1="375" y1="72" x2="384" y2="72"/><line x1="500" y1="72" x2="509" y2="72"/><line x1="625" y1="72" x2="634" y2="72"/>
+  </g>
+  <text x="380" y="150" text-anchor="middle" font-size="12" fill="#5f6670">주황 = NAS의 문장 · 보라 = AS의 문장 (Support for manual CSG selection 행)</text>
+</svg>
+<figcaption>수동 CSG 선택 행의 일곱 문장을 순서대로 놓은 것입니다. 순서는 이 노트가 붙였습니다.</figcaption>
+</figure>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=43">메인 책 p.27–28</a> (2.1절), <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=50">p.34</a> (2.5절)</span>
+<p>메인 책은 "셀 선택에 성공하면 NAS 계층에서 Attach를 해서 MME에 등록한다"고 씁니다. 등록이 NAS의 일이라는 점은 표와 같습니다. CSG는 2.1절에서 "지원할 수 있다"고만 하고 9장으로 넘깁니다.</p>
+<p><span class="check ok">일치</span> 등록은 NAS 계층의 절차라는 점.</p>
+<p><span class="check diff">책에 빠진 디테일</span> 책 2장에는 <b>Deregister</b>(전원을 끌 때)와, AS가 수동 CSG 선택에서 <b>HNB name을 SIB9에서 읽어 올린다</b>는 내용이 없습니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 무선 노트</span>
+<ul>
+  <li><a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-5">📡 무선 노트 2.5절</a> 위치 등록, Tracking Area와 TAI list.</li>
+  <li>TS 36.331 §5.2.2.16은 SIB9를 받으면 "if hnb-Name is included, forward the hnb-Name to upper layers"라고 적습니다(<a href="../../specs/4G/ts_136331v102200p.pdf#page=33">PDF p.33</a>). 표의 "Report … together with the HNB name"이 RRC에서는 이 한 줄입니다.</li>
+  <li>TS 23.122 §4.4.3.1.3.2: 사용자가 고른 CSG가 목록에 없어도 NAS는 등록을 시도합니다. "If the user selects a CSG whose CSG identity is not included in the Allowed CSG list or Operator CSG list, then the MS shall attempt to register on a cell that corresponds to the CSG."(<a href="../../specs/4G/ts_123122v100500p.pdf#page=22">PDF p.22</a>)</li>
+  <li>이 노트의 단원 8이 §5.4(Tracking Area 등록)와 §5.5(수동 CSG 선택 지원)를 읽습니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 2.4 ============================ -->
+<h2 id="s4"><span class="num">2.4</span>세 가지 서비스 수준 (§4.3)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — §4.3 첫 부분</span>
+<blockquote class="spec-quote">This clause defines the level of service that may be provided by the network to a UE in Idle mode.<br>
+The action of camping on a cell is necessary to get access to some services. Three levels of services are defined for UE:<br>
+- Limited service (emergency calls, ETWS and CMAS on an acceptable cell)<br>
+- Normal service (for public use on a suitable cell)<br>
+- Operator service (for operators only on a reserved cell)<br>
+Furthermore, the cells are categorised according to which services they offer:
+<span class="cite">— TS 36.304 v10.9.0 §4.3 Service types in Idle Mode · <a href="../../specs/4G/ts_136304v100900p.pdf#page=14">PDF p.14</a></span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① the level of service that <b>may be provided</b> by the network</td><td>"서비스 수준"은 망이 Idle 단말에 줄 수 있는 것의 등급입니다. 단말의 상태를 가리키는 말이 아닙니다.</td></tr>
+  <tr><td>② camping on a cell is necessary to get access to <b>some</b> services</td><td>서비스를 받으려면 먼저 camp해야 합니다. "some"이므로 전부는 아닙니다.</td></tr>
+  <tr><td>③ Three levels</td><td>괄호 안이 정의입니다. <b>무엇을 / 누구에게 / 어떤 셀에서</b>의 세 조각으로 읽습니다(아래 표).</td></tr>
+  <tr><td>④ the cells are categorised according to which services they offer</td><td>셀의 분류는 서비스에서 나옵니다. "이 서비스를 받을 수 있는 셀"이 곧 그 셀의 이름입니다.</td></tr>
+</table>
+<table>
+  <tr><th>서비스 수준</th><th>받는 것</th><th>어떤 셀에서</th><th>누가</th></tr>
+  <tr><td><b>Limited service</b></td><td>emergency calls, ETWS, CMAS</td><td>acceptable cell</td><td>등록하지 못한 단말도</td></tr>
+  <tr><td><b>Normal service</b></td><td>"for public use" — 일반 가입자가 쓰는 모든 것</td><td>suitable cell</td><td>유효한 USIM으로 등록한 단말</td></tr>
+  <tr><td><b>Operator service</b></td><td>"for operators only" — 사업자만</td><td>reserved cell</td><td>Access Class 11 또는 15인 단말 (§5.3.1, 2.6절)</td></tr>
+</table>
+<p><span class="check diff">헷갈리기 쉬운 곳</span> Limited service는 긴급 호만이 아닙니다. <b>ETWS와 CMAS</b>(재난 경보)의 수신도 들어 있습니다. 36.304의 변경 이력(Annex)에는 v9.0.0에서 "Reception of CMAS notifications in limited service state"가 더해졌다고 적혀 있습니다(<a href="../../specs/4G/ts_136304v100900p.pdf#page=34">PDF p.34</a>).</p>
+<p><span class="check new">더 알기</span> 긴급 호가 정말 되는지는 셀이 따로 알립니다. SIB1의 <code>ims-EmergencySupport</code>의 설명은 다음과 같습니다.</p>
+<blockquote class="spec-quote">Indicates whether the cell supports IMS emergency bearer services for UEs in limited service mode. If absent, IMS emergency call is not supported by the network in the cell for UEs in limited service mode.
+<span class="cite">— TS 36.331 v10.22.0 SystemInformationBlockType1 field descriptions · <a href="../../specs/4G/ts_136331v102200p.pdf#page=144">PDF p.144</a></span></blockquote>
+<p>곧 acceptable cell에 camp했다고 해서 IMS 긴급 호가 언제나 되는 것은 아닙니다. 이 필드가 <b>없으면</b> limited service 단말의 IMS 긴급 호는 그 셀에서 지원되지 않습니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — "사업자 전용" 서비스가 따로 있는 이유</span>
+<p class="q">Q. 일반 가입자용(Normal)과 비상용(Limited) 둘이면 충분해 보입니다. 왜 "사업자만 쓰는" 세 번째 수준과 그것을 위한 셀 종류까지 규격에 넣었을까?</p>
+<p>Limited service를 둔 까닭은 단원 1의 1.6절에서 생각해 보았습니다. 여기서는 Operator service를 봅니다. 사업자는 <b>전파는 쏘되 손님은 받지 않는 셀</b>이 필요할 때가 있습니다. 새 기지국을 켜서 시험할 때, 고친 뒤에 확인할 때가 그렇습니다.</p>
+<table>
+  <tr><th>reserved가 없다면</th><th>생기는 문제</th></tr>
+  <tr><td>시험 중인 셀을 모두에게 연다</td><td>아직 검증되지 않은 셀에 일반 가입자가 camp하고 통화가 끊깁니다</td></tr>
+  <tr><td>시험 중인 셀을 barred로 막는다</td><td>사업자의 시험 단말도 들어가지 못합니다. barred는 예외 없이 모두를 막기 때문입니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 240" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="56" font-weight="700">barred로 막으면</text>
+  <text x="14" y="74" font-size="11.5" fill="#5f6670">모두 못 들어감</text>
+  <g text-anchor="middle" font-size="11.5">
+    <rect x="170" y="34" width="170" height="52" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="255" y="56" font-weight="700">시험 중인 셀</text><text x="255" y="74" fill="#5f6670">cellBarred = barred</text>
+    <rect x="380" y="42" width="136" height="36" rx="18" fill="#ffffff" stroke="#9aa3ad"/><text x="448" y="64">일반 단말 AC 0~9</text>
+    <rect x="566" y="42" width="140" height="36" rx="18" fill="#ffffff" stroke="#9aa3ad"/><text x="636" y="64">시험 단말 AC 11·15</text>
+  </g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18;0.18" keyTimes="0;0.1;0.12;0.9;0.92;1"/><text x="534" y="67" text-anchor="middle" font-size="18">❌</text></g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18;0.18" keyTimes="0;0.3;0.32;0.9;0.92;1"/><text x="726" y="67" text-anchor="middle" font-size="18">❌</text></g>
+  <text x="745" y="106" text-anchor="end" font-size="12" fill="#c0392b">사업자도 시험할 수 없음</text>
+  <line x1="14" y1="120" x2="746" y2="120" stroke="#9aa3ad" stroke-dasharray="3 4"/>
+  <text x="14" y="168" font-weight="700">reserved로 두면</text>
+  <text x="14" y="186" font-size="11.5" fill="#5f6670">시험 단말만 들어감</text>
+  <g text-anchor="middle" font-size="11.5">
+    <rect x="170" y="146" width="170" height="52" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="255" y="168" font-weight="700">시험 중인 셀</text><text x="255" y="186" fill="#5f6670">notBarred + reserved</text>
+    <rect x="380" y="154" width="136" height="36" rx="18" fill="#ffffff" stroke="#9aa3ad"/><text x="448" y="176">일반 단말 AC 0~9</text>
+    <rect x="566" y="154" width="140" height="36" rx="18" fill="#ffffff" stroke="#9aa3ad"/><text x="636" y="176">시험 단말 AC 11·15</text>
+  </g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18;0.18" keyTimes="0;0.1;0.12;0.9;0.92;1"/><text x="534" y="179" text-anchor="middle" font-size="18">❌</text></g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18;0.18" keyTimes="0;0.5;0.52;0.9;0.92;1"/><text x="726" y="179" text-anchor="middle" font-size="18">✅</text></g>
+  <text x="745" y="220" text-anchor="end" font-size="12" fill="#2e8b57">일반 단말에게는 barred처럼 · 시험 단말에게는 보통 셀처럼</text>
+</svg>
+<figcaption>움직이는 그림: 같은 셀에 두 단말이 camp하려 합니다. 위에서는 둘 다 ❌가 켜지고, 아래에서는 일반 단말만 ❌, 시험 단말은 ✅가 켜집니다. AC 11, 15 단말은 HPLMN/EHPLMN에 있을 때의 이야기입니다(§5.3.1). "시험 중인 셀"이라는 상황은 이 노트의 해석입니다.</figcaption>
+</figure>
+<p>그래서 "일반 단말에게는 barred처럼, 특정 Access Class의 단말에게는 보통 셀처럼" 보이는 중간 상태를 만들었습니다. 서비스 수준을 셋으로 적은 것은 이 셋째 부류의 단말과 셀을 정의 안에 넣기 위해서입니다.</p>
+<ul class="think">
+  <li>reserved 표시는 PLMN마다 따로 할 수 있습니다(2.6절). 한 셀을 두 사업자가 같이 쓸 때 이것이 왜 필요할까요?</li>
+  <li>"camp는 되지만 접속 시도를 막는" 방법도 있습니다(단원 1의 Restricted cell). reserved와는 어떤 상황에서 갈라 쓸까요? (힌트: 단원 7)</li>
+</ul>
+<p class="basis"><b>근거</b>: spec에 적힌 것은 "Operator service (for operators only on a reserved cell)"(§4.3)와 Access Class 11, 15의 규칙(§5.3.1)뿐입니다. 메인 책 p.29는 이를 "special access rights"가 있는 단말용이라고 씁니다. "시험 중인 셀"이라는 쓰임새와 표는 spec에 적힌 문장이 아니라 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — 이용권 세 종류</span>
+<p>캠핑장에서 받을 수 있는 대접은 세 등급입니다. <b>비상 이용</b>(Limited)은 회원이 아니어도 됩니다. 비상 전화를 쓰고 재난 안내방송을 듣습니다. <b>일반 이용</b>(Normal)은 우리 회사 회원증으로 등록한 사람이 모든 시설을 씁니다. <b>직원 이용</b>(Operator)은 "관계자 외 출입 금지" 구역에 직원증으로 들어가는 것입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 214" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <g text-anchor="middle">
+    <rect x="20" y="16" width="230" height="180" rx="12" fill="#fdf5e7" stroke="#c27a12"/>
+    <text x="135" y="52" font-size="28">🆘</text>
+    <text x="135" y="82" font-weight="700" fill="#c27a12">Limited service</text>
+    <text x="135" y="106" font-size="12.5">emergency calls</text>
+    <text x="135" y="124" font-size="12.5">ETWS · CMAS</text>
+    <text x="135" y="152" font-size="12" fill="#5f6670">셀: acceptable cell</text>
+    <text x="135" y="172" font-size="12" fill="#5f6670">등록하지 못한 단말도</text>
+
+    <rect x="265" y="16" width="230" height="180" rx="12" fill="#edf7f1" stroke="#2e8b57"/>
+    <text x="380" y="52" font-size="28">⛺</text>
+    <text x="380" y="82" font-weight="700" fill="#2e8b57">Normal service</text>
+    <text x="380" y="106" font-size="12.5">for public use</text>
+    <text x="380" y="124" font-size="12.5">일반 가입자의 모든 서비스</text>
+    <text x="380" y="152" font-size="12" fill="#5f6670">셀: suitable cell</text>
+    <text x="380" y="172" font-size="12" fill="#5f6670">유효한 USIM + 등록</text>
+
+    <rect x="510" y="16" width="230" height="180" rx="12" fill="#f4effb" stroke="#7a4bb5"/>
+    <text x="625" y="52" font-size="28">🔑</text>
+    <text x="625" y="82" font-weight="700" fill="#7a4bb5">Operator service</text>
+    <text x="625" y="106" font-size="12.5">for operators only</text>
+    <text x="625" y="124" font-size="12.5">사업자 전용</text>
+    <text x="625" y="152" font-size="12" fill="#5f6670">셀: reserved cell</text>
+    <text x="625" y="172" font-size="12" fill="#5f6670">Access Class 11 · 15</text>
+  </g>
+</svg>
+<figcaption>§4.3의 세 줄을 카드로 옮긴 것입니다. 서비스 하나에 셀 종류 하나가 짝지어 있습니다. barred cell은 어느 서비스와도 짝이 없습니다.</figcaption>
+</figure>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=45">메인 책 p.29–30</a> (2.2절, Fig 2.2)</span>
+<p>메인 책 2.2절도 서비스를 Normal, Limited, Operator 셋으로 나누고, Fig 2.2에서 suitable cell은 Normal, acceptable cell은 Limited, reserved cell은 Operator, barred cell은 "서비스 없음"과 짝짓습니다. 책은 Limited service를 "긴급 호와 PWS 메시지"라고 씁니다. PWS는 ETWS와 CMAS를 묶어 부르는 이름입니다.</p>
+<p><span class="check ok">일치</span> 세 서비스와 셀 종류의 짝.</p>
+<p><span class="check new">더 알기</span> 책의 "같은 셀이 단말마다 다른 종류로 보일 수 있다"는 문장은 spec에 그대로 있지는 않습니다. 하지만 suitable의 조건이 <b>단말의 USIM, 고른 PLMN, 금지 목록, whitelist</b>에 달려 있으니(2.5절) 바로 따라 나오는 결론입니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 무선 노트</span>
+<ul>
+  <li><a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-2">📡 무선 노트 2.2절</a> 서비스와 Cell 분류, <a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-3">📡 무선 노트 2.3절</a> Idle 안의 세 가지 상태.</li>
+  <li>NAS 쪽에서 본 limited service는 TS 23.122 §3.5에 있습니다. 정상 서비스를 받지 못하는 경우를 a)~e)로 듭니다. suitable cell을 못 찾음, SIM 없음, "PLMN not allowed" 응답, "illegal MS" 같은 응답 등입니다. 그리고 이렇게 적습니다.
+  <blockquote class="spec-quote">Under any of these conditions, the MS attempts to camp on an acceptable cell, irrespective of its PLMN identity, so that emergency calls can be made if necessary. … In the limited service state the presence of the MS need not be known to the PLMN on whose cell it has camped.
+  <span class="cite">— TS 23.122 v10.5.0 §3.5 No suitable cell (limited service state) · <a href="../../specs/4G/ts_123122v100500p.pdf#page=15">PDF p.15</a></span></blockquote>
+  마지막 문장이 중요합니다. limited service에서는 <b>망이 그 단말이 있는 줄 몰라도 됩니다</b>. 등록을 하지 않았기 때문입니다.</li>
+  <li>이 상태에서 AS가 하는 일("Any Cell Selection", "Camped on Any Cell")은 §5.2.8~§5.2.9에 있습니다(단원 4).</li>
+</ul>
+</div>
+
+<!-- ============================ 2.5 ============================ -->
+<h2 id="s5"><span class="num">2.5</span>acceptable cell과 suitable cell의 조건 (§4.3)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — §4.3 acceptable cell, suitable cell</span>
+<blockquote class="spec-quote"><b>acceptable cell:</b><br>
+An "acceptable cell" is a cell on which the UE may camp to obtain limited service (originate emergency calls and receive ETWS and CMAS notifications). Such a cell shall fulfil the following requirements, which is the minimum set of requirements to initiate an emergency call and to receive ETWS and CMAS notification in a E-UTRAN network:<br>
+- The cell is not barred, see subclause 5.3.1;<br>
+- The cell selection criteria are fulfilled, see subclause 5.2.3.2;
+<span class="cite">— TS 36.304 v10.9.0 §4.3 · <a href="../../specs/4G/ts_136304v100900p.pdf#page=14">PDF p.14</a></span></blockquote>
+<p>조건은 <b>둘뿐</b>입니다. spec이 스스로 "the minimum set of requirements", 곧 긴급 호를 걸고 경보를 받는 데 필요한 <b>최소한</b>이라고 부릅니다.</p>
+<ul>
+  <li><b>not barred</b>: 셀이 "들어오지 마라"고 방송하지 않아야 합니다.</li>
+  <li><b>cell selection criteria</b>: 신호가 통화가 될 만큼은 되어야 합니다. §5.2.3.2의 S criterion입니다.</li>
+  <li>조건에 <b>PLMN이 없습니다</b>. 그래서 어느 사업자의 셀이든 acceptable이 될 수 있습니다. USIM도 조건에 없습니다.</li>
+</ul>
+
+<blockquote class="spec-quote"><b>suitable cell:</b><br>
+A "suitable cell" is a cell on which the UE may camp on to obtain normal service. The UE shall have a valid USIM and such a cell shall fulfil all the following requirements.<br>
+- The cell is part of either:<br>
+&nbsp;&nbsp;- the selected PLMN, or:<br>
+&nbsp;&nbsp;- the registered PLMN, or:<br>
+&nbsp;&nbsp;- a PLMN of the Equivalent PLMN list<br>
+- For a CSG cell, the CSG ID broadcast by the cell is present in the CSG whitelist associated with the PLMN for which the above condition is satisfied;<br>
+According to the latest information provided by NAS:<br>
+- The cell is not barred, see subclause 5.3.1;<br>
+- The cell is part of at least one TA that is not part of the list of "forbidden tracking areas for roaming" [4], which belongs to a PLMN that fulfils the first bullet above;<br>
+- The cell selection criteria are fulfilled, see subclause 5.2.3.2;<br>
+If more than one PLMN identity is broadcast in the cell, the cell is considered to be part of all TAs with TAIs constructed from the PLMN identities and the TAC broadcast in the cell.
+<span class="cite">— TS 36.304 v10.9.0 §4.3 · <a href="../../specs/4G/ts_136304v100900p.pdf#page=14">PDF p.14–15</a></span></blockquote>
+<p>"shall fulfil <b>all</b>"입니다. 하나라도 어긋나면 suitable이 아닙니다. 조건을 하나씩 풉니다.</p>
+<table>
+  <tr><th>조건</th><th>풀이</th><th>누구의 정보로 판단하나</th></tr>
+  <tr><td>⓪ The UE shall have a valid USIM</td><td>셀의 조건이 아니라 <b>단말의 조건</b>입니다. USIM이 없거나 무효이면 어떤 셀도 suitable이 아닙니다.</td><td>단말</td></tr>
+  <tr><td>① PLMN: selected <b>or</b> registered <b>or</b> Equivalent PLMN list</td><td>셋 가운데 <b>하나</b>면 됩니다(either … or). 셀이 방송하는 PLMN identity 가운데 하나가 이 셋 중 어디에 들면 됩니다.</td><td>NAS가 준 PLMN 정보 + SIB1의 PLMN 목록</td></tr>
+  <tr><td>② For a CSG cell … CSG whitelist</td><td><b>CSG cell일 때만</b> 보는 조건입니다. 보통 셀이면 건너뜁니다. 보는 whitelist는 "①을 만족시킨 그 PLMN"에 딸린 것이어야 합니다. whitelist의 항목이 CSG ID와 PLMN ID의 짝이기 때문입니다.</td><td>NAS가 준 whitelist + SIB1의 csg-Indication, csg-Identity</td></tr>
+  <tr><td>③ not barred</td><td>acceptable의 첫 조건과 같습니다.</td><td>SIB1</td></tr>
+  <tr><td>④ at least one TA that is not part of … "forbidden tracking areas for roaming"</td><td>셀이 속한 TA 가운데 <b>금지 목록에 없는 것이 하나라도</b> 있어야 합니다. 그리고 그 TA는 ①을 만족시킨 PLMN의 것이어야 합니다("which belongs to a PLMN that fulfils the first bullet").</td><td>NAS가 준 금지 TA 목록 + SIB1의 PLMN 목록, TAC</td></tr>
+  <tr><td>⑤ cell selection criteria</td><td>acceptable의 둘째 조건과 같습니다.</td><td>측정값 + SIB</td></tr>
+</table>
+<p>정리하면 <b>suitable = acceptable의 두 조건(③, ⑤) + 유효한 USIM(⓪) + PLMN(①) + CSG(②) + 금지 TA(④)</b>입니다. 더해지는 조건은 모두 "이 단말이 이 망에서 정상 서비스를 받을 자격이 있는가"를 묻습니다.</p>
+<p><span class="check diff">헷갈리기 쉬운 곳</span> "According to the latest information provided by NAS:"라는 줄은 bullet 사이에 끼어 있습니다. v10.9.0에서는 CSG bullet 아래에 들여 써 있고, v19.3.0에서는 따로 한 줄입니다. 뜻은 같습니다. PLMN, whitelist, 금지 TA 목록은 <b>NAS가 바꿀 수 있고</b>, AS는 언제나 <b>가장 최근에 받은 것</b>으로 판단해야 한다는 말입니다. 그래서 어제 suitable이던 셀이 오늘 등록 거절 한 번으로 suitable이 아니게 될 수 있습니다.</p>
+
+<h3>마지막 문장 — PLMN을 여러 개 방송하는 셀의 TA</h3>
+<p>TAI(Tracking Area Identity)는 <b>PLMN identity + TAC</b>로 만듭니다. SIB1에는 TAC가 하나, PLMN identity가 여러 개 들어갈 수 있습니다. 그러면 그 셀은 <b>PLMN마다 하나씩, 여러 TA에 동시에 속한 것</b>으로 칩니다. 조건 ④의 "at least one TA"가 여기서 뜻을 가집니다.</p>
+<pre class="asn">SystemInformationBlockType1 ::= SEQUENCE {
+    cellAccessRelatedInfo  SEQUENCE {
+        plmn-IdentityList      PLMN-IdentityList,        <span class="c">-- PLMN 여러 개</span>
+        trackingAreaCode       TrackingAreaCode,         <span class="c">-- TAC는 하나</span>
+        cellIdentity           CellIdentity,
+        cellBarred             <span class="k">ENUMERATED</span> {barred, notBarred},
+        intraFreqReselection   <span class="k">ENUMERATED</span> {allowed, notAllowed},
+        csg-Indication         <span class="k">BOOLEAN</span>,
+        csg-Identity           CSG-Identity   <span class="k">OPTIONAL</span>    <span class="c">-- Need OR</span>
+    }, …
+PLMN-IdentityList ::= <span class="k">SEQUENCE</span> (SIZE (<span class="h">1..6</span>)) <span class="k">OF</span> PLMN-IdentityInfo
+PLMN-IdentityInfo ::= <span class="k">SEQUENCE</span> {
+    plmn-Identity                PLMN-Identity,
+    cellReservedForOperatorUse   <span class="k">ENUMERATED</span> {reserved, notReserved} }</pre>
+<p class="src">— TS 36.331 v10.22.0 SystemInformationBlockType1 · <a href="../../specs/4G/ts_136331v102200p.pdf#page=142">PDF p.142–143</a> (필요한 줄만 옮김)</p>
+
+<h3>계산 예 — 같은 셀, 세 단말</h3>
+<p>어떤 셀이 SIB1로 이렇게 방송한다고 합시다. PLMN 번호는 설명용으로 지어낸 것입니다.</p>
+<ul>
+  <li><code>plmn-IdentityList</code> = { PLMN A, PLMN B }, <code>trackingAreaCode</code> = 100</li>
+  <li><code>cellBarred</code> = notBarred, <code>csg-Indication</code> = FALSE</li>
+  <li>측정값으로 계산한 S criterion은 만족(Srxlev &gt; 0, Squal &gt; 0)</li>
+</ul>
+<p>마지막 문장에 따라 이 셀은 <b>TAI (A, 100)</b>과 <b>TAI (B, 100)</b> 두 TA에 속합니다.</p>
+<table>
+  <tr><th>단말</th><th>NAS가 준 정보</th><th>조건 ①</th><th>조건 ④</th><th>결과</th></tr>
+  <tr><td><b>단말 1</b></td><td>selected PLMN = A. 금지 목록(for roaming)은 비어 있음</td><td>A가 방송됨 → 만족</td><td>(A, 100)이 금지 목록에 없음 → 만족</td><td><b>suitable</b></td></tr>
+  <tr><td><b>단말 2</b></td><td>selected PLMN = A, Equivalent PLMN list = { B }. 금지 목록 = { (A, 100) }</td><td>A도 B도 만족</td><td>(A, 100)은 금지. 하지만 (B, 100)은 금지가 아니고 B는 ①을 만족하는 PLMN → 만족</td><td><b>suitable</b></td></tr>
+  <tr><td><b>단말 3</b></td><td>selected PLMN = C. Equivalent PLMN list 없음</td><td>A도 B도 아님 → 불만족</td><td>볼 필요 없음</td><td>suitable 아님. ③, ⑤는 만족하므로 <b>acceptable</b></td></tr>
+</table>
+<p>단말 2가 요점입니다. PLMN A로는 금지된 TA이지만, 같은 셀이 PLMN B의 TA에도 속하고 B가 equivalent이므로 "at least one TA" 조건이 채워집니다. 만약 단말 2의 Equivalent PLMN list가 비어 있었다면 (B, 100)은 "①을 만족하는 PLMN의 TA"가 아니므로 셀 수 없고, 결과는 suitable 아님이 됩니다.</p>
+<p><span class="check diff">확인하지 못함</span> 조건 ④가 가리키는 [4]는 TS 22.011입니다. 이 문서는 받아 두지 않아 원문을 읽지 못했습니다. 목록의 이름과 관리 규칙은 TS 24.301 §5.3.2에서 확인했습니다(2.6절).</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 신호가 좋아도 suitable이 아닌 이유</span>
+<p class="q">Q. 전파가 잘 잡히는 셀에 일단 camp하고, 안 되면 그때 옮기면 될 텐데, 왜 camp하기 전에 PLMN, 금지 지역, CSG까지 따지게 했을까?</p>
+<p>"일단 붙어 보기"는 단말 한 대에는 간단하지만, 망 전체로 보면 <b>실패할 것이 뻔한 시도</b>가 되풀이됩니다.</p>
+<table>
+  <tr><th>조건이 없다면</th><th>생기는 문제</th></tr>
+  <tr><td>PLMN 조건이 없다면</td><td>가장 센 남의 망 셀에 camp합니다. 등록은 거절되고, 내 망의 Paging은 듣지 못합니다</td></tr>
+  <tr><td>금지 TA 조건이 없다면</td><td>이미 거절당한 지역의 셀로 다시 돌아가 또 등록을 시도합니다. 단말은 배터리를, 망은 시그널링을 낭비합니다</td></tr>
+  <tr><td>CSG 조건이 없다면</td><td>회원이 아닌 가정용 기지국에 camp합니다. 접속은 거절되고, 그 셀이 가장 세면 벗어나지도 못합니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 270" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="62" font-weight="700">금지 목록이 없다면</text>
+  <text x="14" y="80" font-size="11.5" fill="#5f6670">가장 센 셀로 되돌아감</text>
+  <rect x="190" y="40" width="220" height="56" rx="8" fill="#fde8e4" stroke="#c0392b"/>
+  <text x="300" y="60" text-anchor="middle" font-size="11.5" fill="#5f6670">거절당한 TA의 셀 (가장 셈)</text>
+  <circle cx="300" cy="80" r="10" fill="#c27a12"/><text x="300" y="84" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fff">UE</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18;0.18" keyTimes="0;0.08;0.10;0.24;0.26;1"/><text x="460" y="76" text-anchor="middle" font-size="20">❌</text><text x="460" y="96" text-anchor="middle" font-size="10.5" fill="#5f6670">시도 1</text></g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18;0.18" keyTimes="0;0.38;0.40;0.54;0.56;1"/><text x="530" y="76" text-anchor="middle" font-size="20">❌</text><text x="530" y="96" text-anchor="middle" font-size="10.5" fill="#5f6670">시도 2</text></g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18;0.18" keyTimes="0;0.68;0.70;0.84;0.86;1"/><text x="600" y="76" text-anchor="middle" font-size="20">❌</text><text x="600" y="96" text-anchor="middle" font-size="10.5" fill="#5f6670">시도 3</text></g>
+  <text x="745" y="122" text-anchor="end" font-size="12" fill="#c0392b">등록 시도 3번 · 거절 3번 · 정상 서비스 없음</text>
+  <line x1="14" y1="136" x2="746" y2="136" stroke="#9aa3ad" stroke-dasharray="3 4"/>
+  <text x="14" y="186" font-weight="700">금지 목록이 있으면</text>
+  <text x="14" y="204" font-size="11.5" fill="#5f6670">그 TA의 셀은 suitable 아님</text>
+  <rect x="190" y="164" width="220" height="56" rx="8" fill="#fde8e4" stroke="#c0392b"/>
+  <text x="300" y="184" text-anchor="middle" font-size="11.5" fill="#5f6670">거절당한 TA의 셀 (가장 셈)</text>
+  <rect x="440" y="164" width="220" height="56" rx="8" fill="#edf7f1" stroke="#2e8b57"/>
+  <text x="550" y="184" text-anchor="middle" font-size="11.5" fill="#5f6670">다른 TA의 셀</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18;0.18" keyTimes="0;0.08;0.10;0.24;0.26;1"/><text x="384" y="212" text-anchor="middle" font-size="18">❌</text></g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18;0.18" keyTimes="0;0.58;0.60;0.94;0.96;1"/><text x="634" y="212" text-anchor="middle" font-size="18">✅</text></g>
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;0 0;250 0;250 0" keyTimes="0;0.30;0.55;1"/><circle cx="300" cy="204" r="10" fill="#c27a12"/><text x="300" y="208" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fff">UE</text></g>
+  <text x="745" y="246" text-anchor="end" font-size="12" fill="#2e8b57">거절 1번 → TAI를 목록에 적음 → 다른 셀에서 등록 1번</text>
+</svg>
+<figcaption>움직이는 그림: 위의 단말은 가장 센 셀에 머물며 같은 등록을 되풀이해 거절당합니다. 아래의 단말은 한 번 거절당한 TA를 목록에 적고, 그 셀을 suitable에서 뺀 뒤 다른 셀로 옮겨 등록합니다. 시도 횟수 3은 설명을 위한 숫자이고, 이 노트의 해석을 그린 그림입니다.</figcaption>
+</figure>
+<p>TS 23.122는 금지 목록의 목적을 직접 적습니다. "to prevent repeated access attempts on a cell of the forbidden TA"(§3.2). suitable의 조건은 이 생각을 넓힌 것으로 읽을 수 있습니다. <b>"정상 서비스가 될 셀에만 camp한다"</b>를 camp하기 전에 확인하는 것입니다.</p>
+<p>반대로 acceptable의 조건이 둘뿐인 것은 긴급 호의 문턱을 낮추려는 것입니다. spec이 "the minimum set of requirements"라고 부릅니다. 가입도, 등록도, USIM도 묻지 않습니다. 남는 것은 "셀이 막지 않았는가"와 "통화가 될 만큼 신호가 되는가"뿐입니다.</p>
+<ul class="think">
+  <li>acceptable cell에서도 "barred가 아닐 것"은 지켜야 합니다. 긴급 호인데도 barred cell을 쓰지 못하게 한 까닭은 무엇일까요? (힌트: 셀을 barred로 두는 때를 생각해 보세요)</li>
+  <li>금지 TA 조건은 "at least one TA"입니다. "all TAs"라고 썼다면 망을 같이 쓰는 셀에서 무슨 일이 생길까요? (위의 단말 2를 다시 보세요)</li>
+</ul>
+<p class="basis"><b>근거</b>: 금지 목록이 되풀이되는 접속 시도를 막기 위한 것이라는 문장은 TS 23.122 v10.5.0 §3.2(PDF p.14)에, "the minimum set of requirements"는 TS 36.304 §4.3에 있습니다. "조건이 없다면"의 표와 "긴급 호의 문턱을 낮추려는 것"이라는 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — 입구에서 통과하는 문 두 개, 그리고 회원 확인</span>
+<p>어느 캠핑장이든 먼저 문 두 개를 지나야 합니다. <b>"출입 금지" 테이프가 없는가</b>(not barred), <b>텐트를 칠 만큼 땅이 고른가</b>(S criterion). 여기까지 통과하면 적어도 비상 야영은 할 수 있습니다(acceptable). 그다음에 회원 확인을 합니다. 회원증이 유효한가(USIM), 우리 회사나 제휴 회사의 캠핑장인가(PLMN), 회원 전용 구역이면 내 회원증에 그 구역이 있는가(CSG whitelist), 출입 금지 지역이 아닌가(forbidden TA). 다 통과하면 정식 이용입니다(suitable).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 410" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs><marker id="m5" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5f6670"/></marker></defs>
+  <rect x="40" y="16" width="320" height="46" rx="10" fill="#eef4fb" stroke="#2f6fb3"/>
+  <text x="200" y="44" text-anchor="middle" font-weight="700">① barred가 아닌가? (§5.3.1)</text>
+  <rect x="40" y="102" width="320" height="46" rx="10" fill="#eef4fb" stroke="#2f6fb3"/>
+  <text x="200" y="130" text-anchor="middle" font-weight="700">② S criterion을 만족하는가? (§5.2.3.2)</text>
+  <rect x="40" y="194" width="320" height="126" rx="10" fill="#eef4fb" stroke="#2f6fb3"/>
+  <text x="200" y="218" text-anchor="middle" font-weight="700">③ 아래를 모두 만족하는가?</text>
+  <text x="58" y="242" font-size="12.5">· 유효한 USIM</text>
+  <text x="58" y="262" font-size="12.5">· PLMN: selected / registered / equivalent</text>
+  <text x="58" y="282" font-size="12.5">· CSG cell이면 whitelist에 그 CSG ID</text>
+  <text x="58" y="302" font-size="12.5">· 금지(for roaming)가 아닌 TA가 하나 이상</text>
+  <rect x="40" y="356" width="320" height="42" rx="10" fill="#edf7f1" stroke="#2e8b57"/>
+  <text x="200" y="382" text-anchor="middle" font-weight="700" fill="#2e8b57">suitable cell → Normal service</text>
+
+  <g stroke="#5f6670" stroke-width="1.6" marker-end="url(#m5)">
+    <line x1="200" y1="62" x2="200" y2="100"/>
+    <line x1="200" y1="148" x2="200" y2="192"/>
+    <line x1="200" y1="320" x2="200" y2="354"/>
+    <line x1="360" y1="39" x2="468" y2="39"/>
+    <line x1="360" y1="125" x2="468" y2="125"/>
+    <line x1="360" y1="257" x2="468" y2="257"/>
+  </g>
+  <text x="212" y="86" font-size="12" fill="#5f6670">예</text>
+  <text x="212" y="174" font-size="12" fill="#5f6670">예 (여기까지가 acceptable의 조건)</text>
+  <text x="212" y="342" font-size="12" fill="#5f6670">모두 예</text>
+  <text x="414" y="32" text-anchor="middle" font-size="12" fill="#5f6670">아니오</text>
+  <text x="414" y="118" text-anchor="middle" font-size="12" fill="#5f6670">아니오</text>
+  <text x="414" y="250" text-anchor="middle" font-size="11.5" fill="#5f6670">하나라도 아니오</text>
+
+  <rect x="470" y="16" width="272" height="46" rx="10" fill="#fde8e4" stroke="#c0392b"/>
+  <text x="606" y="44" text-anchor="middle" font-size="12.5">camp할 수 없음 (긴급 호도 불가)</text>
+  <rect x="470" y="102" width="272" height="46" rx="10" fill="#fde8e4" stroke="#c0392b"/>
+  <text x="606" y="130" text-anchor="middle" font-size="12.5">acceptable도 suitable도 아님</text>
+  <rect x="470" y="226" width="272" height="62" rx="10" fill="#fdf5e7" stroke="#c27a12"/>
+  <text x="606" y="252" text-anchor="middle" font-weight="700" fill="#c27a12">acceptable cell</text>
+  <text x="606" y="272" text-anchor="middle" font-size="12.5">→ Limited service (긴급 호 · 경보)</text>
+</svg>
+<figcaption>§4.3의 두 정의를 한 흐름으로 이은 것입니다. spec은 판단 순서를 정하지 않습니다. 순서는 이해를 돕기 위해 이 노트가 붙였습니다. 2.6절의 예외 셋은 이 그림에 넣지 않았습니다.</figcaption>
+</figure>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=46">메인 책 p.30</a> (Table 2.2)</span>
+<p>메인 책 Table 2.2는 요구 조건을 USIM, PLMN, Tracking Area, Cell selection, Barring, CSG의 여섯 줄로 적고, suitable cell은 여섯 모두, acceptable cell은 Cell selection과 Barring 둘만 표시합니다.</p>
+<p><span class="check ok">일치</span> 여섯 조건이 spec의 ⓪~⑤와 하나씩 맞습니다. acceptable의 조건이 둘뿐이라는 점도 같습니다.</p>
+<p><span class="check diff">책에 빠진 디테일</span> 책의 표에는 세 가지가 없습니다. ⓐ "According to the latest information provided by NAS"라는 구절. ⓑ CSG whitelist는 <b>PLMN 조건을 만족시킨 그 PLMN에 딸린 것</b>이어야 한다는 한정. 책은 "CSG 셀의 회원"이라고만 씁니다. ⓒ PLMN을 여러 개 방송하는 셀은 <b>여러 TA에 속한 것으로 친다</b>는 마지막 문장.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 무선 노트</span>
+<ul>
+  <li><a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-2">📡 무선 노트 2.2절</a> 서비스와 Cell 분류, <a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-6">📡 무선 노트 2.6절</a> S 기준.</li>
+  <li><b>S criterion</b>(§5.2.3.2, <a href="../../specs/4G/ts_136304v100900p.pdf#page=18">PDF p.18</a>)은 "Srxlev &gt; 0 AND Squal &gt; 0"입니다. Srxlev는 받은 세기(RSRP)에서 최소 요구값을 뺀 것, Squal은 받은 품질(RSRQ)에서 최소 요구값을 뺀 것입니다. 식과 계산은 단원 4에서 읽습니다.</li>
+  <li><b>csg-Indication</b>의 설명(TS 36.331): "If set to TRUE the UE is only allowed to access the cell if it is a CSG member cell, if selected during manual CSG selection or to obtain limited service, see TS 36.304"(<a href="../../specs/4G/ts_136331v102200p.pdf#page=144">PDF p.144</a>). CSG cell에 들어갈 수 있는 세 경우(회원, 수동 선택, limited service)가 한 문장에 있습니다. 조건 ②, 2.6절의 둘째 예외, acceptable cell이 각각 여기에 맞습니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 2.6 ============================ -->
+<h2 id="s6"><span class="num">2.6</span>barred · reserved cell과 세 가지 예외 (§4.3)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — §4.3 끝부분</span>
+<blockquote class="spec-quote"><b>barred cell:</b><br>
+A cell is barred if it is so indicated in the system information [3].<br>
+<b>reserved cell:</b><br>
+A cell is reserved if it is so indicated in system information [3].
+<span class="cite">— TS 36.304 v10.9.0 §4.3 · <a href="../../specs/4G/ts_136304v100900p.pdf#page=15">PDF p.15</a></span></blockquote>
+<p>두 정의는 한 줄씩입니다. suitable과 acceptable은 <b>단말이 따져서</b> 정하지만, barred와 reserved는 <b>셀이 방송으로 알립니다</b>. [3]은 TS 36.331이고, 알리는 필드는 §5.3.1이 말해 줍니다.</p>
+<blockquote class="spec-quote">Cell status and cell reservations are indicated in the SystemInformationBlockType1 message [3] by means of two fields:<br>
+- cellBarred (IE type: "barred" or "not barred")<br>
+&nbsp;&nbsp;In case of multiple PLMNs indicated in SIB1, this field is common for all PLMNs<br>
+- cellReservedForOperatorUse (IE type: "reserved" or "not reserved")<br>
+&nbsp;&nbsp;In case of multiple PLMNs indicated in SIB1, this field is specified per PLMN.
+<span class="cite">— TS 36.304 v10.9.0 §5.3.1 Cell status and cell reservations · <a href="../../specs/4G/ts_136304v100900p.pdf#page=28">PDF p.28</a></span></blockquote>
+<table>
+  <tr><th>cellBarred</th><th>cellReservedForOperatorUse</th><th>단말이 다루는 법 (§5.3.1)</th></tr>
+  <tr><td>not barred</td><td>not reserved</td><td>모든 단말이 선택과 재선택의 <b>후보</b>로 삼습니다</td></tr>
+  <tr><td>not barred</td><td>reserved</td><td><b>Access Class 11 또는 15</b>이고 HPLMN/EHPLMN에 있는 단말만 후보로 삼습니다. AC 0~9, 12~14인 단말은 registered PLMN이나 selected PLMN에 대해 reserved이면 <b>barred인 것처럼</b> 다룹니다</td></tr>
+  <tr><td>barred</td><td>(무엇이든)</td><td>고를 수 없습니다. 원문은 "not even for emergency calls"입니다</td></tr>
+</table>
+<p>2.5절의 ASN.1에서 <code>cellBarred</code>는 <code>cellAccessRelatedInfo</code>에 <b>하나</b> 있고, <code>cellReservedForOperatorUse</code>는 <code>PLMN-IdentityInfo</code> 안에 <b>PLMN마다</b> 있습니다. "common for all PLMNs"와 "specified per PLMN"이 구조로 보입니다. barred 뒤의 동작(300초 제외, intraFreqReselection)은 단원 7에서 읽습니다.</p>
+
+<h3>세 가지 예외</h3>
+<blockquote class="spec-quote">Following exceptions to these definitions are applicable for UEs:<br>
+- camped on a cell that belongs to a registration area that is forbidden for regional provision of service; a cell that belongs to a registration area that is forbidden for regional provision service ([5], [16]) is suitable but provides only limited service.<br>
+- as an outcome of the manual CSG selection procedure the UE is allowed to access an acceptable cell which fulfils the cell selection criteria and is not barred or reserved for operator use for UEs not belonging to AC 11 or 15 and inform NAS that access is possible (for location registration procedure).<br>
+NOTE: UE is not required to support manual search and selection of PLMN or CSGs while in RRC CONNECTED state. The UE may use local release of RRC connection to perform manual search if it is not possible to perform the search while RRC connected.<br>
+- if a UE has an ongoing emergency call, all acceptable cells of that PLMN are treated as suitable for the duration of the emergency call.
+<span class="cite">— TS 36.304 v10.9.0 §4.3 · <a href="../../specs/4G/ts_136304v100900p.pdf#page=15">PDF p.15</a></span></blockquote>
+<p>"these definitions"는 위의 셀 정의들입니다. 정의대로라면 "suitable = normal service, acceptable = limited service"인데, 그 짝이 어긋나는 경우가 셋 있다는 말입니다.</p>
+<table>
+  <tr><th>예외</th><th>정의대로라면</th><th>실제</th><th>까닭</th></tr>
+  <tr><td><b>① 지역 제한</b><br>forbidden for regional provision of service</td><td>suitable → normal service</td><td><b>suitable이지만 limited service만</b></td><td>가입 조건상 이 지역에서는 서비스 대상이 아닙니다. 셀을 바꿀 이유는 없으므로 suitable로 남겨 둡니다</td></tr>
+  <tr><td><b>② 수동 CSG 선택</b></td><td>whitelist에 없으면 suitable 아님 → 접속 불가</td><td><b>acceptable cell인데 접속(등록 시도)을 허용</b></td><td>사용자가 손으로 고른 CSG는 whitelist에 없을 수 있습니다. 등록을 시도해 봐야 회원인지 알 수 있습니다</td></tr>
+  <tr><td><b>③ 긴급 호 중</b></td><td>acceptable → 재선택 대상이 아님</td><td><b>그 PLMN의 acceptable cell을 모두 suitable처럼</b></td><td>긴급 호가 이어지도록 통화 동안에는 이동할 수 있는 셀의 범위를 넓힙니다</td></tr>
+</table>
+
+<h3>예외 ① — 금지 목록은 둘이고, 효과가 다르다</h3>
+<p>suitable의 조건 ④(2.5절)에 나온 목록은 "forbidden tracking areas <b>for roaming</b>"이었습니다. 예외 ①의 목록은 "forbidden … <b>for regional provision of service</b>"입니다. 이름이 비슷한 <b>다른 목록</b>입니다. TS 24.301이 둘을 나란히 정의합니다.</p>
+<blockquote class="spec-quote">The UE shall store a list of "forbidden tracking areas for roaming", as well as a list of "forbidden tracking areas for regional provision of service". These lists shall be erased when the UE is switched off or when the UICC containing the USIM is removed, and periodically (with a period in the range 12 to 24 hours). … Each list shall accommodate 40 or more TAIs. When the list is full and a new entry has to be inserted, the oldest entry shall be deleted.
+<span class="cite">— TS 24.301 v10.15.0 §5.3.2 Lists of forbidden tracking areas · <a href="../../specs/4G/ts_124301v101500p.pdf#page=53">PDF p.53</a></span></blockquote>
+<table>
+  <tr><th></th><th>… for roaming</th><th>… for regional provision of service</th></tr>
+  <tr><td>넣는 때 (Attach 거절, TS 24.301 §5.5.1.2.5)</td><td>EMM cause <b>#13</b> "Roaming not allowed in this tracking area", <b>#15</b> "No suitable cells in tracking area"</td><td>EMM cause <b>#12</b> "Tracking area not allowed"</td></tr>
+  <tr><td>36.304 §4.3에서의 자리</td><td>suitable의 조건 ④</td><td>예외 ①</td></tr>
+  <tr><td>그 TA의 셀은</td><td><b>suitable이 아님</b> → 다른 셀을 찾음</td><td><b>suitable로 남음</b>, 서비스만 limited</td></tr>
+  <tr><td>지워지는 때</td><td colspan="2">전원을 끌 때, USIM을 뺄 때, 그리고 주기적으로(12~24시간 범위)</td></tr>
+  <tr><td>크기</td><td colspan="2">목록마다 TAI 40개 이상을 담을 수 있어야 함. 가득 차면 가장 오래된 것부터 지움</td></tr>
+</table>
+<p class="src">넣는 때의 근거: TS 24.301 v10.15.0 §5.5.1.2.5 · <a href="../../specs/4G/ts_124301v101500p.pdf#page=79">PDF p.79–80</a>. TAU 거절과 Service 거절에서도 같은 cause가 같은 목록으로 갑니다(§5.3.2의 둘째 문단).</p>
+<p><span class="check new">더 알기</span> 예외 ①의 limited service는 acceptable cell의 limited service와 조금 다릅니다. TS 23.122 §3.4.2는 이 경우 단말이 "is not allowed to initiate establishment of a CM connection except for an emergency call; <b>it may respond to paging</b>"이라고 적습니다(<a href="../../specs/4G/ts_123122v100500p.pdf#page=15">PDF p.15</a>). 스스로 거는 것은 긴급 호뿐이지만, Paging에 답하는 것은 허용됩니다.</p>
+
+<h3>예외 ② — 문장의 구조</h3>
+<pre class="asn"><span class="k">if</span>   수동 CSG 선택 절차의 결과로 고른 셀이고
+<span class="k">and</span>  그 셀이 acceptable cell이고                       <span class="c">← suitable이 아니어도 됨</span>
+<span class="k">and</span>  cell selection criteria를 만족하고
+<span class="k">and</span>  barred가 아니고
+<span class="k">and</span>  (AC 11, 15가 아닌 단말에게) operator use로 reserved가 아니면
+<span class="k">then</span> 그 셀에 <span class="h">접속해도 됨</span>, 그리고 NAS에 "access is possible"을 알림   <span class="c">← 위치 등록을 위해</span></pre>
+<p>이것은 2.3절에서 읽은 Table 4.2-1 다섯째 행의 마지막 문장과 같은 내용입니다. 표는 "AS가 할 일"로, §4.3은 "정의의 예외"로 같은 것을 두 번 적습니다. <b>NOTE</b>는 범위를 줄여 줍니다. PLMN이나 CSG를 손으로 찾고 고르는 기능은 <b>RRC_CONNECTED에서는 지원하지 않아도 됩니다</b>. 연결 중이라 찾을 수 없으면 단말이 RRC 연결을 <b>스스로 끊고</b>(local release) 찾아도 됩니다("may").</p>
+
+<h3>예외 ③ — 긴급 호 중</h3>
+<p>조건은 "ongoing emergency call"이고, 범위는 "all acceptable cells <b>of that PLMN</b>", 기간은 "for the duration of the emergency call"입니다. 통화가 끝나면 원래 정의로 돌아갑니다.</p>
+<p><span class="check diff">확인하지 못함</span> 예외 ③이 AS의 어느 절차에서 쓰이는지(예: 긴급 호가 끝난 뒤 Idle로 돌아와 재선택할 때)를 36.304 §5의 문장으로 확인하지는 못했습니다. 위 표의 "까닭" 칸은 이 노트의 풀이입니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 금지 목록이 둘인 이유</span>
+<p class="q">Q. "여기서는 서비스가 안 된다"는 뜻은 같은데, 왜 목록을 둘로 나누고 하나는 "suitable이 아님", 다른 하나는 "suitable이지만 limited"라고 다르게 다뤘을까?</p>
+<p>거절의 뜻이 다르기 때문입니다. 망이 단말에게 바라는 <b>다음 행동</b>이 다릅니다.</p>
+<table>
+  <tr><th>거절의 뜻</th><th>망이 바라는 것</th><th>AS에서의 표현</th></tr>
+  <tr><td>"이 지역 말고 <b>다른 곳을 찾아라</b>" (#13, #15)</td><td>단말이 이 지역의 셀을 떠나 다른 지역이나 다른 PLMN을 찾는 것</td><td>그 TA의 셀을 suitable에서 뺌 → 셀 선택이 다른 셀을 찾게 됨</td></tr>
+  <tr><td>"이 지역은 <b>네 서비스 지역이 아니다</b>" (#12)</td><td>단말이 헛되이 돌아다니지 않고, 그 자리에서 조용히 있는 것</td><td>셀은 suitable로 둠 → 재선택은 평소대로. 서비스만 limited</td></tr>
+</table>
+<p>TS 24.301은 이 차이를 NOTE로 적습니다. "cause #12 does not trigger the UE to search for another allowed tracking area on the same PLMN"(Annex A.1, 단원 1에서 인용). #12일 때 셀을 suitable에서 빼 버리면 단말은 다른 셀을 찾아 나서게 됩니다. 그것을 바라지 않으므로 정의에 <b>예외</b>를 두어 "머물되 제한"이라는 상태를 만든 것으로 읽을 수 있습니다.</p>
+<p>목록을 <b>12~24시간마다 지우는</b> 것도 눈여겨볼 만합니다. 지우지 않으면 한 번의 거절이 영원히 남습니다. 가입 조건이 바뀌거나 망 설정이 고쳐져도 단말은 그 지역을 계속 피합니다. 지우면 다시 시도해 볼 기회가 생깁니다. 헛된 시도를 줄이는 것과 회복할 길을 남기는 것 사이의 절충입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 232" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="52" font-weight="700">지우지 않는다면</text>
+  <text x="14" y="70" font-size="11.5" fill="#5f6670">한 번의 거절이 계속 남음</text>
+  <rect x="190" y="34" width="556" height="44" rx="6" fill="#fde8e4" stroke="#c0392b"/>
+  <text x="468" y="61" text-anchor="middle" font-size="12">TAI가 목록에 계속 있음 → 망 쪽 사정이 바뀌어도 그 지역을 피함</text>
+  <line x1="14" y1="100" x2="746" y2="100" stroke="#9aa3ad" stroke-dasharray="3 4"/>
+  <text x="14" y="142" font-weight="700">주기적으로 지우면</text>
+  <text x="14" y="160" font-size="11.5" fill="#5f6670">다시 시도할 길이 생김</text>
+  <rect x="190" y="124" width="410" height="44" rx="6" fill="#ffffff" stroke="#9aa3ad"/>
+  <rect x="190" y="124" width="40" height="44" rx="6" fill="#fdf5e7" stroke="#c27a12"><animate attributeName="width" dur="9s" repeatCount="indefinite" values="40;410;410" keyTimes="0;0.78;1"/></rect>
+  <text x="395" y="151" text-anchor="middle" font-size="12">목록에 있는 동안: 그 TA를 금지로 다룸</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18;0.18" keyTimes="0;0.78;0.80;0.96;0.98;1"/><rect x="612" y="124" width="134" height="44" rx="6" fill="#edf7f1" stroke="#2e8b57"/><text x="679" y="143" text-anchor="middle" font-size="12" font-weight="700" fill="#2e8b57">목록 지움</text><text x="679" y="160" text-anchor="middle" font-size="11.5">다시 시도 가능</text></g>
+  <text x="190" y="188" font-size="11.5" fill="#5f6670">거절 → TAI를 목록에 적음</text>
+  <text x="600" y="188" text-anchor="end" font-size="11.5" fill="#5f6670">12~24시간 범위의 주기</text>
+  <text x="745" y="216" text-anchor="end" font-size="12" fill="#2e8b57">헛된 시도는 줄이고, 회복할 길은 남김</text>
+</svg>
+<figcaption>움직이는 그림: 주황 막대가 차오르는 동안 그 TAI는 목록에 있습니다. 막대가 끝에 닿으면 "목록 지움"이 켜집니다. 12~24시간이라는 범위는 TS 24.301 §5.3.2에 있고, 위쪽의 "지우지 않는다면"은 이 노트의 해석입니다. 전원을 끄거나 USIM을 빼도 목록은 지워집니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>예외 ③은 긴급 호 "동안"만 acceptable cell을 suitable로 칩니다. 통화가 끝난 뒤에도 그대로 두면 무엇이 곤란할까요?</li>
+  <li>예외 ②가 없다면, 새로 산 가정용 기지국에 처음 붙을 때 어떤 "닭과 달걀" 문제가 생길까요? (whitelist는 어떻게 채워질까요?)</li>
+</ul>
+<p class="basis"><b>근거</b>: 두 목록의 존재, 12~24시간 주기의 삭제, cause와 목록의 짝은 TS 24.301 §5.3.2, §5.5.1.2.5에, #12와 #15의 차이는 TS 24.301 Annex A.1의 NOTE에, 예외의 문장은 TS 36.304 §4.3에 있습니다. "망이 바라는 다음 행동"의 표와 삭제 주기에 대한 "절충" 설명은 spec에 적힌 문장이 아니라 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — 금지 수첩 두 권</span>
+<p>본사 담당의 "출입 금지 지역" 수첩은 사실 두 권입니다. 한 권은 <b>"이 지역 캠핑장은 쓰지 마세요, 다른 곳을 찾으세요"</b>(for roaming)입니다. 답사팀은 이 지역의 캠핑장을 정식 후보에서 뺍니다. 다른 한 권은 <b>"이 지역은 당신 회원권의 서비스 지역이 아닙니다"</b>(for regional provision of service)입니다. 이때는 텐트를 그대로 두되, 비상 전화만 쓸 수 있고 안내방송에 답하는 것은 됩니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 236" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="20" y="16" width="350" height="200" rx="12" fill="#fde8e4" stroke="#c0392b"/>
+  <text x="40" y="44" font-weight="700" fill="#c0392b">forbidden tracking areas</text>
+  <text x="40" y="64" font-weight="700" fill="#c0392b">for roaming</text>
+  <text x="40" y="96" font-size="12.5">넣는 때: EMM cause #13, #15</text>
+  <text x="40" y="120" font-size="12.5">§4.3에서의 자리: suitable의 조건</text>
+  <line x1="40" y1="136" x2="350" y2="136" stroke="#c0392b" stroke-dasharray="4 4"/>
+  <text x="40" y="162" font-size="12.5"><tspan font-weight="700">그 TA의 셀은 suitable이 아님</tspan></text>
+  <text x="40" y="186" font-size="12.5">→ 다른 TA의 셀을 찾음</text>
+
+  <rect x="390" y="16" width="350" height="200" rx="12" fill="#fdf5e7" stroke="#c27a12"/>
+  <text x="410" y="44" font-weight="700" fill="#c27a12">forbidden tracking areas</text>
+  <text x="410" y="64" font-weight="700" fill="#c27a12">for regional provision of service</text>
+  <text x="410" y="96" font-size="12.5">넣는 때: EMM cause #12</text>
+  <text x="410" y="120" font-size="12.5">§4.3에서의 자리: 예외 ①</text>
+  <line x1="410" y1="136" x2="720" y2="136" stroke="#c27a12" stroke-dasharray="4 4"/>
+  <text x="410" y="162" font-size="12.5"><tspan font-weight="700">그 TA의 셀은 suitable 그대로</tspan></text>
+  <text x="410" y="186" font-size="12.5">→ 머물되 limited service만</text>
+</svg>
+<figcaption>TS 24.301 §5.3.2의 두 목록과 TS 36.304 §4.3에서의 효과. 이름이 비슷하지만 AS가 셀을 다루는 법이 다릅니다.</figcaption>
+</figure>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=45">메인 책 p.29</a> (2.2절), <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=59">p.43–44</a> (2.8절)</span>
+<p>메인 책 2.2절은 barred cell과 reserved cell의 조건을 표에 넣지 않고 "System Information이 그렇게 알리면 그런 셀"이라고만 한 뒤 2.8절로 넘깁니다. spec의 한 줄짜리 정의와 같은 태도입니다. 2.8절은 cellBarred와 cellReservedForOperatorUse의 조합을 세 경우로 나눕니다.</p>
+<p><span class="check ok">일치</span> barred는 셀 공통, reserved는 PLMN별이라는 점, AC 11과 15만 reserved cell을 쓴다는 점.</p>
+<p><span class="check diff">책에 빠진 디테일</span> §4.3의 <b>세 예외가 책 2장에 없습니다</b>. 책 2.8절은 "forbidden TAs for roaming"만 다루므로, <b>목록이 하나 더 있고(regional provision of service) 그 목록의 TA는 suitable로 남는다</b>는 점은 spec에서만 볼 수 있습니다.</p>
+<p><span class="check diff">헷갈리기 쉬운 곳</span> 책은 reserved cell을 "특별한 접근 권한이 있는 단말에 Normal service를 주는 셀"이라고 풀고, Fig 2.2에서는 "Operator service"와 짝짓습니다. spec의 표현은 "Operator service (for operators only on a reserved cell)" 하나입니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 다른 책 · 무선 노트</span>
+<ul>
+  <li><a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-8">📡 무선 노트 2.8절</a> 접근 확인 — Barring과 Reservation.</li>
+  <li>TS 23.122 §3.2 "Regional provision of service"는 예외 ①을 NAS 쪽에서 적습니다. cause #12를 받으면 E-UTRAN에서는 그 TAI를 목록에 넣고 "The MS enters the limited service state"라고 합니다(<a href="../../specs/4G/ts_123122v100500p.pdf#page=14">PDF p.14</a>).</li>
+  <li><b>참고 B</b> <i>4G-LTE Design</i>: Table 3.5가 Attach 거절 cause별 단말 동작을 현장 문제 해결의 눈으로 정리합니다(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=151">p.121</a>). #12, #13, #15가 한 표에 있습니다.</li>
+  <li>이 노트의 단원 7이 §5.3(cell reservations and access restrictions)을, 단원 8이 금지 TA와 등록 거절 뒤의 동작을 읽습니다.</li>
+</ul>
+</div>
+
+<!-- ============================ gen ============================ -->
+<h2 id="gen"><span class="num">＋</span>최신판 · 다른 세대와 비교</h2>
+
+<div class="block ref"><span class="tag">📚 같은 절이 그 뒤 어떻게 바뀌었나</span>
+<h3>TS 36.304 v19.3.0 §4.2 — 표에 더해진 것</h3>
+<p>다섯 행은 그대로이고 <b>여섯째 행 "RAN Notification Area Update"</b>가 생겼습니다. NAS 칸은 "Not applicable", AS 칸은 "Register the UE's presence in a RAN-based notification area, periodically or when entering a new RAN-based notification area."입니다(<a href="../../specs/4G/ts_136304v190300p.pdf#page=16">PDF p.16–17</a>). RRC_INACTIVE의 위치 알림은 <b>AS 혼자</b> 한다는 뜻입니다. 기존 행에도 문장이 늘었습니다.</p>
+<table>
+  <tr><th>더해진 것</th><th>어느 칸</th><th>원문 표현</th></tr>
+  <tr><td><span class="check new">그 뒤 추가</span> 코어 종류</td><td>NAS와 AS 모두</td><td>"CN type(s)" — E-UTRA 셀이 EPC와 5GC에 모두 붙을 수 있어, AS가 알리고 NAS가 고릅니다</td></tr>
+  <tr><td><span class="check new">그 뒤 추가</span> 위치에 따른 PLMN 제한</td><td>NAS</td><td>a list of "PLMNs not allowed to operate at the present UE location"</td></tr>
+  <tr><td><span class="check new">그 뒤 추가</span> 재난 로밍</td><td>NAS와 AS 모두</td><td>"applicable disaster roaming information"</td></tr>
+  <tr><td><span class="check new">그 뒤 추가</span> RAT 제한</td><td>NAS</td><td>a list of "PLMNs with associated access technology restrictions"</td></tr>
+  <tr><td><span class="check new">그 뒤 추가</span> coverage enhancement 권한</td><td>NAS</td><td>"NAS may indicate whether the use of coverage enhancements is not authorized for the selected PLMN."</td></tr>
+  <tr><td><span class="check new">그 뒤 추가</span> eCall</td><td>NAS (Location registration)</td><td>"Control and restrict location registration for a UE in eCall only mode."</td></tr>
+  <tr><td>이름이 바뀜</td><td>NAS</td><td>"CSG whitelist" → "<b>Permitted CSG list</b>"</td></tr>
+</table>
+<p>NAS가 AS에 주는 목록이 셋에서 더 늘었지만 모양은 같습니다. "Maintain a list of … and provide the list to AS."</p>
+
+<h3>TS 36.304 v19.3.0 §4.3 — 정의에 더해진 것</h3>
+<blockquote class="spec-quote">- Limited service (emergency calls, ETWS and CMAS on an acceptable cell). It is not applicable to RRC_INACTIVE state.<br>
+…<br>
+- For a CSG cell, the cell is a CSG member cell for the UE;<br>
+…<br>
+- The access technology of the cell is not marked as restricted for the PLMN that fulfils the first bullet above in the list of "PLMNs with associated access technology restrictions" (TS 23.122 [5]);
+<span class="cite">— TS 36.304 v19.3.0 §4.3 Service types in Idle Mode · <a href="../../specs/4G/ts_136304v190300p.pdf#page=18">PDF p.18</a></span></blockquote>
+<ul>
+  <li><span class="check new">그 뒤 추가</span> Limited service와 acceptable cell은 <b>RRC_INACTIVE에는 해당하지 않습니다</b>. 긴급 호의 "originate emergency calls" 뒤에는 "(except for NB-IoT)"가 붙었습니다.</li>
+  <li>CSG 조건의 표현이 "whitelist에 CSG ID가 있다"에서 "<b>CSG member cell</b>이다"로 짧아졌습니다.</li>
+  <li><span class="check new">그 뒤 추가</span> suitable의 조건에 <b>RAT 제한</b>, <b>coverage enhancement 권한</b>, <b>CE mode B 제한</b>에 관한 bullet이 생겼습니다.</li>
+  <li>예외 ①의 "registration area"가 "<b>tracking area</b>"로 바뀌었습니다. 뜻은 같습니다.</li>
+  <li><span class="check new">그 뒤 추가</span> 예외가 다섯으로 늘었습니다. limited service 상태에서의 <b>sidelink</b> 통신과 <b>V2X sidelink</b>에 관한 것 둘입니다(<a href="../../specs/4G/ts_136304v190300p.pdf#page=19">PDF p.19</a>).</li>
+  <li><span class="check new">그 뒤 추가</span> "For E-UTRA the cell categorization defined above is per CN type." 셀 분류를 <b>코어 종류마다</b> 따로 합니다.</li>
+  <li><span class="check new">그 뒤 추가</span> <b>§4.4 NB-IoT functionality in Idle Mode</b>가 새로 생겨, NB-IoT에 적용하지 않는 기능을 늘어놓습니다(CSG, Emergency call, Inter-RAT 재선택 등).</li>
+</ul>
+
+<h3>TS 38.304 v19.3.0 — 5G</h3>
+<blockquote class="spec-quote">4.3 Service types in RRC_IDLE state<br>
+… The following three levels of services are provided while a UE is in RRC_IDLE state:<br>
+- Limited service (emergency calls, ETWS and CMAS on an acceptable cell);<br>
+- Normal service (for public use or non-public use on a suitable cell);<br>
+- Operator service (for operators only on a reserved cell).<br>
+4.4 Service types in RRC_INACTIVE state<br>
+… The following two levels of services are provided while a UE is in RRC_INACTIVE state:<br>
+- Normal service (for public use or non-public use on a suitable cell);<br>
+- Operator service (for operators only on a reserved cell).
+<span class="cite">— TS 38.304 v19.3.0 §4.3, §4.4 · <a href="../../specs/5G/ts_138304v190300p.pdf#page=17">PDF p.17</a></span></blockquote>
+<table>
+  <tr><th></th><th>LTE Rel-10 (36.304)</th><th>5G (38.304 v19.3.0)</th></tr>
+  <tr><td>절의 구성</td><td>§4.3 하나에 서비스와 셀 분류</td><td>§4.3(IDLE의 서비스), §4.4(INACTIVE의 서비스), §4.5(Cell Categories)로 나뉨</td></tr>
+  <tr><td>서비스 수준</td><td>3 (Limited, Normal, Operator)</td><td>IDLE은 3, INACTIVE는 2 (Limited 없음)</td></tr>
+  <tr><td>Normal service</td><td>for public use</td><td>for public use <b>or non-public use</b></td></tr>
+  <tr><td>acceptable의 조건</td><td>not barred, cell selection criteria</td><td>같음 (둘)</td></tr>
+  <tr><td>suitable의 PLMN 조건</td><td>selected / registered / Equivalent PLMN</td><td>같은 셋. SNPN access mode인 단말은 selected / registered / Equivalent <b>SNPN</b></td></tr>
+  <tr><td>회원 전용 셀</td><td>CSG whitelist</td><td><b>Allowed CAG list</b>와 CAG-only indication</td></tr>
+  <tr><td>표의 행</td><td>PLMN Selection, Cell Selection, Cell Reselection, Location registration, Support for manual CSG selection</td><td>"PLMN Selection and SNPN Selection", Cell Selection, Cell Reselection, Location registration, RAN Notification Area Update. 수동 CAG 선택은 첫 행 안으로 들어감</td></tr>
+  <tr><td>재선택 행의 AS</td><td>측정, 방송 수신, 셀 변경</td><td>여기에 "Derive cell reselection priorities for slice-based cell reselection"이 더해짐</td></tr>
+</table>
+<p class="src">5G 표: <a href="../../specs/5G/ts_138304v190300p.pdf#page=15">TS 38.304 PDF p.15–17</a>, Cell Categories: <a href="../../specs/5G/ts_138304v190300p.pdf#page=17">PDF p.17–18</a>. 38.304의 suitable cell 정의에는 "The UE shall have a valid USIM"이라는 문장이 없습니다.</p>
+
+<h3>3G와 2G — 같은 뼈대</h3>
+<table>
+  <tr><th></th><th>3G: TS 25.304 v19.1.0 §4.3</th><th>2G: TS 43.022 v19.1.0 §3.2</th></tr>
+  <tr><td>제목</td><td>"Service type in Idle and Connected Mode"</td><td>"Camping on a cell" (§3.2.1 Normal camping, §3.2.2 "Camp on any cell")</td></tr>
+  <tr><td>서비스 수준</td><td>Limited, Normal, Operator (LTE와 같은 세 줄)</td><td>normal service와 "limited service state". Operator service라는 수준은 이 절에 없음</td></tr>
+  <tr><td>acceptable의 조건</td><td>not barred, cell selection criteria</td><td>not barred, 그리고 path loss가 사업자가 정한 문턱보다 작을 것</td></tr>
+  <tr><td>금지 지역</td><td>"forbidden <b>LAs</b> for roaming"</td><td>"forbidden <b>LAs</b> for roaming"</td></tr>
+</table>
+<p class="src"><a href="../../specs/3G/ts_125304v190100p.pdf#page=17">TS 25.304 PDF p.17–18</a> · <a href="../../specs/2G/ts_143022v190100p.pdf#page=10">TS 43.022 PDF p.10–11</a>. 두 문서 모두 v19 판이라 Rel-10 당시의 문장과 다를 수 있습니다.</p>
+<p>"acceptable = barred가 아니고 신호가 된다", "suitable = 거기에 내 PLMN이고 금지 지역이 아니다"라는 뼈대는 2G부터 5G까지 같습니다. 세대가 바뀌며 달라진 것은 지역의 이름(LA → TA), 회원 전용 셀의 이름(CSG → CAG), 그리고 NAS가 내려 주는 목록의 수입니다. 세대별 비교는 단원 10에서 다시 모읍니다.</p>
+</div>
+
+<!-- ============================ summary ============================ -->
+<h2 id="summary"><span class="num">✔</span>핵심 정리 · 셀프 퀴즈</h2>
+<div class="key"><b class="t">단원 2를 한 문단으로</b>
+Table 4.2-1은 Idle의 다섯 process마다 <b>NAS는 목록을 관리하고 판단하며, AS는 찾고 측정하고 읽고 보고한다</b>는 같은 틀을 적습니다. NAS는 AS에 <b>Equivalent PLMN 목록, forbidden registration areas, CSG whitelist</b>를 내려 주고, AS는 찾은 PLMN, 셀을 찾았는지, registration area 정보를 올립니다. 서비스 수준은 <b>Limited(acceptable cell), Normal(suitable cell), Operator(reserved cell)</b> 셋입니다. <b>acceptable</b>의 조건은 "barred가 아님"과 "cell selection criteria" 둘뿐이고, <b>suitable</b>은 여기에 유효한 USIM, PLMN(selected, registered, equivalent 중 하나), CSG whitelist(CSG cell일 때), "forbidden tracking areas for roaming"이 아닌 TA를 더합니다. barred와 reserved는 SIB1이 알립니다. 예외는 셋입니다: <b>regional provision으로 금지된 지역의 셀은 suitable이지만 limited service</b>, <b>수동 CSG 선택의 결과로는 acceptable cell에도 접속 허용</b>, <b>긴급 호 중에는 그 PLMN의 acceptable cell을 suitable로 취급</b>.</div>
+
+<details class="quiz"><summary>Q1. PLMN Selection 행에서 AS가 하는 일 다섯 가지 가운데 "보고"는 어떤 때에 합니까?</summary>두 경우입니다. NAS가 요청했을 때, 그리고 AS가 스스로(autonomously). 원문은 "Report available PLMNs with associated RAT(s) to NAS on request from NAS or autonomously"입니다(Table 4.2-1).</details>
+<details class="quiz"><summary>Q2. NAS가 관리해서 AS에 내려 주는 목록 세 가지는 무엇입니까?</summary>Equivalent PLMN identities의 목록, forbidden registration areas의 목록, CSG whitelist(CSG ID와 그 PLMN ID)입니다. Cell Reselection 행의 NAS 칸에 "Maintain … and provide the list to AS"가 세 번 나옵니다(Table 4.2-1).</details>
+<details class="quiz"><summary>Q3. Location registration 행에서 AS가 하는 일은 무엇입니까?</summary>한 문장뿐입니다. "Report registration area information to NAS." 등록, 주기적 등록, 등록 해제는 모두 NAS의 일입니다(Table 4.2-1).</details>
+<details class="quiz"><summary>Q4. acceptable cell의 조건에 PLMN이 들어 있습니까?</summary>아닙니다. 조건은 "The cell is not barred"와 "The cell selection criteria are fulfilled" 둘뿐입니다. 그래서 다른 사업자의 셀도 acceptable이 될 수 있고, 거기서 긴급 호를 걸고 ETWS와 CMAS를 받습니다(§4.3).</details>
+<details class="quiz"><summary>Q5. 셀이 PLMN A와 B를 방송하고 TAC가 100입니다. 단말의 selected PLMN은 A이고 Equivalent PLMN list는 비어 있으며, TAI (A, 100)이 "forbidden tracking areas for roaming"에 있습니다. 이 셀은 suitable입니까?</summary>아닙니다. 셀은 TAI (A, 100)과 (B, 100)에 속한 것으로 치지만, 조건은 "첫 bullet을 만족하는 PLMN에 속한 TA 가운데 금지가 아닌 것이 적어도 하나"입니다. B는 selected도 registered도 equivalent도 아니므로 (B, 100)은 셀 수 없고, 남은 (A, 100)은 금지입니다. B가 Equivalent PLMN list에 있었다면 suitable입니다(§4.3).</details>
+<details class="quiz"><summary>Q6. "forbidden tracking areas for roaming"과 "forbidden tracking areas for regional provision of service"에 속한 셀은 §4.3에서 각각 어떻게 다뤄집니까?</summary>앞의 것에 속한 TA뿐인 셀은 suitable이 아닙니다(suitable의 조건). 뒤의 것에 속한 셀은 suitable이지만 limited service만 줍니다(첫째 예외). TS 24.301 §5.5.1.2.5에 따르면 앞의 목록에는 EMM cause #13, #15, 뒤의 목록에는 #12일 때 TAI를 넣습니다.</details>
+<details class="quiz"><summary>Q7. cellBarred와 cellReservedForOperatorUse 가운데 PLMN마다 따로 정하는 것은 어느 쪽입니까? reserved cell을 쓸 수 있는 단말은 누구입니까?</summary>cellReservedForOperatorUse가 PLMN마다 있습니다("specified per PLMN"). cellBarred는 모든 PLMN에 공통입니다. reserved cell은 Access Class 11 또는 15이고 HPLMN/EHPLMN에 있는 단말이 후보로 삼습니다. AC 0~9, 12~14인 단말은 barred처럼 다룹니다(§5.3.1).</details>
+
+<div class="pager"><a href="u01-overview.html">← 단원 1 Idle Mode란 무엇인가</a><a href="u03-plmn-selection.html">단원 3 PLMN 선택 →</a></div>
+</main></div></body></html>

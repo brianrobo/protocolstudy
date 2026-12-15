@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>단원 6 Cell 재선택 ② 평가 기준 — Idle Mode 학습 노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav class="toc">
+  <a class="home" href="index.html">← Idle Mode 목차</a>
+  <ol>
+    <li><a href="#intro">6.0 이 단원에서 읽는 곳</a></li>
+    <li><a href="#s1">6.1 같은 순위 — R criterion (§5.2.4.6)</a></li>
+    <li><a href="#s2">6.2 높은 순위로 — Thresh<sub>X,High</sub> (§5.2.4.5)</a></li>
+    <li><a href="#s3">6.3 낮은 순위로, 그리고 겹칠 때 (§5.2.4.5)</a></li>
+    <li><a href="#s4">6.4 뽑힌 셀을 쓸 수 없을 때 — 300 s (§5.2.4.4)</a></li>
+    <li><a href="#s5">6.5 파라미터는 어느 SIB에 있나 (§5.2.4.7)</a></li>
+    <li><a href="#s6">6.6 속도에 따라 바뀌는 값 (§5.2.4.7.1)</a></li>
+    <li><a href="#s7">6.7 CSG cell과 Hybrid cell (§5.2.4.8–9)</a></li>
+    <li><a href="#gen">＋ 최신판 · 5G · 3G와 비교</a></li>
+    <li><a href="#summary">핵심 정리 · 셀프 퀴즈</a></li>
+  </ol>
+</nav>
+<main>
+<header class="chapter-head">
+  <div class="kicker">단원 6 · TS 36.304 v10.9.0 §5.2.4.4–§5.2.4.9 · PDF p.21–26</div>
+  <h1>Cell 재선택 ② 평가 기준 — 어느 셀로, 언제 옮기는가</h1>
+  <p>단원 5에서 <b>주파수의 순위</b>와 <b>무엇을 측정할지</b>를 정했습니다. 이 단원은 측정값이 나온 뒤의 일을 읽습니다. 순위가 <b>같으면 줄 세우기</b>(R criterion), 순위가 <b>다르면 문턱 넘기</b>(Thresh)로 판단합니다. 그리고 그 판단에 쓰는 값이 <b>SIB3~SIB8의 어느 필드</b>로 방송되는지를 ASN.1로 확인합니다. 비유는 캠핑입니다(셀 = 캠핑장, 재선택 = 텐트 옮기기).</p>
+  <div class="legend">
+    <span class="l-spec">📜 ① spec 원문과 풀이</span>
+    <span class="l-why">🤔 왜 이렇게 만들었을까</span>
+    <span class="l-analogy">🏕️ ② 일상 비유 + 삽화</span>
+    <span class="l-book">📖 ③ 책에서는 어떻게 설명하나</span>
+    <span class="l-ref">📚 ④ 관련 spec · 다른 세대 · 최신판</span>
+  </div>
+</header>
+
+<h2 id="intro"><span class="num">6.0</span>이 단원에서 읽는 곳</h2>
+<div class="block spec" style="margin-top:0"><span class="tag">📜 이 단원에서 쓰는 spec</span>
+<table>
+  <tr><th>Spec</th><th>읽는 곳</th><th>역할</th></tr>
+  <tr><td><a href="../../specs/4G/ts_136304v100900p.pdf#page=21">TS 36.304</a> v10.9.0</td><td>§5.2.4.4, §5.2.4.5, §5.2.4.6, §5.2.4.7, §5.2.4.7.1, §5.2.4.8, §5.2.4.9</td><td><b>교재</b></td></tr>
+  <tr><td><a href="../../specs/4G/ts_136331v102200p.pdf#page=152">TS 36.331</a> v10.22.0</td><td>§6.3.1의 SIB3~SIB8, §6.3.4의 ReselectionThreshold, T-Reselection, Q-OffsetRange 등</td><td>파라미터가 방송되는 필드, 값 범위, 단위</td></tr>
+  <tr><td><a href="../../specs/4G/ts_136304v190300p.pdf#page=34">TS 36.304</a> v19.3.0</td><td>§5.2.4.4–§5.2.4.10</td><td>Rel-10 뒤에 바뀐 문장</td></tr>
+  <tr><td><a href="../../specs/5G/ts_138304v190300p.pdf#page=30">TS 38.304</a> v19.3.0</td><td>§5.2.4.4–§5.2.4.6, §5.2.4.10</td><td>5G의 같은 절</td></tr>
+  <tr><td><a href="../../specs/3G/ts_125304v190100p.pdf#page=30">TS 25.304</a> v19.1.0</td><td>§5.2.6.1.4</td><td>3G의 R criterion</td></tr>
+</table>
+<p class="src">읽는 순서: 원문은 §5.2.4.4(쓸 수 없는 셀의 처리)가 먼저 나옵니다. 그런데 그 절은 §5.2.4.5와 §5.2.4.6이 뽑은 셀을 받아서 시작합니다. 그래서 이 노트는 <b>§5.2.4.6 → §5.2.4.5 → §5.2.4.4</b>의 순서로 읽고, 그다음 파라미터 목록(§5.2.4.7)과 CSG(§5.2.4.8–9)를 봅니다.</p>
+<p class="src">앞 단원에서 온 것: 주파수 순위(<i>cellReselectionPriority</i>), 측정을 시작하는 문턱(S<sub>IntraSearch</sub>, S<sub>nonIntraSearch</sub>), mobility state는 <a href="u05-reselection-priorities.html">단원 5</a>에 있습니다. Srxlev와 Squal의 식은 <a href="u04-cell-selection.html">단원 4</a>(§5.2.3.2)에 있습니다. 여기서는 다시 풀지 않습니다.</p>
+</div>
+
+<!-- ============================ 6.1 ============================ -->
+<h2 id="s1"><span class="num">6.1</span>같은 순위 — R criterion으로 줄 세우기 (§5.2.4.6)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — §5.2.4.6 Intra-frequency and equal priority inter-frequency Cell Reselection criteria</span>
+<blockquote class="spec-quote">The cell-ranking criterion Rs for serving cell and Rn for neighbouring cells is defined by:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;R<sub>s</sub> = Q<sub>meas,s</sub> + Q<sub>Hyst</sub><br>
+&nbsp;&nbsp;&nbsp;&nbsp;R<sub>n</sub> = Q<sub>meas,n</sub> - Qoffset<br>
+where:<br>
+Q<sub>meas</sub> — RSRP measurement quantity used in cell reselections.<br>
+Qoffset — For intra-frequency: Equals to Qoffset<sub>s,n</sub>, if Qoffset<sub>s,n</sub> is valid, otherwise this equals to zero.<br>
+For inter-frequency: Equals to Qoffset<sub>s,n</sub> plus Qoffset<sub>frequency</sub>, if Qoffset<sub>s,n</sub> is valid, otherwise this equals to Qoffset<sub>frequency</sub>.
+<span class="cite">— TS 36.304 v10.9.0 §5.2.4.6 · <a href="../../specs/4G/ts_136304v100900p.pdf#page=23">PDF p.23</a></span></blockquote>
+<p>이 절은 <b>두 경우</b>에 씁니다. 같은 주파수의 이웃 셀(intra-frequency), 그리고 순위가 serving 주파수와 <b>같은</b> 다른 E-UTRA 주파수의 셀입니다. 뒤의 경우는 §5.2.4.5가 "equal priority E-UTRAN frequency는 §5.2.4.6의 ranking을 따른다"라고 넘겨 줍니다.</p>
+<table>
+  <tr><th>기호</th><th>뜻</th><th>방송되는 곳 (TS 36.331)</th></tr>
+  <tr><td>R<sub>s</sub></td><td>serving 셀의 점수</td><td>계산값</td></tr>
+  <tr><td>R<sub>n</sub></td><td>이웃 셀 하나의 점수. 이웃마다 따로 계산합니다</td><td>계산값</td></tr>
+  <tr><td>Q<sub>meas,s</sub>, Q<sub>meas,n</sub></td><td>측정한 <b>RSRP</b>(dBm). serving 것과 이웃 것</td><td>측정값</td></tr>
+  <tr><td>Q<sub>Hyst</sub></td><td>hysteresis. <b>serving 셀에만</b> 더하는 가산점</td><td>SIB3 <i>q-Hyst</i></td></tr>
+  <tr><td>Qoffset<sub>s,n</sub></td><td>serving 셀 s와 이웃 셀 n 사이의 offset. <b>셀마다</b> 줍니다</td><td>SIB4 또는 SIB5의 <i>q-OffsetCell</i></td></tr>
+  <tr><td>Qoffset<sub>frequency</sub></td><td>순위가 같은 다른 주파수 전체에 주는 offset. <b>주파수마다</b> 줍니다</td><td>SIB5 <i>q-OffsetFreq</i></td></tr>
+</table>
+<p>Qoffset 줄은 조건문입니다. 풀면 이렇습니다.</p>
+<pre class="asn"><span class="k">if</span>   이웃 셀이 serving과 같은 주파수 (intra-frequency)
+     <span class="k">if</span>   Qoffset<sub>s,n</sub>이 valid   →  Qoffset = Qoffset<sub>s,n</sub>
+     <span class="k">else</span>                     →  Qoffset = <span class="h">0</span>
+<span class="k">else</span> 이웃 셀이 순위가 같은 다른 주파수 (inter-frequency)
+     <span class="k">if</span>   Qoffset<sub>s,n</sub>이 valid   →  Qoffset = Qoffset<sub>s,n</sub> + Qoffset<sub>frequency</sub>
+     <span class="k">else</span>                     →  Qoffset = <span class="h">Qoffset<sub>frequency</sub></span></pre>
+<ul>
+  <li>R<sub>n</sub>에서는 Qoffset을 <b>뺍니다</b>. 그래서 양수 offset은 그 이웃을 <b>불리하게</b>, 음수 offset은 <b>유리하게</b> 만듭니다.</li>
+  <li><span class="check diff">헷갈리기 쉬운 곳</span> 원문은 "valid"가 무엇인지 따로 정의하지 않습니다. TS 36.331은 <i>q-OffsetCell</i>이 곧 Qoffset<sub>s,n</sub>이라고만 적습니다. 이 노트는 "그 셀의 <i>q-OffsetCell</i>이 SIB4나 SIB5 목록에 방송되어 있으면 valid"로 읽습니다.</li>
+  <li><span class="check diff">헷갈리기 쉬운 곳</span> Q<sub>meas</sub>는 <b>RSRP</b>입니다. RSRQ 문턱(<i>threshServingLowQ</i>)이 방송되는 셀에서도 R criterion은 RSRP로만 줄을 세웁니다.</li>
+</ul>
+
+<h3>누구를 줄에 세우는가, 언제 옮기는가</h3>
+<blockquote class="spec-quote">The UE shall perform ranking of all cells that fulfil the cell selection criterion S, which is defined in 5.2.3.2, but may exclude all CSG cells that are known by the UE to be not allowed.<br>
+The cells shall be ranked according to the R criteria specified above, deriving Q<sub>meas,n</sub> and Q<sub>meas,s</sub> and calculating the R values using averaged RSRP results.<br>
+If a cell is ranked as the best cell the UE shall perform cell reselection to that cell. If this cell is found to be not-suitable, the UE shall behave according to subclause 5.2.4.4.<br>
+In all cases, the UE shall reselect the new cell, only if the following conditions are met:<br>
+- the new cell is better ranked than the serving cell during a time interval Treselection<sub>RAT</sub>;<br>
+- more than 1 second has elapsed since the UE camped on the current serving cell.
+<span class="cite">— TS 36.304 v10.9.0 §5.2.4.6 · <a href="../../specs/4G/ts_136304v100900p.pdf#page=23">PDF p.23</a></span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① ranking of all cells that fulfil the cell selection criterion S</td><td>줄에 서려면 먼저 <b>S criterion</b>(Srxlev &gt; 0 AND Squal &gt; 0, §5.2.3.2)을 통과해야 합니다. 통과하지 못한 셀은 RSRP가 커도 줄에 없습니다.</td></tr>
+  <tr><td>② may exclude all CSG cells … not allowed</td><td>회원이 아닌 CSG cell은 줄에서 빼도 됩니다. "may"이므로 선택입니다.</td></tr>
+  <tr><td>③ using averaged RSRP results</td><td>한 번 잰 값이 아니라 <b>평균한</b> RSRP로 R을 계산합니다. 평균하는 방법은 이 절에 없습니다.</td></tr>
+  <tr><td>④ ranked as the best cell … shall perform cell reselection to that cell</td><td>옮길 곳은 <b>1등 셀</b>입니다. serving보다 좋은 아무 셀이 아닙니다.</td></tr>
+  <tr><td>⑤ found to be not-suitable … 5.2.4.4</td><td>옮겨 가서 보니 쓸 수 없는 셀이면 §5.2.4.4로 갑니다(<a href="#s4">6.4절</a>).</td></tr>
+  <tr><td>⑥ better ranked … during a time interval Treselection<sub>RAT</sub></td><td>R<sub>n</sub> &gt; R<sub>s</sub>인 상태가 Treselection<sub>RAT</sub> 동안 <b>이어져야</b> 합니다. E-UTRA에서는 이 값이 <i>t-ReselectionEUTRA</i>(0~7초)입니다.</td></tr>
+  <tr><td>⑦ more than 1 second has elapsed since the UE camped</td><td>지금 셀에 camp한 지 <b>1초가 넘어야</b> 합니다. 이 1초는 방송되는 값이 아니라 원문에 박힌 숫자입니다.</td></tr>
+</table>
+<p>⑥과 ⑦은 "In all cases"로 묶여 있으므로 <b>둘 다</b> 맞아야 합니다.</p>
+
+<h3>계산 예 — serving과 이웃 셋</h3>
+<p>방송값을 이렇게 둡니다. SIB3 <i>q-Hyst</i> = dB4, SIB3 <i>t-ReselectionEUTRA</i> = 1. 이웃 A는 같은 주파수에 있고 SIB4에 <i>q-OffsetCell</i> = dB2로 실려 있습니다. 이웃 B는 같은 주파수에 있지만 SIB4 목록에 없습니다. 이웃 C는 순위가 같은 다른 주파수에 있고, 그 주파수의 SIB5 <i>q-OffsetFreq</i> = dB4이며 C의 <i>q-OffsetCell</i>은 없습니다. 네 셀 모두 S criterion은 통과했다고 둡니다.</p>
+<table>
+  <tr><th>셀</th><th>평균 RSRP (Q<sub>meas</sub>)</th><th>더하거나 빼는 값</th><th>R</th><th>순위</th></tr>
+  <tr><td>Serving</td><td>−100 dBm</td><td>+ Q<sub>Hyst</sub> 4</td><td>R<sub>s</sub> = <b>−96</b></td><td>2</td></tr>
+  <tr><td>이웃 A (같은 주파수, offset 있음)</td><td>−97 dBm</td><td>− Qoffset<sub>s,n</sub> 2</td><td>R<sub>n</sub> = −99</td><td>4</td></tr>
+  <tr><td>이웃 B (같은 주파수, offset 없음)</td><td>−95 dBm</td><td>− 0</td><td>R<sub>n</sub> = <b>−95</b></td><td><b>1</b></td></tr>
+  <tr><td>이웃 C (순위가 같은 다른 주파수)</td><td>−94 dBm</td><td>− Qoffset<sub>frequency</sub> 4</td><td>R<sub>n</sub> = −98</td><td>3</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 330" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs>
+    <marker id="r1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#7a4bb5"/></marker>
+    <marker id="r2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#c27a12"/></marker>
+  </defs>
+  <!-- axis: x = 200 + (v+102)*50 -->
+  <line x1="200" y1="262" x2="710" y2="262" stroke="#9aa3ad" stroke-width="1.5"/>
+  <g stroke="#9aa3ad"><line x1="200" y1="258" x2="200" y2="266"/><line x1="300" y1="258" x2="300" y2="266"/><line x1="400" y1="258" x2="400" y2="266"/><line x1="500" y1="258" x2="500" y2="266"/><line x1="600" y1="258" x2="600" y2="266"/><line x1="700" y1="258" x2="700" y2="266"/></g>
+  <g text-anchor="middle" font-size="12" fill="#5f6670"><text x="200" y="282">−102</text><text x="300" y="282">−100</text><text x="400" y="282">−98</text><text x="500" y="282">−96</text><text x="600" y="282">−94</text><text x="700" y="282">−92 dBm</text></g>
+  <line x1="500" y1="34" x2="500" y2="258" stroke="#7a4bb5" stroke-dasharray="5 4"/>
+  <text x="500" y="24" text-anchor="middle" font-size="12" fill="#7a4bb5">Rs = −96 (이 선을 넘어야 serving보다 위)</text>
+  <!-- rows -->
+  <g font-size="12.5">
+    <text x="14" y="74" font-weight="700" fill="#7a4bb5">Serving</text>
+    <text x="14" y="124">이웃 A · 같은 주파수</text>
+    <text x="14" y="174">이웃 B · 같은 주파수</text>
+    <text x="14" y="224">이웃 C · 다른 주파수</text>
+  </g>
+  <!-- serving -->
+  <line x1="306" y1="70" x2="492" y2="70" stroke="#7a4bb5" stroke-width="1.6" marker-end="url(#r1)"/>
+  <circle cx="300" cy="70" r="6" fill="#9aa3ad"/><circle cx="500" cy="70" r="7" fill="#7a4bb5"/>
+  <text x="400" y="60" text-anchor="middle" font-size="12" fill="#7a4bb5">+ QHyst 4 dB</text>
+  <text x="748" y="74" text-anchor="end" font-size="12.5">2위</text>
+  <!-- A -->
+  <line x1="444" y1="120" x2="358" y2="120" stroke="#c27a12" stroke-width="1.6" marker-end="url(#r2)"/>
+  <circle cx="450" cy="120" r="6" fill="#9aa3ad"/><circle cx="350" cy="120" r="7" fill="#c27a12"/>
+  <text x="400" y="110" text-anchor="middle" font-size="12" fill="#c27a12">− Qoffset 2 dB</text>
+  <text x="748" y="124" text-anchor="end" font-size="12.5">4위</text>
+  <!-- B -->
+  <circle cx="550" cy="170" r="8" fill="#2e8b57"/>
+  <text x="566" y="174" font-size="12" fill="#2e8b57">Qoffset 0 · 그대로</text>
+  <text x="748" y="174" text-anchor="end" font-size="12.5" font-weight="700" fill="#2e8b57">1위</text>
+  <!-- C -->
+  <line x1="594" y1="220" x2="408" y2="220" stroke="#c27a12" stroke-width="1.6" marker-end="url(#r2)"/>
+  <circle cx="600" cy="220" r="6" fill="#9aa3ad"/><circle cx="400" cy="220" r="7" fill="#c27a12"/>
+  <text x="552" y="210" text-anchor="middle" font-size="12" fill="#c27a12">− Qoffset 4 dB</text>
+  <text x="748" y="224" text-anchor="end" font-size="12.5">3위</text>
+  <!-- legend -->
+  <circle cx="206" cy="310" r="6" fill="#9aa3ad"/><text x="220" y="314" font-size="12" fill="#5f6670">측정한 RSRP (Qmeas)</text>
+  <circle cx="406" cy="310" r="7" fill="#7a4bb5"/><text x="420" y="314" font-size="12" fill="#5f6670">줄 세우기에 쓰는 R 값</text>
+</svg>
+<figcaption>위 표를 그린 것입니다. RSRP만 보면 C(−94)가 가장 세지만, offset을 빼고 나면 B가 1위입니다. A는 RSRP가 serving보다 3 dB 세도 R로는 serving 아래입니다.</figcaption>
+</figure>
+<ul>
+  <li>1위는 <b>B</b>입니다. B가 R<sub>s</sub>보다 높은 상태가 1초(<i>t-ReselectionEUTRA</i>) 이어지고, serving에 camp한 지 1초가 넘었으면 B로 옮깁니다.</li>
+  <li>B가 serving을 이기려면 RSRP가 serving보다 <b>Q<sub>Hyst</sub> + Qoffset = 4 dB 넘게</b> 세야 합니다. B는 5 dB 세므로 통과합니다. A는 3 dB 세지만 필요한 차이가 4 + 2 = 6 dB라서 못 넘습니다.</li>
+  <li>만약 B의 RSRP가 0.5초 뒤에 −97 dBm으로 떨어졌다면 R<sub>n</sub> = −97 &lt; R<sub>s</sub>이므로 조건이 끊깁니다. 다시 넘어선 때부터 1초를 새로 셉니다.</li>
+</ul>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 가산점과 기다림</span>
+<p class="q">Q. "RSRP가 가장 센 셀로 바로 옮긴다"고 하면 식도 타이머도 필요 없을 텐데, 왜 Q<sub>Hyst</sub>, Qoffset, Treselection, 1초를 겹겹이 붙였을까?</p>
+<p>셀 경계에서는 두 셀의 RSRP가 거의 같고, 측정값은 fading 때문에 몇 dB씩 흔들립니다. "센 쪽으로 바로"라고 하면 단말은 두 셀 사이를 계속 오갑니다(ping-pong). 재선택은 공짜가 아닙니다.</p>
+<table>
+  <tr><th>장치</th><th>이것이 없다면 생기는 문제</th></tr>
+  <tr><td>Q<sub>Hyst</sub> (크기의 여유)</td><td>측정 오차만큼의 차이로도 셀을 바꿉니다. 바꿀 때마다 새 셀의 System Information을 다시 읽어야 하고, 그동안 Paging을 놓칠 수 있습니다. Tracking Area 경계라면 매번 TAU 시그널링까지 생깁니다</td></tr>
+  <tr><td>Treselection (시간의 여유)</td><td>건물 모퉁이를 돌 때처럼 잠깐 튀는 신호에 반응합니다. 크기의 여유만으로는 순간적인 큰 변화를 걸러 내지 못합니다</td></tr>
+  <tr><td>camp 뒤 1초</td><td>방금 옮긴 셀에서 측정이 자리를 잡기도 전에 또 옮기는 연쇄 재선택이 생깁니다</td></tr>
+  <tr><td>Qoffset (셀별, 주파수별)</td><td>사업자가 셀 경계를 옮길 수단이 없습니다. 붐비는 셀의 경계를 줄이거나, 특정 이웃으로 덜 가게 하려면 안테나를 손대야 합니다</td></tr>
+</table>
+<p>대가는 <b>늦게 옮긴다</b>는 것입니다. 여유를 크게 잡을수록 단말은 이미 더 좋은 셀이 있는데도 약한 셀에 오래 머뭅니다. 그래서 값은 규격에 박지 않고 사업자가 셀마다 방송하게 했고, 빠른 단말에는 여유를 줄이는 장치(<a href="#s6">6.6절</a>)를 따로 두었습니다. 1초만은 방송값이 아니라 고정값입니다.</p>
+<p>"1위 셀로만 간다"는 규칙도 같은 맥락입니다. 같은 주파수에서 가장 센 셀이 아닌 셀에 camp하면, 연결할 때 가장 센 셀의 신호가 그대로 간섭이 됩니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 260" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="62" font-weight="700" fill="#c0392b">여유 없음</text>
+  <text x="14" y="80" font-size="12" fill="#5f6670">센 쪽으로 바로</text>
+  <rect x="150" y="34" width="235" height="60" rx="12" fill="#f4effb" stroke="#7a4bb5"/>
+  <rect x="395" y="34" width="235" height="60" rx="12" fill="#eef4fb" stroke="#2f6fb3"/>
+  <text x="166" y="69" font-weight="700" fill="#7a4bb5">셀 A</text>
+  <text x="614" y="69" text-anchor="end" font-weight="700" fill="#2f6fb3">셀 B</text>
+  <circle cx="355" cy="64" r="11" fill="#c0392b">
+    <animate attributeName="cx" dur="8s" repeatCount="indefinite" calcMode="discrete" values="355;425;355;425;355;425;355" keyTimes="0;0.14;0.28;0.42;0.56;0.70;0.84"/>
+  </circle>
+  <text x="645" y="60" font-size="12.5" font-weight="700" fill="#c0392b">재선택 6번</text>
+  <text x="645" y="78" font-size="12" fill="#5f6670">매번 SI 다시 읽기</text>
+  <text x="390" y="114" text-anchor="middle" font-size="12" fill="#5f6670">경계에서는 두 셀의 RSRP가 몇 dB 안에서 엎치락뒤치락합니다</text>
+
+  <text x="14" y="172" font-weight="700" fill="#2e8b57">여유 있음</text>
+  <text x="14" y="190" font-size="12" fill="#5f6670">QHyst + Treselection</text>
+  <rect x="150" y="144" width="235" height="60" rx="12" fill="#f4effb" stroke="#7a4bb5"/>
+  <rect x="395" y="144" width="235" height="60" rx="12" fill="#eef4fb" stroke="#2f6fb3"/>
+  <text x="166" y="179" font-weight="700" fill="#7a4bb5">셀 A</text>
+  <text x="614" y="179" text-anchor="end" font-weight="700" fill="#2f6fb3">셀 B</text>
+  <circle cx="355" cy="174" r="11" fill="#2e8b57">
+    <animate attributeName="cx" dur="8s" repeatCount="indefinite" calcMode="discrete" values="355;425" keyTimes="0;0.70"/>
+  </circle>
+  <text x="645" y="170" font-size="12.5" font-weight="700" fill="#2e8b57">재선택 1번</text>
+  <text x="645" y="188" font-size="12" fill="#5f6670">확실해진 뒤에</text>
+  <text x="390" y="234" text-anchor="middle" font-size="12" fill="#5f6670">B가 여유만큼 더 세고, 그 상태가 이어진 뒤에야 한 번 옮깁니다. 대신 옮기는 때가 늦습니다</text>
+</svg>
+<figcaption>움직이는 그림: 같은 8초 동안 경계에 선 단말(동그라미)이 셀을 바꾸는 횟수. 위는 여유가 없을 때, 아래는 Q<sub>Hyst</sub>와 Treselection이 있을 때입니다. 횟수는 개념을 보이려고 고른 숫자입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>Q<sub>Hyst</sub>만 크게 잡는 것과 Treselection만 길게 잡는 것은 어떤 상황에서 결과가 달라질까요?</li>
+  <li>R criterion은 왜 RSRQ가 아니라 RSRP로 줄을 세울까요? 같은 주파수의 셀끼리 RSRQ를 비교하면 무엇이 곤란할까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: Treselection과 1초가 ping-pong과 잦은 재선택을 막는 장치라는 설명은 메인 책 p.39에 있습니다. 1위가 아닌 셀에 camp하면 간섭이 생긴다는 설명은 메인 책 9.5.1.2절(p.195)에 있습니다. 표의 나머지(SI 다시 읽기, Paging, TAU 비용, Qoffset의 쓰임)와 "대가는 늦게 옮기는 것"은 spec에 없는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — "이사 비용"과 "잠깐 좋아 보이는 곳"</span>
+<p>같은 등급의 캠핑장끼리는 <b>점수표</b>로 비교합니다. 지금 있는 캠핑장에는 <b>이사 비용만큼 가산점</b>(Q<sub>Hyst</sub>)을 줍니다. 텐트를 걷고 다시 치는 수고가 있으니, 조금 나은 정도로는 옮기지 않겠다는 뜻입니다. 관리소는 특정 이웃 캠핑장에 <b>감점</b>(Qoffset)을 줄 수도 있습니다. "저쪽은 웬만하면 가지 마세요"라는 표시입니다.</p>
+<p>그리고 두 가지 시간 규칙이 있습니다. 이웃이 <b>한동안 계속</b> 더 좋아야 옮기고(Treselection), 텐트를 <b>친 지 1초가 안 됐으면</b> 옮기지 않습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 230" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <!-- time axis: camp at x=70, 1 s = 160px -->
+  <line x1="70" y1="170" x2="730" y2="170" stroke="#9aa3ad" stroke-width="1.5"/>
+  <path d="M722 164 L732 170 L722 176" fill="none" stroke="#9aa3ad" stroke-width="1.5"/>
+  <g stroke="#9aa3ad"><line x1="70" y1="166" x2="70" y2="174"/><line x1="230" y1="166" x2="230" y2="174"/><line x1="390" y1="166" x2="390" y2="174"/><line x1="550" y1="166" x2="550" y2="174"/><line x1="710" y1="166" x2="710" y2="174"/></g>
+  <g text-anchor="middle" font-size="12" fill="#5f6670"><text x="70" y="192">0 s (camp)</text><text x="230" y="192">1 s</text><text x="390" y="192">2 s</text><text x="550" y="192">3 s</text><text x="710" y="192">4 s</text></g>
+  <!-- 1 second guard -->
+  <rect x="70" y="36" width="160" height="26" rx="6" fill="#fde8e4" stroke="#c0392b"/>
+  <text x="150" y="54" text-anchor="middle" font-size="12" fill="#c0392b">camp 뒤 1초: 재선택 불가</text>
+  <!-- Rn > Rs segments -->
+  <text x="14" y="104" font-size="12" fill="#5f6670">Rn &gt; Rs</text>
+  <rect x="150" y="90" width="56" height="20" rx="4" fill="#edf7f1" stroke="#2e8b57"/>
+  <rect x="310" y="90" width="400" height="20" rx="4" fill="#edf7f1" stroke="#2e8b57"/>
+  <text x="258" y="104" text-anchor="middle" font-size="12" fill="#c0392b">끊김</text>
+  <!-- timer -->
+  <text x="14" y="140" font-size="12" fill="#5f6670">타이머</text>
+  <rect x="150" y="126" width="56" height="18" rx="4" fill="#fdf5e7" stroke="#c27a12"/>
+  <rect x="310" y="126" width="160" height="18" rx="4" fill="#fdf5e7" stroke="#c27a12"/>
+  <text x="178" y="158" text-anchor="middle" font-size="11.5" fill="#c27a12">리셋</text>
+  <text x="390" y="139.500" text-anchor="middle" font-size="11.5" fill="#c27a12">Treselection = 1 s</text>
+  <line x1="470" y1="70" x2="470" y2="170" stroke="#7a4bb5" stroke-dasharray="5 4"/>
+  <text x="478" y="54" font-size="12.5" font-weight="700" fill="#7a4bb5">여기서 재선택 (2.5 s)</text>
+  <text x="478" y="72" font-size="12" fill="#5f6670">1초 넘게 camp했고, 1초 동안 계속 Rn &gt; Rs</text>
+  <text x="380" y="220" text-anchor="middle" font-size="12" fill="#5f6670">첫 번째 구간(0.5~0.85 s)은 너무 짧아서 타이머가 끝나기 전에 끊겼습니다</text>
+</svg>
+<figcaption>두 시간 조건을 한 줄에 그렸습니다. 이웃이 serving을 앞선 상태가 Treselection<sub>RAT</sub> 동안 끊기지 않아야 하고, camp한 지 1초가 넘어야 합니다.</figcaption>
+</figure>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=55">메인 책 p.39</a> (2.7.2, 2.7.2.1)</span>
+<p>메인 책은 두 시간 조건에 이름을 붙여 먼저 설명합니다. <b>Reselection Time</b>(Treselection)과 <b>Minimum Serving Cell Residence Time</b>(1초)입니다. 둘 다 ping-pong, 곧 두 셀 사이를 왔다 갔다 하는 일을 막는 장치라고 풉니다. 그다음 R<sub>s</sub>, R<sub>n</sub> 식을 원문과 같은 꼴로 싣습니다.</p>
+<p><span class="check ok">일치</span> R 식, Q<sub>meas</sub>가 RSRP라는 점, Q<sub>Hyst</sub>는 serving에, Qoffset은 이웃에 쓴다는 점, 1초 조건.</p>
+<p><span class="check diff">책에 빠진 디테일</span> Qoffset이 <b>두 조각</b>(셀별 Qoffset<sub>s,n</sub>과 주파수별 Qoffset<sub>frequency</sub>)으로 되어 있고 경우에 따라 더하는 방식이 다르다는 것은 책에 없습니다. 줄에 서려면 S criterion을 통과해야 한다는 조건과 "averaged RSRP"도 원문에만 있습니다.</p>
+<p><span class="check diff">헷갈리기 쉬운 곳</span> 책은 더 높은 순위의 이웃으로 옮기는 것을 "desirably"(되도록)라고 썼습니다. 원문은 "ranked as the best cell"이면 그 셀로 재선택을 "shall perform"이라고 씁니다. 대상은 1위 셀로 정해져 있습니다.</p>
+<p><b>참고 B</b> <i>4G-LTE Design</i> 3.6.2.2절(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=208">p.178–179</a>, Fig 3.61)은 순위가 같은 두 주파수 사이의 재선택을 시간 그래프로 보여 줍니다. 이웃이 serving보다 (Qhyst + Qoffset)만큼 좋아진 때부터 타이머(예에서는 2초)를 세는 그림입니다. 같은 절은 순위가 같은 주파수 사이에 ping-pong을 막으려고 주파수 offset을 조금 주라고 권합니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 무선 노트</span>
+<ul>
+  <li><a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-7-2">📡 무선 노트 2.7.2절</a> 재선택 기준(순위표와 문턱)의 개념 정리.</li>
+  <li><i>q-Hyst</i>의 값은 TS 36.331 SIB3에서 ENUMERATED {dB0, dB1, dB2, dB3, dB4, dB5, dB6, dB8, dB10, … dB24}입니다. <i>q-OffsetCell</i>과 <i>q-OffsetFreq</i>는 Q-OffsetRange(dB-24 … dB24)입니다. ASN.1은 <a href="#s5">6.5절</a>에 있습니다.</li>
+  <li>S criterion(§5.2.3.2)은 <a href="u04-cell-selection.html">단원 4</a>, mobility state에서 Q<sub>Hyst</sub>와 Treselection을 바꾸는 규칙(§5.2.4.3.1)은 <a href="u05-reselection-priorities.html">단원 5</a>에 있습니다. 이 단원 <a href="#s6">6.6절</a>에서 숫자만 한 번 대입해 봅니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 6.2 ============================ -->
+<h2 id="s2"><span class="num">6.2</span>높은 순위로 — Thresh<sub>X,High</sub>만 넘으면 간다 (§5.2.4.5)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — §5.2.4.5 E-UTRAN Inter-frequency and inter-RAT Cell Reselection criteria (앞부분)</span>
+<blockquote class="spec-quote">If <i>threshServingLowQ</i> is provided in <i>SystemInformationBlockType3</i>, cell reselection to a cell on a higher priority E-UTRAN frequency or inter-RAT frequency than the serving frequency shall be performed if:<br>
+- A cell of a higher priority EUTRAN or UTRAN FDD RAT/ frequency fulfils Squal &gt; Thresh<sub>X, HighQ</sub> during a time interval Treselection<sub>RAT</sub>; or<br>
+- A cell of a higher priority UTRAN TDD, GERAN or CDMA2000 RAT/ frequency fulfils Srxlev &gt; Thresh<sub>X, HighP</sub> during a time interval Treselection<sub>RAT</sub>; and<br>
+- More than 1 second has elapsed since the UE camped on the current serving cell.<br><br>
+Otherwise, cell reselection to a cell on a higher priority E-UTRAN frequency or inter-RAT frequency than the serving frequency shall be performed if:<br>
+- A cell of a higher priority RAT/ frequency fulfils Srxlev &gt; Thresh<sub>X, HighP</sub> during a time interval Treselection<sub>RAT</sub>; and<br>
+- More than 1 second has elapsed since the UE camped on the current serving cell.<br><br>
+Cell reselection to a cell on an equal priority E-UTRAN frequency shall be based on ranking for Intra-frequency cell reselection as defined in sub-clause 5.2.4.6.
+<span class="cite">— TS 36.304 v10.9.0 §5.2.4.5 · <a href="../../specs/4G/ts_136304v100900p.pdf#page=22">PDF p.22</a></span></blockquote>
+<p>이 절은 <b>순위가 다른</b> 주파수나 다른 RAT로 가는 규칙입니다. 맨 앞의 "If <i>threshServingLowQ</i> is provided … Otherwise"가 큰 갈림입니다. 구조를 풀면 이렇습니다.</p>
+<pre class="asn"><span class="k">if</span>   SIB3에 <span class="h">threshServingLowQ</span>가 있다                    <span class="c">← RSRQ를 쓰는 셀</span>
+     ( 대상이 E-UTRAN 또는 UTRAN FDD      <span class="k">and</span>  Squal  &gt; Thresh<sub>X,HighQ</sub> 가 Treselection<sub>RAT</sub> 동안
+       <span class="k">or</span>
+       대상이 UTRAN TDD, GERAN, CDMA2000  <span class="k">and</span>  Srxlev &gt; Thresh<sub>X,HighP</sub> 가 Treselection<sub>RAT</sub> 동안 )
+     <span class="k">and</span>  serving 셀에 camp한 지 1초 초과
+<span class="k">else</span>                                                     <span class="c">← RSRP만 쓰는 셀</span>
+     대상이 무엇이든                           Srxlev &gt; Thresh<sub>X,HighP</sub> 가 Treselection<sub>RAT</sub> 동안
+     <span class="k">and</span>  serving 셀에 camp한 지 1초 초과</pre>
+<table>
+  <tr><th>낱말</th><th>풀이</th></tr>
+  <tr><td><i>threshServingLowQ</i> is provided</td><td>SIB3의 선택 필드 <i>threshServingLowQ-r9</i>가 <b>있느냐 없느냐</b>가 스위치입니다. 있으면 그 셀은 "RSRQ 방식", 없으면 "RSRP 방식"입니다. 값의 크기가 아니라 <b>존재 여부</b>를 봅니다.</td></tr>
+  <tr><td>Squal, Srxlev</td><td><b>평가받는 이웃 셀</b>의 S 값입니다. Squal은 RSRQ에서, Srxlev는 RSRP에서 나옵니다(§5.2.3.2, 단원 4). 계산에 쓰는 Q<sub>qualmin</sub>, Q<sub>rxlevmin</sub>은 그 대상 주파수의 것입니다(SIB5 등).</td></tr>
+  <tr><td>Thresh<sub>X, HighQ</sub></td><td>높은 순위로 갈 때의 <b>Squal 문턱</b>(dB). 대상 주파수마다 줍니다. E-UTRAN과 UTRAN FDD에만 있습니다.</td></tr>
+  <tr><td>Thresh<sub>X, HighP</sub></td><td>높은 순위로 갈 때의 <b>Srxlev 문턱</b>(dB). 대상 주파수, GERAN 주파수 묶음, CDMA2000 band class마다 줍니다.</td></tr>
+  <tr><td>Treselection<sub>RAT</sub></td><td>대상의 RAT에 맞는 타이머입니다. E-UTRAN이면 Treselection<sub>EUTRA</sub>, UTRAN이면 Treselection<sub>UTRA</sub>, GERAN이면 Treselection<sub>GERA</sub>입니다(<a href="#s5">6.5절</a>).</td></tr>
+</table>
+<p><span class="check diff">헷갈리기 쉬운 곳</span> 높은 순위로 갈 때의 조건에는 <b>serving 셀의 세기가 없습니다</b>. serving이 아무리 좋아도, 높은 순위의 셀이 문턱만 넘으면 옮깁니다. 망이 "이 주파수가 잡히면 거기로 모여라"라고 정해 둔 것이기 때문입니다.</p>
+<p><span class="check diff">헷갈리기 쉬운 곳</span> 원문의 "…; or …; and …"는 글머리표 셋이 한 줄로 이어져 있어 괄호를 어디에 칠지 헷갈립니다. 이 노트는 "(첫째 or 둘째) and 1초"로 읽었습니다. 근거는 최신판입니다. v19.3.0은 1초 조건을 문장 앞머리("… and more than 1 second has elapsed … shall be performed if:")로 옮겨, 두 글머리표 모두에 걸리게 다시 썼습니다(<a href="#gen">＋절</a>).</p>
+
+<h3>계산 예 — 높은 순위의 주파수가 잡혔을 때 (RSRP 방식)</h3>
+<p>serving은 F2(순위 4)이고, SIB3에 <i>threshServingLowQ</i>가 없습니다. SIB5에 F1이 이렇게 실려 있습니다: <i>cellReselectionPriority</i> = 6, <i>threshX-High</i> = 5, <i>q-RxLevMin</i> = −62, <i>t-ReselectionEUTRA</i> = 2. P<sub>compensation</sub>은 0이라고 둡니다.</p>
+<table>
+  <tr><th>단계</th><th>계산</th></tr>
+  <tr><td>문턱 풀기</td><td>Thresh<sub>X,HighP</sub> = 5 × 2 = <b>10 dB</b> (ReselectionThreshold는 ×2). Q<sub>rxlevmin</sub> = −62 × 2 = <b>−124 dBm</b></td></tr>
+  <tr><td>F1의 셀 1a를 측정</td><td>RSRP = −110 dBm → Srxlev = −110 − (−124) − 0 = <b>14 dB</b></td></tr>
+  <tr><td>비교</td><td>14 &gt; 10 → 조건 충족. 이 상태가 <b>2초</b> 이어지고, serving에 camp한 지 1초가 넘었으면 1a로 옮깁니다</td></tr>
+  <tr><td>serving의 세기</td><td>serving RSRP가 −85 dBm으로 1a보다 25 dB 세더라도 <b>상관없습니다</b>. 조건에 없기 때문입니다</td></tr>
+  <tr><td>만약 1a가 −116 dBm이면</td><td>Srxlev = 8 dB. 8 &gt; 10이 아니므로 옮기지 않습니다</td></tr>
+</table>
+<p>같은 셀이 <b>RSRQ 방식</b>이라면(SIB3에 <i>threshServingLowQ-r9</i>가 있고, SIB5의 F1에 <i>threshX-HighQ-r9</i> = 6, <i>q-QualMin-r9</i> = −18): Thresh<sub>X,HighQ</sub> = <b>6 dB</b>(×2 없음), 1a의 RSRQ가 −10 dB이면 Squal = −10 − (−18) = <b>8 dB</b>, 8 &gt; 6이므로 충족입니다. 이때는 Srxlev 문턱(<i>threshX-High</i>)을 재선택 판단에 쓰지 않습니다. (Q<sub>rxlevminoffset</sub>과 Q<sub>qualminoffset</sub>은 더 높은 순위의 PLMN을 주기적으로 찾을 때만 쓰는 값이라 여기서는 넣지 않았습니다. §5.2.3.2)</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 비교하지 않고 문턱만 보는 이유</span>
+<p class="q">Q. 주파수가 달라도 R criterion으로 "더 센 쪽"을 고르면 될 텐데, 왜 순위가 다르면 serving과 비교하지 않고 문턱 하나만 볼까?</p>
+<p>주파수나 RAT가 다르면 <b>세기를 맞대어 비교하는 것이 뜻이 없기</b> 때문입니다. 800 MHz 대역의 셀은 2.6 GHz 대역의 셀보다 거의 언제나 세게 잡힙니다. 3G 셀의 측정량(RSCP, Ec/No)은 LTE의 RSRP와 단위의 뜻부터 다릅니다. "더 센 쪽"으로 고르면 단말은 낮은 대역이나 옛 RAT에 몰립니다.</p>
+<p>사업자가 바라는 것은 대개 반대입니다. "용량이 큰 주파수가 <b>쓸 만하면</b> 거기에 있어라"입니다. 이것을 식으로 옮기면 "대상이 문턱을 넘는가"만 남고 serving과의 비교는 빠집니다. 순위는 사업자의 선호를, 문턱은 "쓸 만하다"의 기준을 나타냅니다.</p>
+<table>
+  <tr><th>방식</th><th>잘 맞는 곳</th><th>곤란한 곳</th></tr>
+  <tr><td>비교 (R criterion)</td><td>같은 주파수, 또는 성격이 같은 주파수끼리. 전파가 더 좋은 셀이 곧 더 좋은 셀</td><td>대역이나 RAT가 다른 계층. 센 쪽이 좋은 쪽이 아님</td></tr>
+  <tr><td>문턱 (절대 순위)</td><td>사업자가 계층에 선호를 매길 때</td><td>같은 주파수 안. 순위가 같으니 가를 수 없음</td></tr>
+</table>
+<p>RSRQ 방식이 더해진 까닭도 같은 방향으로 읽을 수 있습니다. RSRP는 신호의 세기만 말하고 간섭이나 부하는 말하지 않습니다. 세기는 충분한데 간섭이 심한 주파수로 단말을 올려 보내는 일을 Squal 문턱으로 막을 수 있습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 330" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <line x1="80" y1="30" x2="80" y2="210" stroke="#9aa3ad" stroke-width="1.5"/>
+  <line x1="80" y1="210" x2="710" y2="210" stroke="#9aa3ad" stroke-width="1.5"/>
+  <text x="72" y="40" text-anchor="end" font-size="12" fill="#5f6670">세다</text>
+  <text x="72" y="206" text-anchor="end" font-size="12" fill="#5f6670">약하다</text>
+  <text x="80" y="228" font-size="12" fill="#5f6670">기지국 가까이</text>
+  <text x="710" y="228" text-anchor="end" font-size="12" fill="#5f6670">멀리</text>
+  <line x1="80" y1="52" x2="700" y2="130" stroke="#c27a12" stroke-width="2.5"/>
+  <text x="400" y="74" font-size="12.5" font-weight="700" fill="#c27a12">낮은 대역 (순위 낮음)</text>
+  <line x1="80" y1="84" x2="700" y2="204" stroke="#2f6fb3" stroke-width="2.5"/>
+  <text x="96" y="150" font-size="12.5" font-weight="700" fill="#2f6fb3">높은 대역 (순위 높음, 용량 큼)</text>
+  <line x1="80" y1="170" x2="700" y2="170" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="88" y="188" font-size="12" fill="#2e8b57">"쓸 만하다"의 문턱</text>
+  <line x1="524" y1="170" x2="524" y2="296" stroke="#5f6670" stroke-dasharray="3 4"/>
+  <text x="14" y="262" font-size="12.5">센 쪽 고르기</text>
+  <rect x="150" y="246" width="550" height="22" rx="5" fill="#fdf5e7" stroke="#c27a12"/>
+  <text x="425" y="262" text-anchor="middle" font-size="12" fill="#c27a12">어디서나 낮은 대역 — 큰 용량이 빈다</text>
+  <text x="14" y="296" font-size="12.5">순위 + 문턱</text>
+  <rect x="150" y="280" width="374" height="22" rx="5" fill="#eef4fb" stroke="#2f6fb3"/>
+  <text x="337" y="296" text-anchor="middle" font-size="12" fill="#2f6fb3">높은 대역 (문턱 위인 동안)</text>
+  <rect x="524" y="280" width="176" height="22" rx="5" fill="#fdf5e7" stroke="#c27a12"/>
+  <text x="612" y="296" text-anchor="middle" font-size="12" fill="#c27a12">낮은 대역</text>
+</svg>
+<figcaption>같은 자리에서 낮은 대역은 늘 더 세게 잡힌다고 놓고 그린 개념도입니다(실측 아님). 세기를 비교하면 단말이 모두 낮은 대역에 몰리고, 순위와 문턱을 쓰면 높은 대역이 쓸 만한 곳에서는 거기에 머뭅니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>Thresh<sub>X,High</sub>를 0 dB로 두면 어떤 일이 생길까요? (참고 B의 Table 3.26에 실제로 0 dB인 예가 있습니다. 그 예에서 대상은 순위가 낮은 쪽입니다.)</li>
+  <li>높은 순위의 셀로 올라간 직후 그 셀이 약해지면 단말은 어떻게 될까요? 올라가는 문턱과 내려오는 문턱 사이에 어떤 관계가 있어야 ping-pong이 없을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 순위로 단말을 특정 주파수에 모으거나 흩는다는 것은 메인 책 p.36에, 높은 순위로 갈 때 serving의 품질을 보지 않는다는 것은 메인 책 p.40–41과 §5.2.4.5에 있습니다. 다른 RAT는 E-UTRA와 같은 순위로 둘 수 없다는 것은 참고 B p.157에 있습니다. 대역별 전파 차이, "비교가 뜻이 없다", RSRQ를 넣은 까닭은 spec에 없는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — "특실 구역"은 자리만 나면 간다</span>
+<p>캠핑 회사가 구역마다 <b>등급</b>(순위)을 매겨 두었습니다. 지금 내 자리가 아무리 좋아도, <b>더 높은 등급 구역</b>의 캠핑장이 "쓸 만하다"는 기준선(Thresh<sub>X,High</sub>)만 넘으면 그리로 옮깁니다. 지금 자리와 비교하지 않습니다. 회사가 "특실이 열려 있으면 특실을 쓰라"고 정했기 때문입니다. 다만 잠깐 좋아 보인 것이 아니라 일정 시간(Treselection) 계속 기준선 위여야 하고, 방금 텐트를 쳤다면(1초) 기다립니다. 삽화는 <a href="#s3">6.3절</a>에 낮은 순위의 경우와 나란히 그렸습니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=56">메인 책 p.40–41</a> (2.7.2.2, Fig 2.5)</span>
+<p>메인 책은 이 규칙을 Fig 2.5로 보여 줍니다. 높은 순위 주파수의 셀이 serving보다 약한데도 문턱을 넘었다는 이유로 재선택되는 그림입니다. "serving 셀의 품질은 고려하지 않는다"는 설명이 붙어 있습니다.</p>
+<p><span class="check ok">일치</span> Release 8은 RSRP(Srxlev)만 쓰고 Release 9에서 RSRQ(Squal)가 더해졌다는 것, RSRQ는 E-UTRAN과 UTRAN FDD 이웃에만 쓰고 UTRAN TDD, GERAN, CDMA2000에는 RSRP만 쓴다는 것.</p>
+<p><span class="check diff">헷갈리기 쉬운 곳</span> 이름이 조금 다릅니다. 책은 문턱을 Thresh<sub>RAT,HighQ</sub>, Thresh<sub>RAT,HighP</sub>로 쓰고, SIB3 필드를 "thresholdServingLowQ"라고 씁니다. Rel-10 원문의 표기는 <b>Thresh<sub>X, HighQ</sub></b>, <b>Thresh<sub>X, HighP</sub></b>이고 필드 이름은 <b><i>threshServingLowQ</i></b>(ASN.1에서는 <i>threshServingLowQ-r9</i>)입니다.</p>
+<p><span class="check diff">헷갈리기 쉬운 곳</span> 책은 RSRQ 방식을 쓰는 조건을 "단말이 RSRQ 평가를 지원하고, 망이 RSRQ 문턱을 방송하면"이라고 씁니다. §5.2.4.5의 첫 문장은 <b>방송 여부</b>("If <i>threshServingLowQ</i> is provided")만 조건으로 씁니다. 단말의 지원 여부는 이 절 끝의 inter-RAT 문단에만 나옵니다(<a href="#s3">6.3절</a>).</p>
+<p><span class="check diff">확인하지 못함</span> 책은 Release 8에서 이 문턱들의 이름이 Thresh<sub>Serving,Low</sub>, Thresh<sub>RAT,High</sub>, Thresh<sub>RAT,Low</sub>였다고 적습니다. Rel-8 판의 36.304는 받아 두지 않아 확인하지 못했습니다. 다만 TS 36.331 Rel-10의 필드 이름 <i>threshServingLow</i>, <i>threshX-High</i>, <i>threshX-Low</i>에 "P"가 없는 것은 확인했습니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 무선 노트</span>
+<ul>
+  <li><a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-7-2">📡 무선 노트 2.7.2절</a> "다른 순위는 문턱" 그림.</li>
+  <li>TS 36.331의 <i>threshX-Q-r9</i>(SIB5, SIB6)에는 <b>Cond RSRQ</b>가 붙어 있습니다: "The field is mandatory present if <i>threshServingLowQ</i> is present in <i>systemInformationBlockType3</i>; otherwise it is not present." 곧 SIB3에 <i>threshServingLowQ</i>를 넣은 셀은 SIB5와 SIB6(FDD)의 모든 주파수에 Q 문턱을 <b>반드시</b> 함께 넣습니다. RSRQ 방식으로 바꾸려면 한 벌을 다 바꿔야 합니다.</li>
+  <li>높은 순위의 주파수는 serving이 좋아도 <b>항상 측정</b>합니다(§5.2.4.2, <a href="u05-reselection-priorities.html">단원 5</a>). 그래서 위 조건이 serving의 세기와 상관없이 평가될 수 있습니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 6.3 ============================ -->
+<h2 id="s3"><span class="num">6.3</span>낮은 순위로, 그리고 여러 셀이 겹칠 때 (§5.2.4.5)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — §5.2.4.5 (뒷부분)</span>
+<blockquote class="spec-quote">If <i>threshServingLowQ</i> is provided in <i>SystemInformationBlockType3</i>, cell reselection to a cell on a lower priority E-UTRAN frequency or inter-RAT frequency than the serving frequency shall be performed if:<br>
+- The serving cell fulfils Squal &lt; Thresh<sub>Serving, LowQ</sub> and a cell of a lower priority EUTRAN or UTRAN FDD RAT/ frequency fulfils Squal &gt; Thresh<sub>X, LowQ</sub> during a time interval Treselection<sub>RAT</sub>; or<br>
+- The serving cell fulfils Squal &lt; Thresh<sub>Serving, LowQ</sub> and a cell of a lower priority UTRAN TDD, GERAN or CDMA2000 RAT/ frequency fulfils Srxlev &gt; Thresh<sub>X, LowP</sub> during a time interval Treselection<sub>RAT</sub>; and<br>
+- More than 1 second has elapsed since the UE camped on the current serving cell.<br><br>
+Otherwise, cell reselection to a cell on a lower priority E-UTRAN frequency or inter-RAT frequency than the serving frequency shall be performed if:<br>
+- The serving cell fulfils Srxlev &lt; Thresh<sub>Serving, LowP</sub> and a cell of a lower priority RAT/ frequency fulfils Srxlev &gt; Thresh<sub>X, LowP</sub> during a time interval Treselection<sub>RAT</sub>; and<br>
+- More than 1 second has elapsed since the UE camped on the current serving cell.
+<span class="cite">— TS 36.304 v10.9.0 §5.2.4.5 · <a href="../../specs/4G/ts_136304v100900p.pdf#page=22">PDF p.22</a></span></blockquote>
+<p>낮은 순위로 갈 때는 조건이 <b>둘</b>입니다. serving이 <b>나빠졌고</b>, 대상이 <b>쓸 만해야</b> 합니다.</p>
+<table>
+  <tr><th></th><th>① serving 셀</th><th>② 대상 셀 (낮은 순위)</th><th>공통</th></tr>
+  <tr><td><b>RSRQ 방식</b><br>(<i>threshServingLowQ</i> 있음)</td><td>Squal &lt; Thresh<sub>Serving, LowQ</sub></td><td>E-UTRAN, UTRAN FDD: Squal &gt; Thresh<sub>X, LowQ</sub><br>UTRAN TDD, GERAN, CDMA2000: Srxlev &gt; Thresh<sub>X, LowP</sub></td><td rowspan="2">Treselection<sub>RAT</sub> 동안,<br>그리고 camp한 지 1초 초과</td></tr>
+  <tr><td><b>RSRP 방식</b><br>(없음)</td><td>Srxlev &lt; Thresh<sub>Serving, LowP</sub></td><td>모든 RAT: Srxlev &gt; Thresh<sub>X, LowP</sub></td></tr>
+</table>
+<ul>
+  <li>RSRQ 방식에서 대상이 GERAN처럼 RSRQ가 없는 RAT이어도, <b>serving 쪽 조건은 Squal</b>로 봅니다. 둘째 글머리표가 "Squal &lt; Thresh<sub>Serving, LowQ</sub> and … Srxlev &gt; Thresh<sub>X, LowP</sub>"로 섞여 있는 까닭입니다.</li>
+  <li>Thresh<sub>Serving, LowP</sub>는 SIB3의 <i>threshServingLow</i>이고 <b>필수 필드</b>입니다. Thresh<sub>Serving, LowQ</sub>는 SIB3의 <i>threshServingLowQ-r9</i>이고 선택 필드입니다.</li>
+  <li>"during a time interval Treselection<sub>RAT</sub>"가 대상 조건 뒤에 붙어 있습니다. 이 노트는 ①과 ②가 <b>함께</b> 그 시간 동안 맞아야 하는 것으로 읽습니다.</li>
+</ul>
+
+<h3>계산 예 — 낮은 순위의 주파수로 (RSRP 방식, 조건 둘이 모두 필요)</h3>
+<p>serving은 F2(순위 4)입니다. SIB1 <i>q-RxLevMin</i> = −60, SIB3 <i>threshServingLow</i> = 7이고 <i>threshServingLowQ</i>는 없습니다. SIB5에 F3이 실려 있습니다: <i>cellReselectionPriority</i> = 2, <i>threshX-Low</i> = 6, <i>q-RxLevMin</i> = −62, <i>t-ReselectionEUTRA</i> = 1. P<sub>compensation</sub>은 0입니다.</p>
+<p>문턱을 풉니다. Thresh<sub>Serving,LowP</sub> = 7 × 2 = <b>14 dB</b>, Thresh<sub>X,LowP</sub> = 6 × 2 = <b>12 dB</b>. serving의 Q<sub>rxlevmin</sub> = −120 dBm, F3의 Q<sub>rxlevmin</sub> = −124 dBm.</p>
+<table>
+  <tr><th>경우</th><th>serving RSRP → Srxlev</th><th>① &lt; 14 ?</th><th>F3 셀 RSRP → Srxlev</th><th>② &gt; 12 ?</th><th>결과</th></tr>
+  <tr><td>A</td><td>−104 dBm → 16 dB</td><td>아니오</td><td>−100 dBm → 24 dB</td><td>예</td><td>옮기지 않음. serving이 아직 괜찮습니다</td></tr>
+  <tr><td>B</td><td>−108 dBm → 12 dB</td><td>예</td><td>−114 dBm → 10 dB</td><td>아니오</td><td>옮기지 않음. 대상이 문턱 아래입니다</td></tr>
+  <tr><td>C</td><td>−108 dBm → 12 dB</td><td>예</td><td>−100 dBm → 24 dB</td><td>예</td><td><b>1초 이어지면 재선택</b></td></tr>
+</table>
+<p>경우 A가 요점입니다. F3의 셀이 serving보다 4 dB 세지만 옮기지 않습니다. 낮은 순위의 셀은 <b>serving이 문턱 아래로 떨어진 뒤에야</b> 후보가 됩니다.</p>
+
+<h3>조건을 맞춘 셀이 여럿일 때</h3>
+<blockquote class="spec-quote">Cell reselection to a higher priority RAT/ frequency shall take precedence over a lower priority RAT/ frequency, if multiple cells of different priorities fulfil the cell reselection criteria.<br>
+…<br>
+In all the above criteria the value of Treselection<sub>RAT</sub> is scaled when the UE is in the medium or high mobility state as defined in subclause 5.2.4.3.1. If more than one cell meets the above criteria, the UE shall reselect a cell as follows:<br>
+- If the highest-priority frequency is an E-UTRAN frequency, a cell ranked as the best cell among the cells on the highest priority frequency(ies) meeting the criteria according to section 5.2.4.6;<br>
+- If the highest-priority frequency is from another RAT, a cell ranked as the best cell among the cells on the highest priority frequency(ies) meeting the criteria of that RAT.
+<span class="cite">— TS 36.304 v10.9.0 §5.2.4.5 · <a href="../../specs/4G/ts_136304v100900p.pdf#page=23">PDF p.23</a></span></blockquote>
+<pre class="asn">조건을 맞춘 셀이 여러 순위에 걸쳐 있다
+  →  <span class="h">가장 높은 순위</span>의 주파수(들)만 남긴다
+     <span class="k">if</span>   그 주파수가 E-UTRAN  →  그 주파수(들)의 셀 가운데 §5.2.4.6의 R로 <span class="h">1위</span>인 셀
+     <span class="k">else</span> (다른 RAT)          →  그 RAT의 기준으로 가장 좋은 셀</pre>
+<p>예를 들어 serving이 순위 4일 때 순위 6인 F1의 셀과 순위 2인 F3의 셀이 동시에 조건을 맞췄다면 <b>F1</b>로 갑니다. F1에 조건을 맞춘 셀이 둘이면 그 둘을 R 값으로 줄 세워 위의 것을 고릅니다.</p>
+
+<h3>CDMA2000의 Srxlev, 그리고 다른 RAT로 갈 때의 RSRQ</h3>
+<blockquote class="spec-quote">For cdma2000 RATs, Srxlev is equal to -FLOOR(-2 x 10 x log10 Ec/Io) in units of 0.5 dB, as defined in [18], with Ec/Io referring to the value measured from the evaluated cell.<br>
+For cdma2000 RATs, Thresh<sub>X, HighP</sub> and Thresh<sub>X, LowP</sub> are equal to -1 times the values signalled for the corresponding parameters in the system information.<br>
+…<br>
+Cell reselection to another RAT, for which Squal based cell reselection parameters are broadcast in system information, shall be performed based on the Squal criteria if the UE supports Squal (RSRQ) based cell reselection to E-UTRAN from all the other RATs provided by system information which UE supports. Otherwise, cell reselection to another RAT shall be performed based on Srxlev criteria.
+<span class="cite">— TS 36.304 v10.9.0 §5.2.4.5 · <a href="../../specs/4G/ts_136304v100900p.pdf#page=23">PDF p.23</a></span></blockquote>
+<ul>
+  <li><b>CDMA2000</b>은 S criterion이 없으므로 Srxlev를 따로 정의합니다. 파일럿의 Ec/Io(dB)에 2를 곱해 <b>0.5 dB 단위의 정수</b>로 만든 값입니다. 문턱은 방송된 값에 <b>−1을 곱해</b> 씁니다. 계산 예: Ec/Io = −7 dB이면 −FLOOR(−2 × (−7)) = <b>−14</b>. SIB8의 <i>threshX-High</i>가 20이면 Thresh<sub>X,HighP</sub> = <b>−20</b>(−10 dB에 해당). −14 &gt; −20이므로 충족입니다. (이 예는 식의 "10 x log10 Ec/Io"를 dB로 나타낸 Ec/Io로 읽고 계산했습니다.)</li>
+  <li><b>마지막 문단</b>은 다른 RAT로 갈 때의 단서입니다. Squal 방식으로 가려면 단말 쪽 조건이 하나 더 있습니다. 단말이 지원하는 다른 RAT들 <b>모두에서</b> "그 RAT → E-UTRAN" 방향의 RSRQ 기반 재선택을 지원해야 합니다. 아니면 Srxlev 방식으로 판단합니다. 원문은 이유를 적지 않습니다.</li>
+</ul>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 내려갈 때만 조건이 둘</span>
+<p class="q">Q. 올라갈 때는 대상만 보면서, 내려갈 때는 왜 "serving이 나빠졌는가"까지 따질까?</p>
+<p>순위는 "여기에 있기를 바란다"는 사업자의 뜻입니다. 낮은 순위의 셀이 쓸 만하다는 것만으로 내려가게 하면 순위를 매긴 뜻이 없어집니다. 낮은 대역의 셀이나 옛 RAT의 셀은 거의 어디서나 쓸 만하게 잡히기 때문입니다. 그래서 <b>지금 계층에서 더 버틸 수 없을 때만</b> 내려가도록 serving 쪽 문턱을 하나 더 둔 것입니다.</p>
+<table>
+  <tr><th>조건</th><th>이것이 없다면 생기는 문제</th></tr>
+  <tr><td>① serving &lt; Thresh<sub>Serving,Low</sub></td><td>LTE가 멀쩡한데 3G나 2G로 내려갑니다. 올라오는 문턱과 맞물려 계층 사이를 오갈 수 있습니다</td></tr>
+  <tr><td>② 대상 &gt; Thresh<sub>X,Low</sub></td><td>serving이 나빠졌다는 이유만으로, 더 나쁜 셀로 옮깁니다. 옮기자마자 서비스를 잃습니다</td></tr>
+  <tr><td>높은 순위가 먼저</td><td>올라갈 곳과 내려갈 곳이 함께 보일 때 단말마다 다르게 고릅니다</td></tr>
+</table>
+<p>①의 문턱이 측정을 시작하는 문턱(S<sub>nonIntraSearch</sub>)과 따로 있는 것도 눈여겨볼 점입니다. "찾아보기 시작하는 때"와 "떠나는 때"를 나눠 두면, 미리 측정해 두었다가 정말 나빠졌을 때 바로 옮길 수 있습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 240" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="150" y="26" text-anchor="middle" font-weight="700" fill="#7a4bb5">Serving (순위 높음)</text>
+  <line x1="150" y1="40" x2="150" y2="205" stroke="#9aa3ad" stroke-width="1.5"/>
+  <line x1="90" y1="130" x2="210" y2="130" stroke="#7a4bb5" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="218" y="134" font-size="11.5" fill="#7a4bb5">문턱 ThreshServing,Low</text>
+  <circle cx="150" cy="60" r="9" fill="#7a4bb5"><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="60;60;165;165" keyTimes="0;0.15;0.6;1"/></circle>
+  <text x="150" y="224" text-anchor="middle" font-size="11.5" fill="#5f6670">serving이 점점 약해짐</text>
+  <text x="440" y="26" text-anchor="middle" font-weight="700" fill="#c27a12">대상 (순위 낮음)</text>
+  <line x1="440" y1="40" x2="440" y2="205" stroke="#9aa3ad" stroke-width="1.5"/>
+  <line x1="380" y1="150" x2="500" y2="150" stroke="#c27a12" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="380" y="168" font-size="11.5" fill="#c27a12">문턱 ThreshX,Low</text>
+  <circle cx="440" cy="90" r="9" fill="#c27a12"/>
+  <text x="454" y="86" font-size="11.5" fill="#c27a12">늘 문턱 위 (②)</text>
+  <text x="440" y="224" text-anchor="middle" font-size="11.5" fill="#5f6670">낮은 대역은 거의 어디서나 쓸 만함</text>
+  <g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="1;1;0.18;0.18" keyTimes="0;0.45;0.47;1"/>
+    <rect x="590" y="56" width="160" height="50" rx="8" fill="#edf7f1" stroke="#2e8b57"/>
+    <text x="670" y="77" text-anchor="middle" font-size="12" fill="#2e8b57">② 만 충족</text>
+    <text x="670" y="95" text-anchor="middle" font-size="12.5" font-weight="700" fill="#2e8b57">머문다</text></g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.45;0.47;1"/>
+    <rect x="590" y="126" width="160" height="50" rx="8" fill="#fdf5e7" stroke="#c27a12"/>
+    <text x="670" y="147" text-anchor="middle" font-size="12" fill="#c27a12">① 과 ② 모두 충족</text>
+    <text x="670" y="165" text-anchor="middle" font-size="12.5" font-weight="700" fill="#c27a12">내려간다</text></g>
+</svg>
+<figcaption>움직이는 그림: 대상은 처음부터 문턱 위에 있지만, serving의 동그라미가 자기 문턱 아래로 내려온 뒤에야 "내려간다"에 불이 들어옵니다. 높이는 개념을 보이려고 고른 것입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>Thresh<sub>Serving,Low</sub>를 아주 낮게 잡으면 배터리와 서비스 품질에 각각 어떤 일이 생길까요?</li>
+  <li>누군가 가짜 기지국으로 Thresh<sub>Serving,Low</sub>를 아주 높게 방송하면 단말은 어떻게 될까요? (힌트: <a href="#gen">＋절</a>의 v19.3.0 "6 dB" 문장)</li>
+</ul>
+<p class="basis"><b>근거</b>: 낮은 순위로는 serving이 충분히 좋지 않을 때만 간다는 것은 메인 책 p.41과 §5.2.4.5에, 높은 순위가 먼저라는 것은 §5.2.4.5에 있습니다. 표의 "없다면 생기는 문제"와 두 문턱을 나눈 까닭은 spec에 없는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — "일반 구역"은 지금 자리가 나빠져야 간다</span>
+<p>더 <b>낮은 등급 구역</b>으로 내려가는 것은 다릅니다. 회사는 되도록 지금 구역에 머물기를 바랍니다. 그래서 두 가지가 다 맞아야 내려갑니다. <b>지금 자리가 기준선 아래로 나빠졌고</b>(Thresh<sub>Serving,Low</sub>), <b>아래 구역의 캠핑장은 기준선 위</b>(Thresh<sub>X,Low</sub>)여야 합니다. 갈 곳이 여럿이면 등급이 높은 쪽이 먼저입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 370" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <!-- y = 316 - v*6  (0 dB -> 316, 40 dB -> 76) -->
+  <!-- left panel -->
+  <rect x="10" y="10" width="360" height="350" rx="12" fill="#ffffff" stroke="#d5d9de"/>
+  <text x="190" y="34" text-anchor="middle" font-weight="700" fill="#2e8b57">높은 순위로 — 조건 하나</text>
+  <text x="110" y="58" text-anchor="middle" font-size="12" font-weight="700">대상 F1 (순위 6)</text>
+  <text x="110" y="74" text-anchor="middle" font-size="11.5" fill="#5f6670">문턱 = ThreshX,HighP</text>
+  <text x="285" y="58" text-anchor="middle" font-size="12" font-weight="700" fill="#5f6670">Serving F2 (순위 4)</text>
+  <text x="285" y="74" text-anchor="middle" font-size="11.5" fill="#5f6670">조건에 없음</text>
+  <line x1="110" y1="88" x2="110" y2="316" stroke="#9aa3ad" stroke-width="1.5"/>
+  <line x1="285" y1="88" x2="285" y2="316" stroke="#d5d9de" stroke-width="1.5"/>
+  <line x1="30" y1="316" x2="350" y2="316" stroke="#9aa3ad"/>
+  <text x="190" y="336" text-anchor="middle" font-size="11.5" fill="#5f6670">Srxlev 0 dB</text>
+  <line x1="50" y1="256" x2="170" y2="256" stroke="#2e8b57" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="46" y="274" font-size="11.5" fill="#2e8b57">문턱 10 dB</text>
+  <circle cx="110" cy="232" r="8" fill="#2e8b57"/>
+  <text x="124" y="228" font-size="12" font-weight="700" fill="#2e8b57">Srxlev 14 dB</text>
+  <text x="124" y="244" font-size="11.5" fill="#2e8b57">문턱 위 → 간다</text>
+  <circle cx="285" cy="106" r="8" fill="#9aa3ad"/>
+  <text x="272" y="104" text-anchor="end" font-size="12" fill="#5f6670">Srxlev 35 dB</text>
+  <text x="272" y="122" text-anchor="end" font-size="11.5" fill="#5f6670">훨씬 세지만</text>
+  <text x="272" y="138" text-anchor="end" font-size="11.5" fill="#5f6670">따지지 않음</text>
+  <!-- right panel -->
+  <rect x="390" y="10" width="360" height="350" rx="12" fill="#ffffff" stroke="#d5d9de"/>
+  <text x="570" y="34" text-anchor="middle" font-weight="700" fill="#c27a12">낮은 순위로 — 조건 둘 (경우 C)</text>
+  <text x="480" y="58" text-anchor="middle" font-size="12" font-weight="700" fill="#7a4bb5">Serving F2 (순위 4)</text>
+  <text x="480" y="74" text-anchor="middle" font-size="11.5" fill="#5f6670">문턱 = ThreshServing,LowP</text>
+  <text x="660" y="58" text-anchor="middle" font-size="12" font-weight="700">대상 F3 (순위 2)</text>
+  <text x="660" y="74" text-anchor="middle" font-size="11.5" fill="#5f6670">문턱 = ThreshX,LowP</text>
+  <line x1="480" y1="88" x2="480" y2="316" stroke="#9aa3ad" stroke-width="1.5"/>
+  <line x1="660" y1="88" x2="660" y2="316" stroke="#9aa3ad" stroke-width="1.5"/>
+  <line x1="410" y1="316" x2="730" y2="316" stroke="#9aa3ad"/>
+  <text x="570" y="336" text-anchor="middle" font-size="11.5" fill="#5f6670">Srxlev 0 dB</text>
+  <line x1="420" y1="232" x2="540" y2="232" stroke="#7a4bb5" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="416" y="224" font-size="11.5" fill="#7a4bb5">문턱 14 dB</text>
+  <circle cx="480" cy="244" r="8" fill="#7a4bb5"/>
+  <text x="466" y="264" text-anchor="end" font-size="12" font-weight="700" fill="#7a4bb5">① 12 dB</text>
+  <text x="466" y="282" text-anchor="end" font-size="11.5" fill="#7a4bb5">아래 → 충족</text>
+  <line x1="600" y1="244" x2="720" y2="244" stroke="#c27a12" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="596" y="262" font-size="11.5" fill="#c27a12">문턱 12 dB</text>
+  <circle cx="660" cy="172" r="8" fill="#c27a12"/>
+  <text x="674" y="168" font-size="12" font-weight="700" fill="#c27a12">② 24 dB</text>
+  <text x="674" y="186" font-size="11.5" fill="#c27a12">위 → 충족</text>
+</svg>
+<figcaption>왼쪽은 <a href="#s2">6.2절</a>의 예(serving의 Srxlev는 −85 − (−120) = 35 dB), 오른쪽은 이 절의 경우 C입니다. 높은 순위로 갈 때는 대상만, 낮은 순위로 갈 때는 serving과 대상을 모두 봅니다. 양쪽 다 Treselection<sub>RAT</sub>과 1초 조건이 더 붙습니다.</figcaption>
+</figure>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=56">메인 책 p.40–41</a> (2.7.2.2, Fig 2.6)</span>
+<p>메인 책도 "serving이 Thresh<sub>Serving,Low</sub> 아래이고 대상이 Thresh<sub>RAT,Low</sub> 위"라는 두 조건으로 설명하고, 낮은 순위로는 serving이 충분히 좋지 않을 때만 간다고 정리합니다.</p>
+<p><span class="check ok">일치</span> 두 조건의 내용과 RSRQ/RSRP 갈림.</p>
+<p><span class="check diff">책에 빠진 디테일</span> 책 2.7.2에는 다음이 없습니다. ① 여러 순위의 셀이 동시에 조건을 맞추면 <b>높은 순위가 먼저</b>라는 문장, ② 같은 순위 주파수에 맞춘 셀이 여럿이면 <b>R로 1위</b>를 고른다는 규칙, ③ <b>CDMA2000</b>의 Srxlev 정의와 문턱의 부호 뒤집기, ④ 다른 RAT로 갈 때 Squal 방식을 쓰려면 필요한 <b>단말 지원 조건</b>.</p>
+<p><b>참고 B</b> <i>4G-LTE Design</i> 3.4.2절(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=187">p.157–158</a>, Fig 3.43)은 LTE → WCDMA 재선택을 순서도로 그렸습니다. Table 3.26(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=199">p.169</a>)은 실제 망의 설정 예를 "방송값 → 환산값"으로 싣습니다. Thresh<sub>serving,low</sub> 7 → 14 dB, Thresh<sub>x,low</sub> 6 → 12 dB처럼 ×2 환산이 그대로 보입니다. 위 계산 예의 문턱은 이 표의 숫자를 빌린 것입니다(대상은 E-UTRA 주파수로 바꿨습니다).</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 무선 노트</span>
+<ul>
+  <li><a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-7-2">📡 무선 노트 2.7.2절</a> 낮은 순위로 가는 조건.</li>
+  <li>낮은 순위의 주파수는 serving이 S<sub>nonIntraSearch</sub> 아래로 내려가야 <b>측정을 시작</b>합니다(§5.2.4.2, <a href="u05-reselection-priorities.html">단원 5</a>). 측정 문턱과 재선택 문턱(Thresh<sub>Serving,Low</sub>)은 서로 다른 값입니다. 참고 B의 Table 3.26 예에서는 S<sub>non-intrasearch</sub> 16 dB, Thresh<sub>serving,low</sub> 14 dB로, 측정이 먼저 시작되도록 잡혀 있습니다.</li>
+  <li>[18]은 3GPP2 C.S0005-A(cdma2000 Layer 3)입니다. TS 36.331 SIB8의 <i>threshX-High</i> 설명에도 같은 "FLOOR (-2 x 10 x log10 Ec/Io) in units of 0.5 dB" 식이 있습니다(<a href="../../specs/4G/ts_136331v102200p.pdf#page=163">PDF p.163</a>).</li>
+</ul>
+</div>
+
+<!-- ============================ 6.4 ============================ -->
+<h2 id="s4"><span class="num">6.4</span>뽑힌 셀을 쓸 수 없을 때 — 300초 제외 (§5.2.4.4)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — §5.2.4.4 Cells with cell reservations, access restrictions or unsuitable for normal camping</span>
+<blockquote class="spec-quote">For the highest ranked cell (including serving cell) according to cell reselection criteria specified in subclause 5.2.4.6, for the best cell according to absolute priority reselection criteria specified in subclause 5.2.4.5, the UE shall check if the access is restricted according to the rules in subclause 5.3.1.<br><br>
+If that cell and other cells have to be excluded from the candidate list, as stated in subclause 5.3.1, the UE shall not consider these as candidates for cell reselection. This limitation shall be removed when the highest ranked cell changes.
+<span class="cite">— TS 36.304 v10.9.0 §5.2.4.4 · <a href="../../specs/4G/ts_136304v100900p.pdf#page=21">PDF p.21–22</a></span></blockquote>
+<p>6.1~6.3절의 기준은 <b>전파의 세기</b>만 봅니다. 그렇게 뽑은 셀이 실제로 쓸 수 있는 셀인지는 그 셀의 System Information을 읽어야 압니다. 이 절이 그 뒤처리입니다.</p>
+<ul>
+  <li><b>누구를 확인하나</b>: §5.2.4.6으로 뽑은 "highest ranked cell"(serving 셀 자신도 포함), 또는 §5.2.4.5로 뽑은 "best cell"입니다.</li>
+  <li><b>무엇을 확인하나</b>: 먼저 §5.3.1의 규칙, 곧 SIB1의 <i>cellBarred</i>와 <i>cellReservedForOperatorUse</i>입니다. barred이면 그 셀을(경우에 따라 같은 주파수의 셀들까지) 300초 동안 후보에서 뺍니다. 이 규칙의 자세한 내용은 <a href="u07-reservation-access.html">단원 7</a>에서 읽습니다.</li>
+  <li><b>언제 풀리나</b>: "This limitation shall be removed when the highest ranked cell changes." 1위 셀이 바뀌면 이 제한은 없어집니다.</li>
+</ul>
+
+<h3>suitable이 아닌 이유가 "금지 TA" 또는 "다른 PLMN"일 때</h3>
+<blockquote class="spec-quote">If the highest ranked cell or best cell according to absolute priority reselection rules is an intra-frequency or inter-frequency cell which is not suitable due to being part of the "list of forbidden TAs for roaming" or belonging to a PLMN which is not indicated as being equivalent to the registered PLMN, the UE shall not consider this cell and other cells on the same frequency, as candidates for reselection for a maximum of 300s. If the UE enters into state any cell selection, any limitation shall be removed. If the UE is redirected under E-UTRAN control to a frequency for which the timer is running, any limitation on that frequency shall be removed.<br><br>
+If the highest ranked cell or best cell according to absolute priority reselection rules is an inter-RAT cell which is not suitable due to being part of the "list of forbidden TAs for roaming" or belonging to a PLMN which is not indicated as being equivalent to the registered PLMN, the UE shall not consider this cell as a candidate for reselection for a maximum of 300s. In case of UTRA further requirements are defined in the [8]. …<br><br>
+If the highest ranked cell or best cell according to absolute priority reselection rules is a CSG cell which is not suitable due to the CSG ID and associated PLMN identity not being present in the CSG whitelist of the UE, the UE shall not consider this cell as candidate for cell reselection but shall continue considering other cells on the same frequency for cell reselection.
+<span class="cite">— TS 36.304 v10.9.0 §5.2.4.4 · <a href="../../specs/4G/ts_136304v100900p.pdf#page=22">PDF p.22</a></span></blockquote>
+<p>세 문단이 같은 틀입니다. "1위로 뽑힌 셀이 ○○인데 △△ 때문에 suitable이 아니면 □□를 후보에서 뺀다." 표로 나란히 놓습니다.</p>
+<table>
+  <tr><th>뽑힌 셀</th><th>suitable이 아닌 이유</th><th>후보에서 빼는 범위</th><th>기간</th></tr>
+  <tr><td>E-UTRA 셀 (intra- 또는 inter-frequency)</td><td>금지 TA 목록에 속함, 또는 PLMN이 registered PLMN과 equivalent가 아님</td><td>그 셀 <b>과 같은 주파수의 다른 셀 전부</b></td><td>최대 300 s</td></tr>
+  <tr><td>inter-RAT 셀</td><td>위와 같음</td><td><b>그 셀만</b></td><td>최대 300 s</td></tr>
+  <tr><td>CSG cell</td><td>CSG ID와 PLMN이 단말의 CSG whitelist에 없음</td><td><b>그 셀만</b>. 같은 주파수의 다른 셀은 계속 후보</td><td>원문에 시간이 없음</td></tr>
+</table>
+<ul>
+  <li><b>"list of forbidden TAs for roaming"</b>은 NAS가 관리하는 목록입니다. 등록이 특정 cause로 거절되면 그 TA가 들어갑니다(<a href="u08-ta-registration-csg.html">단원 8</a>). suitable cell의 조건(§4.3)에 "이 목록에 없는 TA에 속할 것"이 있어서, 여기에 걸리면 suitable이 아닙니다.</li>
+  <li><b>"for a maximum of 300s"</b>: "최대"입니다. 300초를 꼭 채우라는 것이 아니라 그보다 오래 빼 두지 말라는 뜻입니다.</li>
+  <li><b>제한이 일찍 풀리는 두 경우</b>(E-UTRA 셀과 inter-RAT 셀 문단에 똑같이 있습니다): ① 단말이 <b>any cell selection</b> 상태로 들어가면 모든 제한이 풀립니다. 갈 곳이 없어졌으니 가릴 처지가 아닙니다. ② E-UTRAN이 단말을 그 주파수로 <b>redirect</b>하면 그 주파수의 제한이 풀립니다. 망이 직접 보냈기 때문입니다.</li>
+  <li><b>UTRA</b>에 대해서는 [8] TS 25.304에 요구사항이 더 있다고만 적혀 있습니다.</li>
+</ul>
+<p><span class="check diff">헷갈리기 쉬운 곳</span> E-UTRA 셀이면 <b>주파수 전체</b>를 빼는데 CSG cell이면 <b>그 셀만</b> 뺍니다. 원문은 이유를 적지 않습니다. 메인 책의 설명은 아래 📖 블록에 있습니다.</p>
+<p><span class="check new">더 알기</span> 왜 "가장 좋은 셀이 안 되면 둘째로 좋은 셀"로 가지 않고 주파수를 통째로 뺄까요? 같은 주파수에서 1위가 아닌 셀에 camp하면, 단말은 더 센 셀의 신호를 간섭으로 받으면서 약한 셀과 통신하게 됩니다. 이 설명은 원문이 아니라 메인 책 9.5.1절의 것입니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 주파수를 통째로, 그것도 300초만</span>
+<p class="q">Q. 1위 셀을 못 쓰면 2위 셀로 가면 될 텐데, 왜 그 주파수 전체를 빼고, 왜 영영이 아니라 "최대 300초"일까?</p>
+<p>두 가지 위험 사이에서 고른 값으로 볼 수 있습니다.</p>
+<table>
+  <tr><th>만약 이렇게 했다면</th><th>생기는 문제</th></tr>
+  <tr><td>아무것도 빼지 않는다</td><td>R 계산은 다음에도 같은 셀을 1위로 뽑습니다. 단말은 쓸 수 없는 셀로 옮기려다 돌아오기를 되풀이하며 배터리를 씁니다</td></tr>
+  <tr><td>그 셀만 빼고 2위로 간다</td><td>같은 주파수에서 가장 센 셀이 아닌 셀에 camp합니다. 연결하면 1위 셀의 신호가 간섭이 됩니다</td></tr>
+  <tr><td>주파수를 영영 뺀다</td><td>단말이 움직이면 사정이 바뀝니다. 국경을 지나 내 사업자의 셀이 그 주파수에서 다시 1위가 되어도 보지 못합니다</td></tr>
+</table>
+<p>그래서 "주파수를 통째로, 그러나 잠깐만"이 됩니다. 금지 TA나 다른 PLMN의 셀은 보통 한 지역에 넓게 깔려 있어서, 1위가 그런 셀이면 그 주변의 같은 주파수도 사정이 비슷하리라고 볼 수 있습니다. 반대로 CSG cell은 보통 셀들 사이에 하나씩 박혀 있으므로 그 셀만 빼는 편이 맞습니다.</p>
+<p>일찍 풀리는 두 경우도 같은 저울질입니다. 갈 곳이 아예 없어지면(any cell selection) 간섭을 걱정할 때가 아니고, 망이 직접 그 주파수로 보냈다면(redirect) 망의 판단을 따르는 것이 맞습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 240" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="52" font-weight="700" fill="#c0392b">빼지 않으면</text>
+  <text x="14" y="70" font-size="12" fill="#5f6670">같은 셀을 또 뽑음</text>
+  <rect x="170" y="30" width="190" height="50" rx="12" fill="#f4effb" stroke="#7a4bb5"/>
+  <text x="184" y="60" font-size="12.5" fill="#7a4bb5">지금 셀</text>
+  <rect x="380" y="30" width="190" height="50" rx="12" fill="#fde8e4" stroke="#c0392b"/>
+  <text x="556" y="60" text-anchor="end" font-size="12.5" fill="#c0392b">1위 셀 (못 씀)</text>
+  <circle cx="335" cy="55" r="10" fill="#c0392b"><animate attributeName="cx" dur="8s" repeatCount="indefinite" calcMode="discrete" values="335;405;335;405;335;405;335" keyTimes="0;0.14;0.28;0.42;0.56;0.70;0.84"/></circle>
+  <text x="585" y="52" font-size="12.5" font-weight="700" fill="#c0392b">시도 3번, 모두 실패</text>
+  <text x="585" y="70" font-size="12" fill="#5f6670">배터리만 씀</text>
+  <text x="14" y="142" font-weight="700" fill="#2e8b57">주파수를 제외</text>
+  <text x="14" y="160" font-size="12" fill="#5f6670">최대 300 s</text>
+  <rect x="170" y="120" width="190" height="50" rx="12" fill="#f4effb" stroke="#7a4bb5"/>
+  <text x="184" y="150" font-size="12.5" fill="#7a4bb5">지금 셀</text>
+  <g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="1;1;0.18;0.18;1;1" keyTimes="0;0.2;0.22;0.9;0.92;1"/>
+    <rect x="380" y="120" width="190" height="50" rx="12" fill="#fde8e4" stroke="#c0392b"/>
+    <text x="556" y="150" text-anchor="end" font-size="12.5" fill="#c0392b">그 주파수의 셀들</text></g>
+  <circle cx="335" cy="145" r="10" fill="#2e8b57"><animate attributeName="cx" dur="8s" repeatCount="indefinite" calcMode="discrete" values="335;405;335" keyTimes="0;0.1;0.2"/></circle>
+  <text x="585" y="142" font-size="12.5" font-weight="700" fill="#2e8b57">시도 1번</text>
+  <text x="585" y="160" font-size="12" fill="#5f6670">그 뒤 300초는 쉼</text>
+  <rect x="170" y="190" width="400" height="12" rx="6" fill="#ffffff" stroke="#9aa3ad"/>
+  <rect x="170" y="190" width="0" height="12" rx="6" fill="#2e8b57"><animate attributeName="width" dur="8s" repeatCount="indefinite" values="0;0;400;400" keyTimes="0;0.2;0.9;1"/></rect>
+  <text x="170" y="222" font-size="12" fill="#5f6670">0 s</text>
+  <text x="570" y="222" text-anchor="end" font-size="12" fill="#5f6670">300 s → 다시 후보</text>
+</svg>
+<figcaption>움직이는 그림: 위는 제외 규칙이 없을 때 같은 셀로 되풀이해 가 보는 모습, 아래는 한 번 실패한 뒤 그 주파수를 흐리게 빼 두었다가 300초 막대가 다 차면 되돌리는 모습입니다. 시도 횟수는 개념을 보이려고 고른 숫자입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>Rel-10은 inter-RAT 셀이면 "그 셀만" 뺐는데 최신판은 "같은 주파수의 다른 셀도" 뺍니다. 어떤 일이 있었기에 넓혔을까요?</li>
+  <li>300초 동안 단말이 수 km를 갈 수도 있습니다. 시간 대신 "이동 거리"나 "TA가 바뀔 때"로 풀면 무엇이 좋아지고 무엇이 어려워질까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 빼는 범위, "최대 300s", 일찍 풀리는 조건은 §5.2.4.4에 있습니다. 주파수 전체를 빼는 까닭이 간섭이라는 것과 CSG cell만 따로 다루는 까닭은 메인 책 9.5.1.4절(p.196)에 있습니다. 300이라는 숫자를 고른 까닭은 어느 문서에서도 찾지 못했습니다. 표와 "넓게 깔려 있다"는 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — 가 보니 "다른 회사 전용" 팻말</span>
+<p>점수가 가장 높은 캠핑장으로 갔더니 입구에 "다른 회사 전용"(equivalent가 아닌 PLMN) 또는 "이 지역은 당신 회원권으로 못 씀"(금지 TA)이라고 적혀 있습니다. 그러면 <b>그 길(주파수)에 있는 캠핑장 전체</b>를 5분 동안 지도에서 지웁니다. 그 길에서 제일 좋은 곳을 못 쓰는데 그 옆의 못한 곳에 텐트를 치면, 옆 캠핑장의 소음(간섭)에 시달리기 때문입니다. 반면 "회원 전용"(CSG) 캠핑장은 길가에 드문드문 섞여 있는 것이라, <b>그 한 곳만</b> 지우고 같은 길의 다른 캠핑장은 계속 살핍니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 290" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <g font-size="12.5">
+    <text x="14" y="52" font-weight="700">E-UTRA 셀</text>
+    <text x="14" y="70" font-size="12" fill="#5f6670">금지 TA 또는 다른 PLMN</text>
+    <text x="14" y="132" font-weight="700">inter-RAT 셀</text>
+    <text x="14" y="150" font-size="12" fill="#5f6670">금지 TA 또는 다른 PLMN</text>
+    <text x="14" y="212" font-weight="700">CSG cell</text>
+    <text x="14" y="230" font-size="12" fill="#5f6670">whitelist에 없음</text>
+  </g>
+  <!-- row 1: whole frequency excluded -->
+  <rect x="200" y="30" width="330" height="52" rx="26" fill="#fde8e4" stroke="#c0392b"/>
+  <g text-anchor="middle" font-size="12">
+    <circle cx="245" cy="56" r="17" fill="#c0392b"/><text x="245" y="61" fill="#ffffff" font-weight="700">1위</text>
+    <circle cx="325" cy="56" r="17" fill="#ffffff" stroke="#c0392b"/><text x="325" y="61" fill="#c0392b">✕</text>
+    <circle cx="405" cy="56" r="17" fill="#ffffff" stroke="#c0392b"/><text x="405" y="61" fill="#c0392b">✕</text>
+    <circle cx="485" cy="56" r="17" fill="#ffffff" stroke="#c0392b"/><text x="485" y="61" fill="#c0392b">✕</text>
+  </g>
+  <text x="548" y="52" font-size="12.5" font-weight="700" fill="#c0392b">같은 주파수 전부 제외</text>
+  <text x="548" y="70" font-size="12" fill="#5f6670">최대 300 s</text>
+  <!-- row 2: only that cell -->
+  <rect x="200" y="110" width="330" height="52" rx="26" fill="#eef4fb" stroke="#2f6fb3"/>
+  <g text-anchor="middle" font-size="12">
+    <circle cx="245" cy="136" r="17" fill="#c0392b"/><text x="245" y="141" fill="#ffffff" font-weight="700">1위</text>
+    <circle cx="325" cy="136" r="17" fill="#ffffff" stroke="#2e8b57"/><text x="325" y="141" fill="#2e8b57">○</text>
+    <circle cx="405" cy="136" r="17" fill="#ffffff" stroke="#2e8b57"/><text x="405" y="141" fill="#2e8b57">○</text>
+    <circle cx="485" cy="136" r="17" fill="#ffffff" stroke="#2e8b57"/><text x="485" y="141" fill="#2e8b57">○</text>
+  </g>
+  <text x="548" y="132" font-size="12.5" font-weight="700" fill="#2f6fb3">그 셀만 제외</text>
+  <text x="548" y="150" font-size="12" fill="#5f6670">최대 300 s</text>
+  <!-- row 3: CSG -->
+  <rect x="200" y="190" width="330" height="52" rx="26" fill="#f4effb" stroke="#7a4bb5"/>
+  <g text-anchor="middle" font-size="12">
+    <circle cx="245" cy="216" r="17" fill="#c0392b"/><text x="245" y="221" fill="#ffffff" font-weight="700">1위</text>
+    <circle cx="325" cy="216" r="17" fill="#ffffff" stroke="#2e8b57"/><text x="325" y="221" fill="#2e8b57">○</text>
+    <circle cx="405" cy="216" r="17" fill="#ffffff" stroke="#2e8b57"/><text x="405" y="221" fill="#2e8b57">○</text>
+    <circle cx="485" cy="216" r="17" fill="#ffffff" stroke="#2e8b57"/><text x="485" y="221" fill="#2e8b57">○</text>
+  </g>
+  <text x="548" y="212" font-size="12.5" font-weight="700" fill="#7a4bb5">그 셀만 제외</text>
+  <text x="548" y="230" font-size="12" fill="#5f6670">시간은 적혀 있지 않음</text>
+  <text x="365" y="272" text-anchor="middle" font-size="12" fill="#5f6670">긴 타원 = 한 주파수 · 빨간 원 = 1위로 뽑혔지만 suitable이 아닌 셀 · ✕ = 함께 제외 · ○ = 계속 후보</text>
+</svg>
+<figcaption>§5.2.4.4의 세 문단(Rel-10)이 후보에서 빼는 범위. any cell selection 상태로 들어가거나 망이 그 주파수로 redirect하면 위 두 줄의 제한은 일찍 풀립니다.</figcaption>
+</figure>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=60">메인 책 p.44</a> (2.8.1.1), <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=205">p.194–196</a> (9.5.1)</span>
+<p>메인 책은 이 내용을 재선택 절(2.7)이 아니라 <b>접근 확인 절(2.8)</b>에 둡니다. 순서는 "재선택 → 새 셀의 System Information 읽기 → 쓸 수 없으면 제외"로 같습니다.</p>
+<p><span class="check ok">일치</span> E-UTRA 셀이면 그 주파수의 모든 셀을 최대 300초 제외, inter-RAT 셀이면 그 셀만 제외, any cell selection 상태에 들어가거나 타이머가 도는 주파수로 redirect되면 해제. 모두 Rel-10 원문과 같습니다.</p>
+<p><span class="check diff">헷갈리기 쉬운 곳</span> 책은 "그 주파수의 1위 셀이 바뀌면 제한을 적용하지 않는다"를 금지 TA 이야기의 끝에 붙였습니다. 원문에서 "This limitation shall be removed when the highest ranked cell changes"는 <b>둘째 문단</b>, 곧 §5.3.1(barred, reserved)에 따른 제외를 말하는 자리에 있습니다. 금지 TA와 PLMN 문단에는 이 문장이 없습니다.</p>
+<p><span class="check ok">일치</span> 책 9.5.1.4절은 비회원 CSG cell이면 그 셀만 빼고 같은 주파수의 다른 셀은 계속 후보로 둔다고 설명합니다. 이유도 적습니다. 단말이 비회원 CSG cell을 자주 만날 텐데, 그때마다 주파수를 통째로 잃으면 안 되기 때문이라는 것입니다. 이 이유는 책의 설명이고 원문에는 없습니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 무선 노트</span>
+<ul>
+  <li><a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-8">📡 무선 노트 2.8절</a> Barring과 Reservation.</li>
+  <li>§5.3.1의 300초(barred cell)는 "shall exclude … for 300 seconds"이고, 이 절의 300초는 "for a maximum of 300s"입니다. 낱말이 다릅니다. §5.3.1은 <a href="u07-reservation-access.html">단원 7</a>에서 읽습니다.</li>
+  <li>suitable cell의 조건(§4.3)은 <a href="u02-as-nas-services.html">단원 2</a>, "any cell selection" 상태(§5.2.8)는 <a href="u04-cell-selection.html">단원 4</a>에 있습니다.</li>
+  <li><span class="check new">그 뒤 바뀜</span> inter-RAT 셀의 제외 범위는 최신판에서 달라졌습니다. <a href="#gen">＋절</a>을 보세요.</li>
+</ul>
+</div>
+
+<!-- ============================ 6.5 ============================ -->
+<h2 id="s5"><span class="num">6.5</span>파라미터는 어느 SIB에 있나 (§5.2.4.7)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — §5.2.4.7 Cell reselection parameters in system information broadcasts</span>
+<blockquote class="spec-quote">Cell reselection parameters are broadcast in system information and are read from the serving cell as follows: …<br>
+<b>Treselection<sub>RAT</sub></b><br>
+This specifies the cell reselection timer value. For each target E-UTRA frequency and for each RAT (other than E-UTRA) a specific value for the cell reselection timer is defined, which is applicable when evaluating reselection within E-UTRAN or towards other RAT (i.e. Treselection<sub>RAT</sub> for E-UTRAN is Treselection<sub>EUTRA</sub>, for UTRAN Treselection<sub>UTRA</sub> for GERAN Treselection<sub>GERA</sub>, for Treselection<sub>CDMA_HRPD</sub>, and for Treselection<sub>CDMA_1xRTT</sub>).<br>
+Note: Treselection<sub>RAT</sub> is not sent on system information, but used in reselection rules by the UE for each RAT.
+<span class="cite">— TS 36.304 v10.9.0 §5.2.4.7 · <a href="../../specs/4G/ts_136304v100900p.pdf#page=23">PDF p.23–25</a></span></blockquote>
+<p>첫 문장에 중요한 말이 있습니다. 파라미터는 <b>"read from the serving cell"</b>, 곧 지금 camp한 셀의 방송에서 읽습니다. 이웃 셀의 문턱도 이웃이 아니라 <b>serving 셀이</b> 알려 줍니다. 단말은 이웃의 System Information을 읽지 않고도 평가할 수 있습니다.</p>
+<p><b>Treselection<sub>RAT</sub></b>은 실제 필드가 아니라 규칙을 쓰기 위한 <b>이름표</b>입니다(Note). 대상에 따라 아래 다섯 가운데 하나로 바뀝니다. E-UTRA는 <b>대상 주파수마다</b>, 다른 RAT는 <b>RAT마다</b> 하나씩입니다.</p>
+<p>§5.2.4.7은 이름과 한 줄 설명만 줍니다. 범위와 단위는 TS 36.331에 있습니다. 둘을 이어 붙인 표입니다.</p>
+<table>
+  <tr><th>36.304의 이름</th><th>원문의 설명 (요약)</th><th>TS 36.331 필드 · 있는 곳</th><th>범위 · 단위 · 환산</th></tr>
+  <tr><td><i>cellReselectionPriority</i></td><td>E-UTRAN 주파수, UTRAN 주파수, GERAN 주파수 묶음, CDMA2000 band class의 절대 순위</td><td><i>cellReselectionPriority</i><br>SIB3(serving 주파수), SIB5, SIB6, SIB7, SIB8</td><td>INTEGER (0..7). 0이 가장 낮음</td></tr>
+  <tr><td>Qoffset<sub>s,n</sub></td><td>두 셀 사이의 offset</td><td><i>q-OffsetCell</i><br>SIB4(같은 주파수), SIB5(다른 주파수)</td><td>dB-24 … dB24. −6~+6은 1 dB 간격, 그 밖은 2 dB 간격</td></tr>
+  <tr><td>Qoffset<sub>frequency</sub></td><td>순위가 같은 E-UTRAN 주파수에 주는 offset</td><td><i>q-OffsetFreq</i> · SIB5</td><td>위와 같음. 없으면 DEFAULT dB0</td></tr>
+  <tr><td>Q<sub>hyst</sub></td><td>ranking의 hysteresis</td><td><i>q-Hyst</i> · SIB3</td><td>dB0~dB6은 1 dB 간격, dB8~dB24는 2 dB 간격</td></tr>
+  <tr><td>Q<sub>qualmin</sub></td><td>셀에서 필요한 최소 품질 (dB)</td><td><i>q-QualMin-r9</i><br>SIB3(같은 주파수 이웃), SIB5</td><td>INTEGER (−34..−3) dB. 없으면 −∞를 적용</td></tr>
+  <tr><td>Q<sub>rxlevmin</sub></td><td>셀에서 필요한 최소 수신 레벨 (dBm)</td><td><i>q-RxLevMin</i><br>SIB3(같은 주파수 이웃), SIB5</td><td>INTEGER (−70..−22) <b>× 2</b> dBm → −140 ~ −44 dBm</td></tr>
+  <tr><td>Treselection<sub>EUTRA</sub></td><td>E-UTRAN용 타이머. 주파수마다 줄 수 있음</td><td><i>t-ReselectionEUTRA</i><br>SIB3(같은 주파수), SIB5(주파수별)</td><td rowspan="3">T-Reselection: INTEGER (0..7) 초</td></tr>
+  <tr><td>Treselection<sub>UTRA</sub>, Treselection<sub>GERA</sub></td><td>UTRAN용, GERAN용 타이머</td><td><i>t-ReselectionUTRA</i> · SIB6<br><i>t-ReselectionGERAN</i> · SIB7</td></tr>
+  <tr><td>Treselection<sub>CDMA_HRPD</sub>, Treselection<sub>CDMA_1xRTT</sub></td><td>CDMA HRPD용, 1xRTT용 타이머</td><td><i>t-ReselectionCDMA2000</i> · SIB8 (HRPD용, 1xRTT용 묶음에 하나씩)</td></tr>
+  <tr><td>Thresh<sub>X, HighP</sub><br>Thresh<sub>X, LowP</sub></td><td>높은 / 낮은 순위로 갈 때 대상의 Srxlev 문턱 (dB)</td><td><i>threshX-High</i>, <i>threshX-Low</i><br>SIB5, SIB6, SIB7, SIB8</td><td>SIB5~7: ReselectionThreshold INTEGER (0..31) <b>× 2</b> dB → 0~62 dB<br>SIB8: INTEGER (0..63), 0.5 dB 단위, 쓸 때 −1을 곱함</td></tr>
+  <tr><td>Thresh<sub>X, HighQ</sub><br>Thresh<sub>X, LowQ</sub></td><td>높은 / 낮은 순위로 갈 때 대상의 Squal 문턱 (dB). E-UTRAN과 UTRAN FDD만</td><td><i>threshX-HighQ-r9</i>, <i>threshX-LowQ-r9</i><br>SIB5, SIB6(FDD)</td><td>ReselectionThresholdQ-r9 INTEGER (0..31) dB. <b>× 2 없음</b></td></tr>
+  <tr><td>Thresh<sub>Serving, LowP</sub></td><td>낮은 순위로 갈 때 serving의 Srxlev 문턱 (dB)</td><td><i>threshServingLow</i> · SIB3 (필수)</td><td>ReselectionThreshold <b>× 2</b> dB</td></tr>
+  <tr><td>Thresh<sub>Serving, LowQ</sub></td><td>낮은 순위로 갈 때 serving의 Squal 문턱 (dB)</td><td><i>threshServingLowQ-r9</i> · SIB3 (선택)</td><td>ReselectionThresholdQ-r9, × 2 없음</td></tr>
+  <tr><td>S<sub>IntraSearchP</sub>, S<sub>IntraSearchQ</sub><br>S<sub>nonIntraSearchP</sub>, S<sub>nonIntraSearchQ</sub></td><td>측정을 시작하는 Srxlev / Squal 문턱 (dB)</td><td>SIB3 (<a href="u05-reselection-priorities.html">단원 5</a>)</td><td>P는 × 2, Q는 × 2 없음</td></tr>
+</table>
+<p><span class="check diff">헷갈리기 쉬운 곳</span> <b>× 2가 붙는 것과 안 붙는 것</b>. RSRP 계열(이름이 P로 끝나는 문턱, Q<sub>rxlevmin</sub>)은 방송값에 2를 곱합니다. RSRQ 계열(이름이 Q로 끝나는 문턱, Q<sub>qualmin</sub>)과 offset류(<i>q-Hyst</i>, <i>q-OffsetCell</i>, <i>q-OffsetFreq</i>)는 적힌 값 그대로입니다. 타이머는 초 그대로입니다.</p>
+<p><span class="check diff">헷갈리기 쉬운 곳</span> SIB3의 <i>q-RxLevMin</i>과 <i>q-QualMin-r9</i>는 serving 셀의 것이 아닙니다. TS 36.331은 "applicable for intra-frequency neighbour cells"라고 적습니다. serving 셀 자신의 Q<sub>rxlevmin</sub>은 SIB1에서 옵니다(<a href="u04-cell-selection.html">단원 4</a>).</p>
+
+<h3>SIB별 지도</h3>
+<figure class="illu">
+<svg viewBox="0 0 760 330" font-family="Malgun Gothic, sans-serif" font-size="12">
+  <g>
+    <rect x="10" y="12" width="240" height="144" rx="10" fill="#f4effb" stroke="#7a4bb5"/>
+    <text x="24" y="34" font-size="13" font-weight="700" fill="#7a4bb5">SIB3 — 공통 + 같은 주파수</text>
+    <text x="24" y="56">q-Hyst, q-HystSF</text>
+    <text x="24" y="74">threshServingLow, …LowQ-r9</text>
+    <text x="24" y="92">cellReselectionPriority (serving)</text>
+    <text x="24" y="110">s-IntraSearch, s-NonIntraSearch</text>
+    <text x="24" y="128">q-RxLevMin, q-QualMin-r9 (이웃용)</text>
+    <text x="24" y="146">t-ReselectionEUTRA, mobilityState…</text>
+
+    <rect x="260" y="12" width="240" height="144" rx="10" fill="#f4effb" stroke="#7a4bb5"/>
+    <text x="274" y="34" font-size="13" font-weight="700" fill="#7a4bb5">SIB4 — 같은 주파수의 이웃 셀</text>
+    <text x="274" y="56">intraFreqNeighCellList</text>
+    <text x="274" y="74">  physCellId + q-OffsetCell</text>
+    <text x="274" y="92">intraFreqBlackCellList</text>
+    <text x="274" y="110">csg-PhysCellIdRange</text>
+    <text x="274" y="134" fill="#5f6670">목록에 없는 셀도 측정 대상입니다</text>
+
+    <rect x="510" y="12" width="240" height="144" rx="10" fill="#eef4fb" stroke="#2f6fb3"/>
+    <text x="524" y="34" font-size="13" font-weight="700" fill="#2f6fb3">SIB5 — 다른 E-UTRA 주파수</text>
+    <text x="524" y="56">dl-CarrierFreq 마다:</text>
+    <text x="524" y="74">cellReselectionPriority</text>
+    <text x="524" y="92">threshX-High, -Low, threshX-Q-r9</text>
+    <text x="524" y="110">q-OffsetFreq, q-OffsetCell(셀별)</text>
+    <text x="524" y="128">q-RxLevMin, q-QualMin-r9</text>
+    <text x="524" y="146">t-ReselectionEUTRA(-SF)</text>
+
+    <rect x="10" y="168" width="240" height="126" rx="10" fill="#fdf5e7" stroke="#c27a12"/>
+    <text x="24" y="190" font-size="13" font-weight="700" fill="#c27a12">SIB6 — UTRA (3G)</text>
+    <text x="24" y="212">carrierFreq 마다 (FDD, TDD 목록):</text>
+    <text x="24" y="230">cellReselectionPriority</text>
+    <text x="24" y="248">threshX-High, threshX-Low</text>
+    <text x="24" y="266">threshX-Q-r9 (FDD만)</text>
+    <text x="24" y="284">t-ReselectionUTRA(-SF) (공통)</text>
+
+    <rect x="260" y="168" width="240" height="126" rx="10" fill="#fdf5e7" stroke="#c27a12"/>
+    <text x="274" y="190" font-size="13" font-weight="700" fill="#c27a12">SIB7 — GERAN (2G)</text>
+    <text x="274" y="212">주파수 묶음(carrierFreqs) 마다:</text>
+    <text x="274" y="230">cellReselectionPriority</text>
+    <text x="274" y="248">threshX-High, threshX-Low</text>
+    <text x="274" y="266">q-RxLevMin, ncc-Permitted</text>
+    <text x="274" y="284">t-ReselectionGERAN(-SF) (공통)</text>
+
+    <rect x="510" y="168" width="240" height="126" rx="10" fill="#fdf5e7" stroke="#c27a12"/>
+    <text x="524" y="190" font-size="13" font-weight="700" fill="#c27a12">SIB8 — CDMA2000</text>
+    <text x="524" y="212">HRPD용, 1xRTT용 묶음 각각:</text>
+    <text x="524" y="230">bandClass 마다 priority,</text>
+    <text x="524" y="248">threshX-High, threshX-Low (0..63)</text>
+    <text x="524" y="266">t-ReselectionCDMA2000(-SF)</text>
+  </g>
+  <text x="380" y="318" text-anchor="middle" fill="#5f6670">보라 = 같은 주파수 · 파랑 = 다른 E-UTRA 주파수 · 주황 = 다른 RAT. 모두 serving 셀이 방송합니다.</text>
+</svg>
+<figcaption>재선택 파라미터가 실리는 SIB. 필드 이름은 TS 36.331 v10.22.0 §6.3.1의 ASN.1에서 옮겼습니다.</figcaption>
+</figure>
+
+<h3>SIB3 — 공통 값과 같은 주파수</h3>
+<pre class="asn">SystemInformationBlockType3 ::=     <span class="k">SEQUENCE</span> {
+    cellReselectionInfoCommon           <span class="k">SEQUENCE</span> {
+        <span class="h">q-Hyst</span>                              <span class="k">ENUMERATED</span> {
+                                                dB0, dB1, dB2, dB3, dB4, dB5, dB6, dB8, dB10,
+                                                dB12, dB14, dB16, dB18, dB20, dB22, dB24},
+        speedStateReselectionPars           <span class="k">SEQUENCE</span> { … }      <span class="k">OPTIONAL</span>   <span class="c">-- Need OP · 6.6절</span>
+    },
+    cellReselectionServingFreqInfo      <span class="k">SEQUENCE</span> {
+        s-NonIntraSearch                    ReselectionThreshold    <span class="k">OPTIONAL</span>,   <span class="c">-- Need OP</span>
+        <span class="h">threshServingLow</span>                    ReselectionThreshold,   <span class="c">-- ThreshServing,LowP · 필수 · ×2 dB</span>
+        cellReselectionPriority             CellReselectionPriority <span class="c">-- serving 주파수의 순위</span>
+    },
+    intraFreqCellReselectionInfo        <span class="k">SEQUENCE</span> {
+        q-RxLevMin                          Q-RxLevMin,             <span class="c">-- 같은 주파수 이웃용 · ×2 dBm</span>
+        p-Max                               P-Max                   <span class="k">OPTIONAL</span>,   <span class="c">-- Need OP</span>
+        s-IntraSearch                       ReselectionThreshold    <span class="k">OPTIONAL</span>,   <span class="c">-- Need OP</span>
+        allowedMeasBandwidth                AllowedMeasBandwidth    <span class="k">OPTIONAL</span>,   <span class="c">-- Need OP</span>
+        presenceAntennaPort1                PresenceAntennaPort1,
+        neighCellConfig                     NeighCellConfig,
+        <span class="h">t-ReselectionEUTRA</span>                  T-Reselection,          <span class="c">-- 같은 주파수용 타이머 · 초</span>
+        t-ReselectionEUTRA-SF               SpeedStateScaleFactors  <span class="k">OPTIONAL</span>    <span class="c">-- Need OP</span>
+    },
+    ...,
+    lateNonCriticalExtension            <span class="k">OCTET STRING</span> (…)        <span class="k">OPTIONAL</span>,   <span class="c">-- Need OP</span>
+    [[  s-IntraSearch-v920              <span class="k">SEQUENCE</span> {
+            s-IntraSearchP-r9               ReselectionThreshold,
+            s-IntraSearchQ-r9               ReselectionThresholdQ-r9
+        }                                                           <span class="k">OPTIONAL</span>,   <span class="c">-- Need OP</span>
+        s-NonIntraSearch-v920           <span class="k">SEQUENCE</span> {
+            s-NonIntraSearchP-r9            ReselectionThreshold,
+            s-NonIntraSearchQ-r9            ReselectionThresholdQ-r9
+        }                                                           <span class="k">OPTIONAL</span>,   <span class="c">-- Need OP</span>
+        q-QualMin-r9                    Q-QualMin-r9                <span class="k">OPTIONAL</span>,   <span class="c">-- Need OP</span>
+        <span class="h">threshServingLowQ-r9</span>            ReselectionThresholdQ-r9    <span class="k">OPTIONAL</span>    <span class="c">-- Need OP · 이것이 스위치</span>
+    ]]
+}</pre>
+<p class="src">— TS 36.331 v10.22.0 §6.3.1 <i>SystemInformationBlockType3</i> · <a href="../../specs/4G/ts_136331v102200p.pdf#page=152">PDF p.152–154</a>. "…"로 줄인 곳이 있습니다.</p>
+<ul>
+  <li><i>threshServingLow</i>와 <i>cellReselectionPriority</i>는 OPTIONAL이 아닙니다. 순위 기반 재선택에 꼭 필요한 값이기 때문입니다.</li>
+  <li>[[ … ]] 안은 Release 9에서 붙인 확장입니다. 이름 끝의 <b>-r9</b>가 그 표시입니다. RSRQ와 관련된 값(…Q)이 모두 여기에 있습니다.</li>
+  <li><i>threshServingLowQ-r9</i>가 "Need OP"(없으면 정해진 동작을 함)인 선택 필드이고, 있고 없음이 §5.2.4.5의 큰 갈림입니다.</li>
+</ul>
+
+<h3>SIB4 — 같은 주파수의 이웃 셀</h3>
+<pre class="asn">SystemInformationBlockType4 ::=     <span class="k">SEQUENCE</span> {
+    intraFreqNeighCellList              IntraFreqNeighCellList      <span class="k">OPTIONAL</span>,   <span class="c">-- Need OR</span>
+    intraFreqBlackCellList              IntraFreqBlackCellList      <span class="k">OPTIONAL</span>,   <span class="c">-- Need OR</span>
+    csg-PhysCellIdRange                 PhysCellIdRange             <span class="k">OPTIONAL</span>,   <span class="c">-- Cond CSG</span>
+    ...,
+    lateNonCriticalExtension            <span class="k">OCTET STRING</span>                <span class="k">OPTIONAL</span>    <span class="c">-- Need OP</span>
+}
+IntraFreqNeighCellList ::=          <span class="k">SEQUENCE</span> (<span class="k">SIZE</span> (1..maxCellIntra)) <span class="k">OF</span> IntraFreqNeighCellInfo
+IntraFreqNeighCellInfo ::=          <span class="k">SEQUENCE</span> {
+    physCellId                          PhysCellId,
+    <span class="h">q-OffsetCell</span>                        Q-OffsetRange,              <span class="c">-- Qoffset s,n</span>
+    ...
+}
+IntraFreqBlackCellList ::=          <span class="k">SEQUENCE</span> (<span class="k">SIZE</span> (1..maxCellBlack)) <span class="k">OF</span> PhysCellIdRange</pre>
+<p class="src">— TS 36.331 v10.22.0 §6.3.1 <i>SystemInformationBlockType4</i> · <a href="../../specs/4G/ts_136331v102200p.pdf#page=155">PDF p.155</a></p>
+<p>SIB4의 목록은 "측정할 셀의 목록"이 아닙니다. 필드 설명은 <i>intraFreqNeighCellList</i>를 "List of intra-frequency neighbouring cells <b>with specific cell re-selection parameters</b>"라고 적습니다. 곧 <b>offset을 따로 줄 셀만</b> 싣는 목록입니다. 6.1절 예의 이웃 B처럼 목록에 없는 셀은 Qoffset 0으로 평가됩니다. <i>intraFreqBlackCellList</i>는 "List of blacklisted intra-frequency neighbouring cells"입니다.</p>
+
+<h3>SIB5 — 다른 E-UTRA 주파수</h3>
+<pre class="asn">InterFreqCarrierFreqInfo ::=    <span class="k">SEQUENCE</span> {
+    dl-CarrierFreq                  ARFCN-ValueEUTRA,
+    q-RxLevMin                      Q-RxLevMin,                 <span class="c">-- 이 주파수의 Qrxlevmin · ×2 dBm</span>
+    p-Max                           P-Max                       <span class="k">OPTIONAL</span>,   <span class="c">-- Need OP</span>
+    <span class="h">t-ReselectionEUTRA</span>              T-Reselection,              <span class="c">-- 주파수마다 따로</span>
+    t-ReselectionEUTRA-SF           SpeedStateScaleFactors      <span class="k">OPTIONAL</span>,   <span class="c">-- Need OP</span>
+    <span class="h">threshX-High</span>                    ReselectionThreshold,       <span class="c">-- ThreshX,HighP · ×2 dB</span>
+    <span class="h">threshX-Low</span>                     ReselectionThreshold,       <span class="c">-- ThreshX,LowP · ×2 dB</span>
+    allowedMeasBandwidth            AllowedMeasBandwidth,
+    presenceAntennaPort1            PresenceAntennaPort1,
+    cellReselectionPriority         CellReselectionPriority     <span class="k">OPTIONAL</span>,   <span class="c">-- Need OP</span>
+    neighCellConfig                 NeighCellConfig,
+    <span class="h">q-OffsetFreq</span>                    Q-OffsetRange               <span class="k">DEFAULT</span> dB0, <span class="c">-- Qoffset frequency</span>
+    interFreqNeighCellList          InterFreqNeighCellList      <span class="k">OPTIONAL</span>,   <span class="c">-- Need OR</span>
+    interFreqBlackCellList          InterFreqBlackCellList      <span class="k">OPTIONAL</span>,   <span class="c">-- Need OR</span>
+    ...,
+    [[  q-QualMin-r9                Q-QualMin-r9                <span class="k">OPTIONAL</span>,   <span class="c">-- Need OP</span>
+        threshX-Q-r9                <span class="k">SEQUENCE</span> {
+            <span class="h">threshX-HighQ-r9</span>            ReselectionThresholdQ-r9,   <span class="c">-- ThreshX,HighQ · dB</span>
+            <span class="h">threshX-LowQ-r9</span>             ReselectionThresholdQ-r9    <span class="c">-- ThreshX,LowQ · dB</span>
+        }                                                       <span class="k">OPTIONAL</span>    <span class="c">-- Cond RSRQ</span>
+    ]]
+}
+InterFreqNeighCellInfo ::=      <span class="k">SEQUENCE</span> {
+    physCellId                      PhysCellId,
+    q-OffsetCell                    Q-OffsetRange               <span class="c">-- Qoffset s,n</span>
+}</pre>
+<p class="src">— TS 36.331 v10.22.0 §6.3.1 <i>SystemInformationBlockType5</i> · <a href="../../specs/4G/ts_136331v102200p.pdf#page=156">PDF p.156</a>, 필드 설명 <a href="../../specs/4G/ts_136331v102200p.pdf#page=157">p.157</a>. 이 타입이 주파수마다 하나씩 <i>interFreqCarrierFreqList</i>에 실립니다.</p>
+<ul>
+  <li><i>threshX-High</i>와 <i>threshX-Low</i>는 <b>둘 다 필수</b>입니다. 그 주파수의 순위가 serving보다 높으면 High만, 낮으면 Low만 쓰고, 같으면 둘 다 쓰지 않습니다(R criterion).</li>
+  <li><i>cellReselectionPriority</i>는 OPTIONAL입니다. 순위가 없는 주파수를 단말이 어떻게 다루는지는 §5.2.4.1(<a href="u05-reselection-priorities.html">단원 5</a>)에 있습니다.</li>
+  <li><i>q-OffsetFreq</i>는 없으면 <b>dB0</b>입니다(DEFAULT).</li>
+  <li><i>threshX-Q-r9</i>의 Cond RSRQ: SIB3에 <i>threshServingLowQ</i>가 있으면 반드시 있고, 없으면 없습니다.</li>
+</ul>
+
+<h3>SIB6, SIB7, SIB8 — 다른 RAT</h3>
+<pre class="asn"><span class="c">-- SIB6: UTRA</span>
+SystemInformationBlockType6 ::=     <span class="k">SEQUENCE</span> {
+    carrierFreqListUTRA-FDD             CarrierFreqListUTRA-FDD     <span class="k">OPTIONAL</span>,   <span class="c">-- Need OR</span>
+    carrierFreqListUTRA-TDD             CarrierFreqListUTRA-TDD     <span class="k">OPTIONAL</span>,   <span class="c">-- Need OR</span>
+    <span class="h">t-ReselectionUTRA</span>                   T-Reselection,
+    t-ReselectionUTRA-SF                SpeedStateScaleFactors      <span class="k">OPTIONAL</span>,   <span class="c">-- Need OP</span>
+    ... }
+CarrierFreqUTRA-FDD ::=             <span class="k">SEQUENCE</span> {
+    carrierFreq                         ARFCN-ValueUTRA,
+    cellReselectionPriority             CellReselectionPriority     <span class="k">OPTIONAL</span>,   <span class="c">-- Need OP</span>
+    <span class="h">threshX-High</span>                        ReselectionThreshold,
+    <span class="h">threshX-Low</span>                         ReselectionThreshold,
+    q-RxLevMin                          <span class="k">INTEGER</span> (-60..-13),         <span class="c">-- 실제 값 = IE 값 × 2 + 1 dBm</span>
+    p-MaxUTRA                           <span class="k">INTEGER</span> (-50..33),
+    q-QualMin                           <span class="k">INTEGER</span> (-24..0),           <span class="c">-- dB</span>
+    ...,
+    [[  threshX-Q-r9                    <span class="k">SEQUENCE</span> {
+            threshX-HighQ-r9                ReselectionThresholdQ-r9,
+            threshX-LowQ-r9                 ReselectionThresholdQ-r9
+        }                                                           <span class="k">OPTIONAL</span>    <span class="c">-- Cond RSRQ</span>
+    ]] }
+<span class="c">-- CarrierFreqUTRA-TDD 에는 q-QualMin 과 threshX-Q-r9 가 없습니다</span>
+
+<span class="c">-- SIB7: GERAN</span>
+SystemInformationBlockType7 ::=     <span class="k">SEQUENCE</span> {
+    <span class="h">t-ReselectionGERAN</span>                  T-Reselection,
+    t-ReselectionGERAN-SF               SpeedStateScaleFactors      <span class="k">OPTIONAL</span>,   <span class="c">-- Need OR</span>
+    carrierFreqsInfoList                CarrierFreqsInfoListGERAN   <span class="k">OPTIONAL</span>,   <span class="c">-- Need OR</span>
+    ... }
+CarrierFreqsInfoGERAN ::=           <span class="k">SEQUENCE</span> {
+    carrierFreqs                        CarrierFreqsGERAN,          <span class="c">-- 주파수 "묶음"</span>
+    commonInfo                          <span class="k">SEQUENCE</span> {
+        cellReselectionPriority             CellReselectionPriority <span class="k">OPTIONAL</span>,   <span class="c">-- Need OP</span>
+        ncc-Permitted                       <span class="k">BIT STRING</span> (<span class="k">SIZE</span> (8)),
+        q-RxLevMin                          <span class="k">INTEGER</span> (0..45),        <span class="c">-- 실제 값 = IE 값 × 2 − 115 dBm</span>
+        p-MaxGERAN                          <span class="k">INTEGER</span> (0..39)         <span class="k">OPTIONAL</span>,   <span class="c">-- Need OP</span>
+        <span class="h">threshX-High</span>                        ReselectionThreshold,
+        <span class="h">threshX-Low</span>                         ReselectionThreshold
+    },
+    ... }
+
+<span class="c">-- SIB8: CDMA2000 (parametersHRPD 와 parameters1XRTT 안에 각각 들어감)</span>
+CellReselectionParametersCDMA2000 ::= <span class="k">SEQUENCE</span> {
+    bandClassList                       BandClassListCDMA2000,
+    neighCellList                       NeighCellListCDMA2000,
+    <span class="h">t-ReselectionCDMA2000</span>               T-Reselection,
+    t-ReselectionCDMA2000-SF            SpeedStateScaleFactors      <span class="k">OPTIONAL</span>    <span class="c">-- Need OP</span>
+}
+BandClassInfoCDMA2000 ::=           <span class="k">SEQUENCE</span> {
+    bandClass                           BandclassCDMA2000,
+    cellReselectionPriority             CellReselectionPriority     <span class="k">OPTIONAL</span>,   <span class="c">-- Need OP</span>
+    <span class="h">threshX-High</span>                        <span class="k">INTEGER</span> (0..63),            <span class="c">-- 0.5 dB 단위의 Ec/Io</span>
+    <span class="h">threshX-Low</span>                         <span class="k">INTEGER</span> (0..63),
+    ... }</pre>
+<p class="src">— TS 36.331 v10.22.0 §6.3.1 · SIB6 <a href="../../specs/4G/ts_136331v102200p.pdf#page=158">PDF p.158–159</a>, SIB7 <a href="../../specs/4G/ts_136331v102200p.pdf#page=159">p.159–160</a>, SIB8 <a href="../../specs/4G/ts_136331v102200p.pdf#page=160">p.160–163</a>. 재선택과 관계없는 필드와 확장은 "…"로 줄였습니다.</p>
+<ul>
+  <li>타이머의 자리가 다릅니다. E-UTRA는 주파수마다(SIB5 안), UTRA와 GERAN은 <b>SIB 전체에 하나</b>, CDMA2000은 HRPD와 1xRTT에 하나씩입니다. §5.2.4.7의 "for each target E-UTRA frequency and for each RAT"과 맞습니다.</li>
+  <li>문턱의 자리도 다릅니다. UTRA는 <b>반송파마다</b>, GERAN은 <b>주파수 묶음마다</b>, CDMA2000은 <b>band class마다</b>입니다. §5.2.4.7의 Thresh<sub>X, HighP</sub> 설명("Each frequency of E-UTRAN and UTRAN, each group of GERAN frequencies, each band class of CDMA2000 …")과 맞습니다.</li>
+  <li><i>threshX-Q-r9</i>는 SIB5와 SIB6의 <b>FDD</b>에만 있습니다. §5.2.4.5가 Squal 조건을 "EUTRAN or UTRAN FDD"에만 쓴 것과 맞습니다.</li>
+  <li>같은 이름 <i>q-RxLevMin</i>이라도 RAT마다 환산식이 다릅니다. E-UTRA는 ×2, UTRA는 ×2 + 1, GERAN은 ×2 − 115입니다(모두 dBm).</li>
+</ul>
+
+<h3>공통으로 쓰는 타입</h3>
+<pre class="asn">ReselectionThreshold ::=        <span class="k">INTEGER</span> (0..31)     <span class="c">-- Actual value of threshold = IE value * 2 [dB]</span>
+ReselectionThresholdQ-r9 ::=    <span class="k">INTEGER</span> (0..31)     <span class="c">-- Actual value of threshold = IE value [dB]</span>
+T-Reselection ::=               <span class="k">INTEGER</span> (0..7)      <span class="c">-- Value in seconds</span>
+CellReselectionPriority ::=     <span class="k">INTEGER</span> (0..7)      <span class="c">-- Value 0 means: lowest priority</span>
+Q-RxLevMin ::=                  <span class="k">INTEGER</span> (-70..-22)  <span class="c">-- Actual value Qrxlevmin = IE value * 2 [dBm]</span>
+Q-QualMin-r9 ::=                <span class="k">INTEGER</span> (-34..-3)   <span class="c">-- Actual value Qqualmin = IE value [dB]</span>
+Q-OffsetRange ::=               <span class="k">ENUMERATED</span> {
+                                    dB-24, dB-22, dB-20, dB-18, dB-16, dB-14,
+                                    dB-12, dB-10, dB-8, dB-6, dB-5, dB-4, dB-3,
+                                    dB-2, dB-1, dB0, dB1, dB2, dB3, dB4, dB5,
+                                    dB6, dB8, dB10, dB12, dB14, dB16, dB18,
+                                    dB20, dB22, dB24}</pre>
+<p class="src">— TS 36.331 v10.22.0 §6.3.4 · <i>CellReselectionPriority</i> <a href="../../specs/4G/ts_136331v102200p.pdf#page=205">PDF p.205</a>, <i>Q-QualMin</i>, <i>Q-RxLevMin</i>, <i>Q-OffsetRange</i> <a href="../../specs/4G/ts_136331v102200p.pdf#page=214">p.214</a>, <i>ReselectionThreshold(Q)</i> <a href="../../specs/4G/ts_136331v102200p.pdf#page=215">p.215</a>, <i>T-Reselection</i> <a href="../../specs/4G/ts_136331v102200p.pdf#page=217">p.217</a>. 주석은 각 IE의 설명 문장을 옮긴 것입니다.</p>
+<p><span class="check new">더 알기</span> <b>× 2 coding</b>은 5비트(0~31)로 0~62 dB를 나타내려는 것입니다. Srxlev 문턱은 넓은 범위가 필요하고 1 dB 단위까지는 필요 없다고 본 것입니다. RSRQ는 값의 범위 자체가 좁아서(<i>Q-QualMin-r9</i>가 −34~−3 dB) 1 dB 단위 그대로 씁니다.</p>
+<p><span class="check new">더 알기</span> <i>T-Reselection</i>은 0도 됩니다. 0초이면 "Treselection<sub>RAT</sub> 동안 계속"이라는 조건이 기다림 없이 맞게 됩니다. 그래도 "camp한 지 1초 초과" 조건은 남습니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 이웃의 기준을 내 셀이 알려 주는 이유</span>
+<p class="q">Q. 이웃 셀의 문턱은 이웃 셀이 가장 잘 알 텐데, 왜 serving 셀이 SIB 여섯 개에 나눠 대신 방송할까?</p>
+<p>단말이 이웃의 방송을 읽으려면 <b>그 주파수로 수신기를 옮겨</b> 동기를 잡고 MIB, SIB1을 거쳐 해당 SIB까지 받아야 합니다. 후보마다 이렇게 하면 평가하는 데만 시간과 배터리가 많이 들고, 그동안 serving 셀의 Paging을 들을 수 없습니다. serving 셀이 한꺼번에 알려 주면 단말은 이웃의 <b>세기만 재면</b> 됩니다. 이웃의 방송은 옮기기로 정한 뒤에 한 번만 읽습니다.</p>
+<table>
+  <tr><th>설계</th><th>까닭 (이 노트의 해석)</th></tr>
+  <tr><td>SIB를 대상별로 나눔 (같은 주파수, 다른 주파수, UTRA, GERAN, CDMA2000)</td><td>3G가 없는 사업자는 SIB6을 보내지 않으면 됩니다. 단말도 지원하지 않는 RAT의 SIB는 받지 않아도 됩니다. 방송 자원과 수신 시간을 아낍니다</td></tr>
+  <tr><td>이웃 셀 목록이 필수가 아님 (SIB4는 offset이나 blacklist가 있을 때만)</td><td>단말이 같은 주파수의 셀을 스스로 찾을 수 있으면 목록이 없어도 됩니다. 사업자는 셀이 늘 때마다 목록을 고칠 필요가 없습니다</td></tr>
+  <tr><td>×2 coding, 5비트</td><td>방송은 모든 단말에게 되풀이해 보내는 것이라 1비트도 아깝습니다. 넓은 범위가 필요한 Srxlev 문턱은 2 dB 간격으로 줄였습니다</td></tr>
+  <tr><td>RSRQ 필드는 확장([[ ]])으로</td><td>Release 8 단말은 확장을 건너뛰고 그대로 동작합니다. 같은 셀에서 옛 단말과 새 단말이 함께 삽니다</td></tr>
+</table>
+<p>대가도 있습니다. serving 셀이 이웃을 <b>대신 말하는</b> 것이므로, 사업자가 셀마다 값을 맞춰 넣어야 합니다. A 셀은 "B로 가라"고 하고 B 셀은 "A로 가라"고 하도록 잘못 넣으면 단말은 둘 사이를 오갑니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 210" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="52" font-weight="700" fill="#c0392b">이웃이 각자 방송</text>
+  <text x="14" y="70" font-size="12" fill="#5f6670">가서 읽어야 함</text>
+  <rect x="170" y="30" width="120" height="50" rx="10" fill="#f4effb" stroke="#7a4bb5"/><text x="180" y="47" font-size="11.5" fill="#7a4bb5">Serving</text>
+  <rect x="310" y="30" width="120" height="50" rx="10" fill="#eef4fb" stroke="#2f6fb3"/><text x="320" y="47" font-size="11.5" fill="#2f6fb3">이웃 주파수 1</text>
+  <rect x="450" y="30" width="120" height="50" rx="10" fill="#eef4fb" stroke="#2f6fb3"/><text x="460" y="47" font-size="11.5" fill="#2f6fb3">이웃 주파수 2</text>
+  <circle cx="230" cy="64" r="8" fill="#c0392b"><animate attributeName="cx" dur="8s" repeatCount="indefinite" calcMode="discrete" values="230;370;230;510;230" keyTimes="0;0.2;0.4;0.6;0.8"/></circle>
+  <text x="585" y="52" font-size="12.5" font-weight="700" fill="#c0392b">자리를 비운 동안</text>
+  <text x="585" y="70" font-size="12" fill="#5f6670">Paging을 못 들음</text>
+  <text x="14" y="152" font-weight="700" fill="#2e8b57">serving이 대신 방송</text>
+  <text x="14" y="170" font-size="12" fill="#5f6670">이웃은 세기만 잼</text>
+  <rect x="170" y="130" width="120" height="50" rx="10" fill="#f4effb" stroke="#7a4bb5"/><text x="180" y="147" font-size="11.5" fill="#7a4bb5">Serving</text>
+  <rect x="310" y="130" width="120" height="50" rx="10" fill="#eef4fb" stroke="#2f6fb3"/><text x="320" y="147" font-size="11.5" fill="#2f6fb3">이웃 주파수 1</text>
+  <rect x="450" y="130" width="120" height="50" rx="10" fill="#eef4fb" stroke="#2f6fb3"/><text x="460" y="147" font-size="11.5" fill="#2f6fb3">이웃 주파수 2</text>
+  <circle cx="230" cy="164" r="8" fill="#2e8b57"/>
+  <g fill="none" stroke="#2e8b57" stroke-width="1.8" stroke-dasharray="5 4" opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;1;0.18;1;0.18;0.18" keyTimes="0;0.2;0.4;0.6;0.8;1"/>
+    <path d="M230 126 Q300 100 370 126"/><path d="M230 126 Q370 86 510 126"/></g>
+  <text x="585" y="152" font-size="12.5" font-weight="700" fill="#2e8b57">serving을 떠나지 않음</text>
+  <text x="585" y="170" font-size="12" fill="#5f6670">문턱은 이미 알고 있음</text>
+</svg>
+<figcaption>움직이는 그림: 위는 문턱을 알려고 이웃 주파수의 방송을 읽으러 다니는 단말, 아래는 serving 셀에 머문 채 이웃의 세기만 재는(점선) 단말입니다. 실제 측정에도 수신기를 잠깐 옮기는 시간은 듭니다. 차이는 방송을 다 읽느냐, 세기만 재느냐입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>SIB5에 실리지 않은 E-UTRA 주파수의 셀이 아주 세게 잡히면 단말은 그리로 재선택할까요? (힌트: <a href="u05-reselection-priorities.html">단원 5</a>의 순위 규칙)</li>
+  <li>타이머를 E-UTRA는 주파수마다, UTRA와 GERAN은 RAT에 하나만 둔 까닭은 무엇일까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 파라미터를 serving 셀에서 읽는다는 것은 §5.2.4.7 첫 문장에, LTE가 이웃 셀 목록을 필수로 주지 않고 SIB4는 offset과 blacklist용이라는 것은 참고 B p.157과 TS 36.331 SIB4 필드 설명에 있습니다. ×2와 필드 구조는 TS 36.331 ASN.1에 있습니다. 표의 "까닭"과 대가에 대한 설명은 spec에 없는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — 관리소 게시판에 붙은 "이웃 캠핑장 안내문"</span>
+<p>이웃 캠핑장의 점수 기준은 이웃에 가서 읽는 것이 아닙니다. <b>지금 내가 있는 캠핑장의 게시판</b>에 다 붙어 있습니다. 3번 게시물(SIB3)에는 우리 캠핑장의 가산점과 이사 규칙이, 4번(SIB4)에는 같은 길 이웃 가운데 특별히 감점이나 출입 금지를 줄 곳이, 5번(SIB5)에는 다른 길의 등급과 기준선이, 6~8번(SIB6~8)에는 다른 체인(3G, 2G, CDMA2000)의 등급과 기준선이 있습니다. 그래서 캠핑장을 옮기면 <b>새 게시판을 다시 읽어야</b> 합니다. 기준이 캠핑장마다 다를 수 있습니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=52">메인 책 p.36</a> (2.7), 참고 A, 참고 B</span>
+<p>메인 책은 2.7절 첫머리에서 "재선택 정보는 SIB3부터 SIB8까지로 준다"라고만 말합니다. 필드 하나하나와 값의 범위는 싣지 않습니다.</p>
+<p><span class="check diff">책에 빠진 디테일</span> ×2 coding, RSRQ 문턱에는 ×2가 없다는 것, <i>q-OffsetFreq</i>의 DEFAULT dB0, <i>threshX-Q-r9</i>의 Cond RSRQ, RAT마다 다른 <i>q-RxLevMin</i> 환산식은 메인 책 2장에 없습니다.</p>
+<ul>
+  <li><b>참고 A</b> <i>LTE Signaling</i>(<a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=139">PDF p.139</a>): SIB3~SIB8이 각각 무엇을 담는지 한 문장씩 정리합니다. 위 그림의 여섯 상자와 같은 구분입니다.</li>
+  <li><b>참고 B</b> <i>4G-LTE Design</i> 3.4.2절(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=187">p.157</a>): SIB3의 주요 파라미터를 설명하고, "LTE는 UMTS와 달리 이웃 셀 목록을 SIB로 주지 않으며, SIB4는 셀별 offset을 주거나 blacklist에 올릴 때만 쓴다"고 정리합니다. TS 36.331의 필드 설명과 같은 뜻입니다.</li>
+  <li><b>참고 B</b> Table 3.26(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=199">p.169</a>): SIB6의 UTRA Q<sub>rxlevmin</sub>이 방송값 −58, 환산값 −115 dBm으로 실려 있습니다. −58 × 2 + 1 = −115로 위 환산식과 맞습니다.</li>
+</ul>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 무선 노트</span>
+<ul>
+  <li><a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-7">📡 무선 노트 2.7절</a> Cell 재선택 전체.</li>
+  <li>SIB1의 <i>q-RxLevMin</i>, <i>q-QualMin</i>(serving 셀용)과 S criterion은 <a href="u04-cell-selection.html">단원 4</a>, System Information을 읽는 절차는 <a href="u09-broadcast-paging.html">단원 9</a>에 있습니다.</li>
+  <li>순위는 방송 말고 <i>RRCConnectionRelease</i>의 전용 신호로도 줄 수 있습니다(§5.2.4.1, <a href="u05-reselection-priorities.html">단원 5</a>). 문턱과 타이머는 방송값을 씁니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 6.6 ============================ -->
+<h2 id="s6"><span class="num">6.6</span>속도에 따라 바뀌는 값 (§5.2.4.7.1)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — §5.2.4.7.1 Speed dependant reselection parameters</span>
+<blockquote class="spec-quote"><b>T<sub>CRmax</sub></b> This specifies the duration for evaluating allowed amount of cell reselection(s).<br>
+<b>N<sub>CR_M</sub></b> This specifies the maximum number of cell reselections to enter Medium-mobility state.<br>
+<b>N<sub>CR_H</sub></b> This specifies the maximum number of cell reselections to enter High-mobility state.<br>
+<b>T<sub>CRmaxHyst</sub></b> This specifies the additional time period before the UE can enter Normal-mobility state.<br>
+<b>Speed dependent ScalingFactor for Q<sub>hyst</sub></b> This specifies scaling factor for Qhyst in <i>sf-High</i> for High-mobility state and <i>sf-Medium</i> for Medium-mobility state<br>
+<b>Speed dependent ScalingFactor for Treselection<sub>EUTRA</sub></b> This specifies scaling factor for Treselection<sub>EUTRA</sub> in <i>sf-High</i> for High-mobility state and <i>sf-Medium</i> for Medium-mobility state
+<span class="cite">— TS 36.304 v10.9.0 §5.2.4.7.1 · <a href="../../specs/4G/ts_136304v100900p.pdf#page=25">PDF p.25–26</a></span></blockquote>
+<p>이 절은 목록입니다. 규칙(언제 Medium, High가 되는지, 값을 어떻게 바꾸는지)은 §5.2.4.3과 §5.2.4.3.1에 있고 <a href="u05-reselection-priorities.html">단원 5</a>에서 읽었습니다. 여기서는 <b>이름과 필드를 짝짓고</b> 이 단원의 식에 숫자를 한 번 넣어 봅니다. 같은 꼴의 ScalingFactor가 Treselection<sub>UTRA</sub>, Treselection<sub>GERA</sub>, Treselection<sub>CDMA_HRPD</sub>, Treselection<sub>CDMA_1xRTT</sub>에도 하나씩 있습니다.</p>
+<table>
+  <tr><th>36.304의 이름</th><th>TS 36.331 필드</th><th>있는 곳</th><th>값</th></tr>
+  <tr><td>T<sub>CRmax</sub></td><td><i>t-Evaluation</i></td><td rowspan="4">SIB3 <i>speedStateReselectionPars</i>의 <i>mobilityStateParameters</i></td><td>s30, s60, s120, s180, s240</td></tr>
+  <tr><td>T<sub>CRmaxHyst</sub></td><td><i>t-HystNormal</i></td><td>s30, s60, s120, s180, s240</td></tr>
+  <tr><td>N<sub>CR_M</sub></td><td><i>n-CellChangeMedium</i></td><td>INTEGER (1..16)</td></tr>
+  <tr><td>N<sub>CR_H</sub></td><td><i>n-CellChangeHigh</i></td><td>INTEGER (1..16)</td></tr>
+  <tr><td>ScalingFactor for Q<sub>hyst</sub></td><td><i>q-HystSF</i> (<i>sf-Medium</i>, <i>sf-High</i>)</td><td>SIB3 <i>speedStateReselectionPars</i></td><td>dB-6, dB-4, dB-2, dB0. Q<sub>hyst</sub>에 <b>더합니다</b></td></tr>
+  <tr><td>ScalingFactor for Treselection<sub>EUTRA</sub></td><td><i>t-ReselectionEUTRA-SF</i></td><td>SIB3, SIB5(주파수별)</td><td rowspan="3">SpeedStateScaleFactors: 0.25, 0.5, 0.75, 1.0. 타이머에 <b>곱합니다</b></td></tr>
+  <tr><td>ScalingFactor for Treselection<sub>UTRA</sub>, …<sub>GERA</sub></td><td><i>t-ReselectionUTRA-SF</i>, <i>t-ReselectionGERAN-SF</i></td><td>SIB6, SIB7</td></tr>
+  <tr><td>ScalingFactor for Treselection<sub>CDMA_HRPD</sub>, …<sub>CDMA_1xRTT</sub></td><td><i>t-ReselectionCDMA2000-SF</i></td><td>SIB8</td></tr>
+</table>
+<pre class="asn">speedStateReselectionPars       <span class="k">SEQUENCE</span> {
+    mobilityStateParameters         MobilityStateParameters,
+    q-HystSF                        <span class="k">SEQUENCE</span> {
+        sf-Medium                       <span class="k">ENUMERATED</span> {dB-6, dB-4, dB-2, dB0},
+        sf-High                         <span class="k">ENUMERATED</span> {dB-6, dB-4, dB-2, dB0}
+    }
+}                                                               <span class="k">OPTIONAL</span>    <span class="c">-- Need OP</span>
+
+MobilityStateParameters ::=     <span class="k">SEQUENCE</span> {
+    t-Evaluation                    <span class="k">ENUMERATED</span> {s30, s60, s120, s180, s240, spare3, spare2, spare1},
+    t-HystNormal                    <span class="k">ENUMERATED</span> {s30, s60, s120, s180, s240, spare3, spare2, spare1},
+    n-CellChangeMedium              <span class="k">INTEGER</span> (1..16),
+    n-CellChangeHigh                <span class="k">INTEGER</span> (1..16)
+}
+SpeedStateScaleFactors ::=      <span class="k">SEQUENCE</span> {
+    sf-Medium                       <span class="k">ENUMERATED</span> {oDot25, oDot5, oDot75, lDot0},
+    sf-High                         <span class="k">ENUMERATED</span> {oDot25, oDot5, oDot75, lDot0}
+}</pre>
+<p class="src">— TS 36.331 v10.22.0 · SIB3 <a href="../../specs/4G/ts_136331v102200p.pdf#page=152">PDF p.152–153</a>, <i>MobilityStateParameters</i> <a href="../../specs/4G/ts_136331v102200p.pdf#page=209">p.209–210</a>, <i>SpeedStateScaleFactors</i> <a href="../../specs/4G/ts_136331v102200p.pdf#page=215">p.215–216</a>. "oDot25"는 0.25, "lDot0"은 1.0입니다.</p>
+<h3>계산 예 — 6.1절의 예를 High-mobility로</h3>
+<p>6.1절의 값(<i>q-Hyst</i> dB4, <i>t-ReselectionEUTRA</i> 1초)에 <i>q-HystSF</i>의 <i>sf-High</i> = dB-4, <i>t-ReselectionEUTRA-SF</i>의 <i>sf-High</i> = oDot5가 방송되고, 단말이 High-mobility state라고 둡니다. §5.2.4.3.1의 규칙은 "Add the sf-High … to Qhyst", "multiply Treselection<sub>EUTRA</sub> by the sf-High"입니다.</p>
+<table>
+  <tr><th></th><th>Normal</th><th>High-mobility</th></tr>
+  <tr><td>Q<sub>Hyst</sub></td><td>4 dB</td><td>4 + (−4) = <b>0 dB</b></td></tr>
+  <tr><td>R<sub>s</sub> (serving RSRP −100 dBm)</td><td>−96</td><td><b>−100</b></td></tr>
+  <tr><td>Treselection<sub>EUTRA</sub></td><td>1 s</td><td>1 × 0.5 = <b>0.5 s</b></td></tr>
+  <tr><td>이웃 A (R<sub>n</sub> = −99)</td><td>serving 아래</td><td>serving <b>위</b></td></tr>
+</table>
+<p>빠르게 움직이는 단말은 셀 경계를 금방 지나갑니다. 그래서 가산점을 줄이고 기다리는 시간도 줄여 <b>더 일찍</b> 옮기게 합니다. Normal에서는 serving 아래였던 A까지 serving을 앞섭니다(1위는 여전히 B입니다). <i>q-HystSF</i>의 값에 양수가 없다는 점도 같은 방향입니다. Q<sub>Hyst</sub>를 줄이는 쪽만 가능합니다.</p>
+<p><span class="check diff">헷갈리기 쉬운 곳</span> 이름은 둘 다 "ScalingFactor"이지만 Q<sub>hyst</sub>에는 <b>더하고</b>(dB), Treselection에는 <b>곱합니다</b>(배수). §5.2.4.5도 "the value of Treselection<sub>RAT</sub> is scaled when the UE is in the medium or high mobility state"라고 적어, 순위가 다른 경우의 타이머에도 같은 배수가 적용됨을 밝힙니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 빠른 단말만 따로 다루는 이유</span>
+<p class="q">Q. 처음부터 Q<sub>Hyst</sub>와 Treselection을 작게 방송하면 될 텐데, 왜 속도에 따라 바꾸는 장치를 따로 두었을까?</p>
+<p>한 셀 안에 걷는 사람과 고속도로의 차가 함께 있기 때문입니다. 방송값은 그 셀의 모든 단말이 똑같이 받습니다. 값 하나로는 두 쪽을 다 만족시킬 수 없습니다.</p>
+<table>
+  <tr><th>값을 이렇게 잡으면</th><th>느린 단말</th><th>빠른 단말</th></tr>
+  <tr><td>여유를 크게 (Q<sub>Hyst</sub> 큼, Treselection 김)</td><td>ping-pong이 없습니다</td><td>타이머가 끝나기 전에 셀을 지나쳐 버립니다. 약한 셀에 매달려 Paging을 놓칩니다</td></tr>
+  <tr><td>여유를 작게</td><td>경계에서 ping-pong이 납니다</td><td>제때 옮깁니다</td></tr>
+</table>
+<p>그래서 기본값은 느린 단말에 맞추고, 빠른 단말만 <b>스스로</b> 여유를 줄이게 했습니다. Idle 단말은 망과 연결이 없으니 망이 단말마다 다른 값을 줄 수 없습니다. 단말이 자기 상태를 스스로 가늠해 값을 고치는 수밖에 없습니다. 고치는 방향이 줄이는 쪽뿐인 것(<i>q-HystSF</i>는 0 이하, 배수는 1.0 이하)도 이 목적과 맞습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 240" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="58" font-weight="700" fill="#c0392b">기본값 그대로</text>
+  <text x="14" y="76" font-size="12" fill="#5f6670">빠른 단말</text>
+  <rect x="150" y="36" width="180" height="44" fill="#eef4fb" stroke="#2f6fb3"/><text x="160" y="53" font-size="11.5" fill="#2f6fb3">셀 A</text>
+  <rect x="330" y="36" width="180" height="44" fill="#eef4fb" stroke="#2f6fb3"/><text x="340" y="53" font-size="11.5" fill="#2f6fb3">셀 B</text>
+  <rect x="510" y="36" width="180" height="44" fill="#eef4fb" stroke="#2f6fb3"/><text x="520" y="53" font-size="11.5" fill="#2f6fb3">셀 C</text>
+  <circle cx="170" cy="64" r="8" fill="#c0392b"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="170;670"/></circle>
+  <rect x="150" y="84" width="180" height="6" fill="#7a4bb5"><animate attributeName="x" dur="8s" repeatCount="indefinite" calcMode="discrete" values="150;330;510" keyTimes="0;0.52;0.88"/></rect>
+  <text x="150" y="108" font-size="12" fill="#5f6670">밑줄 = camp 중인 셀. 다음 셀을 거의 다 지난 뒤에야 따라옵니다</text>
+  <text x="14" y="158" font-weight="700" fill="#2e8b57">여유를 줄이면</text>
+  <text x="14" y="176" font-size="12" fill="#5f6670">빠른 단말</text>
+  <rect x="150" y="136" width="180" height="44" fill="#eef4fb" stroke="#2f6fb3"/><text x="160" y="153" font-size="11.5" fill="#2f6fb3">셀 A</text>
+  <rect x="330" y="136" width="180" height="44" fill="#eef4fb" stroke="#2f6fb3"/><text x="340" y="153" font-size="11.5" fill="#2f6fb3">셀 B</text>
+  <rect x="510" y="136" width="180" height="44" fill="#eef4fb" stroke="#2f6fb3"/><text x="520" y="153" font-size="11.5" fill="#2f6fb3">셀 C</text>
+  <circle cx="170" cy="164" r="8" fill="#2e8b57"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="170;670"/></circle>
+  <rect x="150" y="184" width="180" height="6" fill="#7a4bb5"><animate attributeName="x" dur="8s" repeatCount="indefinite" calcMode="discrete" values="150;330;510" keyTimes="0;0.37;0.73"/></rect>
+  <text x="150" y="208" font-size="12" fill="#5f6670">경계를 넘고 곧 따라옵니다. 약한 셀에 매달린 시간이 짧습니다</text>
+</svg>
+<figcaption>움직이는 그림: 같은 속도로 셀 A, B, C를 지나는 단말(동그라미)과 그 단말이 camp한 셀(보라 밑줄). 위는 Q<sub>Hyst</sub>와 Treselection이 기본값일 때, 아래는 High-mobility로 줄였을 때입니다. 늦어지는 정도는 개념을 보이려고 고른 것입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>단말은 자기 속도를 무엇으로 가늠할까요? GPS를 쓰지 않는 까닭은 무엇일까요? (<a href="u05-reselection-priorities.html">단원 5</a>의 N<sub>CR</sub>, T<sub>CRmax</sub>)</li>
+  <li>작은 셀이 촘촘한 도심을 천천히 걷는 단말은 이 방법으로 어떻게 판정될까요? 그 판정은 옳을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 파라미터의 이름과 값의 범위는 §5.2.4.7.1과 TS 36.331에, 더하고 곱하는 규칙은 §5.2.4.3.1에 있습니다. 이 기능이 선택 기능이라는 것은 참고 B p.157에 있습니다. "한 셀에 느린 단말과 빠른 단말이 함께 있어서"라는 설명과 표는 spec에 없는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=57">메인 책 p.41–42</a> (2.7.3)</span>
+<p>메인 책 2.7.3절이 mobility state의 판정과 scaling을 설명합니다. 내용의 대조는 <a href="u05-reselection-priorities.html">단원 5</a>에서 합니다. 참고 B 3.4.2절(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=187">p.157</a>)은 이 기능이 SIB3에 설정되어 있을 때만 동작하는 선택 기능이라고 적습니다. ASN.1에서 <i>speedStateReselectionPars</i>가 OPTIONAL인 것과 맞습니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 무선 노트</span>
+<ul>
+  <li><a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-7-3">📡 무선 노트 2.7.3절</a> 이동 속도 반영.</li>
+  <li>판정 규칙(§5.2.4.3)과 scaling 규칙(§5.2.4.3.1, <a href="../../specs/4G/ts_136304v100900p.pdf#page=21">PDF p.21</a>)은 <a href="u05-reselection-priorities.html">단원 5</a>.</li>
+</ul>
+</div>
+
+<!-- ============================ 6.7 ============================ -->
+<h2 id="s7"><span class="num">6.7</span>CSG cell과 Hybrid cell (§5.2.4.8, §5.2.4.9)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — §5.2.4.8 Cell reselection with CSG cells</span>
+<h3>§5.2.4.8.1 보통 셀에서 CSG cell로</h3>
+<blockquote class="spec-quote">In addition to normal cell reselection, the UE shall use an autonomous search function to detect at least previously visited allowed CSG cells on non-serving frequencies, including inter-RAT frequencies, according to the performance requirements specified in [10], when at least one CSG ID with associated PLMN identity is included in the UE's CSG whitelist. The UE may also use autonomous search on the serving frequency. The UE shall disable the autonomous search function for CSG cells if the UE's CSG whitelist is empty.<br>
+NOTE: The UE autonomous search function, per UE implementation, determines when and/or where to search for allowed CSG cells.<br><br>
+If the UE detects one or more suitable CSG cells on different frequencies, then the UE shall reselect to one of the detected cells irrespective of the frequency priority of the cell the UE is currently camped on, if the concerned CSG cell is the highest ranked cell on that frequency.<br>
+If the UE detects a suitable CSG cell on the same frequency, it shall reselect to this cell as per normal reselection rules (5.2.4.6.).<br>
+If the UE detects one or more suitable CSG cells on another RAT, the UE shall reselect to one of them according to [19].
+<span class="cite">— TS 36.304 v10.9.0 §5.2.4.8.1 · <a href="../../specs/4G/ts_136304v100900p.pdf#page=26">PDF p.26</a></span></blockquote>
+<p>CSG cell은 회원만 쓰는 셀입니다(정의는 <a href="u01-overview.html#s3">단원 1</a>). 이 절은 두 가지를 정합니다. <b>어떻게 찾는가</b>와 <b>찾으면 어떻게 하는가</b>입니다.</p>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① shall use an autonomous search function … when at least one CSG ID … in the UE's CSG whitelist</td><td>whitelist에 CSG가 하나라도 있으면, 보통의 측정 규칙과 <b>별도로</b> "autonomous search"를 돌려야 합니다. 찾을 대상은 <b>적어도 전에 가 본</b> 허용된 CSG cell이고, 범위는 serving이 아닌 주파수(다른 RAT 포함)입니다.</td></tr>
+  <tr><td>② may also … on the serving frequency</td><td>serving 주파수에서는 써도 되고 안 써도 됩니다. 같은 주파수의 셀은 어차피 보통 측정으로 보이기 때문입니다.</td></tr>
+  <tr><td>③ shall disable … if the UE's CSG whitelist is empty</td><td>whitelist가 비어 있으면 <b>꺼야</b> 합니다. 갈 수 있는 CSG cell이 없는데 찾느라 배터리를 쓰지 않게 합니다.</td></tr>
+  <tr><td>NOTE</td><td>언제, 어디서 찾을지는 <b>단말 구현</b>에 맡깁니다. 방법은 규격에 없습니다.</td></tr>
+</table>
+<p>찾은 뒤의 동작은 CSG cell이 어디에 있느냐에 따라 셋으로 갈립니다.</p>
+<pre class="asn">suitable한 CSG cell을 찾았다
+<span class="k">if</span>   <span class="h">다른 주파수</span>에 있다
+     <span class="k">if</span> 그 CSG cell이 그 주파수에서 highest ranked  →  <span class="h">주파수 순위와 상관없이</span> 그 셀로 재선택 (shall)
+<span class="k">elif</span> <span class="h">같은 주파수</span>에 있다                              →  보통의 규칙(§5.2.4.6, R criterion)대로
+<span class="k">elif</span> <span class="h">다른 RAT</span>에 있다                                →  [19] TS 25.304에 따라 재선택</pre>
+<ul>
+  <li>첫째 갈래가 이 절의 핵심입니다. "irrespective of the frequency priority"이므로, CSG cell의 주파수가 serving보다 <b>순위가 낮아도</b> 갑니다. 6.2~6.3절의 문턱 규칙을 건너뜁니다.</li>
+  <li>단, "highest ranked cell on that frequency"라는 조건이 있습니다. 그 주파수에 더 센 다른 셀이 있으면 이 우대는 없습니다.</li>
+  <li>같은 주파수에서는 특별 대우가 없습니다. R로 1위가 되어야 갑니다.</li>
+</ul>
+
+<h3>§5.2.4.8.2 CSG cell에서</h3>
+<blockquote class="spec-quote">While camped on a suitable CSG cell, the UE shall apply the normal cell reselection rules as defined in subclause 5.2.4.<br>
+To search for suitable CSG cells on non-serving frequencies, the UE may use an autonomous search function. If the UE detects a CSG cell on a non-serving frequency, the UE may reselect to the detected CSG cell if it is the highest ranked cell on its frequency.<br>
+If the UE detects one or more suitable CSG cells on another RAT, the UE may reselect to one of them if allowed according to [19].
+<span class="cite">— TS 36.304 v10.9.0 §5.2.4.8.2 · <a href="../../specs/4G/ts_136304v100900p.pdf#page=26">PDF p.26</a></span></blockquote>
+<p>이미 CSG cell에 있을 때는 낱말이 <b>shall에서 may로</b> 바뀝니다.</p>
+<table>
+  <tr><th></th><th>보통 셀에 camp 중 (§5.2.4.8.1)</th><th>CSG cell에 camp 중 (§5.2.4.8.2)</th></tr>
+  <tr><td>autonomous search</td><td><b>shall</b> use (whitelist가 비어 있지 않으면)</td><td><b>may</b> use</td></tr>
+  <tr><td>다른 주파수의 CSG cell이 그 주파수 1위</td><td><b>shall</b> reselect</td><td><b>may</b> reselect</td></tr>
+  <tr><td>다른 RAT의 CSG cell</td><td><b>shall</b> reselect … according to [19]</td><td><b>may</b> reselect … if allowed according to [19]</td></tr>
+  <tr><td>그 밖</td><td>보통의 재선택 규칙</td><td>보통의 재선택 규칙(§5.2.4 전체)</td></tr>
+</table>
+<p>이미 회원 셀에 있으니 다른 회원 셀을 꼭 찾아 옮길 필요는 없다는 뜻으로 읽을 수 있습니다. CSG cell을 벗어나는 일은 보통의 규칙이 맡습니다.</p>
+
+<h3>§5.2.4.9 Hybrid cell</h3>
+<blockquote class="spec-quote">In addition to normal cell reselection rules, the UE shall use an autonomous search function to detect at least previously visited hybrid cells whose CSG ID and associated PLMN identity is in the UE's CSG whitelist according to the performance requirements specified in [10]. The UE shall treat detected hybrid cells as CSG cells if the CSG ID and associated PLMN identity of the hybrid cell is in the UE's CSG whitelist and as normal cells otherwise.
+<span class="cite">— TS 36.304 v10.9.0 §5.2.4.9 · <a href="../../specs/4G/ts_136304v100900p.pdf#page=26">PDF p.26</a></span></blockquote>
+<pre class="asn">Hybrid cell을 찾았다
+<span class="k">if</span>   그 셀의 CSG ID와 PLMN이 내 whitelist에 <span class="h">있다</span>   →  <span class="h">CSG cell처럼</span> 다룬다 (§5.2.4.8의 우대)
+<span class="k">else</span>                                               →  <span class="h">보통 셀처럼</span> 다룬다 (순위와 문턱 규칙)</pre>
+<p>Hybrid cell은 누구나 쓸 수 있지만 회원을 우대하는 셀입니다. 그래서 회원에게는 CSG cell, 비회원에게는 보통 셀입니다. 비회원 CSG cell과 달리 비회원도 camp할 수 있습니다.</p>
+<p><span class="check diff">확인하지 못함</span> "[10]의 performance requirements", 곧 TS 36.133이 autonomous search에 요구하는 내용(얼마나 빨리 찾아야 하는지 등)은 TS 36.133을 받아 두지 않아 확인하지 못했습니다.</p>
+<p><span class="check new">더 알기</span> SIB4의 <i>csg-PhysCellIdRange</i>는 "Set of physical cell identities reserved for CSG cells on the frequency"입니다. 망이 CSG cell용으로 떼어 둔 PCI 범위를 알려 주는 것입니다. 받은 뒤 24시간 동안, 같은 primary PLMN의 셀에 camp해 있는 동안 유효합니다(TS 36.331 SIB4 필드 설명, <a href="../../specs/4G/ts_136331v102200p.pdf#page=155">PDF p.155</a>). §5.2.4.6의 "may exclude all CSG cells that are known by the UE to be not allowed"와 이어지는 정보입니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 순위를 건너뛰는 예외</span>
+<p class="q">Q. CSG cell의 주파수에 높은 순위를 주면 보통 규칙만으로 될 텐데, 왜 "autonomous search"와 "순위와 상관없이"라는 예외를 따로 만들었을까?</p>
+<p>순위는 <b>방송</b>이라 그 셀의 모든 단말에게 같습니다. 그런데 CSG cell은 <b>단말마다 뜻이 다릅니다</b>. 회원에게는 가장 가고 싶은 셀이고(집에 놓인 소형 기지국), 비회원에게는 쓸 수 없는 셀입니다. 방송 순위 하나로는 이 차이를 나타낼 수 없습니다.</p>
+<table>
+  <tr><th>보통 규칙만 썼다면</th><th>생기는 문제</th></tr>
+  <tr><td>CSG 주파수에 높은 순위를 방송</td><td>비회원 단말까지 그 주파수를 늘 측정하고, 쓸 수 없는 셀로 옮기려다 실패하기를 되풀이합니다</td></tr>
+  <tr><td>CSG 주파수에 낮은 순위를 방송</td><td>회원 단말은 macro 셀이 나빠지기 전에는 그 주파수를 측정하지도 않습니다. 집에 들어와도 자기 기지국을 쓰지 못합니다</td></tr>
+  <tr><td>macro 셀이 CSG cell을 이웃으로 방송</td><td>개인이 사서 놓고 옮기고 끄는 기지국을 사업자가 macro 셀마다 목록에 넣어 관리해야 합니다</td></tr>
+</table>
+<p>그래서 "누구에게 해당하는가"는 단말 안의 whitelist로, "언제 어디서 찾는가"는 단말 구현으로 넘겼습니다. 단말은 자기 CSG cell이 어디 있는지 기억해 둘 수 있으니("previously visited") 그 근처에서만 찾으면 됩니다. whitelist가 비었으면 끄라는 문장은 비회원의 배터리를 지키는 장치입니다.</p>
+<p>예외에도 한계는 둡니다. "그 주파수에서 1위일 때만"입니다. 회원이라고 해서 더 센 macro 셀 옆의 약한 CSG cell에 붙게 하면 간섭이 생깁니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 200" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="52" font-weight="700" fill="#2e8b57">회원 단말</text>
+  <text x="14" y="70" font-size="12" fill="#5f6670">whitelist에 있음</text>
+  <rect x="170" y="30" width="180" height="50" rx="12" fill="#eef4fb" stroke="#2f6fb3"/><text x="184" y="49" font-size="11.5" fill="#2f6fb3">macro F1 · 순위 5</text>
+  <g><rect x="390" y="30" width="180" height="50" rx="12" fill="#f4effb" stroke="#7a4bb5"/><text x="556" y="49" text-anchor="end" font-size="11.5" fill="#7a4bb5">CSG F2 · 순위 2</text></g>
+  <line x1="332" y1="66" x2="408" y2="66" stroke="#2e8b57" stroke-width="1.8" stroke-dasharray="5 4" opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;1;0.18;0.18" keyTimes="0;0.3;0.5;1"/></line>
+  <circle cx="320" cy="66" r="9" fill="#2e8b57"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="320;320;420;420" keyTimes="0;0.45;0.55;1"/></circle>
+  <text x="585" y="52" font-size="12.5" font-weight="700" fill="#2e8b57">순위가 낮아도 재선택</text>
+  <text x="585" y="70" font-size="12" fill="#5f6670">그 주파수 1위일 때</text>
+  <text x="14" y="142" font-weight="700" fill="#5f6670">비회원 단말</text>
+  <text x="14" y="160" font-size="12" fill="#5f6670">whitelist가 비어 있음</text>
+  <rect x="170" y="120" width="180" height="50" rx="12" fill="#eef4fb" stroke="#2f6fb3"/><text x="184" y="139" font-size="11.5" fill="#2f6fb3">macro F1 · 순위 5</text>
+  <g opacity="0.35"><rect x="390" y="120" width="180" height="50" rx="12" fill="#f4effb" stroke="#7a4bb5"/><text x="556" y="139" text-anchor="end" font-size="11.5" fill="#7a4bb5">CSG F2 · 순위 2</text></g>
+  <circle cx="320" cy="156" r="9" fill="#9aa3ad"/>
+  <text x="585" y="142" font-size="12.5" font-weight="700" fill="#5f6670">찾지 않음</text>
+  <text x="585" y="160" font-size="12" fill="#5f6670">macro에 머묾</text>
+</svg>
+<figcaption>움직이는 그림: 같은 자리의 두 단말. 회원 단말은 autonomous search(점선)로 자기 CSG cell을 찾아 옮기고, 비회원 단말은 찾지도 옮기지도 않습니다. 방송되는 순위(5와 2)는 둘에게 똑같습니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>찾는 방법을 규격으로 정하지 않고 단말 구현에 맡기면 어떤 점이 좋고 어떤 점이 걱정될까요?</li>
+  <li>5G의 CAG cell은 이런 우대를 두지 않았습니다(<a href="#gen">＋절</a>). 쓰임새가 어떻게 달라졌기에 그랬을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: autonomous search가 보통의 측정 규칙과 별개라는 것, CSG cell이 1위일 때 그 주파수를 가장 높은 순위로 보는 것과 같다는 것, 1위가 아닐 때 우대하지 않는 까닭이 간섭이라는 것은 메인 책 9.5.1절(p.194–195)에 있습니다. whitelist와 "per UE implementation"은 §5.2.4.8.1에 있습니다. 표의 세 가지 가정과 "방송 순위로는 단말마다 다른 뜻을 나타낼 수 없다"는 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏕️ 일상 비유 — 단골 "회원 전용 캠핑장"</span>
+<p>회원권(CSG whitelist)이 있는 사람은 지도에 표시된 일반 캠핑장만 보지 않습니다. <b>전에 가 본 회원 전용 캠핑장</b>이 근처에 있는지 따로 살핍니다(autonomous search). 찾으면 그 길의 등급이 낮아도 그리로 갑니다. 단, 그 길에서 <b>그곳이 제일 좋을 때만</b>입니다. 회원권이 한 장도 없으면 이 살피기를 아예 하지 않습니다. 이미 회원 전용 캠핑장에 있다면 다른 회원 전용 캠핑장을 굳이 찾아다닐 의무는 없습니다. "누구나 오세요, 회원은 우대"(Hybrid)라고 쓴 곳은 회원에게는 회원 전용처럼, 나머지에게는 일반 캠핑장처럼 보입니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=205">메인 책 p.194–196</a> (9.5.1 Mobility in RRC_IDLE)</span>
+<p>메인 책은 CSG 재선택을 2장이 아니라 <b>9장(Home eNB)</b>에서 다룹니다. 찾기 → 재선택 평가 → suitable 확인 → 실패 처리의 네 단계(Fig 9.5)로 설명합니다.</p>
+<p><span class="check ok">일치</span> 같은 주파수면 보통의 규칙, 다른 주파수면 그 주파수에서 1위일 때 순위와 상관없이 재선택. 책은 이것을 "suitable한 CSG cell이 1위인 동안 그 주파수를 <b>가장 높은 순위로 여기는 것</b>과 같다"고 풉니다. 1위가 아닐 때 우대하지 않는 까닭은 1위가 아닌 셀에 camp하면 생기는 간섭을 막기 위해서라고 설명합니다.</p>
+<p><span class="check diff">헷갈리기 쉬운 곳</span> 책은 이 동작이 "지금 serving 셀이 CSG cell이든 보통 셀이든 똑같이 적용된다"고 씁니다. 원문은 두 경우를 절로 나누고 낱말을 달리 씁니다. 보통 셀에서는 <b>shall</b> reselect(§5.2.4.8.1), CSG cell에서는 <b>may</b> reselect(§5.2.4.8.2)입니다.</p>
+<p><span class="check diff">책에 빠진 디테일</span> whitelist가 비면 autonomous search를 <b>꺼야 한다</b>는 문장, "적어도 전에 가 본" 셀이 대상이라는 한정은 원문에 있습니다. 반대로 책 9.5.1.3절의 "whitelist의 CSG ID는 모두 같은 순위이므로 여러 개가 보이면 단말 구현이 고른다"는 설명은 원문의 "reselect to <b>one of</b> the detected cells"를 풀어 준 것입니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 무선 노트</span>
+<ul>
+  <li>CSG whitelist, 수동 CSG 선택, 등록 거절 cause #25는 <a href="u08-ta-registration-csg.html">단원 8</a>에서 읽습니다.</li>
+  <li>suitable이 아닌 CSG cell이 1위로 뽑혔을 때의 처리는 이 단원 <a href="#s4">6.4절</a>(§5.2.4.4의 마지막 문단)입니다.</li>
+  <li>[19]는 TS 25.304입니다. 참고 문헌 목록에서 [8]과 [19]가 같은 문서를 가리킵니다.</li>
+</ul>
+</div>
+
+<!-- ============================ gen ============================ -->
+<h2 id="gen"><span class="num">＋</span>최신판 · 5G · 3G와 비교</h2>
+
+<div class="block ref"><span class="tag">📚 같은 절이 그 뒤 어떻게 바뀌었나</span>
+<h3>TS 36.304 v19.3.0 — LTE 최신판</h3>
+<p>절 번호와 뼈대는 그대로입니다. 문장이 더해지거나 고쳐졌습니다.</p>
+<blockquote class="spec-quote">If <i>threshServingLowQ</i> is provided in <i>SystemInformationBlockType3</i> and more than 1 second has elapsed since the UE camped on the current serving cell and if the measurements are not performed using RSS as specified in [10], cell reselection to a cell on a higher priority E-UTRAN frequency or inter-RAT frequency than the serving frequency shall be performed if:<br>
+- A cell of a higher priority EUTRAN, NR or UTRAN FDD RAT/ frequency fulfils Squal &gt; Thresh<sub>X, HighQ</sub> during a time interval Treselection<sub>RAT</sub>; or<br>
+- A cell of a higher priority UTRAN TDD, GERAN or CDMA2000 RAT/ frequency fulfils Srxlev &gt; Thresh<sub>X, HighP</sub> during a time interval Treselection<sub>RAT</sub>.
+<span class="cite">— TS 36.304 v19.3.0 §5.2.4.5 · <a href="../../specs/4G/ts_136304v190300p.pdf#page=35">PDF p.35</a></span></blockquote>
+<ul>
+  <li><span class="check new">그 뒤 바뀜</span> <b>1초 조건이 문장 앞머리로</b> 올라갔습니다. Rel-10의 "…; or …; and 1 second"가 헷갈리던 것을 정리한 꼴입니다. 대상 RAT에 <b>NR</b>이 더해져, RSRQ 방식의 대상이 "EUTRAN, NR or UTRAN FDD"가 되었습니다.</li>
+  <li><span class="check new">그 뒤 바뀜</span> §5.2.4.4의 <b>inter-RAT 셀</b> 문단이 달라졌습니다. Rel-10은 "shall not consider <b>this cell</b>"이었는데, v19.3.0은 "shall not consider <b>this cell and other cells on the same frequency</b> as candidates for reselection for a maximum of 300s"입니다(<a href="../../specs/4G/ts_136304v190300p.pdf#page=35">PDF p.35</a>). 메인 책 p.44의 "inter-RAT이면 그 셀만"은 Rel-10 기준의 설명입니다.</li>
+  <li><span class="check new">그 뒤 추가</span> §5.2.4.4에 "not suitable <b>for a CN type</b>"이라는 말이 들어갔습니다. LTE 셀이 EPC와 5GC에 모두 붙을 수 있게 되어서입니다. "PLMNs with associated access technology restrictions" 때문에 못 쓰는 경우의 300초 규칙도 생겼습니다.</li>
+  <li><span class="check new">그 뒤 추가</span> §5.2.4.5에 <b>GERAN/UTRAN으로의 부적절한 재선택을 막는 보호</b>가 생겼습니다. 이를 지원하는 단말은 방송된 Thresh<sub>Serving, LowP</sub>가 6 dB보다 크면 6 dB로, SIB1의 Q-RxLevMin이 −116 dBm보다 높으면 −116 dBm으로 놓고 평가합니다(<a href="../../specs/4G/ts_136304v190300p.pdf#page=36">PDF p.36</a>). 가짜 기지국이 문턱을 높게 방송해 단말을 2G/3G로 떨어뜨리는 것을 어렵게 하는 장치로 읽힙니다(원문은 목적을 적지 않습니다).</li>
+  <li><span class="check new">그 뒤 추가</span> §5.2.4.6의 변수 목록에 <b>Qoffset<sub>temp</sub></b>(셀에 잠시 적용하는 offset, TS 36.331)와 <b>Qoffset<sub>SCPTM</sub></b>(SC-PTM 주파수에 적용하는 offset)이 더해졌습니다. NB-IoT용 규칙과 §5.2.4.6a(enhanced coverage에서의 재선택), §5.2.4.10(Inter-frequency Redistribution)도 새로 생겼습니다.</li>
+  <li><span class="check new">그 뒤 바뀜</span> CSG 절의 낱말이 "CSG whitelist" → "<b>Permitted CSG list</b>", "allowed CSG cells" → "<b>CSG member cells</b>"로 바뀌었습니다. 규칙은 같습니다.</li>
+  <li><span class="check diff">확인하지 못함</span> v19.3.0의 R<sub>s</sub>, R<sub>n</sub> <b>식 자체</b>는 PDF에 그림으로 들어 있어 텍스트로 확인하지 못했습니다. 변수 목록에 새 offset 둘이 있다는 것까지만 확인했습니다. 식은 <a href="../../specs/4G/ts_136304v190300p.pdf#page=36">PDF p.36–37</a>에서 직접 보세요.</li>
+</ul>
+
+<h3>TS 38.304 v19.3.0 — 5G</h3>
+<blockquote class="spec-quote">R<sub>s</sub> = Q<sub>meas,s</sub> + Q<sub>hyst</sub> - Qoffset<sub>temp</sub><br>
+R<sub>n</sub> = Q<sub>meas,n</sub> - Qoffset - Qoffset<sub>temp</sub><br>
+…<br>
+If <i>rangeToBestCell</i> is configured, then the UE shall perform cell reselection to the cell with the highest number of beams above the threshold (i.e. <i>absThreshSS-BlocksConsolidation</i>) among the cells whose R value is within <i>rangeToBestCell</i> of the R value of the highest ranked cell. If there are multiple such cells, the UE shall perform cell reselection to the highest ranked cell among them.
+<span class="cite">— TS 38.304 v19.3.0 §5.2.4.6 · <a href="../../specs/5G/ts_138304v190300p.pdf#page=31">PDF p.31–32</a></span></blockquote>
+<table>
+  <tr><th></th><th>LTE Rel-10 (36.304)</th><th>5G (38.304 v19.3.0)</th></tr>
+  <tr><td>R 식</td><td>R<sub>s</sub> = Q<sub>meas,s</sub> + Q<sub>Hyst</sub><br>R<sub>n</sub> = Q<sub>meas,n</sub> − Qoffset</td><td>양쪽에 − Qoffset<sub>temp</sub>가 더 있음</td></tr>
+  <tr><td>누구로 옮기나</td><td>R로 1위인 셀</td><td><i>rangeToBestCell</i>이 없으면 1위 셀. 있으면 1위와 R 차이가 그 범위 안인 셀들 가운데 <b>문턱을 넘는 beam이 가장 많은</b> 셀</td></tr>
+  <tr><td>순위가 다를 때의 틀</td><td><i>threshServingLowQ</i>의 유무로 Squal / Srxlev 갈림. 높은 순위는 문턱 하나, 낮은 순위는 문턱 둘</td><td>같은 틀. RSRQ 방식의 대상은 "NR or EUTRAN"뿐</td></tr>
+  <tr><td>두 시간 조건</td><td>Treselection<sub>RAT</sub>, camp 뒤 1초</td><td>같음</td></tr>
+  <tr><td>suitable이 아닐 때</td><td>E-UTRA 셀: 주파수 전체를 최대 300 s 제외</td><td>같은 300초. 이유에 CAG, SNPN이 더해짐. shared spectrum에서는 그 주파수의 다른 셀을 계속 볼 수 있음</td></tr>
+  <tr><td>회원 전용 셀</td><td>CSG cell: 다른 주파수에서 1위이면 순위와 상관없이 재선택</td><td>CAG cell: autonomous search는 선택이고, 결과가 기존 재선택 기준도 만족할 때만 따름(§5.2.4.10)</td></tr>
+</table>
+<p>5G는 한 셀이 여러 beam으로 방송하므로 "가장 센 셀" 말고 "쓸 만한 beam이 많은 셀"을 고를 길을 열어 둔 것이 가장 큰 차이입니다. CSG와 같은 우대(순위를 건너뛰는 재선택)는 CAG에는 없습니다. 38.304는 "UE shall follow the cell reselection criteria based on dedicated frequency priorities and only follow the autonomous cell search result if the result fulfils also the existing cell reselection criteria"라고 적습니다(<a href="../../specs/5G/ts_138304v190300p.pdf#page=38">PDF p.38</a>).</p>
+
+<h3>TS 25.304 v19.1.0 — 3G</h3>
+<blockquote class="spec-quote">The cell-ranking criterion R is defined by:<br>
+R<sub>s</sub> = Q<sub>meas,s</sub> + Qhyst<sub>s</sub> + Qoffmbms - Qoffset<sub>temp</sub><br>
+R<sub>n</sub> = Q<sub>meas,n</sub> - Qoffset<sub>s,n</sub> + Qoffmbms - TO<sub>n</sub> * (1 – L<sub>n</sub>) - Qoffset<sub>temp</sub>
+<span class="cite">— TS 25.304 v19.1.0 §5.2.6.1.4 Cell Reselection Criteria · <a href="../../specs/3G/ts_125304v190100p.pdf#page=30">PDF p.30</a></span></blockquote>
+<p>R criterion은 3G에서 온 것입니다. 3G의 식에는 HCS(계층 셀 구조)를 위한 항(TO<sub>n</sub>, L<sub>n</sub>)과 H criterion이 더 있습니다. LTE는 HCS를 버리고 <b>절대 순위</b>(§5.2.4.5)로 계층을 다루면서 R 식을 가장 단순한 꼴로 줄였습니다. 3G도 뒤에 절대 순위 방식(§5.2.6.1.4a)을 받아들였고, 같은 절 첫 문단이 "절대 순위가 있는 계층에는 5.2.6.1.4a를 쓴다"고 갈라 줍니다. 세대별 비교는 <a href="u10-comparison.html">단원 10</a>에서 자세히 합니다.</p>
+</div>
+
+<!-- ============================ summary ============================ -->
+<h2 id="summary"><span class="num">✔</span>핵심 정리 · 셀프 퀴즈</h2>
+<div class="key"><b class="t">단원 6을 한 문단으로</b>
+재선택 평가는 대상 주파수의 순위에 따라 셋으로 갈립니다. <b>같은 순위</b>(같은 주파수 포함)는 R criterion입니다. R<sub>s</sub> = Q<sub>meas,s</sub> + Q<sub>Hyst</sub>, R<sub>n</sub> = Q<sub>meas,n</sub> − Qoffset으로 줄을 세워 <b>1위 셀</b>로 갑니다. <b>높은 순위</b>는 대상이 Thresh<sub>X,High</sub>를 넘기만 하면 가고, <b>낮은 순위</b>는 serving이 Thresh<sub>Serving,Low</sub> 아래이고 대상이 Thresh<sub>X,Low</sub> 위일 때만 갑니다. SIB3에 <i>threshServingLowQ</i>가 있으면 이 문턱 비교를 Squal(RSRQ)로, 없으면 Srxlev(RSRP)로 합니다. 어느 경우든 조건이 <b>Treselection<sub>RAT</sub> 동안</b> 이어지고 <b>camp한 지 1초가 넘어야</b> 합니다. 뽑힌 셀이 금지 TA나 다른 PLMN이라 suitable이 아니면 E-UTRA는 <b>그 주파수 전체를 최대 300초</b> 뺍니다. 모든 파라미터는 serving 셀의 <b>SIB3~SIB8</b>에서 읽고, Srxlev 계열 문턱은 방송값 × 2입니다. 회원인 <b>CSG cell</b>은 다른 주파수에서 1위이면 순위와 상관없이 갑니다.</div>
+
+<details class="quiz"><summary>Q1. serving RSRP가 −100 dBm, 같은 주파수의 이웃 RSRP가 −97 dBm입니다. q-Hyst = dB4이고 이웃의 q-OffsetCell은 방송되지 않았습니다. 재선택합니까?</summary>하지 않습니다. R<sub>s</sub> = −100 + 4 = −96, R<sub>n</sub> = −97 − 0 = −97입니다. R<sub>n</sub> &lt; R<sub>s</sub>이므로 이웃이 serving보다 아래입니다. 이웃이 4 dB 넘게 세야 합니다(§5.2.4.6).</details>
+<details class="quiz"><summary>Q2. 높은 순위 주파수의 셀이 serving보다 20 dB 약합니다. 그래도 재선택할 수 있습니까?</summary>할 수 있습니다. 높은 순위로 가는 조건은 대상 셀의 Srxlev(또는 Squal)가 Thresh<sub>X, HighP</sub>(또는 Thresh<sub>X, HighQ</sub>)를 Treselection<sub>RAT</sub> 동안 넘는 것과 camp 뒤 1초뿐입니다. serving 셀의 세기는 조건에 없습니다(§5.2.4.5).</details>
+<details class="quiz"><summary>Q3. SIB3의 threshServingLow = 7, SIB5의 threshX-Low = 6이 방송됩니다. 실제 문턱은 각각 몇 dB입니까? threshX-LowQ-r9 = 6이면 몇 dB입니까?</summary>14 dB와 12 dB입니다. ReselectionThreshold는 "IE value * 2 [dB]"입니다. <i>threshX-LowQ-r9</i>는 ReselectionThresholdQ-r9이므로 ×2가 없어 6 dB입니다(TS 36.331 §6.3.4).</details>
+<details class="quiz"><summary>Q4. 낮은 순위 주파수의 셀이 Thresh<sub>X, LowP</sub>를 넉넉히 넘었습니다. serving의 Srxlev는 Thresh<sub>Serving, LowP</sub>보다 큽니다. 재선택합니까?</summary>하지 않습니다. 낮은 순위로 가려면 "serving이 Thresh<sub>Serving, LowP</sub> 아래"와 "대상이 Thresh<sub>X, LowP</sub> 위"가 둘 다 맞아야 합니다(§5.2.4.5).</details>
+<details class="quiz"><summary>Q5. 단말은 어떤 방송 정보를 보고 RSRQ(Squal) 방식으로 평가할지 RSRP(Srxlev) 방식으로 평가할지 정합니까? RSRQ 방식에서도 Srxlev로 평가하는 대상은 무엇입니까?</summary>SIB3에 <i>threshServingLowQ</i>가 있으면 RSRQ 방식, 없으면 RSRP 방식입니다. RSRQ 방식이어도 UTRAN TDD, GERAN, CDMA2000의 셀은 Srxlev와 Thresh<sub>X, HighP</sub> / Thresh<sub>X, LowP</sub>로 평가합니다. 다만 낮은 순위로 갈 때 serving 쪽 조건은 Squal &lt; Thresh<sub>Serving, LowQ</sub>입니다(§5.2.4.5).</details>
+<details class="quiz"><summary>Q6. R로 1위인 inter-frequency 셀로 옮기려고 보니 그 셀의 PLMN이 registered PLMN과 equivalent가 아닙니다. 단말은 무엇을 합니까? 그 셀이 비회원 CSG cell이었다면 무엇이 다릅니까?</summary>그 셀과 <b>같은 주파수의 다른 셀 전부</b>를 최대 300초 동안 재선택 후보에서 뺍니다. any cell selection 상태로 들어가거나 망이 그 주파수로 redirect하면 제한이 풀립니다. 비회원 CSG cell이었다면 <b>그 셀만</b> 빼고 같은 주파수의 다른 셀은 계속 후보로 봅니다(§5.2.4.4, Rel-10).</details>
+<details class="quiz"><summary>Q7. whitelist에 CSG가 있는 단말이 순위 5인 주파수의 보통 셀에 camp해 있습니다. 순위 2인 주파수에서 회원인 CSG cell을 찾았습니다. 어떤 조건이면 그 셀로 갑니까?</summary>그 CSG cell이 suitable이고 <b>그 주파수에서 highest ranked</b>이면 갑니다. "irrespective of the frequency priority"이므로 순위가 낮은 것은 문제가 되지 않고, Thresh<sub>Serving, Low</sub> 조건도 따지지 않습니다(§5.2.4.8.1).</details>
+
+<div class="pager"><a href="u05-reselection-priorities.html">← 단원 5 Cell 재선택 ①</a><a href="u07-reservation-access.html">단원 7 셀 예약과 접속 제한 →</a></div>
+</main></div></body></html>
