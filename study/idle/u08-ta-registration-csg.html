@@ -32,6 +32,7 @@
   <div class="legend">
     <span class="l-spec">📜 ① spec 원문과 풀이</span>
     <span class="l-why">🤔 왜 이렇게 만들었을까</span>
+    <span class="l-trade">⚖️ 무엇이 모자라서 무엇을 내줬나</span>
     <span class="l-analogy">🏕️ ② 일상 비유 + 삽화</span>
     <span class="l-book">📖 ③ 책에서는 어떻게 설명하나</span>
     <span class="l-ref">📚 ④ 관련 spec · 다른 세대 · 최신판</span>
@@ -428,6 +429,24 @@ For all cases except case b, the UE shall set the EPS update type IE to "TA upda
 <p class="basis"><b>근거</b>: TAI list가 잦은 TAU의 시그널링 부하를 줄이려고 Rel-8에 들어왔다는 점은 메인 책 p.34에, 경계에서의 반복 등록 문제는 TS 23.122 §3.3(<a href="../../specs/4G/ts_123122v100500p.pdf#page=14">PDF p.14</a>)에, 최대 16개는 TS 24.301 §9.9.3.33에 있습니다. 2G/3G의 등록 영역이 location area와 routing area라는 점은 TS 43.022 정의(8장 끝 비교)에 있습니다. "경계가 단말 뒤로 물러난다", "단말마다 크기를 다르게"는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — Paging을 조금 더 쓰고 TAU를 줄인다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>등록(TAU) 신호. 한 번에 연결 하나가 들고, 경계에서는 되풀이됩니다</div>
+  <div class="spare"><b>남는 것</b>Paging을 보낼 자리와 MME의 기억 공간. 자주 움직이지만 착신은 드문 단말이라면 넓게 불러도 쌉니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>셀 → TA → TAI list로 <b>층을 쌓아</b>, 작은 이동은 아래층에서 끝냅니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-7">🧭 6.7절 Hierarchy</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>착신 때 부를 범위가 넓어집니다. bottleneck이 TAU에서 <b>Paging</b>으로 옮겨 갑니다. 그래서 목록은 TAI 16개에서 멈추고, 크기는 MME가 단말마다 고릅니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>다섯 번 움직이는 동안의 TAU (5회 → 2회)</span><div class="g"><i style="--from:100%;--to:40%"></i></div></div>
+  <div class="spare"><span>MME가 단말마다 적어 두는 TA (1개 → 3개)</span><div class="g"><i style="--from:33%;--to:100%"></i></div></div>
+  <div class="paid"><span>착신 때 부르는 범위 (TA 1개 → 3개)</span><div class="g"><i style="--from:33%;--to:100%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 숫자는 위 계산 예(목록에 TA 셋)의 것입니다. 앞쪽은 목록에 TA가 하나뿐일 때입니다.</p>
+<p>저울은 단말마다 다르게 기웁니다. 하루 종일 책상 위에 있는 단말은 TAU가 거의 없으니 목록이 짧을수록 이득입니다. 기차 안의 단말은 길수록 이득입니다. 2G/3G의 "영역 하나"는 이 저울을 모두에게 같은 자리에 고정했고, LTE는 <b>단말마다 따로</b> 맞추게 했습니다.</p>
+<p>등록을 왜 하는지(나라 전체에서 부르지 않으려고)는 이 단원 첫머리의 <a href="#why-register">🤔 블록</a>이 먼저 답했습니다. 여기서는 그 크기를 정합니다.</p>
+<p class="basis"><b>근거</b>: TA의 크기가 Paging 부하와 TAU 신호의 trade-off라는 것은 <a href="../../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=235">참고 C p.214–215</a>에, 최대 16개는 TS 24.301 §9.9.3.33(<a href="../../specs/4G/ts_124301v101500p.pdf#page=259">PDF p.259</a>)에 있습니다. 단말별 유불리의 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — "이 구역들 안에서는 신고 없이 다니세요"</span>
 <p>본사는 신고를 받을 때마다 "<b>신고 없이 다녀도 되는 구역 목록</b>"을 새로 적어 줍니다. 목록 밖 구역에 텐트를 치면 다시 신고합니다. 본사가 새 목록에 방금 떠나온 구역을 넣어 주면, 경계에서 왔다 갔다 해도 신고가 반복되지 않습니다.</p>
 <figure class="illu">
@@ -578,6 +597,24 @@ If ISR is not activated, the network behaviour upon expiry of the mobile reachab
   <li>연결 중에 타이머를 멈추는 대신 계속 돌리면 어떤 쓸모없는 일이 생길까요?</li>
 </ul>
 <p class="basis"><b>근거</b>: 주기적 TAU가 availability를 알리는 것이고, mobile reachable timer가 기본 4분 길며, 만료 때 망이 보통 Paging을 멈춘다는 점은 TS 24.301 §5.3.5에 있습니다. T3412 extended value IE가 있다는 점도 같은 절에 있습니다. 표의 세 문제와 "4분은 여유"라는 설명은 <b>이 노트의 공학적 해석</b>입니다. spec은 4분의 이유를 적지 않습니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 가끔 안부를 보내고 유령을 지운다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>사라진 단말에게 쓰는 Paging과 MME의 기억 공간. 배터리가 꺼진 단말은 "나 간다"고 말하지 못합니다</div>
+  <div class="spare"><b>남는 것</b>조용한 단말의 짧은 연결 한 번. 54분에 한 번이면 드뭅니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>등록에 <b>유효 기간</b>을 붙이고, 살아 있는 쪽이 갱신합니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-10">🧭 6.10절 Soft State</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>멀쩡한데 조용한 단말이 배터리를 씁니다. 그리고 사라진 것을 <b>최대 58분</b> 뒤에야 압니다. 몇 해를 건전지로 버티는 기기에서는 이 안부가 새 bottleneck이 됩니다(<a href="u10-comparison.html#s8">10.8절</a>의 PSM)</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>사라진 단말을 부르는 헛된 Paging</span><div class="g"><i style="--from:85%;--to:12%"></i></div></div>
+  <div class="spare"><span>조용한 단말의 안부 연결</span><div class="g"><i style="--from:2%;--to:25%"></i></div></div>
+  <div class="paid"><span>사라진 것을 모르는 시간 (최대 58분)</span><div class="g"><i style="--from:3%;--to:40%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 58분은 default 값(54분 + 4분)입니다. 막대 길이는 예시입니다.</p>
+<p>셋째 막대는 조심해서 읽어야 합니다. 안부가 아예 없다면 망은 <b>영영</b> 모릅니다. 착신이 왔는데 답이 없을 때에야 짐작합니다. 58분은 늦은 것이 아니라 "모르는 시간에 끝을 정한" 값입니다.</p>
+<p>값을 줄이는 요령도 들어 있습니다. 연결할 때마다 시계를 처음으로 돌리므로, 자주 쓰는 단말은 안부를 거의 보내지 않습니다. 이미 한 통신이 안부를 대신합니다.</p>
+<p class="basis"><b>근거</b>: 54분(default), 4분, 타이머가 다시 시작되는 때는 TS 24.301 §5.3.5(<a href="../../specs/4G/ts_124301v101500p.pdf#page=54">PDF p.54–55</a>)와 Table 10.2.1(<a href="../../specs/4G/ts_124301v101500p.pdf#page=286">PDF p.286</a>)에 있습니다. 자원의 이름 붙이기와 "안부"의 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — "별일 없어도 가끔 전화하세요"</span>
@@ -736,6 +773,23 @@ Each list shall accommodate 40 or more TAIs. When the list is full and a new ent
   <li>금지 목록을 전원을 꺼도 남게 하면 무엇이 좋아지고 무엇이 나빠질까요? "forbidden PLMNs" 목록은 SIM에 남는데(TS 23.122 §3.1), TA 목록은 왜 다르게 했을까요?</li>
 </ul>
 <p class="basis"><b>근거</b>: 반복 시도를 막으려고 목록을 둔다는 점은 TS 23.122 §3.1, §3.2(<a href="../../specs/4G/ts_123122v100500p.pdf#page=12">PDF p.12</a>, p.14)에 있습니다. 두 목록이 AS에 주는 효과의 차이는 36.304 §4.3에, 12~24시간은 TS 24.301 §5.3.2에 있습니다. "cause가 하나뿐이라면" 표와 "가입 조건이 바뀌었을 수 있어서 지운다"는 설명은 <b>이 노트의 공학적 해석</b>입니다. spec은 12~24시간의 이유를 적지 않습니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 한 번 거절당한 곳을 적어 둔다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>연결과 신호. 안 되는 TA에 들어갈 때마다 연결을 맺고 TAU를 보내고 거절을 받습니다</div>
+  <div class="spare"><b>남는 것</b>단말의 기억 공간. TAI 하나가 5 octet이니 40개라도 <b>200 octet</b>입니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>답을 <b>기억해 두고</b> 같은 질문을 다시 보내지 않습니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-6">🧭 6.6절 Locality</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>기억이 낡습니다. 그사이 로밍 계약이 바뀌어 허용되더라도 단말은 시도하지 않습니다. 그래서 12~24시간마다 지웁니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>같은 TA에서 거절되는 TAU</span><div class="g"><i style="--from:90%;--to:10%"></i></div></div>
+  <div class="spare"><span>단말의 기억 공간 (40개 = 200 octet)</span><div class="g"><i style="--from:1%;--to:8%"></i></div></div>
+  <div class="paid"><span>이미 풀렸는데도 피하는 시간</span><div class="g"><i style="--from:2%;--to:40%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 막대 길이는 예시입니다.</p>
+<p>"된다"가 아니라 <b>"안 된다"를 저장하는 cache</b>입니다. cache에는 늘 낡음이 따라옵니다. 지우는 주기가 짧으면 헛된 시도가 늘고, 길면 풀린 뒤에도 오래 피합니다. 40개가 넘으면 가장 오래된 것부터 지우는 규칙도 cache와 같습니다.</p>
+<p class="basis"><b>근거</b>: "40 or more TAIs", 오래된 것부터 삭제, 12~24시간은 TS 24.301 §5.3.2(<a href="../../specs/4G/ts_124301v101500p.pdf#page=53">PDF p.53</a>)에 있습니다. 5 octet은 TAI의 PLMN 3 octet + TAC 2 octet이고(<a href="#s2">8.2절</a>), 200 octet은 이 노트의 셈입니다. cache로 본 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 본사가 "안 됩니다"라고 할 때의 다섯 가지 말</span>
@@ -904,6 +958,23 @@ a) The NAS shall not include this CSG ID and the associated PLMN in the CSG whit
 <p class="basis"><b>근거</b>: 필드의 위치와 크기는 TS 36.331 ASN.1에, 세 종류의 셀을 구별하는 조합은 36.304 §3.1 정의에, 이름이 "human readable name"이라는 점은 36.304 §3.1의 HNB Name 정의(<a href="../../specs/4G/ts_136304v100900p.pdf#page=9">PDF p.9</a>)에 있습니다. "쓰이는 때가 달라서 SIB를 나누었다"는 설명과 표의 문제들은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 늘 읽는 것은 작게, 가끔 읽는 것은 멀리</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>SIB1의 자리. 셀을 평가하는 모든 단말이 읽으므로 1 bit도 모두의 시간입니다</div>
+  <div class="spare"><b>남는 것</b>사람이 손으로 고를 때의 시간. 그때는 조금 더 걸려도 됩니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>흔한 경우(자동 비교)에 필요한 <b>28 bit만</b> 앞에 두고, 드문 경우의 이름은 SIB9로 보냅니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-6">🧭 6.6절 Common Case</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>수동으로 찾을 때는 셀마다 SIB9까지 더 읽어야 합니다. 이 느린 길의 값은 <a href="#s7">8.7절</a>의 수동 탐색이 냅니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>SIB1에 싣는 CSG 정보 (412 bit → 28 bit)</span><div class="g"><i style="--from:100%;--to:7%"></i></div></div>
+  <div class="spare"><span>SIB9로 옮긴 이름 (0 → 384 bit)</span><div class="g"><i style="--from:0%;--to:93%"></i></div></div>
+  <div class="paid"><span>수동으로 찾을 때 더 읽는 시간</span><div class="g"><i style="--from:3%;--to:40%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 앞의 둘은 이름이 최대 48 octet일 때의 크기입니다(부호화에서 덧붙는 bit는 뺐습니다). 셋째 막대의 길이는 예시입니다.</p>
+<p>방향이 반대인 예가 <a href="#s2">8.2절</a>의 TAC입니다. TAC는 camp를 정할 때마다 필요하므로 16 bit를 SIB1에 넣었습니다. 같은 저울로 하나는 안에, 하나는 밖에 두었습니다. 기준은 크기보다 <b>얼마나 자주, 누가 보는가</b>입니다.</p>
+<p class="basis"><b>근거</b>: 27 bit, BOOLEAN, 1~48 octet은 TS 36.331의 SIB1(<a href="../../specs/4G/ts_136331v102200p.pdf#page=142">PDF p.142</a>), CSG-Identity(<a href="../../specs/4G/ts_136331v102200p.pdf#page=208">PDF p.208</a>), SIB9(<a href="../../specs/4G/ts_136331v102200p.pdf#page=163">PDF p.163</a>)에 있습니다. 412 = 1 + 27 + 384는 이 노트의 셈입니다. 나눈 까닭은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 회원 전용 캠핑장의 팻말</span>
 <p>회원 전용 캠핑장의 입구 팻말(SIB1)에는 두 가지가 더 적혀 있습니다. "<b>회원 전용</b>"이라는 표시(csg-Indication)와 <b>회원 그룹 번호</b>(csg-Identity)입니다. 답사팀은 번호를 회원증 목록(whitelist)과 맞춰 봅니다. 번호는 사람이 외우기 어렵습니다. 그래서 안쪽 게시판(SIB9)에 "<b>김씨네 캠핑장</b>" 같은 이름(hnb-Name)을 따로 써 붙여 둡니다. 이름은 사람이 목록에서 고를 때만 읽습니다.</p>
 </div>
@@ -1017,6 +1088,23 @@ iv)  <span class="k">if</span> 등록 실패 <span class="k">or</span> 그 CSG�
   <li>HPLMN이 "Operator CSG list에 있는 것만 보여 줘라"로 설정하면 사용자는 무엇을 잃고 사업자는 무엇을 얻을까요?</li>
 </ul>
 <p class="basis"><b>근거</b>: 목록에 없는 CSG를 고르면 등록을 시도하고, ACCEPT를 받으면 Allowed CSG list에 더한다는 점은 TS 23.122 §4.4.3.1.3.2와 TS 24.301 §5.5.3.2.4에 있습니다. 망이 회원이 아닌 단말의 요청을 받아들여 임시 접속을 줄 수 있다는 설명은 메인 책 p.194에 있습니다. 표의 세 상황과 "닭과 달걀", "최소한의 구멍"은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 미리 맞추지 않고 필요할 때 묻는다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>단말의 목록을 늘 최신으로 맞춰 둘 관리와 신호. 누가 누구 집에 갈지는 미리 알 수 없습니다</div>
+  <div class="spare"><b>남는 것</b>그 자리에 있는 사람의 손과 몇 분의 시간</div>
+  <div class="tech"><b>맞바꾼 방법</b>"이 CSG는 된다"는 연결을 미리 정하지 않고 <b>쓰는 순간에</b> 망에 물어 맺습니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-8">🧭 6.8절 Binding</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>한 번 고르려면 지원하는 band의 모든 주파수를 훑어야 합니다. 거절될 수도 있는 등록을 한 번 보냅니다. 남용을 막는 일은 망의 확인과 cause #25가 맡습니다(<a href="#s5">8.5절</a>)</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>목록을 미리 맞추는 관리</span><div class="g"><i style="--from:80%;--to:20%"></i></div></div>
+  <div class="spare"><span>사람이 직접 고르는 수고</span><div class="g"><i style="--from:3%;--to:35%"></i></div></div>
+  <div class="paid"><span>주파수를 훑고 등록을 시도하는 시간</span><div class="g"><i style="--from:3%;--to:45%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 막대 길이는 예시입니다.</p>
+<p>값은 처음 한 번만 냅니다. 망이 허락하면 Allowed CSG list에 적히고, 다음부터는 자동 선택이 이어받습니다. 자주 가는 곳일수록 이득입니다.</p>
+<p class="basis"><b>근거</b>: 모든 주파수를 훑는 것은 36.304 §5.5.1(<a href="../../specs/4G/ts_136304v100900p.pdf#page=29">PDF p.29</a>)에, ACCEPT를 받으면 목록에 더하는 것은 TS 24.301 §5.5.3.2.4(<a href="../../specs/4G/ts_124301v101500p.pdf#page=107">PDF p.107</a>)에 있습니다. binding을 늦췄다는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 회원증이 없어도 "한 번 물어보기"</span>

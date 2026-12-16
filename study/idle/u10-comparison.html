@@ -33,6 +33,7 @@
   <div class="legend">
     <span class="l-spec">📜 ① spec 원문과 풀이</span>
     <span class="l-why">🤔 왜 이렇게 만들었을까</span>
+    <span class="l-trade">⚖️ 무엇이 모자라서 무엇을 내줬나</span>
     <span class="l-analogy">🏕️ ② 일상 비유 + 삽화</span>
     <span class="l-book">📖 ③ 책에서는 어떻게 설명하나</span>
     <span class="l-ref">📚 ④ 관련 spec · 다른 세대 · 최신판</span>
@@ -123,6 +124,23 @@ The present document also specifies cell selection and reselection processes app
   <li>2G 문서는 단말뿐 아니라 "the corresponding network functions"도 적습니다. 3G부터는 단말의 동작만 적습니다. 망의 동작을 규격에서 빼면 사업자와 장비 회사에는 무엇이 좋을까요?</li>
 </ul>
 <p class="basis"><b>근거</b>: 세대별 측정량의 이름과 "NAS part … is specified in TS 23.122"는 위에 인용한 각 문서의 Scope와 10.3절의 변수 표에 있습니다. 3G의 connected mode 재선택이 Idle 절차를 그대로 쓴다는 것은 TS 25.304 §5.4.3에 있습니다. "새로 쓰는 편이 쉽다", "다시 말을 걸 때 빠르다", multi-RAT에서 한 가지 기준이 필요하다는 설명은 spec에 적힌 문장이 아니라 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 기억을 들고 있을까, 다시 맺을까</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>다시 말을 걸 때의 신호와 시간. 조금씩 자주 주고받는 단말은 그때마다 연결을 새로 맺습니다</div>
+  <div class="spare"><b>남는 것</b>망의 기억 공간. 쉬는 단말의 연결 정보를 버리지 않고 둘 수 있습니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>곧 다시 쓸 것이라 보고 연결 정보를 <b>간직</b>합니다(CELL_PCH와 URA_PCH, RRC_INACTIVE) <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-6">🧭 6.6절 Locality</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>기억을 든 쪽이 단말을 찾아야 합니다. 그래서 5G는 RAN이 관리하는 구역(RNA)을 하나 더 두었습니다(<a href="#s5">10.5절</a>)</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>다시 연결할 때의 신호</span><div class="g"><i style="--from:85%;--to:25%"></i></div></div>
+  <div class="spare"><span>망이 간직하는 연결 정보</span><div class="g"><i style="--from:5%;--to:55%"></i></div></div>
+  <div class="paid"><span>RAN이 단말을 찾는 일</span><div class="g"><i style="--from:0%;--to:40%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 막대 길이는 예시입니다.</p>
+<p>이 저울은 세대마다 오갔습니다. 3G는 간직했고, 4G Rel-10은 상태를 둘로 줄여 간직하지 않았고, 5G는 다시 간직합니다. 4G가 택한 쪽은 <b>단순함</b>입니다. 망은 쉬는 단말의 무선 쪽 기억을 들지 않아도 됩니다. 그 대신 bottleneck이 "다시 연결하는 신호"로 옮겨 갔습니다.</p>
+<p class="basis"><b>근거</b>: 각 문서가 다루는 상태는 위 Scope 인용에, 3G의 세 상태에 대응하는 것이 E-UTRAN에 없다는 것은 <a href="../../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=239">참고 C p.218–219</a>에 있습니다. 오간 까닭의 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 캠핑 수칙의 네 가지 개정판</span>
@@ -383,6 +401,23 @@ Squal = Qqualmeas – (Qqualmin + Qqualminoffset) - Qoffsettemp
 <p class="basis"><b>근거</b>: 2G의 "in the absence of interference"와 downlink signalling failure는 TS 43.022 §3.6에 있습니다. RXLEV_ACCESS_MIN이 "the minimum signal that the operator wants the network to receive when being initially accessed"와 관계된다는 것도 같은 절에 있습니다. Qrxlevminoffset이 VPLMN에서 상위 PLMN을 찾을 때만 쓰인다는 것은 세 문서의 변수 표에 있습니다. 기지국과 단말의 전력 차이, 표의 "없으면 생기는 일", 핑퐁 방지라는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 모자란 것이 "세기"에서 "깨끗함"으로</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>나쁜 셀에 잘못 camp한 동안 잃는 시간과 Paging. 2G는 일단 camp한 뒤 해독 실패를 보고 알았습니다</div>
+  <div class="spare"><b>남는 것</b>단말의 측정 능력과 방송의 작은 자리(최소 품질 값)</div>
+  <div class="tech"><b>맞바꾼 방법</b>bottleneck이 바뀐 것을 따라 <b>재는 것도 바꿉니다</b>. 세기에 품질(Squal)을 더합니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-3">🧭 6.3절 Bottleneck</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>재는 값과 방송할 문턱이 늘어납니다. 게다가 품질은 이웃의 부하에 따라 흔들리므로, 한 번 잰 값이 오래 가지 않습니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>camp한 뒤에야 아는 나쁜 셀</span><div class="g"><i style="--from:70%;--to:15%"></i></div></div>
+  <div class="spare"><span>단말이 재는 것의 가짓수 (1 → 2)</span><div class="g"><i style="--from:50%;--to:100%"></i></div></div>
+  <div class="paid"><span>사업자가 정할 문턱 (1 → 2)</span><div class="g"><i style="--from:50%;--to:100%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 뒤의 두 막대는 세기 하나에서 세기와 품질 둘로 는 것입니다. 첫 막대의 길이는 예시입니다.</p>
+<p>2G 문서는 C1이 "in the absence of interference"일 때의 판단이라고 적습니다. 세기만 넉넉하면 된다고 본 것입니다. 이웃 셀이 같은 주파수를 함께 쓰면 세기가 남아도 간섭 때문에 못 듣습니다. 모자란 것이 바뀌었으니 식도 바뀌었습니다.</p>
+<p class="basis"><b>근거</b>: "in the absence of interference"는 TS 43.022 §3.6(<a href="../../specs/2G/ts_143022v190100p.pdf#page=13">PDF p.13</a>)에, 3G의 Squal은 TS 25.304 §5.2.3.1.2(<a href="../../specs/3G/ts_125304v190100p.pdf#page=23">PDF p.23</a>)에 있습니다. 품질 값이 흔들린다는 설명과 bottleneck의 이동은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 텐트 자리 점검표의 개정</span>
 <p>텐트를 치기 전의 점검표는 처음부터 두 줄이었습니다. "<b>안내방송이 들리는가</b>"(수신 세기가 최소 문턱을 넘는가)와 "<b>내 목소리가 사무소에 닿는가</b>"(내 송신 전력이 모자라면 감점). 1판은 여기에 "방송이 자꾸 끊기면 옮겨라"라는 사후 규칙을 따로 두었습니다. 2판부터는 그 규칙이 점검표의 세 번째 줄 "<b>잡음이 심하지 않은가</b>"(Squal)가 되었습니다. 그 뒤에 붙은 줄은 "다른 회사 구역에서 우리 회사 캠핑장을 찾을 때는 문턱을 조금 높여라"(Qrxlevminoffset)와 "방금 체크인에 실패한 캠핑장은 잠깐 감점하라"(Qoffsettemp)입니다.</p>
 <figure class="illu">
@@ -596,6 +631,23 @@ If rangeToBestCell is configured, then the UE shall perform cell reselection to 
 <p class="basis"><b>근거</b>: 3G가 세 가지 측정량으로 R을 계산한다는 것은 TS 25.304 §5.2.6.1.4(PDF p.33)에 있습니다. 2G의 PENALTY_TIME이 "prevent fast moving MSs from selecting the cell"을 위한 것이라는 점은 TS 43.022 §3.6에 있고, 우선순위를 주는 세 경로는 TS 36.304 §5.2.4.1에 있습니다. 2G §3.5.2가 "Operators may prefer a certain type of cell not to be selected unless it is the only suitable type"라고 적은 것이 사업자의 뜻을 말하는 문장입니다. 표의 세 문제, 재선택 직후의 비용, 빔이 가려진다는 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 정확한 순위를 내주고 측정을 아낀다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>모든 주파수와 RAT을 재는 배터리, 그리고 서로 다른 측정량을 한 줄로 맞추는 사업자의 수고</div>
+  <div class="spare"><b>남는 것</b>"가장 좋은 셀"이라는 정확도. Idle 단말에는 쓸 만한 셀이면 충분합니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>층을 먼저 고르고, 줄 세우기는 <b>층 안에서만</b> 합니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-7">🧭 6.7절 Hierarchy</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>모두가 같은 순위를 방송으로 받으므로 높은 층에 <b>한꺼번에 몰릴</b> 수 있습니다. 뒤에 Redistribution이 붙었습니다(<a href="#s8">10.8절</a>)</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>지금 셀이 좋을 때 재는 주파수</span><div class="g"><i style="--from:90%;--to:30%"></i></div></div>
+  <div class="spare"><span>포기한 "가장 좋은 셀"</span><div class="g"><i style="--from:3%;--to:40%"></i></div></div>
+  <div class="paid"><span>한 층에 몰리는 정도</span><div class="g"><i style="--from:15%;--to:60%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 막대 길이는 예시입니다.</p>
+<p>세대마다 줄 세우기에 쓰는 자원이 달라졌습니다. 2G는 셀 사이의 offset과 벌점으로 <b>숫자를 조율</b>했습니다. 3G는 세 가지 측정량을 한 줄에 놓느라 그 숙제가 더 커졌습니다. 4G는 숙제를 풀지 않고 비교 자체를 <b>없앴습니다</b>. 5G에서는 빔이 모자란 것이 되어, 세기를 조금 내주고 빔의 개수를 얻습니다(rangeToBestCell).</p>
+<p class="basis"><b>근거</b>: 3G가 세 측정량으로 R을 계산한다는 것은 TS 25.304 §5.2.6.1.4(<a href="../../specs/3G/ts_125304v190100p.pdf#page=30">PDF p.30–33</a>)에, 순위를 주는 길은 TS 36.304 §5.2.4.1(<a href="../../specs/4G/ts_136304v100900p.pdf#page=19">PDF p.19</a>)에, rangeToBestCell은 TS 38.304 §5.2.4.6(<a href="../../specs/5G/ts_138304v190300p.pdf#page=31">PDF p.31–32</a>)에 있습니다. 세대별 자원의 풀이는 <b>이 노트의 공학적 해석</b>입니다. 한 단말의 자리에서 본 맞바꿈은 <a href="u06-reselection-criteria.html#s2">6.2절</a>에 있습니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — "더 좋은 캠핑장"을 고르는 순위표의 개정</span>
 <figure class="illu">
 <svg viewBox="0 0 760 268" font-family="Malgun Gothic, sans-serif" font-size="13">
@@ -752,6 +804,23 @@ If rangeToBestCell is configured, then the UE shall perform cell reselection to 
   <li>2G/3G는 음성 쪽 구역(LA)과 데이터 쪽 구역(RA)을 따로 두었습니다. 구역이 둘이면 Paging과 신고에서 무엇이 두 번 일어날까요?</li>
 </ul>
 <p class="basis"><b>근거</b>: 경계에서 LR이 되풀이되면 "a heavy signalling load and increase the risk of a paging message being lost"라는 것은 TS 43.022 §3.4에 있습니다. Tracking Area의 크기가 Paging 부하와 TAU 시그널링 사이의 trade-off라는 것은 참고 C p.214에, TAI list가 TAU를 줄이려는 것이라는 점은 메인 책 p.34에 있습니다. 4G v19.3.0 §12가 "RAN paging (only applicable to RRC_INACTIVE state)"을 적습니다. "경계가 단말마다 달라진다"와 RNA를 둔 까닭의 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 같은 문제의 값을 누가 내나</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>경계에서 되풀이되는 위치 신고. 네 세대 모두 같습니다</div>
+  <div class="spare"><b>남는 것</b>세대마다 다릅니다. 2G는 신호 세기, 4G는 MME의 기억 공간과 Paging 자리, 5G는 RAN의 기억 공간</div>
+  <div class="tech"><b>맞바꾼 방법</b>망에 새겨진 경계 대신, 등록할 때 <b>단말마다 경계를 맺어</b> 줍니다(4G의 목록) <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-8">🧭 6.8절 Binding</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>단말마다 다른 목록을 망이 정하고 기억해야 합니다. 목록이 길수록 부르는 범위가 넓어집니다. 어느 크기가 좋은지 고르는 일이 MME의 새 숙제입니다(<a href="u08-ta-registration-csg.html#s3">8.3절</a>)</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>경계를 오갈 때의 신고</span><div class="g"><i style="--from:90%;--to:10%"></i></div></div>
+  <div class="spare"><span>단말마다 기억하는 TA (1개 → 최대 16개)</span><div class="g"><i style="--from:6%;--to:100%"></i></div></div>
+  <div class="paid"><span>착신 때 부르는 범위 (TA 1개 → 최대 16개)</span><div class="g"><i style="--from:6%;--to:100%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 목록에 TA를 하나만 넣을 때와 최대(16개)로 채울 때를 견주었습니다. 첫 막대의 길이는 예시입니다.</p>
+<p>2G의 CRH는 값을 <b>단말의 전파</b>로 냅니다. 다른 구역의 셀이 더 좋아도 CRH만큼은 참고 약한 셀에 남습니다. 4G의 목록은 그 값을 <b>망</b>으로 옮겼습니다. 단말은 구역 경계라고 더 참지 않고, 망이 더 기억하고 더 넓게 부릅니다. 망의 기억이 전파보다 싸진 쪽으로 저울이 옮겨 갔다고 볼 수 있습니다.</p>
+<p class="basis"><b>근거</b>: CRH는 TS 43.022 §3.4(<a href="../../specs/2G/ts_143022v190100p.pdf#page=11">PDF p.11</a>)에, TAI 16개는 TS 24.301 §9.9.3.33(<a href="../../specs/4G/ts_124301v101500p.pdf#page=259">PDF p.259</a>)에, 크기의 trade-off는 <a href="../../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=235">참고 C p.214</a>에 있습니다. 누가 값을 내는지의 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 본사에 신고하는 "구역"의 개정</span>
@@ -935,6 +1004,23 @@ A PO is a set of 'S*X ' consecutive PDCCH monitoring occasions where 'S' is the 
   <li>nB를 4T로 두면 주기 안에 Paging 자리가 많아지고 T/32로 두면 적어집니다. 가입자가 많은 도심 셀과 한적한 시골 셀은 각각 어느 쪽을 고를까요?</li>
 </ul>
 <p class="basis"><b>근거</b>: DRX가 "in order to reduce power consumption"이라는 것은 TS 25.304 §8.3과 TS 36.304 §7.1의 첫 문장에 있습니다. NR에서 같은 Paging이 "repeated in all transmitted beams"라는 것은 TS 38.304 §7.1에 있습니다. 표의 "이렇게 하지 않으면", Page Indicator를 "싼 신호"로 본 것, 임시 ID로 바꾼 까닭은 spec에 이유로 적힌 것이 아니라 <b>이 노트의 공학적 해석</b>입니다(ID 변경의 프라이버시 풀이는 무선 노트 2장에도 같은 해석으로 실려 있습니다).</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 싼 신호로 먼저 거르는 방법의 변천</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>드문 호출을 확인하느라 쓰는 수신 전력. 거의 매번 "내 호출 없음"입니다</div>
+  <div class="spare"><b>남는 것</b>3G는 표시용 채널(PICH)의 자리, 4G는 어차피 보내는 PDCCH</div>
+  <div class="tech"><b>맞바꾼 방법</b>흔한 경우(호출 없음)를 <b>가장 싸게</b> 끝냅니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-6">🧭 6.6절 Common Case</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>5G에서는 망이 단말이 어느 빔 아래에 있는지 모릅니다. 모든 빔으로 되풀이하느라 bottleneck이 단말의 전력에서 <b>downlink의 시간</b>으로 옮겨 갑니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>호출이 없을 때 읽는 양</span><div class="g"><i style="--from:80%;--to:12%"></i></div></div>
+  <div class="spare"><span>미리 거르는 작은 신호</span><div class="g"><i style="--from:2%;--to:20%"></i></div></div>
+  <div class="paid"><span>5G에서 Paging 한 번에 쓰는 자리 (빔 1개 → 8개)</span><div class="g"><i style="--from:12.5%;--to:100%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 셋째 막대는 SSB 8개, X = 1로 둔 예입니다(PO = S × X). 앞의 둘은 길이가 예시입니다.</p>
+<p>4G는 PICH라는 따로 둔 자리를 없애 채널을 줄였습니다. 값은 P-RNTI가 모두에게 같다는 데서 치릅니다. 남의 호출이어도 메시지를 끝까지 풀어야 합니다. 건전지로 오래 버텨야 하는 기기가 들어오자 이 값이 다시 비싸졌고, Wake Up Signal이라는 <b>싼 신호가 되돌아왔습니다</b>.</p>
+<p class="basis"><b>근거</b>: 3G의 Page Indicator는 TS 25.304 §8.3(<a href="../../specs/3G/ts_125304v190100p.pdf#page=53">PDF p.53</a>)에, S*X는 TS 38.304 §7.1(<a href="../../specs/5G/ts_138304v190300p.pdf#page=50">PDF p.50–51</a>)에, WUS는 TS 36.304 v19.3.0 §7.4(<a href="../../specs/4G/ts_136304v190300p.pdf#page=56">PDF p.56</a>)에 있습니다. 싸고 비쌈의 판단과 되돌아온 까닭은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 안내방송 시간표</span>
@@ -1183,6 +1269,23 @@ else<br>
 <p class="basis"><b>근거</b>: 각 기능의 절 번호와 문장은 위 표에 인용한 TS 36.304 v19.3.0 원문에 있습니다. PSM에서 "the UE need not perform any idle mode tasks"(§4.1), relaxed monitoring의 조건식(§5.2.4.12.1), Qrxlevmin_CE(§5.2.3.2), NB-IoT에 적용하지 않는 기능의 목록(§4.4), 보호 기능이 "AS security protected dedicated signalling"을 쓰고 6 dB와 -116 dBm의 상한을 둔다는 것(§5.2.4.5)은 원문 그대로입니다. "깨진 전제"와 "풀려는 문제" 칸, 그리고 절 번호를 지키는 까닭은 spec에 적힌 이유가 아니라 <b>이 노트의 공학적 해석</b>입니다. 각 기능을 누가 언제 제안했는지는 확인하지 않았습니다.</p>
 </div>
 
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 매일 충전이 사라지자 저울이 크게 기운다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>건전지의 에너지. 몇 해를 버텨야 하면 2.56초마다 깨는 것도 사치입니다</div>
+  <div class="spare"><b>남는 것</b>지연. 하루 한 번 보고하는 계량기는 몇 십 분 늦게 불려도 됩니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>기본 규칙은 그대로 두고 <b>끝에 덧붙여</b> 새 저울을 하나 더 놓습니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-13">🧭 6.13절 Extensibility</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>원할 때 바로 부를 수 없습니다. 그리고 문서가 복잡해집니다. 같은 문서가 35쪽에서 74쪽이 되었고, 구현과 시험도 가지마다 늘어납니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>1시간에 PO를 보러 깨는 구간</span><div class="g"><i style="--from:100%;--to:2%"></i></div></div>
+  <div class="spare"><span>부를 때까지 참는 시간 (2.56초 → 최대 약 43.7분)</span><div class="g"><i style="--from:1%;--to:100%"></i></div></div>
+  <div class="paid"><span>36.304의 쪽수 (35쪽 → 74쪽)</span><div class="g"><i style="--from:47%;--to:100%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 43.7분은 256 Hyper-frame × 10.24초, 쪽수는 두 판의 PDF 전체 쪽수입니다. 첫 막대의 길이는 예시입니다.</p>
+<p><a href="u09-broadcast-paging.html#s3">9.3절</a>의 T와 같은 맞바꿈이지만 눈금이 <b>약 1000배</b> 큽니다. 2.56초의 1024배가 43.7분입니다. 이만큼 기울이려면 SFN 한 바퀴(10.24초)로는 모자라 H-SFN이라는 새 시계가 필요했습니다. 단말이 깨어 있는 Paging Time Window 동안에는 옛 식을 그대로 씁니다.</p>
+<p class="basis"><b>근거</b>: T<sub>eDRX,H</sub>의 최댓값 256(NB-IoT는 1024)과 Paging Time Window는 TS 36.304 v19.3.0 §7.3(<a href="../../specs/4G/ts_136304v190300p.pdf#page=55">PDF p.55–56</a>)에 있습니다. 1024배는 이 노트의 셈입니다(256 × 10.24초 ÷ 2.56초). 맞바꿈의 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 같은 수칙의 증보판</span>
 <p>3판 수칙(36.304)은 새 판을 낼 때 <b>조항 번호를 바꾸지 않았습니다</b>. 대신 뒤에 장을 덧붙이고, 사이에는 "2의2", "6의2" 같은 가지 번호를 끼웠습니다. 덧붙은 내용은 대개 새 손님을 위한 것입니다. 한 달에 한 번만 깨어나는 손님(eDRX, PSM), 산 너머 깊은 골짜기에 텐트를 친 손님(enhanced coverage), 아주 작은 텐트만 가진 손님(NB-IoT), 그리고 새 본사(5GC)에 등록한 손님입니다. 처음부터 있던 손님의 규칙은 그대로입니다.</p>
 </div>
@@ -1253,6 +1356,31 @@ else<br>
   <li>위성 망(NTN)에서는 단말이 가만히 있어도 셀이 움직입니다. "구역 단위로 신고한다"는 뼈대는 그대로 쓸 수 있을까요?</li>
 </ul>
 <p class="basis"><b>근거</b>: 표 오른쪽의 뼈대가 네 세대에 공통이라는 것은 위 종합 표의 인용으로 확인했습니다. 왼쪽의 "바뀌지 않는 사정"과, 뼈대가 거기서 나온다는 설명은 어느 spec에도 이렇게 적혀 있지 않은 <b>이 노트의 공학적 해석</b>입니다. Idle mode가 왜 필요한가에 대한 더 자세한 풀이는 <a href="u01-overview.html#why-idle">단원 1의 첫 "왜" 블록</a>에 있습니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 세대마다 옮겨 다닌 bottleneck</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>배터리는 네 세대 내내 모자랐습니다. 그 위에 얹힌 모자란 것은 <b>세대마다 달랐습니다</b></div>
+  <div class="spare"><b>남는 것</b>계산과 기억 공간. 세대가 갈수록 단말에도 망에도 여유가 생겼다고 볼 수 있습니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>그때 <b>가장 모자란 것</b>을 찾고, 그때 남는 것으로 갚습니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-2">🧭 6.2절 자원과 제약</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>한 bottleneck을 풀면 다음 것이 드러납니다. 아래 표의 마지막 칸이 대개 다음 줄의 숙제입니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>그 세대가 푼 모자란 것</span><div class="g"><i style="--from:90%;--to:20%"></i></div></div>
+  <div class="spare"><span>계산과 기억의 쓰임</span><div class="g"><i style="--from:15%;--to:75%"></i></div></div>
+  <div class="paid"><span>새로 드러난 bottleneck</span><div class="g"><i style="--from:10%;--to:55%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 막대 길이는 예시입니다.</p>
+<table>
+  <tr><th>세대</th><th>그때 모자란 것</th><th>내준 것</th><th>옮겨 간 bottleneck</th></tr>
+  <tr><td><b>2G</b></td><td>구역 경계의 신고 신호</td><td>신호 세기. CRH만큼 덜 좋은 셀에 남습니다 (<a href="#s5">10.5절</a>)</td><td>경계가 모두에게 같습니다. 간섭은 camp한 뒤에야 압니다</td></tr>
+  <tr><td><b>3G</b></td><td>간섭 속의 품질, 호출을 확인하는 전력</td><td>더 많은 측정(Squal)과 따로 둔 표시 채널(PICH) (<a href="#s3">10.3절</a>, <a href="#s6">10.6절</a>)</td><td>서로 다른 측정량을 한 줄로 맞추는 일</td></tr>
+  <tr><td><b>4G</b></td><td>여러 주파수와 RAT을 재는 배터리, TAU 신호</td><td>가장 좋은 셀을 고르는 정확도, MME의 기억 (<a href="#s4">10.4절</a>, <a href="#s5">10.5절</a>)</td><td>한 층으로 몰림, 쉴 때마다 다시 맺는 연결</td></tr>
+  <tr><td><b>4G 최신판</b></td><td>몇 해를 버틸 건전지</td><td>지연. 최대 약 43.7분 (<a href="#s8">10.8절</a>)</td><td>바로 부를 수 없음, 문서의 복잡함</td></tr>
+  <tr><td><b>5G</b></td><td>다시 연결하는 시간, 빔이 닿는 방향</td><td>RAN의 기억과 빔마다 되풀이하는 시간 (<a href="#s1">10.1절</a>, <a href="#s6">10.6절</a>)</td><td>구역이 두 겹(TA와 RNA), downlink의 시간</td></tr>
+</table>
+<p>새 규격을 펼칠 때 이 표의 물음 셋을 그대로 쓸 수 있습니다. 지금 무엇이 모자란가, 무엇으로 갚았는가, 그래서 어디가 새로 막히는가.</p>
+<p class="basis"><b>근거</b>: 표의 장치들은 이 단원의 각 절에 인용한 원문에 있습니다. 세대마다 "모자란 것"을 하나둘로 고른 것과, 한 줄이 다음 줄의 숙제가 된다는 읽기는 <b>이 노트의 공학적 해석</b>입니다. 3GPP가 그렇게 적은 문장은 없습니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 네 판을 관통하는 캠핑의 순서</span>

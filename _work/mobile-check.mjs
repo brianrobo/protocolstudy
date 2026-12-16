@@ -20,6 +20,8 @@ for (const p of pages) {
   await send('Page.navigate', { url: `file:///${root}/study/${p}` }); await sleep(700);
   for (let i = 0; i < 40; i++) { const q = await send('Runtime.evaluate', { returnByValue: true, expression: `document.readyState === 'complete' && (!document.querySelector('main table') || !!document.querySelector('.tbl-wrap'))` }); if (q.result?.value) break; await sleep(250); }  // 큰 페이지: 표 감싸기가 끝날 때까지
   await sleep(400);
+  await send('Runtime.evaluate', { expression: `document.querySelectorAll('.fold-body[hidden]').forEach(b => b.removeAttribute('hidden'))` });  // 접힌 🤔⚖️ 블록도 펼쳐서 잼
+  await sleep(200);
   const r = await send('Runtime.evaluate', { returnByValue: true, expression: `(() => {
     const vw = document.documentElement.clientWidth, bad = [];
     for (const el of document.querySelectorAll('main *')) {

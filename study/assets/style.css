@@ -260,8 +260,9 @@ a.xlink.to-security { color: #0f7f86; }  a.xlink.to-idle { color: #7a4bb5; }  a.
 .block.trade > .tag::after { content: '책·spec 밖의 생각'; margin-left: 10px; padding: 1px 9px; border: 1px dashed currentColor; border-radius: 99px; font-size: .86em; font-weight: 600; white-space: nowrap; }
 .block.trade .basis { font-size: .88em; opacity: .85; margin-top: 10px; }
 .legend .l-trade { background: transparent; color: #a8611b; border: 1px dashed currentColor; }
-.swap { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; margin: 12px 0; }
+.swap { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; margin: 12px 0; }
 .swap > div { position: relative; border: 1.5px solid var(--sw); border-radius: 10px; padding: 9px 11px; font-size: .92em; line-height: 1.55; }
+.swap a.xlink { white-space: normal; border-radius: 12px; padding: 1px 6px; font-size: .84em; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
 .swap > div > b:first-child { display: block; color: var(--sw); font-size: .9em; margin-bottom: 3px; }
 .swap > div + div::before { content: '▶'; position: absolute; left: -19px; top: 50%; transform: translateY(-50%); color: #a8611b; font-size: 13px; animation: swap-pulse 2s infinite; }
 .swap .lack { --sw: #c0392b; }  .swap .spare { --sw: #2e8b57; }  .swap .tech { --sw: #7a4bb5; }  .swap .paid { --sw: #c27a12; }
@@ -285,3 +286,17 @@ a.xlink.to-security { color: #0f7f86; }  a.xlink.to-idle { color: #7a4bb5; }  a.
 
 /* 폰: 긴 상호 링크는 줄을 바꿈 */
 @media (max-width: 600px) { a.xlink { white-space: normal; } }
+
+/* 🤔 왜 · ⚖️ 맞바꿈 블록 접기 (theme.js foldBlocks). 기본은 제목 한 줄 */
+[data-fold] .block.why:not(.fold-ready) > :not(.tag), [data-fold] .block.trade:not(.fold-ready) > :not(.tag) { display: none; }
+.fold-ready > .tag { cursor: pointer; }
+.fold-ready > .tag::before { content: '▼'; display: inline-block; width: 1.3em; font-size: .85em; }
+.fold-ready.folded > .tag::before { content: '▶'; }
+.fold-ready > .tag:hover { text-decoration: underline; text-underline-offset: 3px; }
+.fold-ready > .tag:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-radius: 4px; }
+.fold-ready.folded { padding-top: 10px; padding-bottom: 10px; }
+.fold-ready.folded > .tag { margin-bottom: 0; }
+.fold-close { display: block; margin: 12px 0 0 auto; padding: 5px 14px; font: inherit; font-size: 13px; color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 99px; cursor: pointer; }
+.fold-all { padding: 3px 12px; font: inherit; font-weight: 600; color: var(--ink); background: transparent; border: 1px solid currentColor; border-radius: 99px; cursor: pointer; }
+.fold-close:hover, .fold-all:hover { background: var(--hover); }
+@media print { .fold-body[hidden] { display: block !important; content-visibility: visible !important; } .fold-close, .fold-all { display: none; } }

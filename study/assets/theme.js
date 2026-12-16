@@ -17,6 +17,7 @@
   }
 
   apply(current());
+  root.setAttribute('data-fold', '');   // 접기 준비 전 깜빡임 방지 (style.css의 [data-fold])
 
   /* 트랙: 주소로 판단 (/radio/ = 무선 프로토콜, /security/ = LTE Security, 그 밖 = 홈). 색과 머리줄에 씀 */
   var path = location.pathname;
@@ -43,6 +44,7 @@
     siteBar();
     wrapTables();
     tocToggle();
+    foldBlocks();
     fixLinksOnline();
   });
 
@@ -79,6 +81,72 @@
     nav.insertBefore(b, nav.firstChild);
     nav.classList.add("has-toggle");
     ol.addEventListener("click", function (e) { if (e.target.tagName === "A") nav.classList.remove("open"); });
+  }
+
+  /* 🤔 왜 · ⚖️ 맞바꿈 블록: 처음에는 제목 한 줄로 접어 두고, 제목을 누르면 펼침.
+     HTML은 그대로 두고 여기서만 접으므로 새 페이지에도 자동으로 적용됩니다.
+     hidden="until-found": 접힌 글도 Ctrl+F로 찾으면 브라우저(Chrome 등)가 알아서 펼칩니다. */
+  function foldBlocks() {
+    var blocks = [].slice.call(document.querySelectorAll('.block.why, .block.trade')), allBtn = null;
+
+    function set(b, open) {
+      var body = b.querySelector('.fold-body');
+      if (open) body.removeAttribute('hidden'); else body.setAttribute('hidden', 'until-found');
+      b.classList.toggle('folded', !open);
+      b.querySelector('.tag').setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) [].forEach.call(body.querySelectorAll('svg'), function (s) { if (s.setCurrentTime) s.setCurrentTime(0); });  // 움직이는 그림을 처음부터
+      if (allBtn) label();
+    }
+    function anyFolded() { return blocks.some(function (b) { return b.classList.contains('folded'); }); }
+    function label() { allBtn.textContent = anyFolded() ? '🤔⚖️ 모두 펼치기' : '🤔⚖️ 모두 접기'; }
+
+    blocks.forEach(function (b, i) {
+      var tag = b.querySelector('.tag'), body = document.createElement('div');
+      if (!tag) { b.classList.add('fold-ready'); return; }
+      body.className = 'fold-body'; body.id = 'fold-' + (i + 1);
+      while (tag.nextSibling) body.appendChild(tag.nextSibling);
+      b.appendChild(body);
+      tag.setAttribute('role', 'button'); tag.setAttribute('tabindex', '0'); tag.setAttribute('aria-controls', body.id);
+      tag.addEventListener('click', function (e) { if (!e.target.closest('a')) set(b, b.classList.contains('folded')); });
+      tag.addEventListener('keydown', function (e) {
+        if (e.target === tag && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); set(b, b.classList.contains('folded')); }
+      });
+      var close = document.createElement('button');
+      close.type = 'button'; close.className = 'fold-close'; close.textContent = '▲ 접기';
+      close.addEventListener('click', function () {
+        set(b, false); tag.focus({ preventScroll: true });
+        if (b.getBoundingClientRect().top < 0) b.scrollIntoView({ block: 'center' });   // 긴 블록을 접어도 읽던 자리를 잃지 않게
+      });
+      body.appendChild(close);
+      body.addEventListener('beforematch', function () { set(b, true); });
+      set(b, false);
+      b.classList.add('fold-ready');
+    });
+    blocks = blocks.filter(function (b) { return b.querySelector('.fold-body'); });
+
+    var legend = document.querySelector('.legend');
+    if (legend && blocks.length) {
+      allBtn = document.createElement('button');
+      allBtn.type = 'button'; allBtn.className = 'fold-all';
+      allBtn.addEventListener('click', function () {
+        var open = anyFolded(); blocks.forEach(function (b) { set(b, open); });
+      });
+      legend.appendChild(allBtn); label();
+    }
+
+    /* 접힌 블록 안(또는 블록 자체)을 가리키는 링크로 오면 펼친 뒤 그 자리로 */
+    function reveal() {
+      var id = location.hash.slice(1), t = null;
+      try { t = id && document.getElementById(decodeURIComponent(id)); } catch (e) {}
+      var b = t && t.closest('.block.why, .block.trade');
+      if (b && b.classList.contains('folded')) { set(b, true); t.scrollIntoView(); }
+    }
+    window.addEventListener('hashchange', reveal);
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href*="#"]');
+      if (a && a.hash && a.hash === location.hash && a.pathname === location.pathname) reveal();
+    });
+    reveal();
   }
 
   /* 웹(https)에서 열었을 때 PDF 링크 바꾸기. PC(file://)에서는 그대로 로컬 PDF를 엽니다.

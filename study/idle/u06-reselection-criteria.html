@@ -32,6 +32,7 @@
   <div class="legend">
     <span class="l-spec">📜 ① spec 원문과 풀이</span>
     <span class="l-why">🤔 왜 이렇게 만들었을까</span>
+    <span class="l-trade">⚖️ 무엇이 모자라서 무엇을 내줬나</span>
     <span class="l-analogy">🏕️ ② 일상 비유 + 삽화</span>
     <span class="l-book">📖 ③ 책에서는 어떻게 설명하나</span>
     <span class="l-ref">📚 ④ 관련 spec · 다른 세대 · 최신판</span>
@@ -216,6 +217,23 @@ In all cases, the UE shall reselect the new cell, only if the following conditio
 <p class="basis"><b>근거</b>: Treselection과 1초가 ping-pong과 잦은 재선택을 막는 장치라는 설명은 메인 책 p.39에 있습니다. 1위가 아닌 셀에 camp하면 간섭이 생긴다는 설명은 메인 책 9.5.1.2절(p.195)에 있습니다. 표의 나머지(SI 다시 읽기, Paging, TAU 비용, Qoffset의 쓰임)와 "대가는 늦게 옮기는 것"은 spec에 없는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 둔하게 반응하고 조용해진다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>셀을 바꿀 때마다 드는 일. System Information을 다시 읽고, TA 경계라면 TAU까지 보냅니다. 그동안 Paging도 놓칠 수 있습니다</div>
+  <div class="spare"><b>남는 것</b>경계에서 겪는 몇 dB의 차이. 두 셀이 비슷하므로 조금 덜 좋은 셀에 잠깐 있어도 큰 손해가 아닙니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>크기(Q<sub>Hyst</sub>)와 시간(Treselection) 두 방향으로 <b>일부러 둔하게</b> 반응합니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-11">🧭 6.11절 Hysteresis</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>진짜로 좋아진 셀로도 늦게 갑니다. 걷는 단말은 괜찮지만 빠른 단말이 새 bottleneck이 됩니다. 처방은 <a href="#s6">6.6절</a>입니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>경계에서 셀을 바꾸는 횟수</span><div class="g"><i style="--from:90%;--to:12%"></i></div></div>
+  <div class="spare"><span>일부러 참는 신호 차이와 시간</span><div class="g"><i style="--from:3%;--to:45%"></i></div></div>
+  <div class="paid"><span>더 좋은 셀이 있는데 늦게 가는 시간</span><div class="g"><i style="--from:5%;--to:40%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 막대 길이는 예시입니다.</p>
+<p>6.1절 계산 예의 숫자로 보면, 내준 것은 <b>4 dB와 1초</b>입니다. 이웃이 serving보다 4 dB 넘게 센 상태가 1초 이어져야 옮깁니다. 4 dB까지의 차이와 1초보다 짧은 변화는 모두 "흔들림"으로 치고 넘깁니다. 여유가 흔들림의 폭보다 작으면 아무것도 사지 못하고, 너무 크면 늦기만 합니다.</p>
+<p class="basis"><b>근거</b>: ping-pong을 막는 장치라는 점은 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=55">메인 책 p.39</a>에, 4 dB와 1초는 위 계산 예(q-Hyst = dB4, t-ReselectionEUTRA = 1)에 있습니다. 무엇이 모자라고 남는지의 판단은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — "이사 비용"과 "잠깐 좋아 보이는 곳"</span>
 <p>같은 등급의 캠핑장끼리는 <b>점수표</b>로 비교합니다. 지금 있는 캠핑장에는 <b>이사 비용만큼 가산점</b>(Q<sub>Hyst</sub>)을 줍니다. 텐트를 걷고 다시 치는 수고가 있으니, 조금 나은 정도로는 옮기지 않겠다는 뜻입니다. 관리소는 특정 이웃 캠핑장에 <b>감점</b>(Qoffset)을 줄 수도 있습니다. "저쪽은 웬만하면 가지 마세요"라는 표시입니다.</p>
 <p>그리고 두 가지 시간 규칙이 있습니다. 이웃이 <b>한동안 계속</b> 더 좋아야 옮기고(Treselection), 텐트를 <b>친 지 1초가 안 됐으면</b> 옮기지 않습니다.</p>
@@ -352,6 +370,24 @@ Cell reselection to a cell on an equal priority E-UTRAN frequency shall be based
   <li>높은 순위의 셀로 올라간 직후 그 셀이 약해지면 단말은 어떻게 될까요? 올라가는 문턱과 내려오는 문턱 사이에 어떤 관계가 있어야 ping-pong이 없을까요?</li>
 </ul>
 <p class="basis"><b>근거</b>: 순위로 단말을 특정 주파수에 모으거나 흩는다는 것은 메인 책 p.36에, 높은 순위로 갈 때 serving의 품질을 보지 않는다는 것은 메인 책 p.40–41과 §5.2.4.5에 있습니다. 다른 RAT는 E-UTRA와 같은 순위로 둘 수 없다는 것은 참고 B p.157에 있습니다. 대역별 전파 차이, "비교가 뜻이 없다", RSRQ를 넣은 까닭은 spec에 없는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 센 신호를 포기하고 빈 주파수를 얻는다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>잘 들리는 낮은 대역의 자리. 세기로만 고르면 단말이 모두 여기로 몰립니다</div>
+  <div class="spare"><b>남는 것</b>높은 대역의 빈 용량. 그리고 "쓸 만한 정도"를 넘어서 남는 신호 세기</div>
+  <div class="tech"><b>맞바꾼 방법</b>가장 센 곳 대신 <b>문턱만 넘는 곳</b>에 두어, 몰린 부하를 빈 자원으로 옮깁니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-3">🧭 6.3절 Bottleneck</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>더 약한 셀에 머뭅니다. 또 serving이 아무리 좋아도 높은 순위의 주파수를 <b>늘 측정</b>해야 하므로 배터리가 듭니다(<a href="u05-reselection-priorities.html">단원 5</a>의 측정 규칙)</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>낮은 대역에 몰린 단말</span><div class="g"><i style="--from:90%;--to:40%"></i></div></div>
+  <div class="spare"><span>높은 대역의 용량 쓰임</span><div class="g"><i style="--from:10%;--to:60%"></i></div></div>
+  <div class="paid"><span>단말이 포기한 신호 세기</span><div class="g"><i style="--from:3%;--to:50%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 막대 길이는 예시입니다.</p>
+<p>6.2절의 계산 예에서 단말은 −85 dBm인 셀을 두고 −110 dBm인 셀로 갑니다. <b>25 dB</b>를 내준 것입니다. 그래도 Srxlev 14 dB로 문턱 10 dB를 넘으니 쓸 만합니다. Idle 단말은 큰 속도가 필요 없으므로, 이 남는 세기는 지금 쓰지 않는 자원이었습니다.</p>
+<p>문턱을 낮게 잡을수록 부하는 잘 옮겨지지만, 겨우 닿는 셀에 머무는 단말이 늘어납니다. 부하를 나누는 일이 이 문턱 하나의 값으로 옮겨 갔습니다.</p>
+<p class="basis"><b>근거</b>: serving의 세기를 조건에 넣지 않는 것은 §5.2.4.5(<a href="../../specs/4G/ts_136304v100900p.pdf#page=22">PDF p.22</a>)에, 순위로 단말을 주파수에 모으거나 흩는다는 것은 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=52">메인 책 p.36</a>에 있습니다. 25 dB는 위 계산 예의 값입니다. "용량과 세기를 맞바꿨다"는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — "특실 구역"은 자리만 나면 간다</span>
@@ -623,6 +659,23 @@ If the highest ranked cell or best cell according to absolute priority reselecti
   <li>300초 동안 단말이 수 km를 갈 수도 있습니다. 시간 대신 "이동 거리"나 "TA가 바뀔 때"로 풀면 무엇이 좋아지고 무엇이 어려워질까요?</li>
 </ul>
 <p class="basis"><b>근거</b>: 빼는 범위, "최대 300s", 일찍 풀리는 조건은 §5.2.4.4에 있습니다. 주파수 전체를 빼는 까닭이 간섭이라는 것과 CSG cell만 따로 다루는 까닭은 메인 책 9.5.1.4절(p.196)에 있습니다. 300이라는 숫자를 고른 까닭은 어느 문서에서도 찾지 못했습니다. 표와 "넓게 깔려 있다"는 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 잠깐 눈을 감고 헛걸음을 줄인다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>단말의 배터리와 수신 시간. 쓸 수 없는 1위 셀을 고르고, 읽고, 돌아오기를 되풀이하면 바닥납니다</div>
+  <div class="spare"><b>남는 것</b>단말 안의 타이머 하나와, 당분간 다른 주파수로 지낼 수 있는 여유</div>
+  <div class="tech"><b>맞바꾼 방법</b>"이 주파수는 안 된다"는 기억을 적어 두되 <b>저절로 지워지게</b> 합니다. 풀어 주는 신호가 필요 없습니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-10">🧭 6.10절 Soft State</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>최대 300초 동안은 그 주파수에 쓸 만한 셀이 나타나도 보지 못합니다. 갈 곳이 아예 없어지거나 망이 redirect하면 일찍 풀어 이 손해를 줄입니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>쓸 수 없는 셀에 다시 가 보는 횟수</span><div class="g"><i style="--from:90%;--to:8%"></i></div></div>
+  <div class="spare"><span>적어 둔 기억 (주파수와 타이머)</span><div class="g"><i style="--from:2%;--to:20%"></i></div></div>
+  <div class="paid"><span>못 보고 지나치는 좋은 셀</span><div class="g"><i style="--from:3%;--to:35%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 막대 길이는 예시입니다.</p>
+<p>Idle 단말에는 "이제 풀렸다"고 알려 줄 연결이 없습니다. 그래서 틀릴 수 있는 기억에 <b>유효 기간</b>을 붙였습니다. 기억이 틀렸더라도 손해는 300초에서 멈춥니다. 같은 생각을 더 긴 시간으로 쓴 것이 금지 TA 목록(12~24시간, <a href="u08-ta-registration-csg.html#s5">8.5절</a>)입니다.</p>
+<p class="basis"><b>근거</b>: 빼는 범위와 300초, 일찍 풀리는 조건은 §5.2.4.4(<a href="../../specs/4G/ts_136304v100900p.pdf#page=22">PDF p.22</a>)에 있습니다. 이것을 soft state로 본 것은 <b>이 노트의 공학적 해석</b>입니다. 정식 soft state와 달리 갱신해 주는 쪽은 없고, 시간이 지나면 지워진다는 점만 같습니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 가 보니 "다른 회사 전용" 팻말</span>
@@ -999,6 +1052,23 @@ Q-OffsetRange ::=               <span class="k">ENUMERATED</span> {
 <p class="basis"><b>근거</b>: 파라미터를 serving 셀에서 읽는다는 것은 §5.2.4.7 첫 문장에, LTE가 이웃 셀 목록을 필수로 주지 않고 SIB4는 offset과 blacklist용이라는 것은 참고 B p.157과 TS 36.331 SIB4 필드 설명에 있습니다. ×2와 필드 구조는 TS 36.331 ASN.1에 있습니다. 표의 "까닭"과 대가에 대한 설명은 spec에 없는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 이웃의 값을 우리 게시판에 복사해 둔다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>이웃 주파수의 방송을 읽으러 다닐 시간. 그동안 serving 셀의 Paging을 듣지 못합니다</div>
+  <div class="spare"><b>남는 것</b>serving 셀의 방송. 한 번 보내면 셀 안의 모든 단말이 함께 씁니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>자주 찾는 이웃의 값을 <b>가까운 곳에 복사</b>해 둡니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-6">🧭 6.6절 Locality</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>복사본은 낡을 수 있습니다. 이웃이 바뀔 때마다 사업자가 주변 셀의 SIB를 맞춰 고쳐야 합니다. 부담이 단말의 배터리에서 <b>망 운영</b>으로 옮겨 갔습니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>단말이 이웃의 방송을 읽는 시간</span><div class="g"><i style="--from:90%;--to:10%"></i></div></div>
+  <div class="spare"><span>serving 셀이 방송하는 양 (SIB3~8)</span><div class="g"><i style="--from:10%;--to:45%"></i></div></div>
+  <div class="paid"><span>셀마다 값을 맞추는 일</span><div class="g"><i style="--from:5%;--to:50%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 막대 길이는 예시입니다.</p>
+<p>방송에 싣는 크기를 줄이려고 한 번 더 맞바꿉니다. 문턱 하나는 <b>5비트</b>(0~31)입니다. 1 dB 간격으로 0~62 dB를 나타내려면 6비트가 필요합니다. 2 dB 간격으로 만족하고 1비트를 아꼈습니다. 내준 것은 정확도입니다.</p>
+<p class="basis"><b>근거</b>: "read from the serving cell"은 §5.2.4.7(<a href="../../specs/4G/ts_136304v100900p.pdf#page=23">PDF p.23</a>)에, ReselectionThreshold의 범위와 ×2는 TS 36.331 §6.3.4(<a href="../../specs/4G/ts_136331v102200p.pdf#page=215">PDF p.215</a>)에 있습니다. 6비트와의 비교는 이 노트의 셈이고, 복사본(cache)으로 본 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 관리소 게시판에 붙은 "이웃 캠핑장 안내문"</span>
 <p>이웃 캠핑장의 점수 기준은 이웃에 가서 읽는 것이 아닙니다. <b>지금 내가 있는 캠핑장의 게시판</b>에 다 붙어 있습니다. 3번 게시물(SIB3)에는 우리 캠핑장의 가산점과 이사 규칙이, 4번(SIB4)에는 같은 길 이웃 가운데 특별히 감점이나 출입 금지를 줄 곳이, 5번(SIB5)에는 다른 길의 등급과 기준선이, 6~8번(SIB6~8)에는 다른 체인(3G, 2G, CDMA2000)의 등급과 기준선이 있습니다. 그래서 캠핑장을 옮기면 <b>새 게시판을 다시 읽어야</b> 합니다. 기준이 캠핑장마다 다를 수 있습니다.</p>
 </div>
@@ -1113,6 +1183,23 @@ SpeedStateScaleFactors ::=      <span class="k">SEQUENCE</span> {
 <p class="basis"><b>근거</b>: 파라미터의 이름과 값의 범위는 §5.2.4.7.1과 TS 36.331에, 더하고 곱하는 규칙은 §5.2.4.3.1에 있습니다. 이 기능이 선택 기능이라는 것은 참고 B p.157에 있습니다. "한 셀에 느린 단말과 빠른 단말이 함께 있어서"라는 설명과 표는 spec에 없는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 값 하나 대신 단말이 스스로 조율한다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>빠른 단말의 시간. 기본 여유를 다 기다리면 셀을 지나쳐 버립니다. 그런데 방송값은 모두에게 하나뿐입니다</div>
+  <div class="spare"><b>남는 것</b>단말이 이미 아는 사실. 지난 얼마 동안 셀을 몇 번 바꿨는지는 따로 재지 않아도 압니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>먼저 재고(횟수), 그 결과로 <b>값을 조율</b>합니다(더하고 곱하기) <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-13">🧭 6.13절 성능 튜닝</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>판정이 틀릴 수 있습니다. 작은 셀이 촘촘한 곳에서는 천천히 걸어도 횟수가 많아져 여유가 줄고, <a href="#s1">6.1절</a>에서 막아 둔 ping-pong이 다시 나올 수 있습니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>빠른 단말이 기다리는 시간 (1초 → 0.5초)</span><div class="g"><i style="--from:100%;--to:50%"></i></div></div>
+  <div class="spare"><span>단말이 세는 셀 변경 횟수의 쓰임</span><div class="g"><i style="--from:3%;--to:40%"></i></div></div>
+  <div class="paid"><span>잘못 판정했을 때의 ping-pong</span><div class="g"><i style="--from:5%;--to:30%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 첫 막대는 위 계산 예의 Treselection(1초 × 0.5)입니다. 나머지 길이는 예시입니다.</p>
+<p>6.1절의 저울을 없앤 것이 아니라 <b>단말마다 다르게 기울인</b> 것입니다. 계산 예에서 High-mobility 단말은 Q<sub>Hyst</sub> 4 dB를 모두 돌려주고(0 dB) 대신 0.5초를 벌었습니다.</p>
+<p class="basis"><b>근거</b>: 더하고 곱하는 규칙은 §5.2.4.3.1(<a href="../../specs/4G/ts_136304v100900p.pdf#page=21">PDF p.21</a>)에, 값의 범위는 TS 36.331의 SIB3(<a href="../../specs/4G/ts_136331v102200p.pdf#page=152">PDF p.152</a>)에 있습니다. 촘촘한 셀에서 잘못 판정할 수 있다는 것과 자원의 이름 붙이기는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=57">메인 책 p.41–42</a> (2.7.3)</span>
 <p>메인 책 2.7.3절이 mobility state의 판정과 scaling을 설명합니다. 내용의 대조는 <a href="u05-reselection-priorities.html">단원 5</a>에서 합니다. 참고 B 3.4.2절(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=187">p.157</a>)은 이 기능이 SIB3에 설정되어 있을 때만 동작하는 선택 기능이라고 적습니다. ASN.1에서 <i>speedStateReselectionPars</i>가 OPTIONAL인 것과 맞습니다.</p>
 </div>
@@ -1217,6 +1304,23 @@ If the UE detects one or more suitable CSG cells on another RAT, the UE may rese
   <li>5G의 CAG cell은 이런 우대를 두지 않았습니다(<a href="#gen">＋절</a>). 쓰임새가 어떻게 달라졌기에 그랬을까요?</li>
 </ul>
 <p class="basis"><b>근거</b>: autonomous search가 보통의 측정 규칙과 별개라는 것, CSG cell이 1위일 때 그 주파수를 가장 높은 순위로 보는 것과 같다는 것, 1위가 아닐 때 우대하지 않는 까닭이 간섭이라는 것은 메인 책 9.5.1절(p.194–195)에 있습니다. whitelist와 "per UE implementation"은 §5.2.4.8.1에 있습니다. 표의 세 가지 가정과 "방송 순위로는 단말마다 다른 뜻을 나타낼 수 없다"는 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 뜻은 단말의 표에서 찾는다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>방송이 나타낼 수 있는 뜻. 방송 순위는 모두에게 같아서 "회원에게만 좋은 셀"을 말하지 못합니다</div>
+  <div class="spare"><b>남는 것</b>단말 안의 기억 공간(whitelist, 전에 가 본 곳)</div>
+  <div class="tech"><b>맞바꾼 방법</b>셀은 <b>번호(CSG ID)만</b> 방송하고, 그 번호의 뜻은 단말이 자기 표에서 찾습니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-8">🧭 6.8절 Indirection</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>표에 있는 단말은 순위 규칙 밖에서 따로 찾아다녀야 합니다(autonomous search의 배터리). 표가 망의 가입 정보와 어긋날 수도 있습니다. 고치는 길은 <a href="u08-ta-registration-csg.html#s7">8.7절</a>과 cause #25(<a href="u08-ta-registration-csg.html#s5">8.5절</a>)입니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>비회원이 헛되이 재고 시도하는 일</span><div class="g"><i style="--from:80%;--to:5%"></i></div></div>
+  <div class="spare"><span>단말이 기억하는 목록</span><div class="g"><i style="--from:3%;--to:30%"></i></div></div>
+  <div class="paid"><span>회원 단말의 추가 탐색</span><div class="g"><i style="--from:3%;--to:30%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 막대 길이는 예시입니다.</p>
+<p>비용을 내는 쪽이 바뀐 점이 중요합니다. CSG 주파수에 높은 순위를 방송했다면 <b>모든</b> 단말이 그 주파수를 재야 합니다. 지금은 whitelist가 있는 단말만 찾고, 비어 있으면 끄게 했습니다. 이득을 보는 쪽이 값도 냅니다.</p>
+<p class="basis"><b>근거</b>: whitelist가 비면 탐색을 끄는 규칙과 "previously visited"는 §5.2.4.8.1(<a href="../../specs/4G/ts_136304v100900p.pdf#page=26">PDF p.26</a>)에 있습니다. 누가 비용을 내는가의 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 단골 "회원 전용 캠핑장"</span>
