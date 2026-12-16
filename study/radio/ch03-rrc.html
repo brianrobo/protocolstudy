@@ -807,6 +807,9 @@ RRCConnectionReject: waitTime <span class="k">INTEGER</span> (1..16)          <s
   <li><b>참고 A</b> <i>LTE Signaling</i>: 1.7 LTE Security(<a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=52">p.52</a>). 키 계층 그림과 로그에서 보이는 보안 메시지를 정리합니다.</li>
   <li><b>참고 C</b> <i>Mobile Network Engineering</i>: 11.7 LTE Security(<a href="../../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=233">p.233</a>)와 7.2.10 GSM의 인증·암호화(<a href="../../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=88">p.88</a>). GSM은 단말만 인증받았고, 3G부터 망도 인증하는 <b>상호 인증</b>이 되었다는 흐름을 볼 수 있습니다.</li>
   <li><b>참고 D</b> <i>LTE Security</i>: 7.3 Key Hierarchy(<a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=137">p.123</a>)와 8.3.1 AS Security Mode Command Procedure(<a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=152">p.138</a>). 키를 이렇게 여러 단계로 나눈 이유를 <b>key separation</b>(<a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=141">p.127</a>)으로 설명합니다. 모든 보호용 키는 계층의 맨 끝(leaf)이라, 하나가 새도 다른 용도의 키를 알아낼 수 없습니다. 그래서 키를 만들 때 "어디에 쓰는 키인가"(RRC 무결성, RRC 암호화, UP 암호화)와 "어떤 알고리즘인가"를 입력에 넣습니다. 또 SecurityModeComplete가 평문인 이유도 나옵니다. NAS의 Complete는 단말 식별자(IMEISV)를 숨겨 보내야 해서 암호화하지만, AS의 Complete에는 숨길 정보가 없고, eNB가 Complete를 받은 뒤에 상향 암호화를 켜는 편이 오류 처리가 쉽기 때문입니다.</li>
+  <li><a class="xlink to-security" href="../security/ch07-aka.html#s7-3">🔐 보안 7.3절 키 계층</a> K에서 K<sub>UPenc</sub>까지 나무 전체와 KDF 입력값입니다.</li>
+  <li><a class="xlink to-security" href="../security/ch08-protection.html#s8-3-1">🔐 보안 8.3.1절 AS SMC</a> 무엇이 언제부터 봉인되고 잠기는지 순서로 봅니다.</li>
+  <li><a class="xlink to-security" href="../security/ch06-architecture.html#s6-3-9">🔐 보안 6.3.9절 키 계층을 둔 결정</a> 왜 이렇게 나눴는지입니다.</li>
 </ul>
 </div>
 
@@ -1025,6 +1028,7 @@ RRCConnectionReject: waitTime <span class="k">INTEGER</span> (1..16)          <s
   <li><b>참고 B</b> <i>4G-LTE Networks</i>: 3.3.4 LTE Handover Case Studies(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=176">p.176</a>). 실측 Handover 지연과 실패 사례, 원인 분석입니다.</li>
   <li><b>참고 C</b> <i>Mobile Network Engineering</i>: 11.8.4 Inter-eNB Handover(<a href="../../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=237">p.237</a>). GSM의 Hard Handover, 3G의 Soft Handover(9.1.5)와 나란히 비교하기 좋습니다.</li>
   <li><b>참고 D</b> <i>LTE Security</i>: 9.4.3 LTE Key Handling in Handover(<a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=180">p.166</a>). K<sub>eNB</sub>*를 만드는 길이 둘입니다. <b>horizontal</b>은 지금 쓰는 K<sub>eNB</sub>에서, <b>vertical</b>은 MME가 준 NH에서 만들고, 둘 다 목표 셀의 PCI와 하향 주파수(EARFCN-DL)를 섞습니다. Handover 명령의 <b>NCC</b>(3비트)가 지금 값보다 크면 단말은 vertical로 갑니다. 한 방향 함수라서 목표 eNB는 이전 키를 알 수 없고(backward key separation, 한 번에 성립), X2 Handover에서는 새 NH가 path switch 뒤에야 오므로 원본 eNB가 다음 키를 모르게 되는 것(forward key separation)은 <b>두 번째 Handover부터</b>입니다(<a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=181">p.167–168</a>).</li>
+  <li><a class="xlink to-security" href="../security/ch09-mobility.html#s9-4-3">🔐 보안 9.4.3절 열쇠 사슬</a> NCC와 NH로 다음 셀의 키를 만드는 법을 숫자 예로 봅니다.</li>
 </ul>
 </div>
 
@@ -1244,6 +1248,8 @@ RRCConnectionReject: waitTime <span class="k">INTEGER</span> (1..16)          <s
 <div class="block ref"><span class="tag">📚 다른 책에서 함께 보기</span>
 <ul>
   <li><b>참고 B</b> <i>4G-LTE Networks</i>: 3.3.4.2 LTE Handover Failure Examples and Troubleshooting(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=180">p.180</a>). Handover 실패 뒤 Re-establishment가 일어나는 실제 사례와 원인(늦은 Handover, 이웃 목록 누락 등)을 봅니다.</li>
+  <li><a class="xlink to-security" href="../security/ch08-protection.html#s8-3-3">🔐 보안 8.3.3절 Re-establishment</a> shortMAC-I로 단말을 알아보는 원리입니다.</li>
+  <li><a class="xlink to-security" href="../security/ch09-mobility.html#s9-4-4">🔐 보안 9.4.4절 여러 목표 셀</a> 끊길 때를 대비해 키를 미리 나눠 두는 방법입니다.</li>
 </ul>
 </div>
 
@@ -1325,6 +1331,8 @@ shortMAC-I  <span class="c">-- "the 16 least significant bits of the MAC-I calcu
   <li><b>참고 A</b> <i>LTE Signaling</i>: 3.2.4~3.2.7 Inter-RAT Handover to 3G/2G, Blind Redirection to 3G/2G(<a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=275">p.275</a> 부근)와 2.12 Inter-RAT Cell Reselection 4G-3G-4G(<a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=228">p.228</a>). 실제 망에서 Handover와 redirection이 로그로 어떻게 다른지 봅니다.</li>
   <li><b>참고 B</b> <i>4G-LTE Networks</i>: 3.7.1 Inter-RAT and Inter-Frequency Handover Rules(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=217">p.217</a>). "UE가 FGI로 PS seamless handover를 지원한다고 알리면 MobilityFromEUTRACommand로 Handover, 아니면 redirection"처럼 UE 능력(3.7절)이 방법을 정하는 실무가 나옵니다.</li>
   <li><b>참고 C</b> <i>Mobile Network Engineering</i>: 11.8.5 3GPP Inter-RAT Handover(<a href="../../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=239">p.239</a>).</li>
+  <li><a class="xlink to-security" href="../security/ch11-interworking.html#s11-1-3">🔐 보안 11.1.3절 LTE → 3G/GSM</a> 이동할 때 키를 바꿔 주는 계산입니다.</li>
+  <li><a class="xlink to-security" href="../security/ch11-interworking.html#s11-1-4">🔐 11.1.4절 3G/GSM → LTE</a> 반대 방향입니다.</li>
 </ul>
 </div>
 
