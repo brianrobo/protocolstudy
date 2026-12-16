@@ -393,7 +393,7 @@ Found PLMNs that do not satisfy the high quality criterion, but for which the UE
 
 <div class="block ref"><span class="tag">📚 관련 spec · 다른 책</span>
 <ul>
-  <li><b>RSRP</b>의 정의는 [7] TS 36.214에, strongest cell을 찾는 layer 1 cell search는 [6] TS 36.213에 있습니다(단원 1의 1.2절 참조 목록). <span class="check diff">확인하지 못함</span> 이 두 문서는 내려받지 않아 원문을 대조하지 못했습니다. 탐색에 걸리는 시간 요구사항이 TS 36.133에 있는지도 확인하지 못했습니다.</li>
+  <li><b>RSRP</b>의 정의는 [7] TS 36.214에, strongest cell을 찾는 layer 1 cell search는 [6] TS 36.213에 있습니다(단원 1의 1.2절 참조 목록). <span class="check ok">확인함</span> TS 36.213 v10.13.0 §4.1은 cell search를 "acquires time and frequency synchronization with a cell and detects the physical layer Cell ID of that cell"이라고 정의합니다(<a href="../../specs/4G/ts_136213v101300p.pdf#page=9">PDF p.9</a>). 어느 셀을 "strongest"로 볼지는 이 절에 없습니다. TS 36.133 v10.22.0에는 PLMN 탐색에 걸리는 시간의 요구값이 없습니다. §4.1 Cell Selection(<a href="../../specs/4G/ts_136133v102200p.pdf#page=31">PDF p.31</a>)도 저장 정보를 쓸 수 있다고만 하고 시간은 적지 않습니다. <span class="check diff">확인하지 못함</span> TS 36.214는 갖고 있지 않아 RSRP의 정의 원문은 대조하지 못했습니다.</li>
   <li><b>참고 B</b> <i>4G-LTE Design</i>: 2.11.2 Frequency Scan and Cell Identification(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=122">p.92–93</a>, Figure 2.21). 전원을 켠 뒤의 첫 단계를 "PLMN Search — Frequency Scan &amp; System Acquisition"으로 그리고, PSS와 SSS로 PCI를 알아내 가장 센 셀을 잡는 과정을 설명합니다. spec ②의 "search for the strongest cell"이 물리 계층에서 무엇인지 보여 줍니다.</li>
   <li>high quality 기준은 RAT마다 값이 다릅니다. 3.3절과 <a href="#gen">비교 절</a>의 표를 보세요.</li>
 </ul>
@@ -923,7 +923,10 @@ otherwise, any PLMN with same MCC as the one of the current VPLMN itself.
 </ul>
 <p><span class="check diff">헷갈리기 쉬운 곳</span> 절 제목은 "Automatic <b>and manual</b> network selection modes"인데 a)는 "only … in automatic mode"라고 합니다. 주기적 시도는 <b>자동 mode에서만</b> 합니다.</p>
 <p><span class="check new">더 알기</span> 같은 절에 <b>MinimumPeriodicSearchTimer</b>가 있습니다. 단말에 이 값이 설정되어 있으면 T를 그보다 작게 쓸 수 없고, SIM의 T(또는 기본값)가 더 작으면 T를 MinimumPeriodicSearchTimer로 올립니다. 탐색을 너무 자주 하지 않게 하는 하한입니다. 이 값의 정의는 TS 24.368 또는 TS 31.102에 있다고 적혀 있습니다.</p>
-<p><span class="check diff">확인하지 못함</span> 36.304 §4.1이 가리키는 문서는 [4] <b>TS 22.011</b>입니다. 이 문서는 내려받지 않아 원문을 대조하지 못했습니다. 위 내용은 모두 TS 23.122 §4.4.3.3.1에서 읽은 것입니다. 또 이 탐색을 하는 동안 AS가 측정을 어떻게 끼워 넣는지(serving cell의 Paging 수신과의 관계)는 36.304 §5.1에 적혀 있지 않으며, 다른 문서에 있는지도 확인하지 못했습니다.</p>
+<p><span class="check ok">확인함</span> 36.304 §4.1이 가리키는 문서는 [4] <b>TS 22.011</b>입니다. v10.4.0 §3.2.2.5(<a href="../../specs/all_generations/ts_122011v100400p.pdf#page=15">PDF p.15</a>)의 규칙은 위 TS 23.122와 맞습니다. 자동 mode, idle mode, 같은 나라, 6분~8시간(6분 단위), 기본값 60분이 모두 같습니다. 켠 뒤 2분을 기다리는 규칙은 이 절에 없고 TS 23.122에만 있습니다. 22.011은 60분보다 짧게 잡을 때의 값도 적습니다.</p>
+<blockquote class="spec-quote">NOTE: Use of values less than 60 minutes may result in excessive ME battery drain.
+<span class="cite">— TS 22.011 v10.4.0 §3.2.2.5 · <a href="../../specs/all_generations/ts_122011v100400p.pdf#page=15">PDF p.15</a></span></blockquote>
+<p><span class="check diff">확인하지 못함</span> 이 탐색을 하는 동안 serving cell의 Paging 수신을 어떻게 지키는지는 TS 36.304 §5.1, TS 22.011 §3.2.2.5, TS 36.133 §4.2에서 찾지 못했습니다. TS 36.133 §4.2.2.7(<a href="../../specs/4G/ts_136133v102200p.pdf#page=37">PDF p.37</a>)은 Paging 수신이 끊기는 시간을 정하지만, 셀 <b>재선택</b> 때의 것입니다.</p>
 </div>
 
 <div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 한 시간에 한 번, 같은 나라 안에서만</span>

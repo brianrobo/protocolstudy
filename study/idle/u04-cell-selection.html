@@ -51,7 +51,7 @@
   <tr><td><a href="../../specs/4G/ts_136304v190300p.pdf#page=22">TS 36.304</a> v19.3.0</td><td>같은 절</td><td>Rel-10 뒤에 바뀐 곳</td></tr>
   <tr><td><a href="../../specs/5G/ts_138304v190300p.pdf#page=22">TS 38.304</a> v19.3.0 · <a href="../../specs/3G/ts_125304v190100p.pdf#page=23">TS 25.304</a> v19.1.0 · <a href="../../specs/2G/ts_143022v190100p.pdf#page=12">TS 43.022</a> v19.1.0</td><td>cell selection criterion</td><td>5G, 3G, 2G에서는 같은 기준이 어떻게 생겼나</td></tr>
 </table>
-<p class="src">이 단원에서 다루지 않는 것: TS 36.133(측정 주기와 정확도)과 TS 36.101(P<sub>PowerClass</sub>, P<sub>EMAX</sub>의 정의)은 이 사이트에 아직 받아 두지 않았습니다. 이 두 문서의 값이 필요한 곳에는 <span class="check diff">확인하지 못함</span>이라고 적었습니다.</p>
+<p class="src">TS 36.133(측정 주기와 정확도)은 v10.22.0으로 4.5절과 4.7절에서 필요한 값만 확인했습니다. TS 36.101(P<sub>PowerClass</sub>, P<sub>EMAX</sub>의 정의)은 이 사이트에 아직 받아 두지 않았습니다. 이 문서의 값이 필요한 곳에는 <span class="check diff">확인하지 못함</span>이라고 적었습니다.</p>
 </div>
 
 <!-- ============================ 4.1 ============================ -->
@@ -976,7 +976,7 @@ SystemInformationBlockType3-v10j0-IEs ::= <span class="k">SEQUENCE</span> {
 <ul>
   <li><a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-6">📡 무선 노트 2.6절</a>에도 q-RxLevMin ×2 계산 예가 있습니다.</li>
   <li>SIB1이 언제, 어떻게 방송되는지는 §6.1과 단원 9에서 읽습니다. SIB1의 <code>cellBarred</code>, <code>csg-Indication</code> 같은 다른 필드는 단원 7, 8에서 읽습니다.</li>
-  <li>RSRP와 RSRQ의 정의는 TS 36.214에, 측정 정확도는 TS 36.133에 있습니다. <span class="check diff">확인하지 못함</span> 두 문서 모두 이 사이트에 없어, 예제의 RSRQ 값(−12, −15, −19 dB)이 실제 보고 범위 안인지는 대조하지 못했습니다.</li>
+  <li>RSRP와 RSRQ의 정의는 TS 36.214에, 측정 정확도는 TS 36.133에 있습니다. <span class="check ok">확인함</span> 예제의 RSRQ 값(−12, −15, −19 dB)은 모두 보고 범위 안입니다. TS 36.133 v10.22.0 §9.1.7: "The reporting range of RSRQ is defined from -19.5 dB to -3 with 0.5 dB resolution."(<a href="../../specs/4G/ts_136133v102200p.pdf#page=134">PDF p.134</a>) <span class="check diff">확인하지 못함</span> TS 36.214는 이 사이트에 없어 정의 원문은 대조하지 못했습니다.</li>
 </ul>
 </div>
 
@@ -1086,7 +1086,7 @@ If NAS has selected a CSG and provided this selection to AS, the UE shall search
 </table>
 <ul>
   <li>Figure 5.2.2-1에서 Camped normally 아래의 <b>"trigger"</b> 화살표가 바로 ④의 1), 2)입니다.</li>
-  <li>④-1)의 "UE internal triggers"는 평가를 <b>언제</b> 할지를 단말에 맡긴다는 뜻입니다. 다만 TS 36.133이 정한 시간 안에 재선택을 끝낼 수 있어야 합니다. <span class="check diff">확인하지 못함</span> 그 시간 값은 TS 36.133에 있고 이 사이트에는 그 문서가 없습니다.</li>
+  <li>④-1)의 "UE internal triggers"는 평가를 <b>언제</b> 할지를 단말에 맡긴다는 뜻입니다. 다만 TS 36.133이 정한 시간 안에 재선택을 끝낼 수 있어야 합니다. <span class="check ok">확인함</span> TS 36.133 v10.22.0 §4.2.2.6은 재선택 기준을 "at least every DRX cycle" 평가하라고 합니다(<a href="../../specs/4G/ts_136133v102200p.pdf#page=37">PDF p.37</a>). 이미 찾아낸 같은 주파수의 셀이 3 dB 이상 더 좋으면, Treselection = 0일 때 <b>5.12초</b>(DRX 0.32초와 0.64초), <b>6.4초</b>(1.28초), <b>7.68초</b>(2.56초) 안에 알아내야 합니다(Table 4.2.2.3-1, <a href="../../specs/4G/ts_136133v102200p.pdf#page=32">PDF p.32</a>).</li>
   <li>④-2)는 SIB3~SIB8의 문턱이나 우선순위가 바뀌면 <b>측정값이 그대로여도</b> 결론이 달라질 수 있으니 다시 평가하라는 뜻입니다.</li>
   <li>이 목록에는 <b>위치 등록이 없습니다</b>. 등록은 NAS의 일이어서 36.304의 상태별 할 일에 들어 있지 않습니다.</li>
 </ul>
@@ -1123,7 +1123,7 @@ If NAS has selected a CSG and provided this selection to AS, the UE shall search
   <li>네 가지 할 일 가운데 Paging 감시만 "<b>select and</b> monitor"라고 적혀 있습니다. 무엇을 "고른다"는 것일까요? 모든 단말이 같은 때에 깨어난다면 무슨 일이 생길까요? (단원 9)</li>
   <li>"결과만 요구하고 방법은 맡긴다"는 방식에서는 시험(적합성 검증)을 어떻게 해야 할까요?</li>
 </ul>
-<p class="basis"><b>근거</b>: 네 가지 할 일과 두 계기는 §5.2.6의 원문이고, 성능 요구가 [10] TS 36.133에 있다는 것도 원문입니다. 배터리와 이동성의 균형, "방법이 아니라 결과를 요구한다"는 설명은 <b>이 노트의 해석</b>입니다. TS 36.133의 실제 요구값은 확인하지 못했습니다.</p>
+<p class="basis"><b>근거</b>: 네 가지 할 일과 두 계기는 §5.2.6의 원문이고, 성능 요구가 [10] TS 36.133에 있다는 것도 원문입니다. 배터리와 이동성의 균형, "방법이 아니라 결과를 요구한다"는 설명은 <b>이 노트의 해석</b>입니다. TS 36.133의 요구값은 위 원문 풀이의 ④-1)에 적었습니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 텐트 안에서 하는 네 가지</span>

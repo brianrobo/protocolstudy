@@ -675,7 +675,9 @@ PLMN-IdentityInfo ::= <span class="k">SEQUENCE</span> {
   <tr><td><b>단말 3</b></td><td>selected PLMN = C. Equivalent PLMN list 없음</td><td>A도 B도 아님 → 불만족</td><td>볼 필요 없음</td><td>suitable 아님. ③, ⑤는 만족하므로 <b>acceptable</b></td></tr>
 </table>
 <p>단말 2가 요점입니다. PLMN A로는 금지된 TA이지만, 같은 셀이 PLMN B의 TA에도 속하고 B가 equivalent이므로 "at least one TA" 조건이 채워집니다. 만약 단말 2의 Equivalent PLMN list가 비어 있었다면 (B, 100)은 "①을 만족하는 PLMN의 TA"가 아니므로 셀 수 없고, 결과는 suitable 아님이 됩니다.</p>
-<p><span class="check diff">확인하지 못함</span> 조건 ④가 가리키는 [4]는 TS 22.011입니다. 이 문서는 받아 두지 않아 원문을 읽지 못했습니다. 목록의 이름과 관리 규칙은 TS 24.301 §5.3.2에서 확인했습니다(2.6절).</p>
+<p><span class="check ok">확인함</span> 조건 ④가 가리키는 [4]는 TS 22.011입니다. v10.4.0 §3.2.2.4.2는 등록이 거절된 지역을 목록에 넣고 다른 셀을 찾으라고 적습니다. 목록 이름은 "forbidden TAs or LAs for roaming"으로 줄여 씁니다. 목록의 크기와 지우는 주기는 이 절에 없고, TS 24.301 §5.3.2에 있습니다(2.6절).</p>
+<blockquote class="spec-quote">iii) The UE shall store the tracking area identity or location area identity in the list of "forbidden TAs or LAs for roaming" respectively and shall search for a suitable cell in the same PLMN.
+<span class="cite">— TS 22.011 v10.4.0 §3.2.2.4.2 · <a href="../../specs/all_generations/ts_122011v100400p.pdf#page=14">PDF p.14</a></span></blockquote>
 </div>
 
 <div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 신호가 좋아도 suitable이 아닌 이유</span>
