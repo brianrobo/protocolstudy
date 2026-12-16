@@ -35,6 +35,7 @@
     <li class="sub"><a href="#s6-11-2">6.11.2 RAR PDU</a></li>
     <li><a href="#gen">＋ 세대별 spec 비교</a></li>
     <li><a href="#summary">핵심 정리 · 셀프 퀴즈</a></li>
+    <li><a href="#patent">💡 특허 도메인</a></li>
   </ol>
 </nav>
 
@@ -50,6 +51,7 @@
     <span class="l-analogy">✈️ 일상 비유</span>
     <span class="l-ref">📚 다른 책</span>
     <span class="l-spec">📜 3GPP spec 확인</span>
+    <span class="l-idea">💡 특허 도메인</span>
   </div>
 </header>
 
@@ -1951,6 +1953,168 @@ Step 1: 400 / 160 / 400 (합 960). Step 3: 남은 40 B는 LC1. 결과 <b>440 / 1
 N<sub>TA</sub>를 (35 − 31) × 16 T<sub>s</sub> = 64 T<sub>s</sub> ≈ 2.08 µs만큼 <b>더 일찍</b> 보내도록 바꿉니다(약 312 m 멀어진 것에 해당). 적용은 받은 subframe n이 아니라 <b>n+6</b>부터이고, timeAlignmentTimer를 재시작합니다(36.213 §4.2.3, 36.321 §5.2).</details>
 <details class="quiz"><summary>Q7. PUCCH SR을 dsr-TransMax번 보냈는데 grant가 오지 않았다. UE는 무엇을 하나? 책에 없는 동작은?</summary>
 RRC에 <b>PUCCH/SRS 해제</b>를 알리고, <b>설정된 DL assignment와 UL grant(SPS)를 지우고</b>, Random Access를 시작하며 pending SR을 모두 취소합니다(§5.4.4). SPS까지 지우는 것은 책에 없는 부분입니다.</details>
+
+<!-- ==== patent ideas (add-patent-ideas.mjs) ==== -->
+<h2 id="patent"><span class="num">💡</span>특허로 파고들 만한 도메인</h2>
+<p>이 장에서 배운 것이 지금 어디서 다시 설계되고 있는지, 5곳을 골랐습니다. 2026년 12월 17일에 3GPP 회의 문서와 논문을 읽고 정리했습니다. 제목을 누르면 펼쳐집니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 302" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="68" y="28" text-anchor="middle" font-size="12" fill="#5f6670">배운 절</text>
+  <text x="470" y="28" text-anchor="middle" font-size="12" fill="#5f6670">지금 열려 있는 문제</text>
+  <rect x="20" y="46" width="96" height="32" rx="8" fill="#ffffff" stroke="#2f6fb3"/><text x="68" y="67" text-anchor="middle" font-weight="700" fill="#2f6fb3">6.5절</text>
+  <line x1="116" y1="62" x2="196" y2="62" stroke="#2f6fb3" stroke-width="2" stroke-dasharray="4 4"/>
+  <circle cx="116" cy="62" r="5" fill="#2f6fb3"><animate attributeName="cx" dur="3s" begin="0.0s" repeatCount="indefinite" values="116;196;196" keyTimes="0;0.6;1"/></circle>
+  <rect x="200" y="46" width="540" height="32" rx="8" fill="#f7f7f4" stroke="#2f6fb3"/><text x="214" y="67" fill="#23272e">① 경쟁 방식 BSR (CB-PUSCH) — 허락 없이 먼저 말 걸기</text>
+  <rect x="20" y="92" width="96" height="32" rx="8" fill="#ffffff" stroke="#2e8b57"/><text x="68" y="113" text-anchor="middle" font-weight="700" fill="#2e8b57">6.5절</text>
+  <line x1="116" y1="108" x2="196" y2="108" stroke="#2e8b57" stroke-width="2" stroke-dasharray="4 4"/>
+  <circle cx="116" cy="108" r="5" fill="#2e8b57"><animate attributeName="cx" dur="3s" begin="0.5s" repeatCount="indefinite" values="116;196;196" keyTimes="0;0.6;1"/></circle>
+  <rect x="200" y="92" width="540" height="32" rx="8" fill="#f7f7f4" stroke="#2e8b57"/><text x="214" y="113" fill="#23272e">② 아직 오지 않은 data 알리기 — burst와 traffic 예보</text>
+  <rect x="20" y="138" width="96" height="32" rx="8" fill="#ffffff" stroke="#c27a12"/><text x="68" y="159" text-anchor="middle" font-weight="700" fill="#c27a12">6.6절</text>
+  <line x1="116" y1="154" x2="196" y2="154" stroke="#c27a12" stroke-width="2" stroke-dasharray="4 4"/>
+  <circle cx="116" cy="154" r="5" fill="#c27a12"><animate attributeName="cx" dur="3s" begin="1.0s" repeatCount="indefinite" values="116;196;196" keyTimes="0;0.6;1"/></circle>
+  <rect x="200" y="138" width="540" height="32" rx="8" fill="#f7f7f4" stroke="#c27a12"/><text x="214" y="159" fill="#23272e">③ LCP에 힌트 주기 — 이 grant는 무엇부터 실을까</text>
+  <rect x="20" y="184" width="96" height="32" rx="8" fill="#ffffff" stroke="#7a4bb5"/><text x="68" y="205" text-anchor="middle" font-weight="700" fill="#7a4bb5">6.7절</text>
+  <line x1="116" y1="200" x2="196" y2="200" stroke="#7a4bb5" stroke-width="2" stroke-dasharray="4 4"/>
+  <circle cx="116" cy="200" r="5" fill="#7a4bb5"><animate attributeName="cx" dur="3s" begin="1.5s" repeatCount="indefinite" values="116;196;196" keyTimes="0;0.6;1"/></circle>
+  <rect x="200" y="184" width="540" height="32" rx="8" fill="#f7f7f4" stroke="#7a4bb5"/><text x="214" y="205" fill="#23272e">④ C-DRX와 wake-up 신호를 하나로 — 잠버릇을 그때그때</text>
+  <rect x="20" y="230" width="96" height="32" rx="8" fill="#ffffff" stroke="#b0457a"/><text x="68" y="251" text-anchor="middle" font-weight="700" fill="#b0457a">6.9절</text>
+  <line x1="116" y1="246" x2="196" y2="246" stroke="#b0457a" stroke-width="2" stroke-dasharray="4 4"/>
+  <circle cx="116" cy="246" r="5" fill="#b0457a"><animate attributeName="cx" dur="3s" begin="2.0s" repeatCount="indefinite" values="116;196;196" keyTimes="0;0.6;1"/></circle>
+  <rect x="200" y="230" width="540" height="32" rx="8" fill="#f7f7f4" stroke="#b0457a"/><text x="214" y="251" fill="#23272e">⑤ Random access 구획 줄이기 — 2-step과 4-step 함께 쓰기</text>
+</svg>
+<figcaption>6장에서 배운 것이 어느 문제로 이어지는지</figcaption>
+</figure>
+<div class="block idea warn" id="patent-rule"><span class="tag">💡 시작하기 전에 — 내 아이디어는 여기에 적지 않습니다</span>
+<p><b>출원하기 전에 공개하면 특허를 못 받을 수 있습니다.</b> 이 페이지는 인터넷에 공개되어 있습니다. 그래서 여기에는 이미 공개된 사실과 질문만 있고, 해결책은 일부러 쓰지 않았습니다. 떠오른 답은 공개되지 않는 곳에 날짜와 함께 적어 두세요. 공개한 뒤에도 일정 기간 봐주는 제도가 있는 나라가 있지만(한국은 12개월), 예외가 매우 좁은 곳도 있어 기대지 않는 편이 안전합니다.</p>
+<p><b>회사에 다닌다면 직무발명인지 먼저 확인하세요.</b> 하는 일과 관련된 발명은 회사에 먼저 알려야 할 수 있습니다. 자세한 것은 회사의 특허 담당자나 변리사에게 물어보는 것이 맞습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 190" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <line x1="40" y1="92" x2="730" y2="92" stroke="#9aa1ab" stroke-width="2"/>
+  <rect x="40" y="76" width="300" height="32" rx="8" fill="#fdf3e3" stroke="#c27a12"/>
+  <text x="190" y="97" text-anchor="middle" font-weight="700" fill="#9a5b06">RAN2의 6G 연구 (Rel-20)</text>
+  <rect x="350" y="76" width="290" height="32" rx="8" fill="#eef4fb" stroke="#2f6fb3"/>
+  <text x="495" y="97" text-anchor="middle" font-weight="700" fill="#2f6fb3">6G 규격 작성 (Rel-21)</text>
+  <text x="40" y="130" font-size="12" fill="#5f6670">2025 4분기</text>
+  <text x="340" y="130" text-anchor="middle" font-size="12" fill="#5f6670">2027-06 연구 끝</text>
+  <text x="640" y="130" text-anchor="middle" font-size="12" fill="#5f6670">2028-12 Stage-3 동결</text>
+  <line x1="246" y1="46" x2="246" y2="112" stroke="#c0392b" stroke-width="2" stroke-dasharray="5 4"/>
+  <text x="246" y="38" text-anchor="middle" font-weight="700" fill="#c0392b">지금 (2026-12)</text>
+  <circle cx="40" cy="118" r="5" fill="#c0392b"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="40;246;246" keyTimes="0;0.6;1"/></circle>
+  <text x="380" y="168" text-anchor="middle" font-size="12.5" fill="#23272e">질문은 정해졌는데 답은 안 정해진 때입니다. FFS(For Further Study)라고 적힌 곳이 그 자리입니다</text>
+</svg>
+<figcaption>막대의 시작과 끝은 3GPP Highlights 13호(2026-12)의 일정입니다.</figcaption>
+</figure>
+<p><b>한 도메인을 파는 다섯 걸음</b></p>
+<ol class="dig">
+  <li><b>지금 방식을 그립니다.</b> 신호가 오가는 순서를 그림 한 장으로 그립니다.</li>
+  <li><b>막히는 순간을 한 문장으로 적습니다.</b> "언제, 누가, 무엇을 몰라서, 얼마나 손해인가"가 들어가야 합니다.</li>
+  <li><b>회의 문서의 FFS를 봅니다.</b> 이미 합의된 것과 제출된 제안은 선행기술입니다. 남은 빈칸만 봅니다.</li>
+  <li><b>선행 특허를 찾습니다.</b> <a href="https://patents.google.com/" target="_blank" rel="noopener">Google Patents</a>와 <a href="https://www.kipris.or.kr/" target="_blank" rel="noopener">KIPRIS</a>에서 검색어와 분류 번호를 함께 씁니다. 가장 가까운 세 건과의 차이를 표로 만듭니다.</li>
+  <li><b>차이를 숫자로 보입니다.</b> 작은 계산이나 simulation으로 좋아지는 조건과 나빠지는 조건을 모두 적습니다.</li>
+</ol>
+<p class="basis"><b>근거</b>: 일정은 <a href="https://www.3gpp.org/ftp/Information/Highlights/3GPP_Highlights_Issue_13_WEB_Single.pdf" target="_blank" rel="noopener">3GPP Highlights 13호 (2026-12)</a>. 회의 문서는 대부분 초안이라 다음 회의에서 바뀔 수 있습니다. 어느 도메인을 고를지, "먼저 추천" 표시, "알아볼 수 있나"의 높고 낮음은 <b>이 노트의 판단</b>입니다. 선행 특허가 있는지는 조사하지 않았습니다. 분류 번호도 검색의 출발점일 뿐입니다.</p>
+</div>
+
+<div class="block idea" id="idea-1"><span class="tag">💡 ① 경쟁 방식 BSR (CB-PUSCH) — 허락 없이 먼저 말 걸기 <span class="pick">먼저 추천</span></span>
+<div class="swap three">
+  <div class="spare"><b>지금까지의 방식</b>SR → grant → BSR → grant로 왕복합니다</div>
+  <div class="lack"><b>막히는 곳</b>빈 buffer에 온 첫 data가 가장 오래 기다립니다</div>
+  <div class="tech"><b>열린 질문</b>부딪칠 위험을 안고도 이득인 때를 어떻게 알까?</div>
+</div>
+<p><b>지금 무엇을 하고 있나.</b> RAN2가 주도해 simulation으로 비교했습니다. 여러 단말이 나눠 쓰는 PUSCH로 BSR을 바로 보내면, <b>충돌 확률이 어느 수준보다 낮을 때 지연과 자원이 모두 줄 수 있습니다</b>. backoff로 충돌을 다스릴 수 있게 하되, 설정 방법과 실패했을 때의 처리는 FFS입니다. Ericsson도 같은 방향의 글을 냈습니다.</p>
+<p><b>더 파고들 질문</b></p>
+<ul class="think"><li>붐비기 시작한 것을 단말이 스스로 알 수 있을까?</li><li>부딪친 뒤에는 다시 경쟁할까, 원래 SR로 돌아갈까?</li><li>timer가 끝났을 때 진짜 실패와 늦은 답을 어떻게 구분할까?</li></ul>
+<p><b>깊이 파는 순서</b></p>
+<ol class="dig">
+  <li>이 장의 <a href="#s6-5">6.5절</a>을 다시 읽습니다.</li>
+  <li>spec을 읽습니다: <a href="../../specs/4G/ts_136321v101000p.pdf#page=27">TS 36.321 §5.4.5 BSR (PDF p.27)</a>, <a href="../../specs/5G/ts_138321v190400p.pdf#page=89">TS 38.321 §5.4.4 Scheduling Request (PDF p.89)</a>, <a href="../../specs/5G/ts_138321v190400p.pdf#page=123">TS 38.321 §5.8.2 Configured grant (UL) (PDF p.123)</a></li>
+  <li>손으로 해 봅니다: 단말 N대가 자원 M칸에서 하나씩 고를 때의 충돌 확률을 계산하고, 6.5절의 SR 지연과 손익이 갈리는 점을 찾습니다.</li>
+  <li>선행 특허를 찾습니다. 검색어 <code>contention-based PUSCH, buffer status report, collision control</code>, 분류 <code>H04W 72/21, H04W 74/08</code></li>
+</ol>
+<p><b>남이 썼을 때 알아볼 수 있나:</b> 높음. 전송과 재시도가 공중에 보입니다.</p>
+<p class="basis"><b>근거</b>: <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23136%5D/%5BPOST136%5D%5B009%5D%5B6G%20UP%5D%20TP%20for%20CB-PUSH%20%28Ericsson%2C%20Oppo%29" target="_blank" rel="noopener">RAN2#136 CB-PUSCH TP</a> · <a href="https://www.ericsson.com/en/reports-and-papers/ericsson-technology-review/articles/faster-6g-applications-with-better-ul-scheduling" target="_blank" rel="noopener">Ericsson: 6G UL 스케줄링 (2026)</a></p>
+</div>
+
+<div class="block idea" id="idea-2"><span class="tag">💡 ② 아직 오지 않은 data 알리기 — burst와 traffic 예보</span>
+<div class="swap three">
+  <div class="spare"><b>지금까지의 방식</b>BSR은 이미 buffer에 있는 것만 말합니다</div>
+  <div class="lack"><b>막히는 곳</b>망은 늘 한 발 늦게 압니다</div>
+  <div class="tech"><b>열린 질문</b>빗나간 예보의 값은 누가 치를까?</div>
+</div>
+<p><b>지금 무엇을 하고 있나.</b> 6G는 <b>아직 L2에 오지 않은 data의 크기와 시각</b>을 미리 알리는 보고를 지원합니다. 짧은 예보는 scheduler가, 긴 예보는 RRC 설정(carrier 추가, 연결 해제 등)이 씁니다. 예측 방법은 단말 구현에 맡기기로 했고, <b>망이 예보를 얼마나 믿을지, 성능을 어떻게 감시할지</b>는 FFS로 남아 왔습니다.</p>
+<p><b>더 파고들 질문</b></p>
+<ul class="think"><li>늘 부풀려 말하는 단말을 망이 어떻게 알아챌까?</li><li>예보가 취소되면 이미 받은 grant는 어떻게 할까?</li><li>예보가 사용자의 생활을 얼마나 드러낼까?</li></ul>
+<p><b>깊이 파는 순서</b></p>
+<ol class="dig">
+  <li>이 장의 <a href="#s6-5">6.5절</a>을 다시 읽습니다.</li>
+  <li>spec을 읽습니다: <a href="../../specs/5G/ts_138321v190400p.pdf#page=94">TS 38.321 §5.4.5 BSR (PDF p.94)</a>, <a href="../../specs/5G/ts_138321v190400p.pdf#page=106">TS 38.321 §5.4.9 Delay status reporting (PDF p.106)</a></li>
+  <li>손으로 해 봅니다: traffic 기록 하나를 구해 "다음 burst까지의 시간"을 예측하고, 빗나간 예보가 버리는 grant를 셉니다.</li>
+  <li>선행 특허를 찾습니다. 검색어 <code>early reporting, burst information report, traffic prediction, BSR</code>, 분류 <code>H04W 72/21, H04W 28/02</code></li>
+</ol>
+<p><b>남이 썼을 때 알아볼 수 있나:</b> 보통. 보고는 보이지만 예측 방법은 안 보입니다.</p>
+<p class="basis"><b>근거</b>: <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23135bis%5D/%5BPOST135bis%5D%5B022%5D%5B6G%20UP%5D%20TP%20on%20short%20term%20early%20reporting%20%28Samsung%29" target="_blank" rel="noopener">RAN2#135bis burst 보고 TP</a> · <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23136%5D/%5BPOST136%5D%5B018%5D%5B6G%20LTE%5D%20Long%20term%20early%20reporting%20%28Huawei%29" target="_blank" rel="noopener">RAN2#136 장기 예측 보고 토론</a> · <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23135%5D/%5BPost135%5D%5B024%5D%5B6G%20TR%5D%20Update%20TR%20%20%28CMCC%29" target="_blank" rel="noopener">RAN2 TR 38.760-2 초안 (2026-08)</a></p>
+</div>
+
+<div class="block idea" id="idea-3"><span class="tag">💡 ③ LCP에 힌트 주기 — 이 grant는 무엇부터 실을까</span>
+<div class="swap three">
+  <div class="spare"><b>지금까지의 방식</b>단말이 정해진 우선순위와 PBR로 채웁니다</div>
+  <div class="lack"><b>막히는 곳</b>망이 급한 data를 보고 준 grant에 다른 것이 실립니다</div>
+  <div class="tech"><b>열린 질문</b>DCI 몇 bit로 망의 뜻을 전할 수 있을까?</div>
+</div>
+<p><b>지금 무엇을 하고 있나.</b> RAN2는 UL grant의 DCI에 <b>1~3 bit의 서비스 구분 표시</b>를 넣는 것이 이롭다고 보았습니다. 이것으로 실을 수 있는 logical channel을 제한할지, 우선순위를 바꿀지는 FFS입니다. 상황에 따라 L2 parameter 묶음을 바꿔 쓰는 dynamic adaptation도 함께 연구합니다.</p>
+<p><b>더 파고들 질문</b></p>
+<ul class="think"><li>표시가 가리킨 channel에 data가 없으면 빈 채로 보내야 할까?</li><li>표시 때문에 밀린 channel이 굶지 않게 하려면?</li><li>grant를 받은 뒤 전송 직전에 급한 data가 오면?</li></ul>
+<p><b>깊이 파는 순서</b></p>
+<ol class="dig">
+  <li>이 장의 <a href="#s6-6">6.6절</a>을 다시 읽습니다.</li>
+  <li>spec을 읽습니다: <a href="../../specs/5G/ts_138321v190400p.pdf#page=85">TS 38.321 §5.4.3.1 LCP (PDF p.85)</a>, <a href="../../specs/5G/ts_138321v190400p.pdf#page=106">TS 38.321 §5.4.9 Delay status reporting (PDF p.106)</a></li>
+  <li>손으로 해 봅니다: 6.6절의 LCP 계산 예에 1 bit "급함"을 더해 결과가 어떻게 달라지는지 다시 풉니다.</li>
+  <li>선행 특허를 찾습니다. 검색어 <code>logical channel prioritization, LCP restriction, DCI service indication</code>, 분류 <code>H04W 72/23, H04W 72/56</code></li>
+</ol>
+<p><b>남이 썼을 때 알아볼 수 있나:</b> 높음. DCI와 MAC PDU 구성으로 드러납니다.</p>
+<p class="basis"><b>근거</b>: <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23135bis%5D/%5BPOST135bis%5D%5B021%5D%5B6G%20UP%5D%20LS%20to%20RAN1%20and%20TP%20%28Lenovo%29" target="_blank" rel="noopener">RAN2#135bis 스케줄링 TP</a> · <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23135%5D/%5BPost135%5D%5B024%5D%5B6G%20TR%5D%20Update%20TR%20%20%28CMCC%29" target="_blank" rel="noopener">RAN2 TR 38.760-2 초안 (2026-08)</a></p>
+</div>
+
+<div class="block idea" id="idea-4"><span class="tag">💡 ④ C-DRX와 wake-up 신호를 하나로 — 잠버릇을 그때그때</span>
+<div class="swap three">
+  <div class="spare"><b>지금까지의 방식</b>DRX, DCP, LP-WUS가 release마다 따로 생겼습니다</div>
+  <div class="lack"><b>막히는 곳</b>비슷한 기능이 많고, 고정값은 traffic과 어긋납니다</div>
+  <div class="tech"><b>열린 질문</b>timer를 traffic에 맞게 바꾸면 무엇이 어긋날까?</div>
+</div>
+<p><b>지금 무엇을 하고 있나.</b> RAN2는 하나의 discontinuous monitoring 틀을 만들어 단말이 <b>주기와 timer를 한 벌</b>만 갖게 하기로 했습니다. 깨우는 신호가 없으면 깨지 않습니다. on-duration과 inactivity에 해당하는 timer는 <b>상황에 따라 바꿀 수 있게</b> 하고, 주기까지 바꿀지는 의견이 갈렸습니다.</p>
+<p><b>더 파고들 질문</b></p>
+<ul class="think"><li>깨우는 신호를 놓친 단말과 망의 시계가 어긋나면 어떻게 맞출까?</li><li>timer를 바꾸는 명령을 잃으면 양쪽은 어떤 값으로 움직일까?</li><li>잠자는 동안의 측정 주기도 함께 늘려도 될까?</li></ul>
+<p><b>깊이 파는 순서</b></p>
+<ol class="dig">
+  <li>이 장의 <a href="#s6-7">6.7절</a>을 다시 읽습니다.</li>
+  <li>spec을 읽습니다: <a href="../../specs/5G/ts_138321v190400p.pdf#page=107">TS 38.321 §5.7 DRX (PDF p.107)</a>, <a href="../../specs/5G/ts_138300v190400p.pdf#page=143">TS 38.300 §11 UE power saving (LP-WUS) (PDF p.143)</a></li>
+  <li>손으로 해 봅니다: 6.7절의 DRX 시간표에 깨우는 신호를 얹어, 빈 주기가 70%일 때 켜진 시간을 다시 셉니다.</li>
+  <li>선행 특허를 찾습니다. 검색어 <code>C-DRX adaptation, DL-WUS, discontinuous monitoring</code>, 분류 <code>H04W 76/28, H04W 52/02</code></li>
+</ol>
+<p><b>남이 썼을 때 알아볼 수 있나:</b> 높음. 깨어 있는 시점과 신호가 보입니다.</p>
+<p class="basis"><b>근거</b>: <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23136%5D/%5BPOST136%5D%5B015%5D%5B6G%20EE%5D%20TP%20update%20%28Apple%29" target="_blank" rel="noopener">RAN2#136 UE 절전 TP</a> · <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23135%5D/%5BPost135%5D%5B024%5D%5B6G%20TR%5D%20Update%20TR%20%20%28CMCC%29" target="_blank" rel="noopener">RAN2 TR 38.760-2 초안 (2026-08)</a></p>
+</div>
+
+<div class="block idea" id="idea-5"><span class="tag">💡 ⑤ Random access 구획 줄이기 — 2-step과 4-step 함께 쓰기</span>
+<div class="swap three">
+  <div class="spare"><b>지금까지의 방식</b>기능마다 RACH 구획을 따로 떼어 줍니다</div>
+  <div class="lack"><b>막히는 곳</b>구획이 늘수록 각 구획이 좁아져 더 부딪칩니다</div>
+  <div class="tech"><b>열린 질문</b>구획 없이도 단말의 사정을 일찍 알 수 있을까?</div>
+</div>
+<p><b>지금 무엇을 하고 있나.</b> RAN2는 <b>지나친 RA 구획 나누기</b>를 5G의 문제로 적고, 2-step과 4-step을 모두 지원하면서 구획 없이 함께 쓸 수 있는지 RAN1에 물었습니다. 시작할 때의 방식은 적어도 RSRP 기준으로 고르고, 망의 지시 없이 2-step에서 4-step으로 바꾸는 것도 지원합니다. 바꾸는 조건은 다음 단계의 과제입니다.</p>
+<p><b>더 파고들 질문</b></p>
+<ul class="think"><li>2-step을 몇 번 실패하면 4-step으로 가야 할까? 원인이 충돌인지 전력 부족인지에 따라 다르지 않을까?</li><li>기지국이 쉬는 시간이 길어지면 몰리는 RA는 어떻게 될까?</li><li>급한 RA에 먼저 길을 주면 나머지는 얼마나 느려질까?</li></ul>
+<p><b>깊이 파는 순서</b></p>
+<ol class="dig">
+  <li>이 장의 <a href="#s6-9">6.9절</a>을 다시 읽습니다.</li>
+  <li>spec을 읽습니다: <a href="../../specs/5G/ts_138321v190400p.pdf#page=21">TS 38.321 §5.1.1 RA initialization (PDF p.21)</a>, <a href="../../specs/5G/ts_138321v190400p.pdf#page=31">TS 38.321 §5.1.1b RA resource set 선택 (PDF p.31)</a></li>
+  <li>손으로 해 봅니다: preamble 54개를 1구획, 3구획, 6구획으로 나눠 같은 부하에서 충돌 확률을 비교합니다.</li>
+  <li>선행 특허를 찾습니다. 검색어 <code>2-step RACH, RACH partitioning, RA type switching</code>, 분류 <code>H04W 74/08</code></li>
+</ol>
+<p><b>남이 썼을 때 알아볼 수 있나:</b> 높음. RACH 설정과 단말 동작이 보입니다.</p>
+<p class="basis"><b>근거</b>: <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23134%5D/%5BPOST134%5D%5B017%5D%5B6G%20UP%5D%20RACH%20%28Huawei%29" target="_blank" rel="noopener">RAN2#134 Random Access 토론</a> · <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23135%5D/%5BPost135%5D%5B024%5D%5B6G%20TR%5D%20Update%20TR%20%20%28CMCC%29" target="_blank" rel="noopener">RAN2 TR 38.760-2 초안 (2026-08)</a></p>
+</div>
+<!-- ==== /patent ideas ==== -->
 
 <div class="pager">
   <a href="ch05-rlc.html">← Chapter 5 RLC</a>

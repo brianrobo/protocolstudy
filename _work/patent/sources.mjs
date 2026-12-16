@@ -1,0 +1,53 @@
+// 특허 도메인 블록이 인용하는 공개 자료 (모두 2026-12-17에 열어서 확인). 회사 이름은 3GPP 폴더 제목의 일부.
+const enc = s => encodeURIComponent(s).replace(/\(/g, '%28').replace(/\)/g, '%29');
+const R = (m, d) => 'https://www.3gpp.org/ftp/Email_Discussions/RAN2/' + enc(`[RAN2#${m}]`) + '/' + enc(d);
+const A = id => 'https://arxiv.org/abs/' + id;
+export const SRC = {
+  tr:    ['RAN2 TR 38.760-2 초안 (2026-08)', R('135', '[Post135][024][6G TR] Update TR  (CMCC)')],
+  rlc:   ['RAN2#135bis RLC 토론', R('135bis', '[POST135bis][008][6G UP] RLC (Nokia)')],
+  up136: ['RAN2#136 RLC·PDCP TP', R('136', '[POST136][022][6G UP] TP on RLC & PDCP and RLC evaluation (Nokia)')],
+  farq:  ['RAN2#136 fast ARQ 답신 초안', R('136', '[POST136][014][6G UP] LS response to RAN1 on FARQ (MediaTek)')],
+  cb:    ['RAN2#136 CB-PUSCH TP', R('136', '[POST136][009][6G UP] TP for CB-PUSH (Ericsson, Oppo)')],
+  sched: ['RAN2#135bis 스케줄링 TP', R('135bis', '[POST135bis][021][6G UP] LS to RAN1 and TP (Lenovo)')],
+  bir:   ['RAN2#135bis burst 보고 TP', R('135bis', '[POST135bis][022][6G UP] TP on short term early reporting (Samsung)')],
+  ltr:   ['RAN2#136 장기 예측 보고 토론', R('136', '[POST136][018][6G LTE] Long term early reporting (Huawei)')],
+  qos:   ['RAN2#136 서비스 특성 인지 TP', R('136', '[POST136][023][6G UP] TP on QoS (Interdigital)')],
+  sdt:   ['RAN2#135bis SDT TP', R('135bis', '[POST135bis][016][6G CP] TP for SDT (ZTE)')],
+  si:    ['RAN2#135bis SI TP', R('135bis', '[POST135bis][025][6G CP] TP on SI (Apple)')],
+  cap:   ['RAN2#135bis UE capability TP', R('135bis', '[POST135bis][023][6G UE Caps] TP on UE capability (Xiaomi)')],
+  meas:  ['RAN2#135bis 측정 토론', R('135bis', '[POST135bis][011][6G Measurement] Solutions  (Xiaomi, Ericsson)')],
+  meas136: ['RAN2#136 측정 LS 초안', R('136', '[POST136][013][6G Measurement] LS to RAN1 (Ericsson, Xiaomi)')],
+  mob:   ['RAN2#136 이동성 자원 조율 LS 초안', R('136', '[POST136][020][6G Mob] LS to RAN3 (Nokia)')],
+  mobtp: ['RAN2#135bis 이동성 TP', R('135bis', '[POST135bis][018][6G mobility] TP for 6G Mobility (Nokia)')],
+  ee:    ['RAN2#136 UE 절전 TP', R('136', '[POST136][015][6G EE] TP update (Apple)')],
+  nes:   ['RAN2#134 네트워크 절전 토론', R('134', '[POST134][013][6G] NW Energy saving (CATT)')],
+  rach:  ['RAN2#134 Random Access 토론', R('134', '[POST134][017][6G UP] RACH (Huawei)')],
+  sec:   ['RAN2#136 MAC CE 보안 토론', R('136', '[POST136][027][6G Security] MAC CE security LS and other aspects (ZTE)')],
+  hc:    ['RAN2#135 헤더 압축 LS 초안', R('135', '[POST135][022][6G UP] Header compression LS (Orange)')],
+  ailcm: ['RAN2#136 AI LCM 토론', R('136', '[POST136][019][6G AI] LCM (Lenovo)')],
+  ntn:   ['RAN2#136 NTN TP', R('136', '[POST136][026][6G NTN] TP on NTN  (CATT VC)')],
+  rfail: ['RAN2#135bis 재설정 실패 TP', R('135bis', '[POST135bis][024][6G CP] TP on Reconfig Failure (Lenovo)')],
+  delta: ['RAN2#135 delta signalling 토론', R('135', '[POST135][013][6G RRC] 6G RRC delta signalling (Ericsson)')],
+  sa3:   ['SA3 TR 33.801-01 초안', 'https://www.3gpp.org/ftp/Email_Discussions/SA3/SA3%23130/6G%20TR%2033.801-01/draft_S3-264483-r1%20TR%2033801-01-070-rm.pdf'],
+  h13:   ['3GPP Highlights 13호 (2026-12)', 'https://www.3gpp.org/ftp/Information/Highlights/3GPP_Highlights_Issue_13_WEB_Single.pdf'],
+  aMrss: ['논문: DSS의 교훈과 MRSS (2026)', A('2604.26853')],
+  aNtn:  ['논문: NR-NTN 프로토콜 과제 (2026)', A('2601.14883')],
+  aWus:  ['논문: Rel-19 LP-WUS 설계 (2025)', A('2507.10207')],
+  aLtm:  ['논문: 예측 기반 LTM (2025)', A('2512.08556')],
+  aPcho: ['논문: AI 신호 예측 handover (2025)', A('2510.14832')],
+  aMac:  ['논문: 5G MAC CE 보안 분석 (2025)', A('2506.09502')],
+  aLow:  ['논문: 5G 하위 계층 공격 실험 (2026)', A('2602.10250')],
+  aUnp:  ['논문: 보호되지 않은 하위 계층 (2024)', A('2403.06717')],
+  aLoop: ['논문: 6G의 HARQ와 ARQ (2024)', A('2404.07579')],
+  aAi:   ['논문: AI traffic의 특성 (2026)', A('2608.14627')],
+  aPdu:  ['논문: XR용 PDU Set 스케줄링 (2023)', A('2311.08969')],
+  ericsson: ['Ericsson: 6G UL 스케줄링 (2026)', 'https://www.ericsson.com/en/reports-and-papers/ericsson-technology-review/articles/faster-6g-applications-with-better-ul-scheduling'],
+  rfc8724: ['RFC 8724 SCHC', 'https://www.rfc-editor.org/info/rfc8724'],
+  rfc9391: ['RFC 9391 SCHC over NB-IoT', 'https://www.rfc-editor.org/info/rfc9391'],
+};
+const F = {
+  rrc: ['5G/ts_138331v190400p', 'TS 38.331'], st2: ['5G/ts_138300v190400p', 'TS 38.300'], idle: ['5G/ts_138304v190300p', 'TS 38.304'],
+  mac: ['5G/ts_138321v190400p', 'TS 38.321'], rlc: ['5G/ts_138322v190300p', 'TS 38.322'], pdcp: ['5G/ts_138323v190100p', 'TS 38.323'],
+  sec: ['5G/ts_133501v190700p', 'TS 33.501'], lcap: ['4G/ts_136306v101500p', 'TS 36.306'], lmac: ['4G/ts_136321v101000p', 'TS 36.321'], lrlc: ['4G/ts_136322v100000p', 'TS 36.322'],
+};
+export const spec = (k, sec, p) => `<a href="../../specs/${F[k][0]}.pdf#page=${p}">${F[k][1]} ${sec} (PDF p.${p})</a>`;

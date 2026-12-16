@@ -29,6 +29,7 @@
     <li><a href="#s3-12">3.12 Connection Release</a></li>
     <li><a href="#gen">＋ 세대별 spec 비교</a></li>
     <li><a href="#summary">핵심 정리 · 셀프 퀴즈</a></li>
+    <li><a href="#patent">💡 특허 도메인</a></li>
   </ol>
 </nav>
 
@@ -44,6 +45,7 @@
     <span class="l-analogy">🏨 일상 비유</span>
     <span class="l-ref">📚 다른 책</span>
     <span class="l-spec">📜 3GPP spec 확인</span>
+    <span class="l-idea">💡 특허 도메인</span>
   </div>
 </header>
 
@@ -1679,6 +1681,168 @@ SMC 안에 알고리즘 정보가 있으므로 암호화하면 단말이 알고�
 마지막으로 유효함을 확인한 지 <b>3시간</b>이 지난 경우입니다(§5.2.1.3). 또 value tag는 SI 메시지만 반영하므로 MIB와 SIB1은 따로 확인해야 하고, ETWS/CMAS 같은 정보는 value tag를 올리지 않을 수 있습니다.</details>
 <details class="quiz"><summary>Q7. 단말이 RRCConnectionRelease를 받고 60 ms를 기다리는 이유는?</summary>
 eNB에 Release를 잘 받았다는 RLC/HARQ 확인 응답을 보낼 시간을 주기 위해서입니다. 바로 떠나면 eNB는 Release가 실패한 줄 알고 재전송합니다. 하위 계층이 확인 응답을 먼저 마치면 그때 바로 떠납니다(§5.3.8.3).</details>
+
+<!-- ==== patent ideas (add-patent-ideas.mjs) ==== -->
+<h2 id="patent"><span class="num">💡</span>특허로 파고들 만한 도메인</h2>
+<p>이 장에서 배운 것이 지금 어디서 다시 설계되고 있는지, 5곳을 골랐습니다. 2026년 12월 17일에 3GPP 회의 문서와 논문을 읽고 정리했습니다. 제목을 누르면 펼쳐집니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 302" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="68" y="28" text-anchor="middle" font-size="12" fill="#5f6670">배운 절</text>
+  <text x="470" y="28" text-anchor="middle" font-size="12" fill="#5f6670">지금 열려 있는 문제</text>
+  <rect x="20" y="46" width="96" height="32" rx="8" fill="#ffffff" stroke="#2f6fb3"/><text x="68" y="67" text-anchor="middle" font-weight="700" fill="#2f6fb3">3.8절</text>
+  <line x1="116" y1="62" x2="196" y2="62" stroke="#2f6fb3" stroke-width="2" stroke-dasharray="4 4"/>
+  <circle cx="116" cy="62" r="5" fill="#2f6fb3"><animate attributeName="cx" dur="3s" begin="0.0s" repeatCount="indefinite" values="116;196;196" keyTimes="0;0.6;1"/></circle>
+  <rect x="200" y="46" width="540" height="32" rx="8" fill="#f7f7f4" stroke="#2f6fb3"/><text x="214" y="67" fill="#23272e">① 미리 준비하는 handover — 자리를 몇 개나, 언제까지 잡아 두나</text>
+  <rect x="20" y="92" width="96" height="32" rx="8" fill="#ffffff" stroke="#2e8b57"/><text x="68" y="113" text-anchor="middle" font-weight="700" fill="#2e8b57">3.9절</text>
+  <line x1="116" y1="108" x2="196" y2="108" stroke="#2e8b57" stroke-width="2" stroke-dasharray="4 4"/>
+  <circle cx="116" cy="108" r="5" fill="#2e8b57"><animate attributeName="cx" dur="3s" begin="0.5s" repeatCount="indefinite" values="116;196;196" keyTimes="0;0.6;1"/></circle>
+  <rect x="200" y="92" width="540" height="32" rx="8" fill="#f7f7f4" stroke="#2e8b57"/><text x="214" y="113" fill="#23272e">② 측정 설정의 통합 — 같은 신호를 세 번 설정하지 않기</text>
+  <rect x="20" y="138" width="96" height="32" rx="8" fill="#ffffff" stroke="#c27a12"/><text x="68" y="159" text-anchor="middle" font-weight="700" fill="#c27a12">3.9절</text>
+  <line x1="116" y1="154" x2="196" y2="154" stroke="#c27a12" stroke-width="2" stroke-dasharray="4 4"/>
+  <circle cx="116" cy="154" r="5" fill="#c27a12"><animate attributeName="cx" dur="3s" begin="1.0s" repeatCount="indefinite" values="116;196;196" keyTimes="0;0.6;1"/></circle>
+  <rect x="200" y="138" width="540" height="32" rx="8" fill="#f7f7f4" stroke="#c27a12"/><text x="214" y="159" fill="#23272e">③ AI로 측정과 event를 예측하는 이동성</text>
+  <rect x="20" y="184" width="96" height="32" rx="8" fill="#ffffff" stroke="#7a4bb5"/><text x="68" y="205" text-anchor="middle" font-weight="700" fill="#7a4bb5">3.6절</text>
+  <line x1="116" y1="200" x2="196" y2="200" stroke="#7a4bb5" stroke-width="2" stroke-dasharray="4 4"/>
+  <circle cx="116" cy="200" r="5" fill="#7a4bb5"><animate attributeName="cx" dur="3s" begin="1.5s" repeatCount="indefinite" values="116;196;196" keyTimes="0;0.6;1"/></circle>
+  <rect x="200" y="184" width="540" height="32" rx="8" fill="#f7f7f4" stroke="#7a4bb5"/><text x="214" y="205" fill="#23272e">④ Delta 설정과 재설정 실패 — 어디가 틀렸는지 말하게 하기</text>
+  <rect x="20" y="230" width="96" height="32" rx="8" fill="#ffffff" stroke="#b0457a"/><text x="68" y="251" text-anchor="middle" font-weight="700" fill="#b0457a">3.4절</text>
+  <line x1="116" y1="246" x2="196" y2="246" stroke="#b0457a" stroke-width="2" stroke-dasharray="4 4"/>
+  <circle cx="116" cy="246" r="5" fill="#b0457a"><animate attributeName="cx" dur="3s" begin="2.0s" repeatCount="indefinite" values="116;196;196" keyTimes="0;0.6;1"/></circle>
+  <rect x="200" y="230" width="540" height="32" rx="8" fill="#f7f7f4" stroke="#b0457a"/><text x="214" y="251" fill="#23272e">⑤ Small data transmission — 연결을 맺지 않고 조금만 보내기</text>
+</svg>
+<figcaption>3장에서 배운 것이 어느 문제로 이어지는지</figcaption>
+</figure>
+<div class="block idea warn" id="patent-rule"><span class="tag">💡 시작하기 전에 — 내 아이디어는 여기에 적지 않습니다</span>
+<p><b>출원하기 전에 공개하면 특허를 못 받을 수 있습니다.</b> 이 페이지는 인터넷에 공개되어 있습니다. 그래서 여기에는 이미 공개된 사실과 질문만 있고, 해결책은 일부러 쓰지 않았습니다. 떠오른 답은 공개되지 않는 곳에 날짜와 함께 적어 두세요. 공개한 뒤에도 일정 기간 봐주는 제도가 있는 나라가 있지만(한국은 12개월), 예외가 매우 좁은 곳도 있어 기대지 않는 편이 안전합니다.</p>
+<p><b>회사에 다닌다면 직무발명인지 먼저 확인하세요.</b> 하는 일과 관련된 발명은 회사에 먼저 알려야 할 수 있습니다. 자세한 것은 회사의 특허 담당자나 변리사에게 물어보는 것이 맞습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 190" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <line x1="40" y1="92" x2="730" y2="92" stroke="#9aa1ab" stroke-width="2"/>
+  <rect x="40" y="76" width="300" height="32" rx="8" fill="#fdf3e3" stroke="#c27a12"/>
+  <text x="190" y="97" text-anchor="middle" font-weight="700" fill="#9a5b06">RAN2의 6G 연구 (Rel-20)</text>
+  <rect x="350" y="76" width="290" height="32" rx="8" fill="#eef4fb" stroke="#2f6fb3"/>
+  <text x="495" y="97" text-anchor="middle" font-weight="700" fill="#2f6fb3">6G 규격 작성 (Rel-21)</text>
+  <text x="40" y="130" font-size="12" fill="#5f6670">2025 4분기</text>
+  <text x="340" y="130" text-anchor="middle" font-size="12" fill="#5f6670">2027-06 연구 끝</text>
+  <text x="640" y="130" text-anchor="middle" font-size="12" fill="#5f6670">2028-12 Stage-3 동결</text>
+  <line x1="246" y1="46" x2="246" y2="112" stroke="#c0392b" stroke-width="2" stroke-dasharray="5 4"/>
+  <text x="246" y="38" text-anchor="middle" font-weight="700" fill="#c0392b">지금 (2026-12)</text>
+  <circle cx="40" cy="118" r="5" fill="#c0392b"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="40;246;246" keyTimes="0;0.6;1"/></circle>
+  <text x="380" y="168" text-anchor="middle" font-size="12.5" fill="#23272e">질문은 정해졌는데 답은 안 정해진 때입니다. FFS(For Further Study)라고 적힌 곳이 그 자리입니다</text>
+</svg>
+<figcaption>막대의 시작과 끝은 3GPP Highlights 13호(2026-12)의 일정입니다.</figcaption>
+</figure>
+<p><b>한 도메인을 파는 다섯 걸음</b></p>
+<ol class="dig">
+  <li><b>지금 방식을 그립니다.</b> 신호가 오가는 순서를 그림 한 장으로 그립니다.</li>
+  <li><b>막히는 순간을 한 문장으로 적습니다.</b> "언제, 누가, 무엇을 몰라서, 얼마나 손해인가"가 들어가야 합니다.</li>
+  <li><b>회의 문서의 FFS를 봅니다.</b> 이미 합의된 것과 제출된 제안은 선행기술입니다. 남은 빈칸만 봅니다.</li>
+  <li><b>선행 특허를 찾습니다.</b> <a href="https://patents.google.com/" target="_blank" rel="noopener">Google Patents</a>와 <a href="https://www.kipris.or.kr/" target="_blank" rel="noopener">KIPRIS</a>에서 검색어와 분류 번호를 함께 씁니다. 가장 가까운 세 건과의 차이를 표로 만듭니다.</li>
+  <li><b>차이를 숫자로 보입니다.</b> 작은 계산이나 simulation으로 좋아지는 조건과 나빠지는 조건을 모두 적습니다.</li>
+</ol>
+<p class="basis"><b>근거</b>: 일정은 <a href="https://www.3gpp.org/ftp/Information/Highlights/3GPP_Highlights_Issue_13_WEB_Single.pdf" target="_blank" rel="noopener">3GPP Highlights 13호 (2026-12)</a>. 회의 문서는 대부분 초안이라 다음 회의에서 바뀔 수 있습니다. 어느 도메인을 고를지, "먼저 추천" 표시, "알아볼 수 있나"의 높고 낮음은 <b>이 노트의 판단</b>입니다. 선행 특허가 있는지는 조사하지 않았습니다. 분류 번호도 검색의 출발점일 뿐입니다.</p>
+</div>
+
+<div class="block idea" id="idea-1"><span class="tag">💡 ① 미리 준비하는 handover — 자리를 몇 개나, 언제까지 잡아 두나 <span class="pick">먼저 추천</span></span>
+<div class="swap three">
+  <div class="spare"><b>지금까지의 방식</b>후보 cell마다 전용 preamble을 미리 잡아 둡니다</div>
+  <div class="lack"><b>막히는 곳</b>안 가는 cell의 자리도 묶입니다</div>
+  <div class="tech"><b>열린 질문</b>빨리 옮기면서 자리를 덜 낭비할 수 있을까?</div>
+</div>
+<p><b>지금 무엇을 하고 있나.</b> RAN2는 11월에 이 문제를 RAN3에 넘기는 문서를 썼습니다. 후보 자원을 <b>단말마다 따로 조율</b>하거나, 후보 기지국이 내놓은 <b>공용 묶음에서 source가 고르는</b> 두 갈래를 적었습니다. Rel-18 LTM의 early UL sync preamble은 단말 context와 source DU에 유일하게 묶인다는 한계도 짚었습니다.</p>
+<p><b>더 파고들 질문</b></p>
+<ul class="think"><li>공용 묶음에서 두 source가 같은 preamble을 고르면 target은 누구인지 어떻게 알까?</li><li>잡아 둔 자원을 언제 풀어 줘야 안전할까?</li><li>미리 구한 TA 값은 단말이 움직이면 언제 틀려질까?</li></ul>
+<p><b>깊이 파는 순서</b></p>
+<ol class="dig">
+  <li>이 장의 <a href="#s3-8">3.8절</a>을 다시 읽습니다.</li>
+  <li>spec을 읽습니다: <a href="../../specs/5G/ts_138300v190400p.pdf#page=109">TS 38.300 §9.2.3.5 LTM (PDF p.109)</a>, <a href="../../specs/5G/ts_138331v190400p.pdf#page=157">TS 38.331 §5.3.5.13 Conditional reconfiguration (PDF p.157)</a></li>
+  <li>손으로 해 봅니다: 후보 cell 수와 이동 성공률을 바꿔 가며 "잡아 두고 쓰지 않은 preamble 시간"을 계산합니다.</li>
+  <li>선행 특허를 찾습니다. 검색어 <code>LTM, CFRA resource pool, early TA acquisition, candidate cell</code>, 분류 <code>H04W 36/00, H04W 74/08</code></li>
+</ol>
+<p><b>남이 썼을 때 알아볼 수 있나:</b> 높음. 단말 쪽 신호는 보이고, 기지국 사이 신호는 표준 문서로 확인합니다.</p>
+<p class="basis"><b>근거</b>: <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23136%5D/%5BPOST136%5D%5B020%5D%5B6G%20Mob%5D%20LS%20to%20RAN3%20%28Nokia%29" target="_blank" rel="noopener">RAN2#136 이동성 자원 조율 LS 초안</a> · <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23135bis%5D/%5BPOST135bis%5D%5B018%5D%5B6G%20mobility%5D%20TP%20for%206G%20Mobility%20%28Nokia%29" target="_blank" rel="noopener">RAN2#135bis 이동성 TP</a> · <a href="https://arxiv.org/abs/2512.08556" target="_blank" rel="noopener">논문: 예측 기반 LTM (2025)</a></p>
+</div>
+
+<div class="block idea" id="idea-2"><span class="tag">💡 ② 측정 설정의 통합 — 같은 신호를 세 번 설정하지 않기</span>
+<div class="swap three">
+  <div class="spare"><b>지금까지의 방식</b>RRM, LTM, CSI가 같은 SSB를 각각 설정합니다</div>
+  <div class="lack"><b>막히는 곳</b>같은 내용이 여러 벌로 내려갑니다</div>
+  <div class="tech"><b>열린 질문</b>한 번 잰 값을 여러 용도에 나눠 쓸 수 있을까?</div>
+</div>
+<p><b>지금 무엇을 하고 있나.</b> RAN2는 <b>같은 기준 신호의 설정이 용도별로 중복된다</b>는 것을 5G의 문제로 확정했습니다. 6G에서는 공통 자원 설정 구조를 만들고, 측정 ID로 자원과 보고 방식을 잇는 쪽으로 가고 있습니다. CSI와 beam 관리까지 같은 틀에 넣을지는 RAN1의 의견을 묻는 중입니다.</p>
+<p><b>더 파고들 질문</b></p>
+<ul class="think"><li>용도마다 필요한 정확도와 주기가 다른데 한 번의 측정으로 다 맞출 수 있을까?</li><li>주기 보고와 event 보고의 내용이 겹칠 때 무엇을 빼야 할까?</li><li>한 설정을 고치면 그것을 함께 쓰던 다른 용도는 어떻게 될까?</li></ul>
+<p><b>깊이 파는 순서</b></p>
+<ol class="dig">
+  <li>이 장의 <a href="#s3-9">3.9절</a>을 다시 읽습니다.</li>
+  <li>spec을 읽습니다: <a href="../../specs/5G/ts_138331v190400p.pdf#page=253">TS 38.331 §5.5 Measurements (PDF p.253)</a>, <a href="../../specs/5G/ts_138300v190400p.pdf#page=109">TS 38.300 §9.2.3.5 LTM (PDF p.109)</a></li>
+  <li>손으로 해 봅니다: 3.9절의 measId 구조를 그린 뒤 LTM과 CSI 설정을 같은 그림에 얹어 겹치는 칸을 칠합니다.</li>
+  <li>선행 특허를 찾습니다. 검색어 <code>measurement identity, common resource configuration, L1 measurement report</code>, 분류 <code>H04W 24/10, H04W 36/00</code></li>
+</ol>
+<p><b>남이 썼을 때 알아볼 수 있나:</b> 높음. RRC 설정에 그대로 보입니다.</p>
+<p class="basis"><b>근거</b>: <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23135bis%5D/%5BPOST135bis%5D%5B011%5D%5B6G%20Measurement%5D%20Solutions%20%20%28Xiaomi%2C%20Ericsson%29" target="_blank" rel="noopener">RAN2#135bis 측정 토론</a> · <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23136%5D/%5BPOST136%5D%5B013%5D%5B6G%20Measurement%5D%20LS%20to%20RAN1%20%28Ericsson%2C%20Xiaomi%29" target="_blank" rel="noopener">RAN2#136 측정 LS 초안</a></p>
+</div>
+
+<div class="block idea" id="idea-3"><span class="tag">💡 ③ AI로 측정과 event를 예측하는 이동성</span>
+<div class="swap three">
+  <div class="spare"><b>지금까지의 방식</b>실제로 잰 값이 조건을 넘으면 보고합니다 (A3 등)</div>
+  <div class="lack"><b>막히는 곳</b>빠르게 움직이면 보고가 늦습니다</div>
+  <div class="tech"><b>열린 질문</b>"곧 그럴 것이다"라는 보고를 망이 믿어도 될까?</div>
+</div>
+<p><b>지금 무엇을 하고 있나.</b> Rel-20 5G-Advanced가 측정 예측을 다루고 있고, 6G는 그것을 출발점으로 삼습니다. RAN2는 <b>시간 방향 예측, 같은 위치의 다른 주파수 예측, event A1~A6 예측, L3 beam 예측</b>이 가능하고 이롭다고 정리했습니다. 논문들도 신호 예측과 target 선택 학습을 다룹니다.</p>
+<p><b>더 파고들 질문</b></p>
+<ul class="think"><li>예측이 빗나가 일찍 옮긴 것과 늦게 옮긴 것 가운데 무엇이 더 비쌀까?</li><li>예측값과 실제 측정값이 섞인 보고에서 망은 무엇을 구분해야 할까?</li><li>처음 가 보는 지역에서 model이 안 맞는 것을 어떻게 빨리 알까?</li></ul>
+<p><b>깊이 파는 순서</b></p>
+<ol class="dig">
+  <li>이 장의 <a href="#s3-9">3.9절</a>을 다시 읽습니다.</li>
+  <li>spec을 읽습니다: <a href="../../specs/5G/ts_138331v190400p.pdf#page=253">TS 38.331 §5.5 Measurements (PDF p.253)</a>, <a href="../../specs/5G/ts_138300v190400p.pdf#page=286">TS 38.300 §22.2 AI/ML beam management (PDF p.286)</a></li>
+  <li>손으로 해 봅니다: 3.9절의 A3 예에 잡음을 넣고, 단순한 직선 예측이 보고를 몇 ms 앞당기고 몇 번 틀리는지 셉니다.</li>
+  <li>선행 특허를 찾습니다. 검색어 <code>measurement event prediction, RRM prediction, AI/ML mobility</code>, 분류 <code>H04W 36/00, H04W 24/10</code></li>
+</ol>
+<p><b>남이 썼을 때 알아볼 수 있나:</b> 보통. 보고 형식은 보이지만 예측 방법은 안 보입니다.</p>
+<p class="basis"><b>근거</b>: <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23135bis%5D/%5BPOST135bis%5D%5B018%5D%5B6G%20mobility%5D%20TP%20for%206G%20Mobility%20%28Nokia%29" target="_blank" rel="noopener">RAN2#135bis 이동성 TP</a> · <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23135%5D/%5BPost135%5D%5B024%5D%5B6G%20TR%5D%20Update%20TR%20%20%28CMCC%29" target="_blank" rel="noopener">RAN2 TR 38.760-2 초안 (2026-08)</a> · <a href="https://www.3gpp.org/ftp/Information/Highlights/3GPP_Highlights_Issue_13_WEB_Single.pdf" target="_blank" rel="noopener">3GPP Highlights 13호 (2026-12)</a> · <a href="https://arxiv.org/abs/2512.08556" target="_blank" rel="noopener">논문: 예측 기반 LTM (2025)</a> · <a href="https://arxiv.org/abs/2510.14832" target="_blank" rel="noopener">논문: AI 신호 예측 handover (2025)</a></p>
+</div>
+
+<div class="block idea" id="idea-4"><span class="tag">💡 ④ Delta 설정과 재설정 실패 — 어디가 틀렸는지 말하게 하기</span>
+<div class="swap three">
+  <div class="spare"><b>지금까지의 방식</b>바뀐 것만 보내고, 못 따르면 연결을 다시 세웁니다</div>
+  <div class="lack"><b>막히는 곳</b>왜 실패했는지 망이 알기 어렵습니다</div>
+  <div class="tech"><b>열린 질문</b>실패한 부분만 되돌리고 연결은 살릴 수 있을까?</div>
+</div>
+<p><b>지금 무엇을 하고 있나.</b> 5G에서는 delta 규칙이 까다로워 전체를 다시 보내는 fullConfig가 잦다고 RAN2가 정리했습니다. 6G 초안은 설정을 평평한 묶음으로 나누고 ID로 잇기로 했으며, 재설정에 실패하면 단말이 <b>어느 부분 때문인지까지 이유를 보고</b>하기로 했습니다.</p>
+<p><b>더 파고들 질문</b></p>
+<ul class="think"><li>한 부분만 실패했을 때 나머지는 적용해도 될까?</li><li>망과 단말이 아는 설정이 어긋난 것을 실패하기 전에 알아챌 수 있을까?</li><li>회사가 다른 기지국으로 옮길 때도 delta가 통하게 하려면 무엇이 필요할까?</li></ul>
+<p><b>깊이 파는 순서</b></p>
+<ol class="dig">
+  <li>이 장의 <a href="#s3-6">3.6절</a>을 다시 읽습니다.</li>
+  <li>spec을 읽습니다: <a href="../../specs/5G/ts_138331v190400p.pdf#page=141">TS 38.331 §5.3.5.8.2 Inability to comply (PDF p.141)</a>, <a href="../../specs/5G/ts_138331v190400p.pdf#page=157">TS 38.331 §5.3.5.13 Conditional reconfiguration (PDF p.157)</a></li>
+  <li>손으로 해 봅니다: 3.6절의 재설정 메시지에서 필드 하나가 틀린 경우를 정하고, LTE와 NR의 단말 동작을 각각 따라갑니다.</li>
+  <li>선행 특허를 찾습니다. 검색어 <code>delta configuration, reconfiguration failure, partial configuration</code>, 분류 <code>H04W 76/19, H04W 76/20</code></li>
+</ol>
+<p><b>남이 썼을 때 알아볼 수 있나:</b> 높음. 메시지와 단말 동작으로 드러납니다.</p>
+<p class="basis"><b>근거</b>: <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23135%5D/%5BPost135%5D%5B024%5D%5B6G%20TR%5D%20Update%20TR%20%20%28CMCC%29" target="_blank" rel="noopener">RAN2 TR 38.760-2 초안 (2026-08)</a> · <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23135%5D/%5BPOST135%5D%5B013%5D%5B6G%20RRC%5D%206G%20RRC%20delta%20signalling%20%28Ericsson%29" target="_blank" rel="noopener">RAN2#135 delta signalling 토론</a> · <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23135bis%5D/%5BPOST135bis%5D%5B024%5D%5B6G%20CP%5D%20TP%20on%20Reconfig%20Failure%20%28Lenovo%29" target="_blank" rel="noopener">RAN2#135bis 재설정 실패 TP</a></p>
+</div>
+
+<div class="block idea" id="idea-5"><span class="tag">💡 ⑤ Small data transmission — 연결을 맺지 않고 조금만 보내기</span>
+<div class="swap three">
+  <div class="spare"><b>지금까지의 방식</b>Inactive에서 random access에 data를 실어 보냅니다</div>
+  <div class="lack"><b>막히는 곳</b>전용 RACH 구획이 필요하고 이동하면 막힙니다</div>
+  <div class="tech"><b>열린 질문</b>떠나온 cell이 아닌 곳에서도 바로 보낼 수 있을까?</div>
+</div>
+<p><b>지금 무엇을 하고 있나.</b> RAN2는 5G SDT의 아픈 곳으로 <b>RACH 구획 나누기, SDT 중 이동 미지원, initial BWP 제한, 제한된 지속 시간</b>을 적었습니다. smartphone의 background traffic에도 "한 번 보내고 길게 쉬는" burst가 있어 SDT의 기회가 적지 않다는 분석이 보고되었습니다.</p>
+<p><b>더 파고들 질문</b></p>
+<ul class="think"><li>지금 보낸 것이 끝인지 더 올지 누가 먼저 알까?</li><li>새 cell은 UE context를 받기 전에 온 data를 어떻게 다뤄야 할까?</li><li>SDT로 시작했다가 커지면 언제 연결로 갈아타는 것이 이득일까?</li></ul>
+<p><b>깊이 파는 순서</b></p>
+<ol class="dig">
+  <li>이 장의 <a href="#s3-4">3.4절</a>을 다시 읽습니다.</li>
+  <li>spec을 읽습니다: <a href="../../specs/5G/ts_138300v190400p.pdf#page=272">TS 38.300 §18 Small Data Transmission (PDF p.272)</a>, <a href="../../specs/5G/ts_138331v190400p.pdf#page=223">TS 38.331 §5.3.13 RRC connection resume (PDF p.223)</a></li>
+  <li>손으로 해 봅니다: 3.4절의 연결 4단계에서 오가는 byte를 세고, 100 byte를 보낼 때 신호가 몇 배인지 계산합니다.</li>
+  <li>선행 특허를 찾습니다. 검색어 <code>small data transmission, RRC_INACTIVE, context relocation, anchor</code>, 분류 <code>H04W 76/27, H04W 74/08</code></li>
+</ol>
+<p><b>남이 썼을 때 알아볼 수 있나:</b> 높음. 절차가 공중에 보입니다.</p>
+<p class="basis"><b>근거</b>: <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23135bis%5D/%5BPOST135bis%5D%5B016%5D%5B6G%20CP%5D%20TP%20for%20SDT%20%28ZTE%29" target="_blank" rel="noopener">RAN2#135bis SDT TP</a> · <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23135%5D/%5BPost135%5D%5B024%5D%5B6G%20TR%5D%20Update%20TR%20%20%28CMCC%29" target="_blank" rel="noopener">RAN2 TR 38.760-2 초안 (2026-08)</a></p>
+</div>
+<!-- ==== /patent ideas ==== -->
 
 <div class="pager">
   <a href="ch02-idle-mode.html">← Chapter 2 Idle Mode</a>

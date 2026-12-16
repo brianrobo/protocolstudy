@@ -83,11 +83,12 @@
     ol.addEventListener("click", function (e) { if (e.target.tagName === "A") nav.classList.remove("open"); });
   }
 
-  /* 🤔 왜 · ⚖️ 맞바꿈 블록: 처음에는 제목 한 줄로 접어 두고, 제목을 누르면 펼침.
+  /* 🤔 왜 · ⚖️ 맞바꿈 · 💡 특허 도메인 블록: 처음에는 제목 한 줄로 접어 두고, 제목을 누르면 펼침.
      HTML은 그대로 두고 여기서만 접으므로 새 페이지에도 자동으로 적용됩니다.
      hidden="until-found": 접힌 글도 Ctrl+F로 찾으면 브라우저(Chrome 등)가 알아서 펼칩니다. */
   function foldBlocks() {
-    var blocks = [].slice.call(document.querySelectorAll('.block.why, .block.trade')), allBtn = null;
+    var SEL = '.block.why, .block.trade, .block.idea', refresh = [];
+    var blocks = [].slice.call(document.querySelectorAll(SEL));
 
     function set(b, open) {
       var body = b.querySelector('.fold-body');
@@ -95,10 +96,8 @@
       b.classList.toggle('folded', !open);
       b.querySelector('.tag').setAttribute('aria-expanded', open ? 'true' : 'false');
       if (open) [].forEach.call(body.querySelectorAll('svg'), function (s) { if (s.setCurrentTime) s.setCurrentTime(0); });  // 움직이는 그림을 처음부터
-      if (allBtn) label();
+      refresh.forEach(function (f) { f(); });
     }
-    function anyFolded() { return blocks.some(function (b) { return b.classList.contains('folded'); }); }
-    function label() { allBtn.textContent = anyFolded() ? '🤔⚖️ 모두 펼치기' : '🤔⚖️ 모두 접기'; }
 
     blocks.forEach(function (b, i) {
       var tag = b.querySelector('.tag'), body = document.createElement('div');
@@ -124,21 +123,27 @@
     });
     blocks = blocks.filter(function (b) { return b.querySelector('.fold-body'); });
 
-    var legend = document.querySelector('.legend');
-    if (legend && blocks.length) {
-      allBtn = document.createElement('button');
-      allBtn.type = 'button'; allBtn.className = 'fold-all';
-      allBtn.addEventListener('click', function () {
-        var open = anyFolded(); blocks.forEach(function (b) { set(b, open); });
-      });
-      legend.appendChild(allBtn); label();
+    /* 한 묶음을 한꺼번에 펼치고 접는 버튼: 🤔⚖️는 범례 끝, 💡는 특허 절 머리 */
+    function allButton(place, icon, group) {
+      if (!place || !group.length) return;
+      var btn = document.createElement('button');
+      function anyFolded() { return group.some(function (b) { return b.classList.contains('folded'); }); }
+      function label() { btn.textContent = icon + (anyFolded() ? ' 모두 펼치기' : ' 모두 접기'); }
+      btn.type = 'button'; btn.className = 'fold-all';
+      btn.addEventListener('click', function () { var open = anyFolded(); group.forEach(function (b) { set(b, open); }); });
+      place.appendChild(btn); refresh.push(label); label();
     }
+    function isIdea(b) { return b.classList.contains('idea'); }
+    allButton(document.querySelector('.legend'), '🤔⚖️', blocks.filter(function (b) { return !isIdea(b); }));
+    var patent = document.getElementById('patent'), bar = null;
+    if (patent) { bar = document.createElement('p'); patent.parentNode.insertBefore(bar, patent.nextSibling); }
+    allButton(bar, '💡', blocks.filter(isIdea));
 
     /* 접힌 블록 안(또는 블록 자체)을 가리키는 링크로 오면 펼친 뒤 그 자리로 */
     function reveal() {
       var id = location.hash.slice(1), t = null;
       try { t = id && document.getElementById(decodeURIComponent(id)); } catch (e) {}
-      var b = t && t.closest('.block.why, .block.trade');
+      var b = t && t.closest(SEL);
       if (b && b.classList.contains('folded')) { set(b, true); t.scrollIntoView(); }
     }
     window.addEventListener('hashchange', reveal);

@@ -23,6 +23,7 @@
     <li><a href="#s1-6">1.6 UE Capability</a></li>
     <li><a href="#gen">＋ 세대별 spec 비교</a></li>
     <li><a href="#summary">핵심 정리 · 셀프 퀴즈</a></li>
+    <li><a href="#patent">💡 특허 도메인</a></li>
   </ol>
 </nav>
 
@@ -38,6 +39,7 @@
     <span class="l-analogy">🏠 일상 비유</span>
     <span class="l-ref">📚 다른 책</span>
     <span class="l-spec">📜 3GPP spec 확인</span>
+    <span class="l-idea">💡 특허 도메인</span>
   </div>
 </header>
 
@@ -1202,6 +1204,144 @@ maxDRB <span class="k">INTEGER</span> ::= 11   <span class="c">-- Maximum number
 <b>11개</b>입니다. 36.331 <code>maxDRB = 11</code>이고, NAS의 EPS Bearer ID(4비트) 중 실제 사용 값은 5~15입니다.</details>
 <details class="quiz"><summary>Q6. VoLTE 음성과 IMS 시그널링(SIP)의 QCI는? 각각 GBR인가?</summary>
 음성은 <b>QCI 1</b>(GBR, 100 ms, 10⁻²), SIP는 <b>QCI 5</b>(Non-GBR이지만 Priority 1, 10⁻⁶)입니다. 시그널링은 속도 보장보다 "절대 잃어버리지 않고 제일 먼저"가 중요합니다.</details>
+
+<!-- ==== patent ideas (add-patent-ideas.mjs) ==== -->
+<h2 id="patent"><span class="num">💡</span>특허로 파고들 만한 도메인</h2>
+<p>이 장에서 배운 것이 지금 어디서 다시 설계되고 있는지, 4곳을 골랐습니다. 2026년 12월 17일에 3GPP 회의 문서와 논문을 읽고 정리했습니다. 제목을 누르면 펼쳐집니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 256" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="68" y="28" text-anchor="middle" font-size="12" fill="#5f6670">배운 절</text>
+  <text x="470" y="28" text-anchor="middle" font-size="12" fill="#5f6670">지금 열려 있는 문제</text>
+  <rect x="20" y="46" width="96" height="32" rx="8" fill="#ffffff" stroke="#2f6fb3"/><text x="68" y="67" text-anchor="middle" font-weight="700" fill="#2f6fb3">1.6절</text>
+  <line x1="116" y1="62" x2="196" y2="62" stroke="#2f6fb3" stroke-width="2" stroke-dasharray="4 4"/>
+  <circle cx="116" cy="62" r="5" fill="#2f6fb3"><animate attributeName="cx" dur="3s" begin="0.0s" repeatCount="indefinite" values="116;196;196" keyTimes="0;0.6;1"/></circle>
+  <rect x="200" y="46" width="540" height="32" rx="8" fill="#f7f7f4" stroke="#2f6fb3"/><text x="214" y="67" fill="#23272e">① UE capability 보고 — 너무 크고, 한 번 말하면 바꾸기 어렵다</text>
+  <rect x="20" y="92" width="96" height="32" rx="8" fill="#ffffff" stroke="#2e8b57"/><text x="68" y="113" text-anchor="middle" font-weight="700" fill="#2e8b57">1.2절</text>
+  <line x1="116" y1="108" x2="196" y2="108" stroke="#2e8b57" stroke-width="2" stroke-dasharray="4 4"/>
+  <circle cx="116" cy="108" r="5" fill="#2e8b57"><animate attributeName="cx" dur="3s" begin="0.5s" repeatCount="indefinite" values="116;196;196" keyTimes="0;0.6;1"/></circle>
+  <rect x="200" y="92" width="540" height="32" rx="8" fill="#f7f7f4" stroke="#2e8b57"/><text x="214" y="113" fill="#23272e">② 5G–6G spectrum sharing (MRSS) — 한 carrier에 두 세대가 산다</text>
+  <rect x="20" y="138" width="96" height="32" rx="8" fill="#ffffff" stroke="#c27a12"/><text x="68" y="159" text-anchor="middle" font-weight="700" fill="#c27a12">1.4절</text>
+  <line x1="116" y1="154" x2="196" y2="154" stroke="#c27a12" stroke-width="2" stroke-dasharray="4 4"/>
+  <circle cx="116" cy="154" r="5" fill="#c27a12"><animate attributeName="cx" dur="3s" begin="1.0s" repeatCount="indefinite" values="116;196;196" keyTimes="0;0.6;1"/></circle>
+  <rect x="200" y="138" width="540" height="32" rx="8" fill="#f7f7f4" stroke="#c27a12"/><text x="214" y="159" fill="#23272e">③ Network energy saving — 기지국이 자는 동안 단말은 어떻게 하나</text>
+  <rect x="20" y="184" width="96" height="32" rx="8" fill="#ffffff" stroke="#7a4bb5"/><text x="68" y="205" text-anchor="middle" font-weight="700" fill="#7a4bb5">1.5절</text>
+  <line x1="116" y1="200" x2="196" y2="200" stroke="#7a4bb5" stroke-width="2" stroke-dasharray="4 4"/>
+  <circle cx="116" cy="200" r="5" fill="#7a4bb5"><animate attributeName="cx" dur="3s" begin="1.5s" repeatCount="indefinite" values="116;196;196" keyTimes="0;0.6;1"/></circle>
+  <rect x="200" y="184" width="540" height="32" rx="8" fill="#f7f7f4" stroke="#7a4bb5"/><text x="214" y="205" fill="#23272e">④ AI 기능의 생애 관리(LCM) — 켜고, 지켜보고, 되돌리기</text>
+</svg>
+<figcaption>1장에서 배운 것이 어느 문제로 이어지는지</figcaption>
+</figure>
+<div class="block idea warn" id="patent-rule"><span class="tag">💡 시작하기 전에 — 내 아이디어는 여기에 적지 않습니다</span>
+<p><b>출원하기 전에 공개하면 특허를 못 받을 수 있습니다.</b> 이 페이지는 인터넷에 공개되어 있습니다. 그래서 여기에는 이미 공개된 사실과 질문만 있고, 해결책은 일부러 쓰지 않았습니다. 떠오른 답은 공개되지 않는 곳에 날짜와 함께 적어 두세요. 공개한 뒤에도 일정 기간 봐주는 제도가 있는 나라가 있지만(한국은 12개월), 예외가 매우 좁은 곳도 있어 기대지 않는 편이 안전합니다.</p>
+<p><b>회사에 다닌다면 직무발명인지 먼저 확인하세요.</b> 하는 일과 관련된 발명은 회사에 먼저 알려야 할 수 있습니다. 자세한 것은 회사의 특허 담당자나 변리사에게 물어보는 것이 맞습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 190" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <line x1="40" y1="92" x2="730" y2="92" stroke="#9aa1ab" stroke-width="2"/>
+  <rect x="40" y="76" width="300" height="32" rx="8" fill="#fdf3e3" stroke="#c27a12"/>
+  <text x="190" y="97" text-anchor="middle" font-weight="700" fill="#9a5b06">RAN2의 6G 연구 (Rel-20)</text>
+  <rect x="350" y="76" width="290" height="32" rx="8" fill="#eef4fb" stroke="#2f6fb3"/>
+  <text x="495" y="97" text-anchor="middle" font-weight="700" fill="#2f6fb3">6G 규격 작성 (Rel-21)</text>
+  <text x="40" y="130" font-size="12" fill="#5f6670">2025 4분기</text>
+  <text x="340" y="130" text-anchor="middle" font-size="12" fill="#5f6670">2027-06 연구 끝</text>
+  <text x="640" y="130" text-anchor="middle" font-size="12" fill="#5f6670">2028-12 Stage-3 동결</text>
+  <line x1="246" y1="46" x2="246" y2="112" stroke="#c0392b" stroke-width="2" stroke-dasharray="5 4"/>
+  <text x="246" y="38" text-anchor="middle" font-weight="700" fill="#c0392b">지금 (2026-12)</text>
+  <circle cx="40" cy="118" r="5" fill="#c0392b"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="40;246;246" keyTimes="0;0.6;1"/></circle>
+  <text x="380" y="168" text-anchor="middle" font-size="12.5" fill="#23272e">질문은 정해졌는데 답은 안 정해진 때입니다. FFS(For Further Study)라고 적힌 곳이 그 자리입니다</text>
+</svg>
+<figcaption>막대의 시작과 끝은 3GPP Highlights 13호(2026-12)의 일정입니다.</figcaption>
+</figure>
+<p><b>한 도메인을 파는 다섯 걸음</b></p>
+<ol class="dig">
+  <li><b>지금 방식을 그립니다.</b> 신호가 오가는 순서를 그림 한 장으로 그립니다.</li>
+  <li><b>막히는 순간을 한 문장으로 적습니다.</b> "언제, 누가, 무엇을 몰라서, 얼마나 손해인가"가 들어가야 합니다.</li>
+  <li><b>회의 문서의 FFS를 봅니다.</b> 이미 합의된 것과 제출된 제안은 선행기술입니다. 남은 빈칸만 봅니다.</li>
+  <li><b>선행 특허를 찾습니다.</b> <a href="https://patents.google.com/" target="_blank" rel="noopener">Google Patents</a>와 <a href="https://www.kipris.or.kr/" target="_blank" rel="noopener">KIPRIS</a>에서 검색어와 분류 번호를 함께 씁니다. 가장 가까운 세 건과의 차이를 표로 만듭니다.</li>
+  <li><b>차이를 숫자로 보입니다.</b> 작은 계산이나 simulation으로 좋아지는 조건과 나빠지는 조건을 모두 적습니다.</li>
+</ol>
+<p class="basis"><b>근거</b>: 일정은 <a href="https://www.3gpp.org/ftp/Information/Highlights/3GPP_Highlights_Issue_13_WEB_Single.pdf" target="_blank" rel="noopener">3GPP Highlights 13호 (2026-12)</a>. 회의 문서는 대부분 초안이라 다음 회의에서 바뀔 수 있습니다. 어느 도메인을 고를지, "먼저 추천" 표시, "알아볼 수 있나"의 높고 낮음은 <b>이 노트의 판단</b>입니다. 선행 특허가 있는지는 조사하지 않았습니다. 분류 번호도 검색의 출발점일 뿐입니다.</p>
+</div>
+
+<div class="block idea" id="idea-1"><span class="tag">💡 ① UE capability 보고 — 너무 크고, 한 번 말하면 바꾸기 어렵다 <span class="pick">먼저 추천</span></span>
+<div class="swap three">
+  <div class="spare"><b>지금까지의 방식</b>지원하는 band 조합마다 능력을 적어 보냅니다</div>
+  <div class="lack"><b>막히는 곳</b>같은 값이 band마다 되풀이되어 커집니다</div>
+  <div class="tech"><b>열린 질문</b>덜 보내고도 똑같이 알아듣게 할 수 있을까?</div>
+</div>
+<p><b>지금 무엇을 하고 있나.</b> RAN2는 "크기가 너무 크다"를 5G의 문제로 정리하고, 같은 능력끼리 묶는 방식과 ID로 부르는 방식 등을 회사별 계산으로 비교했습니다. 이득은 방식과 회사에 따라 −0.1%에서 58%까지 벌어졌습니다. 사정이 생겨 능력이 바뀌었을 때 <b>연결 중에 알리고 망의 답을 받는 절차</b>도 만들기로 했습니다.</p>
+<p><b>더 파고들 질문</b></p>
+<ul class="think"><li>망이 거절하거나 답이 늦으면 단말은 언제부터 줄어든 능력으로 움직여야 할까?</li><li>handover 도중에 능력이 바뀌면 source와 target 가운데 누구의 정보가 맞을까?</li><li>묶는 기준을 단말이 정하면 망은 그 기준을 어떻게 알까?</li></ul>
+<p><b>깊이 파는 순서</b></p>
+<ol class="dig">
+  <li>이 장의 <a href="#s1-6">1.6절</a>을 다시 읽습니다.</li>
+  <li>spec을 읽습니다: <a href="../../specs/4G/ts_136306v101500p.pdf#page=10">TS 36.306 §4.1 ue-Category (PDF p.10)</a>, <a href="../../specs/5G/ts_138331v190400p.pdf#page=328">TS 38.331 §5.6.1 UE capability transfer (PDF p.328)</a>, <a href="../../specs/5G/ts_138331v190400p.pdf#page=350">TS 38.331 §5.7.4 UE Assistance Information (PDF p.350)</a></li>
+  <li>손으로 해 봅니다: 1.6절의 Category 표를 ASN.1처럼 적어 보고, band가 1개에서 20개로 늘 때 크기를 셉니다.</li>
+  <li>선행 특허를 찾습니다. 검색어 <code>UE capability change, temporary capability restriction, feature set ID</code>, 분류 <code>H04W 8/22, H04W 8/24</code></li>
+</ol>
+<p><b>남이 썼을 때 알아볼 수 있나:</b> 높음. 메시지에 그대로 보입니다.</p>
+<p class="basis"><b>근거</b>: <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23135%5D/%5BPost135%5D%5B024%5D%5B6G%20TR%5D%20Update%20TR%20%20%28CMCC%29" target="_blank" rel="noopener">RAN2 TR 38.760-2 초안 (2026-08)</a> · <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23135bis%5D/%5BPOST135bis%5D%5B023%5D%5B6G%20UE%20Caps%5D%20TP%20on%20UE%20capability%20%28Xiaomi%29" target="_blank" rel="noopener">RAN2#135bis UE capability TP</a></p>
+</div>
+
+<div class="block idea" id="idea-2"><span class="tag">💡 ② 5G–6G spectrum sharing (MRSS) — 한 carrier에 두 세대가 산다</span>
+<div class="swap three">
+  <div class="spare"><b>지금까지의 방식</b>LTE와 NR은 DSS로 한 carrier를 나눠 썼습니다</div>
+  <div class="lack"><b>막히는 곳</b>제어 채널과 늘 켜진 신호가 자리를 먹습니다</div>
+  <div class="tech"><b>열린 질문</b>두 scheduler가 어떻게 겹치지 않고 나눌까?</div>
+</div>
+<p><b>지금 무엇을 하고 있나.</b> 6G는 5G와 호환되지 않는 새 무선이라, 같은 주파수에 함께 넣는 방법이 필요합니다. 3GPP는 <b>DL 제어 채널 자원의 효율적 공유를 반드시 지원</b>하기로 합의했습니다. 제어 자원을 공유하면 늘어나는 overhead가 대체로 몇 %p이고, 공유하지 않으면 일부 계산에서 10%p를 넘었습니다.</p>
+<p><b>더 파고들 질문</b></p>
+<ul class="think"><li>5G 장비와 6G 장비의 회사가 다르면 scheduler끼리 무엇을, 얼마나 자주 주고받아야 할까?</li><li>5G에 급한 traffic이 갑자기 오면 이미 배정한 6G 자원은 어떻게 될까?</li><li>6G 단말에게 "여기는 5G가 쓴다"를 얼마나 자세히 알려야 할까?</li></ul>
+<p><b>깊이 파는 순서</b></p>
+<ol class="dig">
+  <li>이 장의 <a href="#s1-2">1.2절</a>을 다시 읽습니다.</li>
+  <li>spec을 읽습니다: 3GPP Highlights 13호의 MRSS 글 (아래 근거), DSS와 MRSS를 견준 논문 (아래 근거)</li>
+  <li>손으로 해 봅니다: 논문에서 DSS의 약점을 표로 뽑고, 각 약점이 6G 합의에서 풀렸는지 표시합니다.</li>
+  <li>선행 특허를 찾습니다. 검색어 <code>MRSS, dynamic spectrum sharing, PDCCH overlap, rate matching pattern</code>, 분류 <code>H04W 16/14, H04W 72/00</code></li>
+</ol>
+<p><b>남이 썼을 때 알아볼 수 있나:</b> 보통. 단말에 주는 설정은 보이지만 기지국끼리의 조율은 잘 안 보입니다.</p>
+<p class="basis"><b>근거</b>: <a href="https://www.3gpp.org/ftp/Information/Highlights/3GPP_Highlights_Issue_13_WEB_Single.pdf" target="_blank" rel="noopener">3GPP Highlights 13호 (2026-12)</a> · <a href="https://arxiv.org/abs/2604.26853" target="_blank" rel="noopener">논문: DSS의 교훈과 MRSS (2026)</a></p>
+</div>
+
+<div class="block idea" id="idea-3"><span class="tag">💡 ③ Network energy saving — 기지국이 자는 동안 단말은 어떻게 하나</span>
+<div class="swap three">
+  <div class="spare"><b>지금까지의 방식</b>Cell DTX/DRX로 기지국이 쉬는 시간을 알려 줍니다</div>
+  <div class="lack"><b>막히는 곳</b>쉬는 동안에도 해야 하는 예외가 많습니다</div>
+  <div class="tech"><b>열린 질문</b>급한 일이 생긴 단말은 어떻게 해야 할까?</div>
+</div>
+<p><b>지금 무엇을 하고 있나.</b> RAN2는 쉬는 시간을 <b>직접 알리는 방식(explicit)</b>과, 자원 배치로 저절로 비게 하는 방식(implicit)을 비교해 왔습니다. 쉬는 동안 PDCCH, SPS, CG, SR을 쓰지 않는다는 원칙은 섰습니다. 예외(지연에 민감한 traffic, 재전송, random access)는 8월 초안에 연구 과제로 남아 있습니다.</p>
+<p><b>더 파고들 질문</b></p>
+<ul class="think"><li>지연에 민감한 단말의 SR만 예외로 두면 기지국은 정말 쉴 수 있을까?</li><li>단말의 C-DRX와 기지국의 휴식이 어긋나면 누가 맞춰야 할까?</li><li>handover 대상 cell이 쉬고 있으면 어떻게 될까?</li></ul>
+<p><b>깊이 파는 순서</b></p>
+<ol class="dig">
+  <li>이 장의 <a href="#s1-4">1.4절</a>을 다시 읽습니다.</li>
+  <li>spec을 읽습니다: <a href="../../specs/5G/ts_138300v190400p.pdf#page=158">TS 38.300 §15.4.2.3 Cell DTX/DRX (PDF p.158)</a>, <a href="../../specs/5G/ts_138321v190400p.pdf#page=107">TS 38.321 §5.7 DRX (PDF p.107)</a></li>
+  <li>손으로 해 봅니다: 단말 10대의 C-DRX를 무작위로 겹쳐 그려, 기지국이 실제로 쉴 수 있는 시간을 셉니다.</li>
+  <li>선행 특허를 찾습니다. 검색어 <code>cell DTX/DRX, network energy saving, non-active duration</code>, 분류 <code>H04W 52/02, H04W 76/28</code></li>
+</ol>
+<p><b>남이 썼을 때 알아볼 수 있나:</b> 높음. 알리는 신호와 단말 동작이 밖에서 보입니다.</p>
+<p class="basis"><b>근거</b>: <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23135%5D/%5BPost135%5D%5B024%5D%5B6G%20TR%5D%20Update%20TR%20%20%28CMCC%29" target="_blank" rel="noopener">RAN2 TR 38.760-2 초안 (2026-08)</a> · <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23134%5D/%5BPOST134%5D%5B013%5D%5B6G%5D%20NW%20Energy%20saving%20%28CATT%29" target="_blank" rel="noopener">RAN2#134 네트워크 절전 토론</a></p>
+</div>
+
+<div class="block idea" id="idea-4"><span class="tag">💡 ④ AI 기능의 생애 관리(LCM) — 켜고, 지켜보고, 되돌리기</span>
+<div class="swap three">
+  <div class="spare"><b>지금까지의 방식</b>정해진 식으로 계산하니 결과를 짐작할 수 있습니다</div>
+  <div class="lack"><b>막히는 곳</b>AI는 환경이 바뀌면 조용히 틀립니다</div>
+  <div class="tech"><b>열린 질문</b>정답을 모르는 채 "틀리고 있다"를 어떻게 알까?</div>
+</div>
+<p><b>지금 무엇을 하고 있나.</b> 6G의 AI 공통 틀에는 능력 교환, 적용 가능 여부 보고, <b>성능 감시</b>, 켜고 끄기, 원래 방식으로 되돌리기가 들어갑니다. 어떤 형태로든 성능 보증이나 감시가 필요하다는 데는 합의했고, 수준과 방법은 용도별로 다음 단계에서 정하기로 했습니다.</p>
+<p><b>더 파고들 질문</b></p>
+<ul class="think"><li>감시하려고 정답을 자꾸 재면 AI로 아낀 측정이 도로 늘지 않을까?</li><li>단말 쪽 model과 망 쪽 model의 판단이 다르면 누구를 따라야 할까?</li><li>되돌리는 순간의 끊김은 얼마까지 괜찮을까?</li></ul>
+<p><b>깊이 파는 순서</b></p>
+<ol class="dig">
+  <li>이 장의 <a href="#s1-5">1.5절</a>을 다시 읽습니다.</li>
+  <li>spec을 읽습니다: <a href="../../specs/5G/ts_138300v190400p.pdf#page=286">TS 38.300 §22.2 AI/ML beam management (PDF p.286)</a>, <a href="../../specs/5G/ts_138300v190400p.pdf#page=287">TS 38.300 §22.3 AI/ML CSI prediction (PDF p.287)</a></li>
+  <li>손으로 해 봅니다: 이동 평균으로 RSRP를 예측해 보고, "이제 그만 믿어야 한다"고 판정하는 규칙의 오류율을 잽니다.</li>
+  <li>선행 특허를 찾습니다. 검색어 <code>performance monitoring, functionality fallback, applicability report</code>, 분류 <code>H04W 24/02, H04L 41/16</code></li>
+</ol>
+<p><b>남이 썼을 때 알아볼 수 있나:</b> 보통. 보고와 설정은 보이지만 model 안쪽은 보이지 않습니다.</p>
+<p class="basis"><b>근거</b>: <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23135%5D/%5BPost135%5D%5B024%5D%5B6G%20TR%5D%20Update%20TR%20%20%28CMCC%29" target="_blank" rel="noopener">RAN2 TR 38.760-2 초안 (2026-08)</a> · <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23136%5D/%5BPOST136%5D%5B019%5D%5B6G%20AI%5D%20LCM%20%28Lenovo%29" target="_blank" rel="noopener">RAN2#136 AI LCM 토론</a></p>
+</div>
+<!-- ==== /patent ideas ==== -->
 
 <div class="pager">
   <a href="index.html">← 목차</a>

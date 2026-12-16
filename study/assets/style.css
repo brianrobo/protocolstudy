@@ -288,7 +288,7 @@ a.xlink.to-security { color: #0f7f86; }  a.xlink.to-idle { color: #7a4bb5; }  a.
 @media (max-width: 600px) { a.xlink { white-space: normal; } }
 
 /* 🤔 왜 · ⚖️ 맞바꿈 블록 접기 (theme.js foldBlocks). 기본은 제목 한 줄 */
-[data-fold] .block.why:not(.fold-ready) > :not(.tag), [data-fold] .block.trade:not(.fold-ready) > :not(.tag) { display: none; }
+[data-fold] .block.why:not(.fold-ready) > :not(.tag), [data-fold] .block.trade:not(.fold-ready) > :not(.tag), [data-fold] .block.idea:not(.fold-ready) > :not(.tag) { display: none; }
 .fold-ready > .tag { cursor: pointer; }
 .fold-ready > .tag::before { content: '▼'; display: inline-block; width: 1.3em; font-size: .85em; }
 .fold-ready.folded > .tag::before { content: '▶'; }
@@ -300,3 +300,16 @@ a.xlink.to-security { color: #0f7f86; }  a.xlink.to-idle { color: #7a4bb5; }  a.
 .fold-all { padding: 3px 12px; font: inherit; font-weight: 600; color: var(--ink); background: transparent; border: 1px solid currentColor; border-radius: 99px; cursor: pointer; }
 .fold-close:hover, .fold-all:hover { background: var(--hover); }
 @media print { .fold-body[hidden] { display: block !important; content-visibility: visible !important; } .fold-close, .fold-all { display: none; } }
+
+/* 💡 특허 도메인 블록 (각 장 끝, _work/add-patent-ideas.mjs) */
+.block.idea { border: 2px solid #8a6d00; border-left: 5px solid #8a6d00; background: transparent; }  .block.idea > .tag { color: #7a6000; font-size: 14.5px; }
+.block.idea.warn { border-color: var(--key); }  .block.idea.warn > .tag { color: var(--key); }
+.block.idea .pick { margin-left: 8px; padding: 1px 9px; border-radius: 99px; background: #8a6d00; color: #fff; font-size: .82em; white-space: nowrap; }
+.block.idea .basis { font-size: .88em; opacity: .85; margin-top: 10px; }
+.block.idea ul.think li { list-style: '💭 '; }  .block.idea ol.dig li { margin: 4px 0; }  .block.idea code { white-space: normal; overflow-wrap: anywhere; }
+.legend .l-idea { background: transparent; color: #7a6000; border: 1px solid currentColor; }
+.swap.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+:root[data-theme="dark"] .block.idea { border-color: #d9bf55; }  :root[data-theme="dark"] .block.idea > .tag, :root[data-theme="dark"] .legend .l-idea { color: #e6cf6d; }
+:root[data-theme="dark"] .block.idea.warn { border-color: var(--key); }  :root[data-theme="dark"] .block.idea.warn > .tag { color: var(--key); }
+:root[data-theme="dark"] .block.idea .pick { background: #d9bf55; color: #23200f; }
+@media (max-width: 600px) { .swap.three { grid-template-columns: 1fr; } .block.idea { border-left-width: 4px; } }
