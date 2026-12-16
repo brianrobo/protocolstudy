@@ -76,7 +76,7 @@
 | 메인 책 | **장마다 다름** (아래 표) | `../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=N` |
 | 참고 A LTE Signaling | **+ 18** | `../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=N` |
 | 참고 B 4G-LTE Design | **+ 30** | `../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=N` |
-| 참고 C Mobile Network Eng. | **+ 21** | `../../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=N` |
+| 참고 C Mobile Network Eng. | **+ 21** (p.66–87는 +22, 인용 전 확인) | `../../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=N` |
 | 참고 D LTE Security (Forsberg 외, 2판 2012) | **장마다 다름** (아래) | `../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=N` |
 | ETSI spec | 인쇄 페이지 **+ 1** = `pg` 함수 결과 그대로 | `../../specs/4G/ts_136304v100900p.pdf#page=N` |
 
