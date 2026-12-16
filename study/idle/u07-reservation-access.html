@@ -608,6 +608,7 @@ AC-BarringConfig ::=  <span class="k">SEQUENCE</span> {
   <li><b>SSAC</b>(Service Specific Access Control): SIB2의 <code>ssac-BarringForMMTEL-Voice-r9</code>, <code>-Video-r9</code>는 RRC가 판정하지 않습니다. TS 36.331 v10.22.0 §5.3.3.10(<a href="../../specs/4G/ts_136331v102200p.pdf#page=44">PDF p.44–45</a>)은 factor와 time을 변수에 담아 "forward the variables … to the upper layers"까지만 합니다. 판정은 위 계층의 몫입니다.</li>
   <li>TS 22.011 v10.4.0 §4.3.1(<a href="../../specs/all_generations/ts_122011v100400p.pdf#page=18">PDF p.18</a>)이 요구사항의 출처입니다: "The serving network shall be able to broadcast mean durations of access control and barring rates (e.g. percentage value) that commonly applied to Access Classes 0-9 to the UE." factor 하나가 AC 0~9 전체에 <b>공통</b>으로 쓰이는 까닭입니다.</li>
   <li><a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-2">📡 무선 노트 3.2절</a> System Information — SIB2가 어디서 어떻게 방송되는지.</li>
+  <li><a class="xlink to-security" href="../security/ch12-volte.html#s12-2-2">🔐 보안 12.2.2절 CSFB 보안</a> ac-BarringForCSFB의 CSFB가 무엇인지 함께 봅니다.</li>
 </ul>
 </div>
 
@@ -830,6 +831,7 @@ Upon initiation of the procedure, the UE shall:<br>
   <li><a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-4">📡 무선 노트 3.4절</a> 연결 설정 4단계 — 호텔 비유의 "입구 추첨"과 다른 숫자의 Tbarring 계산 예(p70, s32)가 있습니다.</li>
   <li>TS 22.011 v10.4.0 §4.3.1(<a href="../../specs/all_generations/ts_122011v100400p.pdf#page=18">PDF p.18</a>)이 이 절차의 요구사항입니다: "The UE draws a uniform random number between 0 and 1 when initiating connection establishment and compares with the current barring rate to determine whether it is barred or not. … further access attempts of the same type are then barred for a time period that is calculated based on the "mean duration of access control" provided by the network and the random number drawn by the UE." "of the same type"이 종류별 타이머의 근거입니다.</li>
   <li><b>EAB</b>(Extended Access Barring)는 이 판(TS 36.331 v10.22.0)에 없습니다. 본문에서 "EAB"를 찾으면 나오지 않고, TS 22.011 v10.4.0 §4.3.4(<a href="../../specs/all_generations/ts_122011v100400p.pdf#page=19">PDF p.19</a>)도 "NOTE: In this Release of the specification, EAB is not supported in UTRAN and E-UTRAN."이라고 적습니다. 그 뒤의 모습은 아래 <a href="#gen">최신판 비교</a>에 있습니다.</li>
+  <li><a class="xlink to-security" href="../security/ch15-mtc.html#s15-2-2">🔐 보안 15.2절 MTC와 EAB</a> 기계가 한꺼번에 몰릴 때의 접속 제한입니다.</li>
 </ul>
 </div>
 
@@ -989,6 +991,7 @@ Full details of operation under "Access class barred list" are described in [4].
   <li>단원 1에서 읽은 <b>Acceptable Cell</b>의 정의가 이 절을 가리킵니다: "A UE can always attempt emergency calls on an acceptable cell, but restriction as in 5.3.3 apply." limited service 상태의 단말(단원 4)도 AC 10 제한은 받습니다.</li>
   <li><span class="check diff">확인하지 못함</span> §5.3.3의 마지막 문장이 말하는 <b>"Access class barred list"</b>라는 낱말은 TS 22.011 v10.4.0 §4의 본문에서 찾지 못했습니다. 3G(TS 25.331)의 IE 이름으로 보이지만 그 문서는 이 단원에서 열어 보지 않았습니다.</li>
   <li><a class="xlink to-security" href="../security/ch08-protection.html#s8-6">🔐 보안 8.6절 긴급 호</a> 인증 없이 거는 긴급 호의 보안입니다.</li>
+  <li><a class="xlink to-security" href="../security/ch13-henb.html#s13-6-2">🔐 보안 13.6.2절 HeNB의 긴급 호</a> 회원이 아닌 사람의 긴급 호입니다.</li>
 </ul>
 </div>
 

@@ -239,7 +239,7 @@ bash _work/mobile.sh radio/ch03-rrc.html light 7000   # 390px 폭 화면을 2배
 | 트랙 | 폴더 | 메인 책 | 색 | 상태 |
 |---|---|---|---|---|
 | 📡 무선 프로토콜 | `study/radio/` | Radio Protocols for LTE and LTE-Advanced | 파랑 | 1–6장 완료, 다음 7장 |
-| 🔐 LTE Security | `study/security/` | LTE Security 2nd ed. (참고 D와 같은 책) | 청록 | 목차만 있음, 장은 아직 없음 (13절 규칙 필수) |
+| 🔐 LTE Security | `study/security/` | LTE Security 2nd ed. (참고 D와 같은 책) | 청록 | **16장 모두 완료** (2026-12-17, 20절) |
 | 🌙 Idle Mode | `study/idle/` | TS 36.304 원문 (14절) | 보라 | **10단원 완료** |
 | 🛰️ NTN | `study/ntn/` | TS 38.300 §16.14 + TR 38.821/38.811 (15절) | 자주 | 목차만 있음 |
 | 🧭 네트워크 공학 | `study/neteng/` | Keshav, An Engineering Approach to Computer Networking 슬라이드 (16장) | 갈색 | 6장, 7장 완료 (2 / 16) |
@@ -330,3 +330,29 @@ bash _work/mobile.sh radio/ch03-rrc.html light 7000   # 390px 폭 화면을 2배
 - 절마다: 📖 `block book` → 🤔 `block why` → ⚖️ `block trade` → 🏠 `block analogy` → ⚔️ `block attack`(필요한 절만) → 📚 `block ref` → 📜 `block spec`(필수).
 - `node _work/check-page.mjs security/ch07-aka.html`: 태그 짝, 중복 id, 끊긴 링크, `<text>` 안 HTML, 블록 개수. `node _work/mobile-check.mjs 390 ch07-aka`: 이름에 그 글자가 든 페이지만 폰 폭 검사(동시에 여럿 돌려도 됨).
 - 아직 없는 장으로 가는 링크는 `<a class="xlink to-security" data-to="ch09-mobility.html#s9-4">…</a>`로 적어 두고, 대상이 생기면 `node _work/check-page.mjs --wire`로 이어 줍니다.
+
+## 20. LTE Security 트랙 진행 (2026-12-17)
+
+1~16장이 모두 있습니다(1·2장은 한 페이지). 여러 에이전트가 장을 하나씩 맡고, 본 세션이 검토·공개했습니다. 에이전트에게 준 지침은 `_work/AGENT_BRIEF_security.md`(다른 트랙에도 고쳐 쓰기 좋음)입니다.
+
+| 장 | 파일 | 비유 |
+|---|---|---|
+| 1–2 배경 | ch02-background | 아파트 단지 |
+| 3 GSM | ch03-gsm | 놀이공원 입장권 |
+| 4 UMTS | ch04-umts | 은행 창구 |
+| 5 3G–WLAN | ch05-wlan | 제휴 카드 |
+| 6 EPS 구조 | ch06-architecture | 성과 성문 |
+| 7 AKA·키 | ch07-aka | 은행 금고와 열쇠 |
+| 8 신호·데이터 보호 | ch08-protection | 외교 행낭 |
+| 9 이동성 | ch09-mobility | 이어달리기 바통 |
+| 10 알고리즘 | ch10-algorithms | 자물쇠 공방 |
+| 11 연동 | ch11-interworking | 국경 환전소 |
+| 12 VoLTE | ch12-volte | 생방송 방송국 |
+| 13 HeNB | ch13-henb | 점주 집 안의 편의점 |
+| 14 Relay | ch14-relay | 중계 산장 |
+| 15 MTC | ch15-mtc | 자판기와 검침기 |
+| 16 전망 | ch16-future | 도시 재개발 (2012년 예측을 지금 spec으로 채점) |
+
+- 공개 절차: `node _work/check-page.mjs` → `check-quotes.mjs`(spec 인용이 그 PDF 쪽에 있는지) → `node _work/check-bookpages.js`(책 쪽 ↔ PDF 쪽 링크) → `mobile-check.mjs` → `node _work/publish-security.mjs N`(목차 카드, 홈 진행률, 링크 잇기).
+- 이번에 받은 spec: 33.102·33.203·33.210·33.310·33.320·33.402의 Rel-11 판, 33.220, 33.234 v11.4.0(v19는 껍데기뿐), 33.328, 23.401, 23.272, 23.216, 23.251. 아직 없는 것: 23.003, 22.368, 23.682, 23.402, 24.302, 36.331 Rel-11, 35.215/216/221~223, ETSI TS 102 690, 관련 RFC. 이 문서들이 필요한 주장에는 페이지에 "확인하지 못함"이라고 적었습니다.
+- 아주 긴 페이지(약 4만 px 이상)는 render.sh 전체 캡처에 빈 사각형이 생깁니다. 캡처 쪽 문제라 실제 페이지에는 없습니다.

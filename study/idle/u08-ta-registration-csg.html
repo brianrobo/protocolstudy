@@ -919,6 +919,7 @@ a) The NAS shall not include this CSG ID and the associated PLMN in the CSG whit
   <li>SIB4의 <b>csg-PhysCellIdRange</b>(<a href="../../specs/4G/ts_136331v102200p.pdf#page=155">PDF p.155</a>): CSG cell용으로 떼어 둔 PCI의 범위입니다("Set of physical cell identities reserved for CSG cells on the frequency on which this field was received"). 받은 지 24시간 안에만 적용합니다.</li>
   <li>CSG cell로의 <b>자동</b> 재선택(autonomous search function)은 §5.2.4.8이고 단원 6에서 읽었습니다. 이 단원의 §5.5는 <b>수동</b> 선택만 다룹니다.</li>
   <li>CSG cell이 barred일 때의 규칙은 §5.3.1(단원 7)에 있습니다.</li>
+  <li><a class="xlink to-security" href="../security/ch13-henb.html#s13-4-8">🔐 보안 13.4.8절 CSG 확인</a> HeNB가 방송하는 CSG ID를 망이 다시 확인합니다.</li>
 </ul>
 </div>
 
@@ -1071,6 +1072,7 @@ iv)  <span class="k">if</span> 등록 실패 <span class="k">or</span> 그 CSG�
   <li>Figure 4.1-1의 "Available (PLMN, CSG ID)s to NAS"와 "CSG selected" 화살표(단원 1)가 이 절의 ④와 ⑦입니다.</li>
   <li>TS 24.301 §5.5.3.1(<a href="../../specs/4G/ts_124301v101500p.pdf#page=101">PDF p.101</a>): "While a UE has a PDN connection for emergency bearer services, the UE shall not perform manual CSG selection."</li>
   <li><a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-2">📡 무선 노트 2.2절</a> suitable cell의 CSG 조건.</li>
+  <li><a class="xlink to-security" href="../security/ch13-henb.html#s13-6-1">🔐 보안 13.6.1절 CSG 접속 통제</a> 회원인지 누가 검사하는지입니다.</li>
 </ul>
 </div>
 

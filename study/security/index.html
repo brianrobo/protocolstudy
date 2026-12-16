@@ -29,8 +29,8 @@
     <a class="ch ready" href="ch02-background.html#s1"><span class="badge">작성됨</span><div class="n">Chapter 1 · p.1</div><div class="t">Overview of the Book</div><div class="s">책의 구성과 읽는 순서</div></a>
     <a class="ch ready" href="ch02-background.html"><span class="badge">작성됨</span><div class="n">Chapter 2 · p.5</div><div class="t">Background</div><div class="s">셀룰러 진화 · 보안의 기본 개념 · 암호 기초(대칭키, 해시, 공개키) · 3GPP 표준화</div><div class="x">↔ 무선 1장</div></a>
     <a class="ch ready" href="ch03-gsm.html"><span class="badge">작성됨</span><div class="n">Chapter 3 · p.29</div><div class="t">GSM Security</div><div class="s">SIM의 역할 · 가입자 인증 · A5 암호화 · TMSI</div></a>
-    <div class="ch"><span class="badge">예정</span><div class="n">Chapter 4 · p.37</div><div class="t">Third-Generation Security (UMTS)</div><div class="s">GSM의 약점 · UMTS AKA(상호 인증) · 암호화/무결성 · KASUMI, SNOW 3G, MILENAGE · NDS</div></div>
-    <div class="ch"><span class="badge">예정</span><div class="n">Chapter 5 · p.67</div><div class="t">3G–WLAN Interworking</div><div class="s">EAP 틀 · EAP-AKA · WLAN 접속 보안</div></div>
+    <a class="ch ready" href="ch04-umts.html"><span class="badge">작성됨</span><div class="n">Chapter 4 · p.37</div><div class="t">Third-Generation Security (UMTS)</div><div class="s">GSM의 약점 · UMTS AKA(상호 인증) · 암호화/무결성 · KASUMI, SNOW 3G, MILENAGE · NDS</div></a>
+    <a class="ch ready" href="ch05-wlan.html"><span class="badge">작성됨</span><div class="n">Chapter 5 · p.67</div><div class="t">3G–WLAN Interworking</div><div class="s">EAP 틀 · EAP-AKA · WLAN 접속 보안</div></a>
   </div>
 
   <div class="part">PART 2 · EPS(LTE) 보안의 핵심</div>
@@ -66,12 +66,12 @@
     <tr><th>분야</th><th>spec</th><th>내용 · 책의 장</th></tr>
     <tr><td><b>4G EPS</b></td><td><a href="../../specs/4G/ts_133401v110900p.pdf">TS 33.401</a> v11.9.0 <span class="src">(책 기준 Rel-11)</span><br><a href="../../specs/4G/ts_133401v100700p.pdf">v10.7.0</a> <span class="src">(무선 노트 기준 Rel-10)</span> · <a href="../../specs/4G/ts_133401v190200p.pdf">v19.2.0</a> <span class="src">(최신)</span></td><td>SAE 보안 구조: AKA, 키 계층, SMC, Handover 키. 6~11장의 원본</td></tr>
     <tr><td><b>5G</b></td><td><a href="../../specs/5G/ts_133501v190700p.pdf">TS 33.501</a> v19.7.0</td><td>5G 보안 구조. 세대 비교용(SUCI, 5G AKA, K<sub>AMF</sub>)</td></tr>
-    <tr><td><b>3G</b></td><td><a href="../../specs/3G/ts_133102v190100p.pdf">TS 33.102</a> v19.1.0</td><td>UMTS 보안 구조: UMTS AKA, f8/f9. 4장</td></tr>
+    <tr><td><b>3G</b></td><td><a href="../../specs/3G/ts_133102v190100p.pdf">TS 33.102</a> v19.1.0 · <a href="../../specs/3G/ts_133102v110700p.pdf">v11.7.0</a></td><td>UMTS 보안 구조: UMTS AKA, f8/f9. 4장</td></tr>
     <tr><td><b>2G</b></td><td><a href="../../specs/2G/ts_143020v190000p.pdf">TS 43.020</a> v19.0.0</td><td>GSM 보안 기능: 인증, A5, TMSI. 3장</td></tr>
-    <tr><td><b>망 구간</b></td><td><a href="../../specs/all_generations/ts_133210v190300p.pdf">TS 33.210</a> v19.3.0 · <a href="../../specs/all_generations/ts_133310v190500p.pdf">TS 33.310</a> v19.5.0</td><td>NDS/IP(IPsec) · NDS/AF(인증서, 기지국 인증서 등록). 4.5절, 8.4~8.5절</td></tr>
-    <tr><td><b>Non-3GPP</b></td><td><a href="../../specs/4G/ts_133402v190000p.pdf">TS 33.402</a> v19.0.0</td><td>Non-3GPP 접속 보안(EAP-AKA'). 11.2절</td></tr>
-    <tr><td><b>IMS · VoLTE</b></td><td><a href="../../specs/all_generations/ts_133203v190100p.pdf">TS 33.203</a> v19.1.0</td><td>IMS 접속 보안. 12장</td></tr>
-    <tr><td><b>HeNB</b></td><td><a href="../../specs/4G/ts_133320v190000p.pdf">TS 33.320</a> v19.0.0</td><td>Home (e)NodeB 보안. 13장</td></tr>
+    <tr><td><b>망 구간</b></td><td><a href="../../specs/all_generations/ts_133210v190300p.pdf">TS 33.210</a> v19.3.0 · <a href="../../specs/all_generations/ts_133310v190500p.pdf">TS 33.310</a> v19.5.0<br><span class="src">Rel-11판:</span> <a href="../../specs/all_generations/ts_133210v110400p.pdf">33.210 v11.4.0</a> · <a href="../../specs/all_generations/ts_133310v110200p.pdf">33.310 v11.2.0</a></td><td>NDS/IP(IPsec) · NDS/AF(인증서, 기지국 인증서 등록). 4.5절, 8.4~8.5절</td></tr>
+    <tr><td><b>Non-3GPP</b></td><td><a href="../../specs/4G/ts_133402v190000p.pdf">TS 33.402</a> v19.0.0 · <a href="../../specs/4G/ts_133402v110400p.pdf">v11.4.0</a><br><a href="../../specs/3G/ts_133234v110400p.pdf">TS 33.234</a> v11.4.0</td><td>Non-3GPP 접속 보안(EAP-AKA'). 11.2절<br>3G–WLAN 연동 보안. 5장</td></tr>
+    <tr><td><b>IMS · VoLTE</b></td><td><a href="../../specs/all_generations/ts_133203v190100p.pdf">TS 33.203</a> v19.1.0 · <a href="../../specs/4G/ts_133203v110200p.pdf">v11.2.0</a><br><a href="../../specs/4G/ts_133328v110000p.pdf">TS 33.328</a> v11.0.0 · <a href="../../specs/4G/ts_123272v111000p.pdf">TS 23.272</a> · <a href="../../specs/4G/ts_123216v111100p.pdf">TS 23.216</a></td><td>IMS 접속 보안. 12장<br>미디어 보안 · CSFB · SRVCC</td></tr>
+    <tr><td><b>HeNB</b></td><td><a href="../../specs/4G/ts_133320v190000p.pdf">TS 33.320</a> v19.0.0 · <a href="../../specs/4G/ts_133320v110600p.pdf">v11.6.0</a></td><td>Home (e)NodeB 보안. 13장</td></tr>
     <tr><td><b>MTC</b></td><td><a href="../../specs/all_generations/ts_133187v190000p.pdf">TS 33.187</a> v19.0.0</td><td>MTC 보안. 15장</td></tr>
     <tr><td><b>알고리즘</b></td><td><a href="../../specs/3G/ts_135201v190000p.pdf">TS 35.201</a> · <a href="../../specs/3G/ts_135202v190000p.pdf">TS 35.202</a> · <a href="../../specs/3G/ts_135206v190000p.pdf">TS 35.206</a> <span class="src">(모두 v19.0.0)</span></td><td>f8/f9 · KASUMI · MILENAGE. 4.3절, 10장</td></tr>
     <tr><td><b>프로토콜 쪽</b></td><td><a href="../../specs/4G/ts_124301v101500p.pdf">TS 24.301</a> · <a href="../../specs/4G/ts_136331v102200p.pdf">TS 36.331</a> · <a href="../../specs/4G/ts_136323v100300p.pdf">TS 36.323</a></td><td>NAS · RRC · PDCP에서 보안 절차가 실제로 실행되는 곳 (무선 노트와 공통)</td></tr>

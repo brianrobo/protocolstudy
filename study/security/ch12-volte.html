@@ -55,10 +55,11 @@
   <tr><td><a href="../../specs/4G/ts_133401v110900p.pdf">TS 33.401</a> v11.9.0 / <a href="../../specs/4G/ts_133401v190200p.pdf">v19.2.0</a></td><td>§14 SRVCC, Annex A.12 열쇠 유도</td><td>12.2.3절의 <b>기준 spec</b></td></tr>
   <tr><td><a href="../../specs/3G/ts_133102v110700p.pdf">TS 33.102</a> v11.7.0 · <a href="../../specs/2G/ts_143020v190000p.pdf">TS 43.020</a> v19.0.0</td><td>c3, K<sub>c128</sub>, A5 암호</td><td>GERAN으로 갈 때의 열쇠</td></tr>
   <tr><td><a href="../../specs/4G/ts_123272v111000p.pdf">TS 23.272</a> v11.10.0</td><td>CSFB의 구조와 절차</td><td>12.1.2절과 12.2.2절</td></tr>
+  <tr><td><a href="../../specs/4G/ts_123216v111100p.pdf">TS 23.216</a> v11.11.0</td><td>SRVCC의 구조와 절차, Sv 접점</td><td>12.1.3절과 12.2.3절</td></tr>
   <tr><td><a href="../../specs/4G/ts_124301v101500p.pdf">TS 24.301</a> v10.15.0 · <a href="../../specs/4G/ts_136331v102200p.pdf">TS 36.331</a> v10.22.0 / <a href="../../specs/4G/ts_136331v190400p.pdf">v19.4.0</a></td><td>NAS와 RRC의 메시지</td><td>실제 절차와 맞는지 확인. v10.x는 Rel-10판입니다</td></tr>
   <tr><td><a href="../../specs/5G/ts_133501v190700p.pdf">TS 33.501</a> v19.7.0 · <a href="../../specs/5G/ts_138331v190400p.pdf">TS 38.331</a> v19.4.0</td><td>Annex J SRVCC, EPS fallback</td><td>5G 비교</td></tr>
 </table>
-<p>TS 23.216(SRVCC), 23.228(IMS), 23.237, 23.292, 24.229, 29.228과 RFC 원문, GSMA의 RCS 5.0과 IMS Profile for Voice and SMS는 이 폴더에 없습니다. 그 문서를 근거로 든 책의 설명은 해당 자리에서 "확인하지 못함"으로 적었습니다.</p>
+<p>TS 23.228(IMS), 23.237, 23.292, 24.229, 29.228과 RFC 원문, GSMA의 RCS 5.0과 IMS Profile for Voice and SMS는 이 폴더에 없습니다. 그 문서를 근거로 든 책의 설명은 해당 자리에서 "확인하지 못함"으로 적었습니다.</p>
 </div>
 
 <h2 id="s12-1"><span class="num">12.1</span>LTE에서 전화를 거는 세 가지 길</h2>
@@ -141,7 +142,7 @@
 <blockquote class="spec-quote">CS Fallback and IMS-based services shall be able to co-exist in the same operator"s network.
 <span class="cite">— TS 23.272 v11.10.0 §4.1 General Considerations · <a href="../../specs/4G/ts_123272v111000p.pdf#page=12">PDF p.12</a></span></blockquote><p><span class="check ok">일치</span> 두 방법은 양자택일이 아닙니다. 한 사업자의 망에 함께 있을 수 있어야 합니다.</p><blockquote class="spec-quote">The serving PLMN shall send an indication toward the UE during the Attach procedure and Tracking Area Update procedures if an IMS voice over PS session is supported.
 <span class="cite">— TS 23.401 v11.11.0 §4.3.5.8 IMS voice over PS Session Supported Indication · <a href="../../specs/4G/ts_123401v111100p.pdf#page=26">PDF p.26</a></span></blockquote><p><span class="check diff">책에 빠진 디테일</span> 단말은 "여기서 VoLTE가 되나"를 <b>망이 주는 표시</b>로 압니다. Attach나 TAU의 답에 들어 있습니다. 책은 세 방법을 소개만 하고 어떻게 고르는지는 적지 않습니다.</p><blockquote class="spec-quote">Single Radio Voice Call Continuity (SRVCC) is specified in 3GPP TS 23.216 [22].
-<span class="cite">— TS 33.401 v11.9.0 §14.1 From E-UTRAN to Circuit Switched UTRAN/GERAN · <a href="../../specs/4G/ts_133401v110900p.pdf#page=61">PDF p.61</a></span></blockquote><p><span class="check ok">일치</span> LTE 보안 spec인 TS 33.401에서 음성만을 위한 절은 §14(SRVCC)입니다. CSFB에는 따로 절이 없습니다. "대부분 따로 논다"는 책의 말과 맞습니다.</p><p><span class="check new">확인하지 못함</span> SRVCC의 절차 자체를 정한 TS 23.216과 IMS 구조를 정한 TS 23.228은 이 폴더에 없습니다.</p>
+<span class="cite">— TS 33.401 v11.9.0 §14.1 From E-UTRAN to Circuit Switched UTRAN/GERAN · <a href="../../specs/4G/ts_133401v110900p.pdf#page=61">PDF p.61</a></span></blockquote><p><span class="check ok">일치</span> LTE 보안 spec인 TS 33.401에서 음성만을 위한 절은 §14(SRVCC)입니다. CSFB에는 따로 절이 없습니다. "대부분 따로 논다"는 책의 말과 맞습니다.</p><p><span class="check new">확인하지 못함</span> IMS 구조를 정한 TS 23.228은 이 폴더에 없습니다. SRVCC의 절차(TS 23.216)는 <a href="#s12-1-3">12.1.3절</a>에서 확인합니다.</p>
 </div>
 
 <h3 id="s12-1-1">12.1.1 IMS over LTE — LTE 위에 얹은 또 하나의 망</h3>
@@ -336,7 +337,7 @@
 </table>
 <figure class="illu">
 <svg viewBox="0 0 760 266" font-family="Malgun Gothic, sans-serif" font-size="13">
-<ellipse cx="170" cy="196" rx="160" ry="54" fill="#eef4fb" stroke="#2f6fb3"/><ellipse cx="420" cy="196" rx="190" ry="54" fill="#fdf5e7" stroke="#c27a12"/><text x="62" y="214" font-size="12" font-weight="700" fill="#2f6fb3">LTE 전파</text><text x="500" y="214" font-size="12" font-weight="700" fill="#c27a12">3G·2G 전파</text><rect x="40" y="24" width="130" height="46" rx="8" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/><text x="105" y="45" text-anchor="middle" font-size="13" font-weight="700" fill="#2f6fb3">MME · P-GW</text><text x="105" y="61" text-anchor="middle" font-size="11" fill="#5f6670">LTE 쪽</text><rect x="330" y="24" width="140" height="46" rx="8" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.5"/><text x="400" y="45" text-anchor="middle" font-size="13" font-weight="700" fill="#c27a12">MSC server</text><text x="400" y="61" text-anchor="middle" font-size="11" fill="#5f6670">SRVCC용</text><rect x="570" y="24" width="110" height="46" rx="8" fill="#f4effb" stroke="#7a4bb5" stroke-width="1.5"/><text x="625" y="45" text-anchor="middle" font-size="13" font-weight="700" fill="#7a4bb5">SCC AS</text><text x="625" y="61" text-anchor="middle" font-size="11" fill="#5f6670">통화를 붙잡음</text><line x1="174" y1="34" x2="322.0" y2="34.0" stroke="#c0392b" stroke-width="1.6" stroke-dasharray="5 4"/><polygon points="326.0,34.0 318.0,38.0 318.0,30.0" fill="#c0392b"/><text x="250" y="27" text-anchor="middle" font-size="11" fill="#c0392b">준비 요청, 열쇠</text><g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="1;1;0.18;0.18;1" keyTimes="0;0.5;0.53;0.97;1"/><path d="M120,160 L106,74 M150,73 L150,86 L625,86 L625,73" fill="none" stroke="#2f6fb3" stroke-width="4"/></g><g opacity="0.22"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.22;0.22;1;1;0.22" keyTimes="0;0.5;0.53;0.97;1"/><path d="M440,160 L404,74 M474,42 L560,42" fill="none" stroke="#c27a12" stroke-width="4"/></g><line x1="684" y1="47" x2="742" y2="47" stroke="#7a4bb5" stroke-width="4"/><text x="744" y="74" text-anchor="end" font-size="11.5" fill="#7a4bb5">상대방</text><g transform="translate(90 190)"><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="90 190;290 190;300 190;460 190;90 190" keyTimes="0;0.42;0.55;0.95;1"/><g transform="translate(0 0)"><rect x="-11" y="-19" width="22" height="38" rx="4" fill="#1f2328"/><rect x="-8" y="-14" width="16" height="25" fill="#fff"/><circle cx="0" cy="15" r="1.8" fill="#fff"/></g></g><g opacity="0.35"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.35;0.35;1;1" keyTimes="0;0.36;0.39;1"/><text x="556" y="108" font-size="11.5" font-weight="700" fill="#c0392b">① 가장자리: 준비 요청</text></g><g opacity="0.35"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.35;0.35;1;1" keyTimes="0;0.52;0.55;1"/><text x="556" y="126" font-size="11.5" font-weight="700" fill="#c27a12">② 길을 바꿔 끼움</text></g><text x="556" y="144" font-size="11.5" font-weight="700" fill="#7a4bb5">상대방 쪽 길은 그대로</text>
+<ellipse cx="170" cy="196" rx="160" ry="54" fill="#eef4fb" stroke="#2f6fb3"/><ellipse cx="420" cy="196" rx="190" ry="54" fill="#fdf5e7" stroke="#c27a12"/><text x="62" y="214" font-size="12" font-weight="700" fill="#2f6fb3">LTE 전파</text><text x="500" y="214" font-size="12" font-weight="700" fill="#c27a12">3G·2G 전파</text><rect x="40" y="24" width="130" height="46" rx="8" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/><text x="105" y="45" text-anchor="middle" font-size="13" font-weight="700" fill="#2f6fb3">MME · P-GW</text><text x="105" y="61" text-anchor="middle" font-size="11" fill="#5f6670">LTE 쪽</text><rect x="330" y="24" width="140" height="46" rx="8" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.5"/><text x="400" y="45" text-anchor="middle" font-size="13" font-weight="700" fill="#c27a12">MSC server</text><text x="400" y="61" text-anchor="middle" font-size="11" fill="#5f6670">SRVCC용</text><rect x="570" y="24" width="110" height="46" rx="8" fill="#f4effb" stroke="#7a4bb5" stroke-width="1.5"/><text x="625" y="45" text-anchor="middle" font-size="13" font-weight="700" fill="#7a4bb5">SCC AS</text><text x="625" y="61" text-anchor="middle" font-size="11" fill="#5f6670">통화를 붙잡음</text><line x1="174" y1="34" x2="322.0" y2="34.0" stroke="#c0392b" stroke-width="1.6" stroke-dasharray="5 4"/><polygon points="326.0,34.0 318.0,38.0 318.0,30.0" fill="#c0392b"/><text x="250" y="27" text-anchor="middle" font-size="11" fill="#c0392b">Sv: 준비 요청, 열쇠</text><g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="1;1;0.18;0.18;1" keyTimes="0;0.5;0.53;0.97;1"/><path d="M120,160 L106,74 M150,73 L150,86 L625,86 L625,73" fill="none" stroke="#2f6fb3" stroke-width="4"/></g><g opacity="0.22"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.22;0.22;1;1;0.22" keyTimes="0;0.5;0.53;0.97;1"/><path d="M440,160 L404,74 M474,42 L560,42" fill="none" stroke="#c27a12" stroke-width="4"/></g><line x1="684" y1="47" x2="742" y2="47" stroke="#7a4bb5" stroke-width="4"/><text x="744" y="74" text-anchor="end" font-size="11.5" fill="#7a4bb5">상대방</text><g transform="translate(90 190)"><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="90 190;290 190;300 190;460 190;90 190" keyTimes="0;0.42;0.55;0.95;1"/><g transform="translate(0 0)"><rect x="-11" y="-19" width="22" height="38" rx="4" fill="#1f2328"/><rect x="-8" y="-14" width="16" height="25" fill="#fff"/><circle cx="0" cy="15" r="1.8" fill="#fff"/></g></g><g opacity="0.35"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.35;0.35;1;1" keyTimes="0;0.36;0.39;1"/><text x="556" y="108" font-size="11.5" font-weight="700" fill="#c0392b">① 가장자리: 준비 요청</text></g><g opacity="0.35"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.35;0.35;1;1" keyTimes="0;0.52;0.55;1"/><text x="556" y="126" font-size="11.5" font-weight="700" fill="#c27a12">② 길을 바꿔 끼움</text></g><text x="556" y="144" font-size="11.5" font-weight="700" fill="#7a4bb5">상대방 쪽 길은 그대로</text>
 </svg>
 <figcaption>움직이는 그림: 단말이 LTE 밖으로 걸어갑니다. 파란 길(LTE)이 꺼지고 주황 길(회선)이 켜지지만, SCC AS에서 상대방까지의 보라색 길은 바뀌지 않습니다.</figcaption>
 </figure>
@@ -387,10 +388,11 @@
 </ul>
 </div>
 
-<div class="block spec"><span class="tag">📜 Spec 확인 — TS 33.401 §14 (v10.7.0과 v11.9.0 비교)</span>
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 23.216 §3.1, §4.2, §5, TS 33.401 §14 (v10.7.0과 v11.9.0 비교)</span>
 <blockquote class="spec-quote">The procedure for SRVCC handover from UTRAN/GERAN CS to E-UTRAN, as far as relevant for security, proceeds as described below.
 <span class="cite">— TS 33.401 v11.9.0 §14.3.1 Procedure · <a href="../../specs/4G/ts_133401v110900p.pdf#page=63">PDF p.63</a></span></blockquote><p><span class="check ok">일치</span> 되돌아오는 방향이 Release 11부터라는 책의 설명과 맞습니다. Rel-10판(v10.7.0)의 §14에는 14.1과 14.2만 있고(<a href="../../specs/4G/ts_133401v100700p.pdf#page=65">PDF p.65</a>), Rel-11판에 14.3이 처음 나옵니다.</p><blockquote class="spec-quote">Non-voice bearers may be handed over during the SRVCC handover operation. For this case, key derivation for non-voice bearers is specified in clause 9.2.1 and 10.3.1 of the present specification.
-<span class="cite">— TS 33.401 v11.9.0 §14.1 · <a href="../../specs/4G/ts_133401v110900p.pdf#page=62">PDF p.62</a></span></blockquote><p><span class="check ok">일치</span> 데이터를 함께 옮기면 11장의 방식을 쓴다는 설명과 같습니다.</p><p><span class="check new">확인하지 못함</span> "LTE → 회선"이 Release 9부터라는 것, SCC AS의 동작, dual radio VCC는 TS 23.216, 23.237, 23.292에 있고 이 폴더에 없습니다.</p>
+<span class="cite">— TS 33.401 v11.9.0 §14.1 · <a href="../../specs/4G/ts_133401v110900p.pdf#page=62">PDF p.62</a></span></blockquote><p><span class="check ok">일치</span> 데이터를 함께 옮기면 11장의 방식을 쓴다는 설명과 같습니다.</p><p><span class="check ok">일치</span> 통화를 IMS의 SCC AS에 묶어 둔다는 것(§4.1.2, <a href="../../specs/4G/ts_123216v111100p.pdf#page=11">PDF p.11</a>), 단말이 한 번에 한 망에서만 주고받는다는 single radio의 뜻(§3.1, <a href="../../specs/4G/ts_123216v111100p.pdf#page=10">PDF p.10</a>), 강화된 MSC server가 MME와 IMS 양쪽을 상대한다는 것(§4.2.2, <a href="../../specs/4G/ts_123216v111100p.pdf#page=13">PDF p.13</a>)이 모두 책과 같습니다.</p><p><span class="check diff">책에 빠진 디테일</span> MME와 MSC server를 잇는 선의 이름은 <b>Sv</b>입니다(§5.4.2, <a href="../../specs/4G/ts_123216v111100p.pdf#page=31">PDF p.31</a>). 위 그림의 빨간 점선입니다. 강화된 MSC server가 꼭 목표 셀을 맡은 교환기일 필요는 없습니다(§5.2.2 NOTE 4, <a href="../../specs/4G/ts_123216v111100p.pdf#page=21">PDF p.21</a>). 다른 MSC가 맡고 있으면 교환기끼리의 handover로 한 번 더 이어 줍니다.</p><blockquote class="spec-quote">CS to PS Single Radio Voice Call Continuity (CS to PS SRVCC): SRVCC from UTRAN to E-UTRAN, and SRVCC from GERAN to UTRAN/E-UTRAN.
+<span class="cite">— TS 23.216 v11.11.0 §3.1 Definitions · <a href="../../specs/4G/ts_123216v111100p.pdf#page=10">PDF p.10</a></span></blockquote><p><span class="check diff">책과 spec 값이 다름</span> 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=231">p.219</a>의 "회선 → IMS" 목록에는 <b>UTRAN → HSPA</b>가 있지만, 이 판의 정의와 §1(<a href="../../specs/4G/ts_123216v111100p.pdf#page=8">PDF p.8</a>)에는 없습니다. 변경 이력에는 2012년 12월 v11.7.0에서 "Remove intra UMTS CS to PS SRVCC Handover"로 뺐다고 적혀 있습니다(<a href="../../specs/4G/ts_123216v111100p.pdf#page=69">PDF p.69</a>). 이 방향 자체는 v11.3.0(2011년 12월)에 처음 들어왔으므로(<a href="../../specs/4G/ts_123216v111100p.pdf#page=68">PDF p.68</a>) Release 11부터라는 말은 맞습니다. 나머지 세 경우와 "IMS → 회선"의 다섯 경우는 책과 같습니다.</p><p><span class="check new">확인하지 못함</span> "IMS → 회선"이 Release 9부터라는 것은 이 판만으로 정할 수 없습니다. 변경 이력이 2011년부터만 실려 있습니다. 다만 §6.2.2.2의 NOTE 2(<a href="../../specs/4G/ts_123216v111100p.pdf#page=42">PDF p.42</a>)에 "release 8 and later BSC"가 LTE에서 온 SRVCC를 알아본다는 말이 있어, 더 일찍 시작했을 수 있습니다. SCC AS의 자세한 동작과 dual radio VCC는 TS 23.237, 23.292에 있고 이 폴더에 없습니다.</p>
 </div>
 
 <h2 id="s12-2"><span class="num">12.2</span>음성을 지키는 장치들</h2>
@@ -405,7 +407,7 @@
 <table>
   <tr><th>구간</th><th>누가 지키나</th><th>어려운 점</th></tr>
   <tr><td>UE ↔ P-CSCF (첫 구간)</td><td>TS 33.203</td><td><b>가장 어렵습니다.</b> 수많은 가입자와 열쇠를 나눠야 합니다</td></tr>
-  <tr><td>IMS 안쪽 노드 사이</td><td>NDS/IP (<a class="xlink to-security" data-to="ch04-umts.html#s4-5">🔐 4.5절</a>)</td><td>—</td></tr>
+  <tr><td>IMS 안쪽 노드 사이</td><td>NDS/IP (<a class="xlink to-security" href="ch04-umts.html#s4-5">🔐 4.5절</a>)</td><td>—</td></tr>
 </table>
 <p>LTE의 보안(7장, 8장)은 이것과 <b>따로</b> 돕니다. LTE는 무선과 기지국 뒤의 선을 지키고, IMS는 그 위로 지나가는 SIP를 다시 지킵니다. 인증도 두 번 합니다. 한 번은 MME와 EPS AKA로, 한 번은 S-CSCF와 IMS AKA로 합니다.</p>
 </div>
@@ -734,7 +736,7 @@
 
 <div class="block ref"><span class="tag">📚 다른 책 · 무선 노트에서 함께 보기</span>
 <ul>
-  <li>나란히 비교할 절차: <a class="xlink to-security" href="ch07-aka.html#s7-2-3">🔐 7.2.3절 EPS AKA</a>, <a class="xlink to-security" data-to="ch04-umts.html#s4-2">🔐 4.2절 UMTS AKA</a></li>
+  <li>나란히 비교할 절차: <a class="xlink to-security" href="ch07-aka.html#s7-2-3">🔐 7.2.3절 EPS AKA</a>, <a class="xlink to-security" href="ch04-umts.html#s4-2">🔐 4.2절 UMTS AKA</a></li>
   <li><b>참고 B</b> 7.3.2 VoLTE Call Flow and Interaction with IMS(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=490">p.460</a>, 등록부터 INVITE까지의 순서도는 <a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=496">p.466</a>).</li>
 </ul>
 </div>
@@ -853,7 +855,7 @@
 <p>CSFB에서 전화는 LTE로 하지 않습니다. 그래서 목소리의 보안은 <b>LTE의 일이 아닙니다.</b></p>
 <table>
   <tr><th>지나가는 것</th><th>지키는 것</th></tr>
-  <tr><td>목소리와 CS 신호</td><td>내려간 망의 보안. GERAN(<a class="xlink to-security" href="ch03-gsm.html">🔐 3장</a>), UTRAN(<a class="xlink to-security" data-to="ch04-umts.html">🔐 4장</a>), 3GPP2 1xRTT</td></tr>
+  <tr><td>목소리와 CS 신호</td><td>내려간 망의 보안. GERAN(<a class="xlink to-security" href="ch03-gsm.html">🔐 3장</a>), UTRAN(<a class="xlink to-security" href="ch04-umts.html">🔐 4장</a>), 3GPP2 1xRTT</td></tr>
   <tr><td>CSFB를 위한 LTE 쪽 신호</td><td>LTE의 NAS·RRC 보안 (이 책의 본론)</td></tr>
 </table>
 </div>
@@ -917,7 +919,7 @@
 
 <div class="block ref"><span class="tag">📚 다른 책 · 무선 노트에서 함께 보기</span>
 <ul>
-  <li>GSM 암호의 약점: <a class="xlink to-security" href="ch03-gsm.html#s3-4">🔐 3.4절</a>, 3G의 상호 인증: <a class="xlink to-security" data-to="ch04-umts.html#s4-2">🔐 4.2절</a></li>
+  <li>GSM 암호의 약점: <a class="xlink to-security" href="ch03-gsm.html#s3-4">🔐 3.4절</a>, 3G의 상호 인증: <a class="xlink to-security" href="ch04-umts.html#s4-2">🔐 4.2절</a></li>
   <li><a class="xlink to-idle" href="../idle/u07-reservation-access.html#s4">🌙 Idle 노트: 접속 제한(access barring)</a> CSFB용 전화에는 ac-BarringForCSFB라는 값이 따로 있습니다.</li>
   <li>CSFB의 절차와 지연: <a href="#s12-1-2">12.1.2절</a></li>
 </ul>
@@ -1017,9 +1019,10 @@
 </ul>
 </div>
 
-<div class="block spec"><span class="tag">📜 Spec 확인 — TS 33.401 §14, Annex A.12</span>
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 33.401 §14, Annex A.12, TS 23.216 §6.2, §9.2</span>
 <blockquote class="spec-quote">The MME shall select the current NAS downlink COUNT value to use in the handover and then increase the stored NAS downlink COUNT value by 1.
-<span class="cite">— TS 33.401 v11.9.0 §14.1 From E-UTRAN to Circuit Switched UTRAN/GERAN · <a href="../../specs/4G/ts_133401v110900p.pdf#page=61">PDF p.61</a></span></blockquote><p><span class="check ok">일치</span> COUNT를 쓰고 나서 1을 올리는 순서가 같습니다.</p><blockquote class="spec-quote">The MME shall also provide the 4 LSB of the selected NAS downlink COUNT value to the source eNB, which then includes the bits to the HO Command to the UE. The UE shall use the received 4 LSB and its stored NAS downlink COUNT to estimate the NAS downlink COUNT selected by the MME.
+<span class="cite">— TS 33.401 v11.9.0 §14.1 From E-UTRAN to Circuit Switched UTRAN/GERAN · <a href="../../specs/4G/ts_133401v110900p.pdf#page=61">PDF p.61</a></span></blockquote><p><span class="check ok">일치</span> COUNT를 쓰고 나서 1을 올리는 순서가 같습니다.</p><blockquote class="spec-quote">CS security key is derived by the MME from the E-UTRAN/EPS domain key as defined in TS 33.401 [22]. The CS Security key is sent in the MM Context.
+<span class="cite">— TS 23.216 v11.11.0 §6.2.2.2 SRVCC from E-UTRAN to UTRAN with PS HO or GERAN with DTM HO · <a href="../../specs/4G/ts_123216v111100p.pdf#page=42">PDF p.42</a></span></blockquote><p><span class="check ok">일치</span> MME가 열쇠를 만들어 MSC server에 넘긴다는 3단계와 같습니다. 실어 나르는 메시지는 <b>SRVCC PS to CS Request</b>입니다.</p><p><span class="check diff">책에 빠진 디테일</span> 열쇠가 지나가는 Sv는 <b>NDS/IP</b>로 무결성과 암호화를 모두 겁니다(§9.2, <a href="../../specs/4G/ts_123216v111100p.pdf#page=65">PDF p.65</a>). 선이 물리적으로 안전하다고 믿을 수 있으면 하지 않아도 됩니다(NOTE 2).</p><blockquote class="spec-quote">The MME shall also provide the 4 LSB of the selected NAS downlink COUNT value to the source eNB, which then includes the bits to the HO Command to the UE. The UE shall use the received 4 LSB and its stored NAS downlink COUNT to estimate the NAS downlink COUNT selected by the MME.
 <span class="cite">— TS 33.401 v11.9.0 §14.1 · <a href="../../specs/4G/ts_133401v110900p.pdf#page=62">PDF p.62</a></span></blockquote><p><span class="check ok">일치</span> 4 bit와 "추정은 구현에 맡긴다"(NOTE 1)가 같습니다.</p><blockquote class="spec-quote">The KDF returns a 256-bit output, where the 128 most significant bits are identified with CKSRVCC and the 128 least significant bits are identified with IKSRVCC.
 <span class="cite">— TS 33.401 v11.9.0 §14.1 · <a href="../../specs/4G/ts_133401v110900p.pdf#page=62">PDF p.62</a></span></blockquote><p><span class="check diff">책에 빠진 디테일</span> 앞 절반이 CK, 뒤 절반이 IK입니다.</p><p>책이 "부속서 A에 있다"고만 한 공식은 A.12(<a href="../../specs/4G/ts_133401v110900p.pdf#page=75">PDF p.75</a>)에 있습니다. KDF의 틀은 HMAC-SHA-256입니다.</p><table>
   <tr><th></th><th>값</th></tr>
@@ -1111,7 +1114,7 @@
 
 <div class="block ref"><span class="tag">📚 다른 책 · 무선 노트에서 함께 보기</span>
 <ul>
-  <li>GSM의 암호와 열쇠: <a class="xlink to-security" href="ch03-gsm.html#s3-4">🔐 3.4절</a>, 3G ↔ GSM의 열쇠 바꾸기: <a class="xlink to-security" data-to="ch04-umts.html#s4-4">🔐 4.4절</a></li>
+  <li>GSM의 암호와 열쇠: <a class="xlink to-security" href="ch03-gsm.html#s3-4">🔐 3.4절</a>, 3G ↔ GSM의 열쇠 바꾸기: <a class="xlink to-security" href="ch04-umts.html#s4-4">🔐 4.4절</a></li>
   <li>대기 중에 GSM으로 갈 때도 같은 두 걸음: <a class="xlink to-security" href="ch11-interworking.html#s11-1">🔐 11.1절</a></li>
 </ul>
 </div>

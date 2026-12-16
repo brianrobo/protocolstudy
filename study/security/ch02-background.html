@@ -592,7 +592,7 @@
 <p>인증은 방향도 둘입니다.</p>
 <blockquote class="spec-quote">user authentication: the property that the serving network corroborates the user identity of the user; … network authentication: the property that the user corroborates that he is connected to a serving network that is authorised by the user's HE to provide him services
 <span class="cite">— TS 33.102 v11.7.0 §5.1.2 · <a href="../../specs/3G/ts_133102v110700p.pdf#page=15">PDF p.15</a></span></blockquote>
-<p><span class="check diff">책에 빠진 디테일</span> 책 2장은 "둘 다 상대를 확인하고 싶어 한다"고만 적습니다. spec에서는 망이 사용자를 확인하는 것과 사용자가 망을 확인하는 것이 별개의 기능입니다. 이 구분이 <a class="xlink to-security" href="ch03-gsm.html#s3-3">🔐 3장 GSM</a>과 <a class="xlink to-security" data-to="ch04-umts.html#s4-2">🔐 4장 UMTS</a>를 가르는 열쇠입니다.</p>
+<p><span class="check diff">책에 빠진 디테일</span> 책 2장은 "둘 다 상대를 확인하고 싶어 한다"고만 적습니다. spec에서는 망이 사용자를 확인하는 것과 사용자가 망을 확인하는 것이 별개의 기능입니다. 이 구분이 <a class="xlink to-security" href="ch03-gsm.html#s3-3">🔐 3장 GSM</a>과 <a class="xlink to-security" href="ch04-umts.html#s4-2">🔐 4장 UMTS</a>를 가르는 열쇠입니다.</p>
 <blockquote class="spec-quote">Integrity protection, and replay protection, shall be provided to NAS and RRC-signalling.
 <span class="cite">— TS 33.401 v11.9.0 §5.1.4.1 · <a href="../../specs/4G/ts_133401v110900p.pdf#page=17">PDF p.17</a></span></blockquote>
 <p><span class="check diff">책에 빠진 디테일</span> 책의 integrity 공격에는 "끼워 넣기"가 들어 있습니다. spec은 그중 <b>녹음한 진짜 메시지를 다시 보내는</b> 경우를 replay protection으로 따로 적습니다. 녹음한 메시지의 도장은 진짜이므로, 도장만으로는 부족하고 번호(COUNT)가 있어야 합니다.</p>
@@ -1107,7 +1107,7 @@
 </div>
 <div class="block ref"><span class="tag">📚 다른 책 · 무선 노트에서 함께 보기</span>
 <ul>
-  <li><a class="xlink to-security" data-to="ch04-umts.html#s4-5">🔐 4.5절 Network Domain Security</a>: 사업자 사이의 보안 gateway와 certificate를 다룹니다.</li>
+  <li><a class="xlink to-security" href="ch04-umts.html#s4-5">🔐 4.5절 Network Domain Security</a>: 사업자 사이의 보안 gateway와 certificate를 다룹니다.</li>
   <li><a class="xlink to-security" href="ch08-protection.html#s8-5">🔐 8.5절 기지국 certificate 등록</a>: 새 기지국이 certificate를 받는 과정입니다.</li>
   <li><b>참고 C</b> 11.7 LTE Security (<a href="../../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=233">p.212</a>): IP 보안을 다루는 TS 33.210과 33.310의 자리를 짚어 줍니다.</li>
 </ul>
@@ -1450,7 +1450,7 @@
   <tr><td><a href="#s2-1">eNB가 암호화의 끝점</a></td><td><a class="xlink to-security" href="ch06-architecture.html#s6-4">🔐 6.4절 플랫폼 보안</a> <a class="xlink to-security" href="ch09-mobility.html#s9-4">🔐 9.4절 Handover</a></td><td>노출된 eNB를 덜 믿는 설계</td></tr>
   <tr><td><a href="#s2-2">물리 보안, tamper resistance</a></td><td><a class="xlink to-security" href="ch13-henb.html#s13-2">🔐 13.2절 Home 기지국</a> <a class="xlink to-security" href="ch14-relay.html#s14-2">🔐 14.2절 Relay</a></td><td>집이나 길에 놓인 기지국을 지킴</td></tr>
   <tr><td><a href="#s2-2-2">위협 → 위험 → 요구</a></td><td><a class="xlink to-security" href="ch06-architecture.html#s6-2">🔐 6.2절 위협과 요구</a></td><td>EPS의 위협 목록</td></tr>
-  <tr><td><a href="#s2-2-3">인증 (두 방향)</a></td><td><a class="xlink to-security" href="ch03-gsm.html#s3-3">🔐 3.3절 GSM</a> <a class="xlink to-security" data-to="ch04-umts.html#s4-2">🔐 4.2절 UMTS</a></td><td>한 방향에서 양방향으로</td></tr>
+  <tr><td><a href="#s2-2-3">인증 (두 방향)</a></td><td><a class="xlink to-security" href="ch03-gsm.html#s3-3">🔐 3.3절 GSM</a> <a class="xlink to-security" href="ch04-umts.html#s4-2">🔐 4.2절 UMTS</a></td><td>한 방향에서 양방향으로</td></tr>
   <tr><td><a href="#s2-2-3">무결성과 replay 보호</a></td><td><a class="xlink to-security" href="ch08-protection.html#s8-2">🔐 8.2절 NAS 보호</a></td><td>메시지마다 도장과 번호</td></tr>
   <tr><td><a href="#s2-3">공개된 알고리즘, 비밀 키</a></td><td><a class="xlink to-security" href="ch03-gsm.html#s3-4">🔐 3.4절 A5</a> <a class="xlink to-security" href="ch10-algorithms.html#s10-2">🔐 10.2절 EEA</a></td><td>숨긴 설계와 공개한 설계의 비교</td></tr>
   <tr><td><a href="#s2-3-1">일방향 함수</a></td><td><a class="xlink to-security" href="ch07-aka.html#s7-3">🔐 7.3절 키 계층</a> <a class="xlink to-security" href="ch10-algorithms.html#s10-4">🔐 10.4절 KDF</a></td><td>K에서 아래로만 내려가는 키</td></tr>

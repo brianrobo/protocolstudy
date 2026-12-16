@@ -1116,6 +1116,7 @@ Rn = Qmeas,n − <span class="h">Qoffset</span>    <span class="c">← 이웃 �
   <li><b>참고 A</b> <i>LTE Signaling</i>: 2.15 Paging(<a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=231">p.213</a>). 실제 망에서는 <b>S1AP Paging 1건에 셀마다 RRC Paging을 보통 3번</b> 보낸다고 합니다(셀 3개인 eNB면 9번). 응답이 없으면 MME가 재paging을 하는데, 횟수와 타이머는 사업자가 설정합니다. 또 "E-UTRAN의 Service Request는 3G와 달리 <b>paging 응답인지 표시하지 않는다</b>"는 관찰이 있습니다. 응답은 RRC 설정 원인 <code>mt-Access</code>로 구분합니다.</li>
   <li><b>참고 A</b>: 4.4.1.5 Paging Failures(<a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=333">p.315</a>). Paging 실패 원인으로 단말 고장, 커버리지, <b>잘못 설정된 재선택 파라미터</b>, 그리고 IDLE에서 3G/2G로 재선택한 뒤 위치 갱신이 안 된 경우를 꼽습니다. 2.7절 파라미터가 실제 KPI로 이어지는 예입니다.</li>
   <li><b>참고 B</b> <i>4G-LTE Networks</i>: 2.11.8.4 Paging Procedure(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=130">p.100</a>). PDCCH(P-RNTI)로 표시하고, PDSCH로 실제 Paging 메시지를 보내는 2단계 구조를 설명합니다.</li>
+  <li><a class="xlink to-security" href="../security/ch03-gsm.html#s3-3-4">🔐 보안 3.3.4절 TMSI</a> 임시 번호로 사람을 숨기는 생각이 시작된 곳입니다.</li>
 </ul>
 </div>
 
