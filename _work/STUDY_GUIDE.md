@@ -314,3 +314,19 @@ bash _work/mobile.sh radio/ch03-rrc.html light 7000   # 390px 폭 화면을 2배
 - 책 PDF가 생기면 "참고 E"로 등록하고 ① 블록에 쪽 번호를 보탭니다.
 - 진행(2026-12-16): **6장 System Design 완료** (`study/neteng/ch06-system-design.html`, 13절, 비유 = 식당). 절마다 📖 슬라이드 내용 → 🤔 왜(움직이는 그림) → 🍳 비유(그림) → 📚 "LTE에서는 이렇게 쓰였다"(다른 트랙 절로 링크, 링크한 페이지에 실제로 있는 사실만) 순서이고, 끝에 "기법 → LTE 지도" 표와 퀴즈가 있습니다. 세 구간으로 나눠 조각 파일(`_fragA/B/C.html`)을 병렬로 쓰게 한 뒤 뼈대에 합쳤습니다. 슬라이드의 오기(슬라이드 7, 12 등)는 그대로 인용하고 이 노트가 읽는 법을 따로 적었습니다. 다음 장은 사용자가 정합니다(목차 순서로는 7장 Multiple Access, 처음부터면 1장).
 - 진행(2026-12-17): **7장 Multiple Access 완료** (`study/neteng/ch07-multiple-access.html`, 13절, 비유 = 회의). 6장과 같은 틀이고, 끝에 "방식 한눈에 비교" 표가 있습니다. 그림만 있는 슬라이드는 텍스트가 비어 있으므로 `https://www.cs.cornell.edu/skeshav/book/slides/<장 폴더>/imgNNN.jpg`(NNN = 슬라이드 번호 세 자리)를 받아 봅니다. 받은 것은 `specs/keshav_slides/img/chNN/`에 둡니다. 다음은 8장 Switching.
+
+## 18. "무엇이 모자라서 무엇을 내줬나" 블록 (사용자 지시, 2026-12-17)
+
+사용자: "네트워크 공학 6장의 System Design(모자란 것을 남는 것으로 바꾸는 기술) 관점으로도 생각해서, 이 concept을 만들 때 무엇이 모자라고 bottleneck이었고, 어떤 점을 채우거나 tradeoff했을지도 추가하자. **앞으로 노트 만들 때 같이 포함하자.**"
+
+- **앞으로 만드는 모든 트랙의 새 페이지**에 넣습니다. 클래스 `block trade`(갈색 점선, 꼬리표 "책·spec 밖의 생각" 자동), 범례 `<span class="l-trade">⚖️ 무엇이 모자라서 무엇을 내줬나</span>`. 본보기는 `study/security/ch02-background.html`의 첫 블록.
+- 자리: `block why` **바로 뒤**. 자원의 맞바꿈이 억지스러운 절에서는 뺍니다(한 장에 절 수의 절반 이상은 넣는 것이 기준).
+- 구성: `div.swap`(모자란 것 → 남는 것 → 맞바꾼 방법 → 치른 값 = 새 bottleneck, 네 칸) → `div.gauge`(움직이는 막대 2~3개, `--from`/`--to`) → `p.gauge-note` → 설명 2~4문장 → `p.basis` 근거.
+- "맞바꾼 방법" 칸에는 네트워크 공학 6장의 해당 기법 절로 링크(`a.xlink.to-neteng`)를 하나 겁니다.
+- 막대 길이가 실제 수치가 아니면 "길이는 예시입니다"라고 적습니다. 책·spec에 있는 수치면 출처를 적습니다.
+
+## 19. LTE Security 페이지의 블록 순서와 검사 도구 (2026-12-17)
+
+- 절마다: 📖 `block book` → 🤔 `block why` → ⚖️ `block trade` → 🏠 `block analogy` → ⚔️ `block attack`(필요한 절만) → 📚 `block ref` → 📜 `block spec`(필수).
+- `node _work/check-page.mjs security/ch07-aka.html`: 태그 짝, 중복 id, 끊긴 링크, `<text>` 안 HTML, 블록 개수. `node _work/mobile-check.mjs 390 ch07-aka`: 이름에 그 글자가 든 페이지만 폰 폭 검사(동시에 여럿 돌려도 됨).
+- 아직 없는 장으로 가는 링크는 `<a class="xlink to-security" data-to="ch09-mobility.html#s9-4">…</a>`로 적어 두고, 대상이 생기면 `node _work/check-page.mjs --wire`로 이어 줍니다.

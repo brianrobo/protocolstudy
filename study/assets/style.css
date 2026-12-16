@@ -254,3 +254,31 @@ a.xlink.to-security { color: #0f7f86; }  a.xlink.to-idle { color: #7a4bb5; }  a.
 @media (max-width: 600px) { .block.why { border-left-width: 4px; } .block.why > .tag::after { display: inline-block; margin: 4px 0 0 0; } }
 .legend .l-why { background: transparent; border: 1px dashed currentColor; }
 :root[data-theme="dark"] .legend .l-why { background: transparent; }
+
+/* ⚖️ 무엇이 모자라서 무엇을 내줬나 (System Design 관점) 블록: 왜 블록과 같은 점선, 갈색(네트워크 공학 트랙 색) */
+.block.trade { border: 2px dashed #a8611b; border-left: 5px dashed #a8611b; background: transparent; }  .block.trade > .tag { color: #a8611b; }
+.block.trade > .tag::after { content: '책·spec 밖의 생각'; margin-left: 10px; padding: 1px 9px; border: 1px dashed currentColor; border-radius: 99px; font-size: .86em; font-weight: 600; white-space: nowrap; }
+.block.trade .basis { font-size: .88em; opacity: .85; margin-top: 10px; }
+.legend .l-trade { background: transparent; color: #a8611b; border: 1px dashed currentColor; }
+.swap { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; margin: 12px 0; }
+.swap > div { position: relative; border: 1.5px solid var(--sw); border-radius: 10px; padding: 9px 11px; font-size: .92em; line-height: 1.55; }
+.swap > div > b:first-child { display: block; color: var(--sw); font-size: .9em; margin-bottom: 3px; }
+.swap > div + div::before { content: '▶'; position: absolute; left: -19px; top: 50%; transform: translateY(-50%); color: #a8611b; font-size: 13px; animation: swap-pulse 2s infinite; }
+.swap .lack { --sw: #c0392b; }  .swap .spare { --sw: #2e8b57; }  .swap .tech { --sw: #7a4bb5; }  .swap .paid { --sw: #c27a12; }
+.gauge { display: grid; gap: 8px; margin: 12px 0 4px; }
+.gauge > div { display: grid; grid-template-columns: 190px 1fr; gap: 10px; align-items: center; font-size: .9em; }
+.gauge .g { height: 14px; border-radius: 99px; border: 1px solid #9aa3ad66; overflow: hidden; }
+.gauge .g i { display: block; height: 100%; width: var(--to); border-radius: 99px; background: var(--gc); animation: gauge-move 8s ease-in-out infinite; }
+.gauge .lack { --gc: #c0392b; }  .gauge .paid { --gc: #c27a12; }  .gauge .spare { --gc: #2e8b57; }
+.gauge-note { font-size: .84em; opacity: .8; margin: 2px 0 8px; }
+@keyframes gauge-move { 0%, 20% { width: var(--from); } 50%, 90% { width: var(--to); } 100% { width: var(--from); } }
+@keyframes swap-pulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .gauge .g i, .swap > div + div::before { animation: none; opacity: 1; } }
+:root[data-theme="dark"] .block.trade { border-color: #e6a765; }  :root[data-theme="dark"] .block.trade > .tag, :root[data-theme="dark"] .legend .l-trade, :root[data-theme="dark"] .swap > div + div::before { color: #e6a765; }
+:root[data-theme="dark"] .swap .lack, :root[data-theme="dark"] .gauge .lack { --sw: #ff8a7a; --gc: #ff8a7a; }  :root[data-theme="dark"] .swap .spare, :root[data-theme="dark"] .gauge .spare { --sw: #6fcf97; --gc: #6fcf97; }
+:root[data-theme="dark"] .swap .tech { --sw: #b48ff0; }  :root[data-theme="dark"] .swap .paid, :root[data-theme="dark"] .gauge .paid { --sw: #e6a765; --gc: #e6a765; }
+@media (max-width: 700px) {
+  .block.trade { border-left-width: 4px; }  .block.trade > .tag::after { display: inline-block; margin: 4px 0 0 0; }
+  .swap { grid-template-columns: 1fr; gap: 20px; }  .swap > div + div::before { content: '▼'; left: 50%; top: -17px; transform: translateX(-50%); }
+  .gauge > div { grid-template-columns: 1fr; gap: 3px; }
+}
