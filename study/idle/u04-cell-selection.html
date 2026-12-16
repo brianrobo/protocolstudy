@@ -34,6 +34,7 @@
   <div class="legend">
     <span class="l-spec">📜 ① spec 원문과 풀이</span>
     <span class="l-why">🤔 왜 이렇게 만들었을까</span>
+    <span class="l-trade">⚖️ 무엇이 모자라서 무엇을 내줬나</span>
     <span class="l-analogy">🏕️ ② 일상 비유 + 삽화</span>
     <span class="l-book">📖 ③ 책에서는 어떻게 설명하나</span>
     <span class="l-ref">📚 ④ 관련 spec · 다른 세대 · 최신판</span>
@@ -128,6 +129,23 @@ The NAS is informed if the cell selection and reselection results in changes in 
   <li>망이 방송으로만 말할 수 있다면, <b>특정 단말 하나만</b> 다른 주파수로 보내고 싶을 때는 어떻게 할까요? (4.8절과 단원 5에서 나옵니다.)</li>
 </ul>
 <p class="basis"><b>근거</b>: "The UE shall select a suitable cell based on idle mode measurements and cell selection criteria"는 §5.2.1에 있습니다. "연결이 없어서 단말이 고른다", "망은 방송으로 간접 조종한다"는 설명과 위 표는 spec에 적힌 이유가 아니라 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 지시 대신 규칙을 한 번 방송한다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>단말 하나하나와 주고받을 신호. Idle 단말이 많을수록 지시할 일도 늘어납니다</div>
+  <div class="spare"><b>남는 것</b>단말마다 들어 있는 계산 능력, 그리고 몇 대가 듣든 값이 같은 <b>방송</b></div>
+  <div class="tech"><b>맞바꾼 방법</b>드물게 바뀌는 <b>규칙</b>(SIB)은 망이 정하고, 자주 하는 <b>판단</b>은 단말이 합니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-12">🧭 6.12절 Data와 Control의 분리</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>방송은 모두에게 같은 말만 합니다. 한 대만 다른 곳으로 보낼 수 없습니다. 이 빈자리를 <a href="#s8">4.8절</a>의 redirectedCarrierInfo와 <a href="u05-reselection-priorities.html#s2">5.2절</a>의 dedicated priority가 메웁니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>셀을 옮길 때마다 오가는 신호</span><div class="g"><i style="--from:90%;--to:3%"></i></div></div>
+  <div class="spare"><span>단말이 스스로 하는 계산</span><div class="g"><i style="--from:10%;--to:65%"></i></div></div>
+  <div class="paid"><span>망이 한 대를 콕 집어 움직일 수 없음</span><div class="g"><i style="--from:5%;--to:60%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 길이는 예시입니다.</p>
+<p>단말이 두 배로 늘어도 SIB의 양은 그대로입니다. 일이 단말 수만큼 나뉘어 단말 쪽으로 갔기 때문입니다. 대신 망은 결과를 모릅니다. 어느 단말이 어느 셀을 골랐는지는 등록이나 접속이 있어야 드러납니다.</p>
+<p class="basis"><b>근거</b>: "The UE shall select a suitable cell based on idle mode measurements and cell selection criteria"는 TS 36.304 §5.2.1에 있습니다. 규칙과 판단을 나눴다는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 답사팀의 두 가지 일</span>
@@ -494,6 +512,23 @@ NOTE: Priorities between different frequencies or RATs provided to the UE by sys
 <p class="basis"><b>근거</b>: "In order to speed up the cell selection process"는 §5.2.1에, 규칙 넷은 §5.2.3.1에 있습니다. 메인 책 p.34는 셀 선택이 camp하지 않은 때 시작되므로 빨리 끝나야 한다고 적습니다. 표의 "치르는 값"과 우선순위에 대한 설명은 <b>이 노트의 해석</b>입니다.</p>
 </div>
 
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 고르기를 둘로 쪼개 앞부분만 서두른다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>서비스 없는 시간. camp하기 전에는 전화도 재난 문자도 받지 못합니다</div>
+  <div class="spare"><b>남는 것</b>셀의 좋고 나쁨. <b>나중에 고칠 수 있으므로</b> 지금은 덜 좋아도 됩니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>"고르기"를 선택과 재선택 <b>두 단계로 자릅니다</b>. 뒷단계는 서비스를 받으면서 겹쳐서 합니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-5">🧭 6.5절 Pipelining과 Batching</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>첫 셀이 겨우 합격한 셀이거나 우선순위가 낮은 주파수일 수 있습니다. 부담이 재선택으로 옮겨 갑니다. 더 높은 등급을 계속 찾아보는 규칙(<a href="u05-reselection-priorities.html#s4">5.4절</a>)이 그 뒤를 맡습니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>camp하기 전에 훑는 주파수 (8개 → 3개)</span><div class="g"><i style="--from:100%;--to:38%"></i></div></div>
+  <div class="spare"><span>첫 셀에서 포기한 품질</span><div class="g"><i style="--from:3%;--to:35%"></i></div></div>
+  <div class="paid"><span>camp한 뒤 재선택이 할 일</span><div class="g"><i style="--from:10%;--to:55%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 다 보고 고르기 → 처음 찾은 셀 고르기. 주파수 수는 위 움직이는 그림의 예이고, 나머지 길이는 예시입니다.</p>
+<p>전체 일은 줄지 않습니다. 오히려 셀을 한 번 더 옮길 수 있어 늘기도 합니다. 얻은 것은 <b>첫 서비스까지의 시간</b>뿐입니다. 재선택이 없었다면 이렇게 쪼갤 수 없고, 처음부터 잘 골라야 했을 것입니다.</p>
+<p class="basis"><b>근거</b>: "Once a suitable cell is found this cell shall be selected"는 TS 36.304 §5.2.3.1 a)에, 빨리 끝나야 한다는 설명은 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=50">메인 책 p.34</a>에 있습니다. 두 단계로 나눠 겹쳤다는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 수첩이 있으면 수첩부터, 없으면 지도 전체</span>
 <p>답사팀에게 <b>지난번에 다녀간 캠핑장을 적어 둔 수첩</b>(stored information)이 있으면, 먼저 수첩에 적힌 곳만 가 봅니다. 쓸 만한 곳이 있으면 바로 텐트를 칩니다. 수첩이 없거나 수첩의 곳이 다 안 되면 <b>지도에 있는 모든 길</b>(모든 RF channel)을 훑습니다. 길 하나에서는 <b>가장 큰 캠핑장 하나만</b> 들여다봅니다. 그리고 쓸 만한 곳을 <b>처음 만나면 바로</b> 텐트를 칩니다. "더 좋은 곳"은 텐트를 친 뒤에 찾습니다.</p>
 <figure class="illu">
@@ -665,6 +700,23 @@ where:<br>
   <li>offset을 "주기적 PLMN 탐색"에만 쓰고 보통의 셀 선택에는 쓰지 않습니다. 보통의 셀 선택에도 쓴다면 누가 손해를 볼까요?</li>
 </ul>
 <p class="basis"><b>근거</b>: 메인 책 p.35가 세 가지 이유를 적습니다. Pcompensation은 "단말의 송신 출력이 충분하지 않을 수 있는 셀을 고르지 않게", RSRQ는 "RSRP는 높지만 간섭으로 RSRQ가 낮은 셀을 피하게", offset은 "PLMN 경계에서 ping-pong을 막게"입니다. 36.304 자체에는 이유가 적혀 있지 않습니다. 3G, 2G와의 닮음은 TS 25.304 §5.2.3.1.2와 TS 43.022 §3.6의 원문으로 확인했습니다. "PLMN을 바꾸는 것이 더 비싸다", "S를 여유로 써서 다시 쓴다"는 설명은 <b>이 노트의 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 경계의 몇 dB를 버리고 왕복을 막는다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>PLMN을 바꿀 때마다 드는 등록 신호. 경계에서 신호가 흔들리면 왕복이 되풀이됩니다</div>
+  <div class="spare"><b>남는 것</b>홈 망 가장자리의 <b>겨우 들리는 몇 dB</b>. 그동안은 로밍 망이 서비스를 해 줍니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>지금 어디 있느냐에 따라 문턱을 달리합니다. VPLMN에 있을 때만 <b>offset을 얹어</b> 홈으로 가는 문턱을 높입니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-11">🧭 6.11절 Hysteresis</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>홈 망이 들리는데도 로밍 망에 더 오래 남습니다. 탐색은 주기적이므로, 떨어지면 다음 차례(T, <a href="u03-plmn-selection.html#s6">3.6절</a>)까지 기다려야 합니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>옮겼다가 되돌아오는 등록</span><div class="g"><i style="--from:85%;--to:15%"></i></div></div>
+  <div class="spare"><span>홈으로 치지 않는 RSRP 폭 (0 → 6 dB)</span><div class="g"><i style="--from:0%;--to:38%"></i></div></div>
+  <div class="paid"><span>로밍 망에 더 머무는 시간</span><div class="g"><i style="--from:15%;--to:50%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: offset이 없을 때 → 있을 때. 6 dB는 <a href="#s5">4.5절</a> 계산 예 ⑦의 값(가운데 막대의 끝은 최댓값 16 dB)이고, 나머지 길이는 예시입니다.</p>
+<p>4.5절의 예 ⑦과 ⑧이 이 값을 보여 줍니다. RSRP −116 dBm인 같은 셀이 보통 때는 Srxlev 4로 합격이고, 주기적 탐색에서는 −2로 불합격입니다. 합격선이 −120에서 −114 dBm으로 올라갔습니다. 그 사이 6 dB가 "지금 망에 그대로 있는" 구간입니다.</p>
+<p class="basis"><b>근거</b>: offset을 주기적 탐색에만 쓴다는 것은 TS 36.304 §5.2.3.2 <a href="../../specs/4G/ts_136304v100900p.pdf#page=19">PDF p.19</a>에, ping-pong을 막으려는 것이라는 설명은 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=51">메인 책 p.35</a>에 있습니다. 등록 신호와 맞바꿨다는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 입구 게시판의 "최소 조건" 두 줄</span>
@@ -898,6 +950,23 @@ SystemInformationBlockType3-v10j0-IEs ::= <span class="k">SEQUENCE</span> {
 <p class="basis"><b>근거</b>: 필드의 범위, ×2 규칙, 없을 때의 기본값은 TS 36.331 v10.22.0의 원문입니다(위 표). bit 수 계산(49개 → 6 bit, 97개 → 7 bit)은 값의 개수에서 이 노트가 셈한 것이고, "측정 오차 때문에 2 dB면 충분하다", "옛 망과의 호환을 위한 기본값이다"는 spec에 적힌 이유가 아니라 <b>이 노트의 해석</b>입니다.</p>
 </div>
 
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 1 dB의 정밀함을 팔아 1 bit를 산다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>SIB1의 bit. 셀 전체에 닿아야 하고, 쉬지 않고 되풀이됩니다</div>
+  <div class="spare"><b>남는 것</b>정밀함. 측정 자체가 흔들리므로 1 dB까지 맞춰도 쓸모가 적습니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>값의 <b>눈금을 2 dB로</b> 넓혀 97가지를 49가지로 줄입니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-2">🧭 6.2절 자원과 제약</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>경계를 홀수 dBm에 둘 수 없습니다. 필드 값과 실제 값이 달라져, 사람이 ×2를 빠뜨리는 실수가 새로 생깁니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>q-RxLevMin의 크기 (7 bit → 6 bit)</span><div class="g"><i style="--from:100%;--to:86%"></i></div></div>
+  <div class="spare"><span>눈금의 폭 (1 dB → 2 dB)</span><div class="g"><i style="--from:50%;--to:100%"></i></div></div>
+  <div class="paid"><span>값을 잘못 읽을 위험</span><div class="g"><i style="--from:5%;--to:25%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 1 dB 눈금 → 2 dB 눈금. 앞의 두 막대는 위에서 셈한 값이고, 마지막 막대는 예시입니다.</p>
+<p>1 bit는 작아 보이지만 <b>곱해지는 횟수</b>가 큽니다. SIB1은 20 ms마다 나가므로 하루에 432만 번입니다. 셀 하나가 하루에 432만 bit를 아끼는 셈입니다. 한 번만 보내는 메시지였다면 이렇게 깎을 까닭이 적습니다.</p>
+<p class="basis"><b>근거</b>: 필드의 범위와 ×2는 TS 36.331 v10.22.0 <a href="../../specs/4G/ts_136331v102200p.pdf#page=214">PDF p.214</a>에, SIB1이 SFN mod 2 = 0마다 나간다는 것은 §5.2.1.2 <a href="../../specs/4G/ts_136331v102200p.pdf#page=25">PDF p.25</a>에 있습니다. 하루 횟수(86,400초 ÷ 0.02초)는 이 노트의 계산이고, 정밀함을 내줬다는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=52">메인 책 p.36</a></span>
 <p>메인 책은 "셀 선택 파라미터는 SIB1의 <b>CellSelectionInfo</b>에 실린다"는 한 문장으로 정리합니다.</p>
 <p><span class="check diff">책에 빠진 디테일</span> ⓐ 필드 값에 <b>×2</b>를 하는 규칙, ⓑ <code>p-Max</code>는 <code>cellSelectionInfo</code> 안이 아니라 SIB1의 <b>바로 아래 층</b>에 있다는 것, ⓒ RSRQ 쪽은 Rel-9 확장인 <code>cellSelectionInfo-v920</code>에 따로 있다는 것, ⓓ 필드가 없을 때의 기본값(0 dB, −∞)은 책 2장에 나오지 않습니다.</p>
@@ -965,6 +1034,22 @@ If NAS has selected a CSG and provided this selection to AS, the UE shall search
   <li>CSG cell의 S criterion을 일부러 느슨하게(회원은 약한 신호에서도 붙게) 만들고 싶다면, 식을 바꾸지 않고 어떤 수단을 쓸 수 있을까요?</li>
 </ul>
 <p class="basis"><b>근거</b>: 세 절이 한 문장씩이고 [8], [9], §5.5로 넘긴다는 것은 §5.2.3.3–§5.2.3.5의 원문입니다. "어긋남을 막으려고", "신호 기준과 자격 기준을 나눴다"는 설명은 <b>이 노트의 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 베끼지 않고 가리킨다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>여러 문서를 늘 같게 맞추는 수고</div>
+  <div class="spare"><b>남는 것</b>읽는 사람의 걸음. 문서를 하나 더 펴는 것은 귀찮을 뿐 틀리지는 않습니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>식을 적는 대신 <b>문서 번호</b>([8], [9])를 적습니다. 번호가 가리키는 내용은 주인 문서만 고칩니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-8">🧭 6.8절 Binding과 Indirection</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>36.304만으로는 multi-RAT 단말을 만들 수 없습니다. 가리킨 문서의 <b>판</b>을 맞추는 일이 새로 생깁니다. 그 규칙이 §2의 "same Release"입니다(<a href="u01-overview.html#s2">1.2절</a>)</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>식이 바뀔 때 고칠 문서 (2권 → 1권)</span><div class="g"><i style="--from:100%;--to:50%"></i></div></div>
+  <div class="paid"><span>3G 기준을 알려고 펴는 문서 (1권 → 2권)</span><div class="g"><i style="--from:50%;--to:100%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 식을 베껴 둘 때 → 가리키기만 할 때. 권수는 3G 식 하나를 놓고 센 예입니다.</p>
+<p>전파가 아니라 <b>사람의 일</b>을 맞바꾼 경우입니다. 고치는 쪽의 실수는 단말의 동작을 어긋나게 하지만, 읽는 쪽의 불편은 시간만 듭니다. Idle 절차를 AS 문서와 NAS 문서로 나눈 것(<a href="u01-overview.html#s1">1.1절</a>)도 같은 맞바꿈입니다.</p>
+<p class="basis"><b>근거</b>: 세 절이 [9], [8], §5.5로 넘긴다는 것은 TS 36.304 §5.2.3.3~§5.2.3.5에, "latest version of that document in the same Release"는 §2에 있습니다. indirection으로 읽는 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block book"><span class="tag">📖 책에서는 — <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=52">메인 책 p.36</a></span>
@@ -1138,6 +1223,23 @@ If NAS has selected a CSG and provided this selection to AS, the UE shall search
   <li>camped on any cell에서 긴급 호를 건 단말은 통화가 끝나도 <b>suitable</b>이 아니라 <b>acceptable</b> cell을 찾습니다. 통화 한 번으로 단말의 자격이 달라지지 않기 때문입니다. 그렇다면 이 단말은 언제 Camped normally로 올라갈 수 있을까요? (4.9절)</li>
 </ul>
 <p class="basis"><b>근거</b>: 절차는 §5.2.7의 원문입니다. <code>cs-FallbackHighPriority</code>와 redirectedCarrierInfo의 관계는 TS 36.331 v10.22.0 RRCConnectionRelease 필드 설명(<a href="../../specs/4G/ts_136331v102200p.pdf#page=137">PDF p.137</a>)에 있습니다. "마지막 기회", 부하 분산이라는 쓰임, "쪽지가 틀릴 수 있어서 대비책을 뒀다"는 설명은 <b>이 노트의 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 떠나는 편지에 한 줄을 더 얹는다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>단말 한 대에게 말을 걸 기회. Idle로 간 뒤에 지시하려면 Paging부터 해서 연결을 다시 맺어야 합니다</div>
+  <div class="spare"><b>남는 것</b><b>어차피 보내는</b> RRCConnectionRelease의 빈자리</div>
+  <div class="tech"><b>맞바꾼 방법</b>따로 보낼 지시를 해제 메시지에 <b>묶어 보냅니다</b>. 연결을 맺는 값을 다시 내지 않습니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-5">🧭 6.5절 Pipelining과 Batching</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>지시는 보내는 순간의 짐작입니다. 그 주파수가 단말에게 안 잡히면 헛걸음이고, camp가 그만큼 늦습니다. 그래서 점점 넓혀 찾는 대비책이 따라붙었습니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>지시를 전하려고 더 보내는 신호</span><div class="g"><i style="--from:80%;--to:5%"></i></div></div>
+  <div class="spare"><span>해제 메시지의 크기</span><div class="g"><i style="--from:15%;--to:25%"></i></div></div>
+  <div class="paid"><span>지시가 틀렸을 때 camp가 늦는 시간</span><div class="g"><i style="--from:3%;--to:40%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 길이는 예시입니다.</p>
+<p>redirectedCarrierInfo는 <b>한 번 쓰고 끝나는</b> 지시입니다. camp할 셀을 고르면 할 일이 끝납니다. 머무는 동안에도 듣게 하려면 같은 편지에 등급표를 얹고 유효 시간을 붙입니다. 그것이 <a href="u05-reselection-priorities.html#s2">5.2절</a>입니다.</p>
+<p class="basis"><b>근거</b>: redirectedCarrierInfo와 idleModeMobilityControlInfo가 같은 메시지의 선택 필드라는 것은 TS 36.331 v10.22.0 <a href="../../specs/4G/ts_136331v102200p.pdf#page=135">PDF p.135</a>에, 찾는 순서는 TS 36.304 §5.2.7에 있습니다. 신호를 아꼈다는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 체크아웃할 때 받는 쪽지</span>

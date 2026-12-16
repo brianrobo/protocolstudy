@@ -31,6 +31,7 @@
   <div class="legend">
     <span class="l-spec">📜 ① spec 원문과 풀이</span>
     <span class="l-why">🤔 왜 이렇게 만들었을까</span>
+    <span class="l-trade">⚖️ 무엇이 모자라서 무엇을 내줬나</span>
     <span class="l-analogy">🏕️ ② 일상 비유 + 삽화</span>
     <span class="l-book">📖 ③ 책에서는 어떻게 설명하나</span>
     <span class="l-ref">📚 ④ 관련 spec · 다른 세대 · 최신판</span>
@@ -274,6 +275,23 @@
 <p class="basis"><b>근거</b>: NAS가 세 목록을 관리해 AS에 준다는 점은 Table 4.2-1에, 금지 목록이 거절 cause로 채워진다는 점은 TS 24.301 §5.3.2에 있습니다. "자주, 조용히"와 두 방식의 비교표는 spec에 적힌 문장이 아니라 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 묻는 대신 적어 둔다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>깨어 있는 짧은 시간. 후보 셀마다 위층에 묻고 기다릴 틈이 없습니다</div>
+  <div class="spare"><b>남는 것</b>단말의 메모리. 목록은 작고, 자주 바뀌지 않습니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>NAS의 판단 결과를 AS 옆에 <b>복사해 둡니다</b>(caching) <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-6">🧭 6.6절 Locality와 Common Case</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>복사본은 낡을 수 있습니다. 부담이 "바뀔 때마다 다시 내려 주기"로 옮겨 갑니다. 그래서 <a href="#s5">2.5절</a>의 조건에 "latest information provided by NAS"가 붙습니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>셀 셋을 볼 때 층 사이 왕복 (3번 → 0번)</span><div class="g"><i style="--from:100%;--to:3%"></i></div></div>
+  <div class="spare"><span>AS가 들고 있는 목록</span><div class="g"><i style="--from:5%;--to:45%"></i></div></div>
+  <div class="paid"><span>낡은 목록으로 판단할 위험</span><div class="g"><i style="--from:3%;--to:25%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 셀마다 묻기 → 목록을 미리 받기. 왕복 횟수는 위 움직이는 그림의 예이고, 나머지 길이도 예시입니다.</p>
+<p>이 맞바꿈은 <b>읽는 일이 바뀌는 일보다 훨씬 잦을 때</b> 이득입니다. 이웃 셀은 깨어날 때마다 볼 수 있지만, 목록은 등록 결과가 나올 때나 바뀝니다. 반대로 자주 바뀌는 값이라면 복사본을 고치는 값이 묻는 값보다 커집니다.</p>
+<p class="basis"><b>근거</b>: NAS가 목록을 관리해 AS에 준다는 것은 TS 36.304 Table 4.2-1에, "latest information"은 §4.3에 있습니다. cache로 읽는 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 답사팀이 들고 다니는 수첩 세 권</span>
 <p>본사 담당은 현장에 나가지 않습니다. 대신 답사팀에게 수첩 세 권을 쥐여 줍니다. <b>제휴 회사 목록</b>(Equivalent PLMN), <b>출입 금지 지역 목록</b>(Forbidden registration areas), <b>회원 전용 구역 회원증 목록</b>(CSG whitelist)입니다. 답사팀은 캠핑장 간판을 읽을 때마다 수첩과 맞춰 봅니다. 수첩 내용이 바뀌면 본사 담당이 새로 줍니다. §4.3이 "According to the <b>latest</b> information provided by NAS"라고 쓰는 까닭입니다.</p>
 <figure class="illu">
@@ -396,6 +414,23 @@
   <li>AS는 CSG를 고른 뒤 "access is possible"만 알리고, 회원인지는 확인하지 않습니다. 회원이 아니면 어디에서 걸러질까요? (힌트: 단원 1의 EMM cause #25)</li>
 </ul>
 <p class="basis"><b>근거</b>: 등록과 등록 해제가 NAS의 일이고 AS는 registration area 정보를 보고한다는 점은 Table 4.2-1에, HNB name을 SIB9에서 읽어 위로 넘긴다는 점은 Table 4.2-1과 TS 36.331 §5.2.2.16에 있습니다. "상대가 코어이기 때문"이라는 설명과 표, HNB name이 "사람을 위한 것"이라는 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 번호 대신 이름을 읽어 준다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>사람이 알아볼 단서. CSG identity는 27 bit짜리 번호라 화면에서 고를 수 없습니다</div>
+  <div class="spare"><b>남는 것</b>시간. 손으로 고르는 사람은 조금 기다려 줍니다. 방송 자리도 이름이 필요한 셀에서만 쓰면 됩니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>기계가 쓰는 번호에 사람이 읽을 <b>이름</b>(HNB name)을 이어 둡니다. 사람은 이름을 고르고, 단말은 번호로 찾습니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-8">🧭 6.8절 Binding과 Indirection</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>손으로 고를 목록을 만들 때 셀마다 SIB9를 하나 더 읽어야 합니다. 이름은 겹칠 수도 있으므로, 셀을 찾는 일은 계속 번호로 합니다(<a href="u08-ta-registration-csg.html#s7">8.7절</a>)</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>무엇인지 몰라 못 고르는 셀</span><div class="g"><i style="--from:90%;--to:10%"></i></div></div>
+  <div class="spare"><span>방송에 싣는 양 (27 bit → 최대 27 + 384 bit)</span><div class="g"><i style="--from:7%;--to:100%"></i></div></div>
+  <div class="paid"><span>목록이 화면에 뜨기까지의 시간</span><div class="g"><i style="--from:25%;--to:55%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 번호만 있을 때 → 이름을 더한 뒤. 가운데 막대만 spec의 필드 크기에 맞췄고(최대 48 octet = 384 bit) 나머지는 예시입니다.</p>
+<p>이름은 번호보다 열 배 넘게 길어질 수 있습니다. 그래서 자주 읽는 SIB1에는 짧은 번호만 두고, 긴 이름은 <b>SIB9로 따로 뺐습니다</b>. 자동으로 셀을 고르는 단말은 이름을 읽지 않아도 됩니다.</p>
+<p class="basis"><b>근거</b>: SIB9의 hnb-Name이 1~48 octet이라는 것은 TS 36.331 v10.22.0 <a href="../../specs/4G/ts_136331v102200p.pdf#page=163">PDF p.163</a>, CSG-Identity가 27 bit라는 것은 <a href="../../specs/4G/ts_136331v102200p.pdf#page=208">PDF p.208</a>에 있습니다. SIB를 나눈 까닭, 이름이 겹칠 수 있다는 걱정, 자원의 이름 붙이기는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 회원 전용 구역을 손으로 고르기</span>
@@ -686,6 +721,23 @@ PLMN-IdentityInfo ::= <span class="k">SEQUENCE</span> {
 <p class="basis"><b>근거</b>: 금지 목록이 되풀이되는 접속 시도를 막기 위한 것이라는 문장은 TS 23.122 v10.5.0 §3.2(PDF p.14)에, "the minimum set of requirements"는 TS 36.304 §4.3에 있습니다. "조건이 없다면"의 표와 "긴급 호의 문턱을 낮추려는 것"이라는 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 안 될 시도를 보내기 전에 거른다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>무선 신호와 MME의 일. 거절될 등록도 연결을 맺고 코어까지 다녀와야 거절됩니다</div>
+  <div class="spare"><b>남는 것</b>단말의 계산. 재료(SIB1의 PLMN, TAC, CSG)는 camp하려면 어차피 읽어야 합니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>비싼 곳(망)에서 하던 확인을 <b>싼 곳(단말 안)</b>으로 옮깁니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-3">🧭 6.3절 Bottleneck</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>조건이 많아져 camp할 수 있는 셀이 줄어듭니다. 잘 들리는 셀을 두고도 더 찾아야 하므로, 서비스 없는 시간이 새 bottleneck이 될 수 있습니다(<a href="u04-cell-selection.html#s3">4.3절</a>)</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>거절당하는 등록 (3번 → 1번)</span><div class="g"><i style="--from:100%;--to:33%"></i></div></div>
+  <div class="spare"><span>camp하기 전에 따지는 조건 (2개 → 6개)</span><div class="g"><i style="--from:33%;--to:100%"></i></div></div>
+  <div class="paid"><span>쓸 만한 셀을 더 찾는 시간</span><div class="g"><i style="--from:10%;--to:35%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: acceptable의 조건만 볼 때 → suitable의 조건까지 볼 때. 조건 수는 이 절의 ⓪~⑤를 센 것이고, 시도 횟수는 위 움직이는 그림의 예, 마지막 막대는 예시입니다.</p>
+<p>거절이 0번이 되지는 않습니다. 금지 TA 목록은 <b>한 번 거절당해야</b> 채워지기 때문입니다. 첫 실패의 값으로 다음 실패들을 막습니다. 긴급 호에서는 저울이 반대로 기웁니다. 그때는 신호보다 시간이 귀하므로 조건을 둘로 줄입니다.</p>
+<p class="basis"><b>근거</b>: "to prevent repeated access attempts on a cell of the forbidden TA"는 TS 23.122 §3.2 <a href="../../specs/4G/ts_123122v100500p.pdf#page=14">PDF p.14</a>에, suitable과 acceptable의 조건은 TS 36.304 §4.3에 있습니다. 확인을 단말로 옮겼다는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 입구에서 통과하는 문 두 개, 그리고 회원 확인</span>
 <p>어느 캠핑장이든 먼저 문 두 개를 지나야 합니다. <b>"출입 금지" 테이프가 없는가</b>(not barred), <b>텐트를 칠 만큼 땅이 고른가</b>(S criterion). 여기까지 통과하면 적어도 비상 야영은 할 수 있습니다(acceptable). 그다음에 회원 확인을 합니다. 회원증이 유효한가(USIM), 우리 회사나 제휴 회사의 캠핑장인가(PLMN), 회원 전용 구역이면 내 회원증에 그 구역이 있는가(CSG whitelist), 출입 금지 지역이 아닌가(forbidden TA). 다 통과하면 정식 이용입니다(suitable).</p>
 <figure class="illu">
@@ -847,6 +899,23 @@ NOTE: UE is not required to support manual search and selection of PLMN or CSGs 
   <li>예외 ②가 없다면, 새로 산 가정용 기지국에 처음 붙을 때 어떤 "닭과 달걀" 문제가 생길까요? (whitelist는 어떻게 채워질까요?)</li>
 </ul>
 <p class="basis"><b>근거</b>: 두 목록의 존재, 12~24시간 주기의 삭제, cause와 목록의 짝은 TS 24.301 §5.3.2, §5.5.1.2.5에, #12와 #15의 차이는 TS 24.301 Annex A.1의 NOTE에, 예외의 문장은 TS 36.304 §4.3에 있습니다. "망이 바라는 다음 행동"의 표와 삭제 주기에 대한 "절충" 설명은 spec에 적힌 문장이 아니라 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — "이제 풀렸다"를 보내지 않는 값</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>거절을 <b>취소해 줄 길</b>. 망은 어느 단말이 어떤 목록을 들고 있는지 하나하나 좇기 어렵습니다</div>
+  <div class="spare"><b>남는 것</b>단말의 타이머와, 하루 한두 번쯤의 헛된 등록 시도</div>
+  <div class="tech"><b>맞바꾼 방법</b>목록을 <b>시간이 지나면 저절로 사라지는 기억</b>으로 만듭니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-10">🧭 6.10절 Soft State</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>망을 고쳐도 단말은 바로 모릅니다. 켜 둔 단말은 최대 24시간까지 그 지역을 피할 수 있습니다. 아직 금지라면 지운 뒤 한 번 더 거절당합니다(<a href="u08-ta-registration-csg.html#s5">8.5절</a>)</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>망이 보내야 할 취소 신호</span><div class="g"><i style="--from:80%;--to:3%"></i></div></div>
+  <div class="spare"><span>지운 뒤 다시 해 보는 시도</span><div class="g"><i style="--from:2%;--to:20%"></i></div></div>
+  <div class="paid"><span>고친 뒤에도 피하는 시간</span><div class="g"><i style="--from:5%;--to:60%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 망이 하나하나 취소해 줄 때 → 타이머로 지울 때. 길이는 예시입니다.</p>
+<p>12~24시간이라는 범위가 저울의 눈금입니다. 짧게 하면 헛된 시도가 늘고, 길게 하면 고친 뒤의 회복이 늦습니다. 크기에도 같은 생각이 있습니다. 목록은 TAI 40개 이상을 담고, 가득 차면 <b>가장 오래된 것</b>부터 버립니다.</p>
+<p class="basis"><b>근거</b>: 12~24시간 주기, 40개 이상, 가장 오래된 것부터 지운다는 규칙은 TS 24.301 v10.15.0 §5.3.2 <a href="../../specs/4G/ts_124301v101500p.pdf#page=53">PDF p.53</a>에 있습니다. 취소 신호를 아끼려는 것이라는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 금지 수첩 두 권</span>

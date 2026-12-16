@@ -46,6 +46,7 @@
   <div class="legend">
     <span class="l-book">📖 책 내용</span>
     <span class="l-why">🤔 왜 이렇게 만들었을까</span>
+    <span class="l-trade">⚖️ 무엇이 모자라서 무엇을 내줬나</span>
     <span class="l-analogy">🚚 일상 비유</span>
     <span class="l-ref">📚 다른 책</span>
     <span class="l-spec">📜 3GPP spec 확인</span>
@@ -231,6 +232,22 @@
 <p class="basis"><b>근거</b>: UM이 지연에 민감한 트래픽용이고 재전송이 없다는 점은 책 p.102–103, AM이 손실 없는 전송용이라는 점은 p.103–104, TM이 PCCH·BCCH·CCCH의 RRC 메시지만 나른다는 점은 p.101–102에 있습니다. UMTS도 세 모드였고 TM이 CS 음성 때문에 분할을 했다는 점은 참고 B 2.5.4절(p.60–61, Table 2.3)에 있습니다. 표의 "통일하면 생기는 문제"와 TM을 모드로 둔 까닭은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 빠진 한 조각을 내주고 제때를 산다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>음성이 재생될 때까지 남은 <b>시간</b></div>
+  <div class="spare"><b>남는 것</b>한두 프레임쯤 빠져도 알아듣는 <b>음성의 여유</b></div>
+  <div class="tech"><b>맞바꾼 방법</b>모든 bearer에 같은 기능을 주지 않습니다. 자기에게 남는 것을 내주는 모드를 bearer마다 고릅니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-2">🧭 6.2절 자원과 제약</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>UM은 빈칸을 그대로 위로 넘깁니다. 그래서 손실을 막는 일이 HARQ 한 겹에 몰립니다. 파일처럼 시간이 남는 쪽은 반대로 AM에서 기다림을 냅니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>제때를 놓친 프레임</span><div class="g"><i style="--from:50%;--to:0%"></i></div></div>
+  <div class="paid"><span>영영 빠진 프레임</span><div class="g"><i style="--from:0%;--to:17%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 음성을 AM으로 보낼 때 → UM으로 보낼 때. 길이는 위 그림에서 센 값입니다(6개 중 늦은 것 3개 → 0개, 빠진 것 0개 → 1개).</p>
+<p>같은 무선 링크인데 모자란 것이 서로 다릅니다. 음성은 시간이 모자라고 파일은 완전함이 모자랍니다. 값을 치르는 모습은 창의 움직임에 그대로 나타납니다. UM 창은 빈칸을 버리고 나아가고, AM 창은 빈칸에서 멈춥니다(<a href="#s5-5-1">5.5.1절</a>).</p>
+<p class="basis"><b>근거</b>: UM이 지연에 민감한 트래픽용이고 재전송이 없다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=116">p.102–103</a>, AM이 손실 없는 전송용이라는 점은 p.103–104에 있습니다. 무엇이 모자라고 남는지의 구분은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">🚚 일상 비유 — 센터의 세 가지 서비스 상품</span>
 <figure class="illu">
 <svg viewBox="0 0 760 245" font-family="Malgun Gothic, sans-serif" font-size="12">
@@ -397,6 +414,23 @@
 <p class="basis"><b>근거</b>: RLC가 MAC이 알려 준 크기에 맞춰 PDU를 만든다는 점은 책 p.105와 TS 36.322 §4.2.1(전송 기회를 통지받았을 때만 PDU를 만듦)에 있습니다. UMTS의 고정 크기 AMD PDU가 상위 계층이 정하는 semi-static 값이라는 점은 TS 25.322 §4.2.1.3.1(<a href="../../specs/3G/ts_125322v190000p.pdf#page=17">PDF p.17</a>), flexible PDU size가 Rel-7부터이고 LTE는 처음부터 가변이라는 점은 참고 B 2.5.4절(p.60–61)에 있습니다. 표의 손익과 "grant 뒤의 처리 시간 부담"은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 빈자리를 없애고 계산을 뒤로 미룬다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>무선 bit</b>. padding과 헤더로 나가는 만큼 데이터가 줄어듭니다</div>
+  <div class="spare"><b>남는 것</b>송신 쪽의 <b>계산 능력</b></div>
+  <div class="tech"><b>맞바꾼 방법</b>PDU 크기를 미리 묶어 두지 않고 전송 기회가 온 순간에 정합니다(늦은 binding) <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-8">🧭 6.8절 Binding과 Indirection</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>크기를 알기 전에는 PDU를 만들 수 없습니다. <b>grant를 받은 뒤의 짧은 처리 시간</b>이 새 bottleneck입니다. 5G가 이것을 다시 풉니다(<a href="#gen">세대별 비교</a>)</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>padding으로 버린 자리</span><div class="g"><i style="--from:21%;--to:0%"></i></div></div>
+  <div class="lack"><span>RLC 헤더 수 (5개 → 3개)</span><div class="g"><i style="--from:100%;--to:60%"></i></div></div>
+  <div class="paid"><span>grant 뒤에 몰리는 계산</span><div class="g"><i style="--from:15%;--to:75%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 300 B 고정 → 가변. 위 두 줄은 위 그림에서 센 값(1900 B 중 400 B가 padding, 헤더 5개 → 3개)이고, 셋째 줄의 길이는 예시입니다.</p>
+<p>여러 SDU를 PDU 하나에 이어 붙이는 것은 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-5">🧭 6.5절 Batching</a>이기도 합니다. 고정 헤더 하나의 값을 SDU 여럿이 나눠 냅니다. 5G는 이 맞바꿈을 거꾸로 돌렸습니다. 연결을 없애 헤더를 더 쓰는 대신 PDU를 미리 만들 수 있게 했습니다. 모자란 것이 무선 bit에서 처리 시간으로 옮겨 갔다고 읽을 수 있습니다.</p>
+<p class="basis"><b>근거</b>: 전송 기회와 크기를 받은 뒤에 PDU를 만든다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=119">p.105</a>와 TS 36.322 §4.2.1에, 5G에 연결이 없다는 점은 TS 38.322 §4.2.1.3.1에 있습니다. 처리 시간이 새 bottleneck이라는 판단은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">🚚 일상 비유 — 짐칸에 맞춰 자르고, 스티커 붙이고, 송장에 길이 적기</span>
 <figure class="illu">
 <svg viewBox="0 0 760 290" font-family="Malgun Gothic, sans-serif" font-size="12.5">
@@ -500,6 +534,22 @@
   <li>타이머를 PDU마다 하나씩 두면 더 정확할 텐데, 한 entity에 하나만 둔 것은 무엇을 아끼려는 것일까요?</li>
 </ul>
 <p class="basis"><b>근거</b>: 여러 HARQ 프로세스가 병렬로 돌아 순서가 바뀐다는 점, HARQ 실패와 NACK-to-ACK 오류 때문에 reordering timer를 쓴다는 점은 책 p.106–107에 있습니다. Stop-and-wait의 빈 시간을 메우려고 여러 프로세스를 엇갈려 쓴다는 설명은 책 6.8절, "FDD는 최대 8개의 downlink HARQ 프로세스"는 TS 36.213 §7(<a href="../../specs/4G/ts_136213v101300p.pdf#page=24">PDF p.24</a>)에 있습니다. HSDPA MAC-hs의 reordering entity는 TS 25.321 §4.2.3.3(<a href="../../specs/3G/ts_125321v190000p.pdf#page=21">PDF p.21</a>)에 있습니다. 표의 "없다면" 칸과 타이머 값을 잡는 요령은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 몇 ms를 기다려 헛된 재전송을 막는다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>무선 자원</b>. 곧 도착할 PDU를 잃었다고 여기면 같은 것을 또 보냅니다</div>
+  <div class="spare"><b>남는 것</b>수신 쪽의 <b>memory</b>와 몇십 ms의 참을성</div>
+  <div class="tech"><b>맞바꾼 방법</b>빈틈을 보자마자 판정하지 않습니다. t-Reordering 동안 판정을 미룹니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-11">🧭 6.11절 Hysteresis</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>빈칸 뒤에 온 PDU가 모두 함께 기다립니다. 정말 잃은 PDU도 타이머가 끝나야 NACK합니다. 모자란 것이 <b>지연</b>으로 옮겨 갑니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>곧 올 것을 NACK하는 일</span><div class="g"><i style="--from:75%;--to:10%"></i></div></div>
+  <div class="paid"><span>판정을 미루는 시간 (0 → 35 ms)</span><div class="g"><i style="--from:0%;--to:18%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 바로 판정 → 타이머를 둔 뒤. 둘째 줄은 SRB1 기본값 35 ms를 설정 최댓값 200 ms의 눈금에 놓은 것이고, 첫 줄의 길이는 예시입니다.</p>
+<p>반응을 늦춰 안정을 얻는 방식입니다. 타이머를 entity마다 하나만 둔 것도 작은 맞바꿈으로 볼 수 있습니다. 관리할 타이머를 줄이는 대신, 늦게 생긴 빈칸은 앞 타이머가 끝나거나 멈춘 뒤에야 자기 시간을 재기 시작합니다.</p>
+<p class="basis"><b>근거</b>: reordering timer와 "entity에 하나"는 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=120">p.106–108</a>과 TS 36.322 §7.3에, 값의 범위와 기본값은 TS 36.331 §6.3.2와 §9.2.1.1에 있습니다. 헛된 재전송과 지연의 맞바꿈이라는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🚚 일상 비유 — 다른 길로 온 트럭들, "몇 분까지만 기다린다"</span>
@@ -620,6 +670,22 @@ T1 : 만료 → VR(UR) = "SN ≥ 5 중 처음 빈 SN" = <span class="h">7</span>
 <p class="basis"><b>근거</b>: ARQ가 AM에서만 쓰이고 손실 없는 전송이 목적이라는 점은 책 p.108, HARQ 실패와 NACK-to-ACK 오류로 PDU가 오지 않을 수 있다는 점은 책 p.107에 있습니다. "안쪽 고리 HARQ가 고치지 못한 오류를 바깥 고리 RLC ARQ가 없앤다"는 설명은 참고 A 1.9절(p.87–88)과 1.12.6.3절에 있습니다. 표에서 두 피드백의 튼튼함을 견준 칸, "HARQ 하나를 완벽하게 만드는 비용", 평균 지연에 대한 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 흔한 오류는 싸게, 드문 오류는 느리게</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>전송마다 붙는 <b>피드백의 무선 bit</b></div>
+  <div class="spare"><b>남는 것</b>드문 오류라면 <b>수십 ms 늦어도 되는</b> 여유</div>
+  <div class="tech"><b>맞바꾼 방법</b>흔한 경우는 1 bit 피드백(HARQ)으로 빠르게 처리합니다. 번호를 적는 무거운 피드백은 드문 경우에만 씁니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-6">🧭 6.6절 Common Case</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>HARQ가 놓친 PDU 하나는 복구가 느립니다. 그동안 AM 창이 그 번호에 묶입니다. 새 bottleneck은 <b>확인이 돌아오는 시간</b>입니다(<a href="#s5-4-1">5.4.1절</a>)</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>전송 한 번마다의 피드백</span><div class="g"><i style="--from:100%;--to:7%"></i></div></div>
+  <div class="paid"><span>드문 오류 하나의 복구 시간</span><div class="g"><i style="--from:10%;--to:60%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 전송마다 번호까지 적어 답하기 → 두 겹으로 나누기. 첫 줄은 STATUS PDU의 최소 내용 15 bit와 HARQ의 1 bit를 견준 계산이고, 둘째 줄의 길이는 예시입니다.</p>
+<p>15 bit는 D/C 1, CPT 3, ACK_SN 10, E1 1을 더한 값입니다(<a href="#s5-8-5">5.8.5절</a>). 안쪽 고리가 대부분의 오류를 거른다는 가정 위에 선 설계입니다. 그래서 HARQ가 자주 실패하는 나쁜 채널에서는 느린 바깥 고리가 자주 돌고, 이득이 줄어듭니다.</p>
+<p class="basis"><b>근거</b>: HARQ 실패와 NACK-to-ACK 오류는 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=121">p.107</a>, STATUS PDU의 필드는 TS 36.322 §6.2.1.6에 있습니다. 두 고리를 common case 최적화로 읽는 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <h3 id="s5-4-1">5.4.1 Polling — "다 받으셨나요?"</h3>
 
 <div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=122">p.108–109</a></span>
@@ -670,6 +736,22 @@ T1 : 만료 → VR(UR) = "SN ≥ 5 중 처음 빈 SN" = <span class="h">7</span>
   <li>pollPDU를 아주 작게(예: 4) 잡으면 무엇을 얻고 무엇을 잃을까요? uplink 자원 쪽에서 생각해 보세요.</li>
 </ul>
 <p class="basis"><b>근거</b>: 송신 window가 status report로만 움직이고, 늦으면 stall과 buffer 넘침이 생기므로 poll 트리거 넷을 둔다는 점, poll이 P 필드 1비트라 추가 오버헤드가 없다는 점은 책 p.108–109에 있습니다. 트리거의 정확한 조건은 TS 36.322 §5.2.2.1, 타이머 만료 때의 동작은 §5.2.2.3에 있습니다. "아는 것이 서로 다르다"는 설명과 표의 "없다면" 칸은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 1 bit로 묻고 답은 반대 방향에서 낸다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>확인을 기다리는 PDU를 담을 <b>송신 창과 buffer</b></div>
+  <div class="spare"><b>남는 것</b>이미 나가고 있는 Data PDU 헤더의 <b>1 bit 자리</b></div>
+  <div class="tech"><b>맞바꾼 방법</b>물음(control)을 따로 보내지 않고 data에 얹습니다. 6.12절에서 말하는 "data에 control을 싣는" 쪽의 장점입니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-12">🧭 6.12절 Data와 Control</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>물음은 싸지만 답(STATUS PDU)은 <b>반대 방향의 무선 자원</b>을 씁니다. 자주 물을수록 거기가 bottleneck이 됩니다. 답을 줄이는 장치가 <a href="#s5-4-2">5.4.2절</a>의 t-StatusProhibit입니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>다음 물음까지 쌓이는 PDU (512 → 32개)</span><div class="g"><i style="--from:100%;--to:6%"></i></div></div>
+  <div class="paid"><span>PDU 512개마다 받는 답 (1 → 16번)</span><div class="g"><i style="--from:6%;--to:100%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 창이 찰 때 한 번만 묻기 → pollPDU = p32로 묻기. 설정값 하나를 골라 계산한 예이고, 잃어버린 PDU와 다른 트리거는 셈에서 뺐습니다.</p>
+<p>위 두 막대는 같은 손잡이(pollPDU)의 양쪽 끝입니다. 값을 줄이면 창에 여유가 생기고 답이 늘어납니다. 값을 키우면 답이 줄고 창이 멈출 위험이 커집니다.</p>
+<p class="basis"><b>근거</b>: 창이 status report로만 움직이고 P 필드에 추가 오버헤드가 없다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=122">p.108–109</a>, pollPDU 값은 TS 36.331 §6.3.2에 있습니다. 물음과 답의 비용을 나눠 본 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🚚 일상 비유 — 기사님이 운송장에 "확인 전화 주세요" 도장 찍기</span>
@@ -771,6 +853,22 @@ T1 : 만료 → VR(UR) = "SN ≥ 5 중 처음 빈 SN" = <span class="h">7</span>
   <li>5G는 연속으로 빠진 SDU를 NACK range로 묶습니다(세대별 비교). 속도가 빨라지면 report의 어떤 비용이 커지기에 이런 압축이 필요해졌을까요?</li>
 </ul>
 <p class="basis"><b>근거</b>: 짧은 시간에 여러 report를 보내면 낭비이고 같은 PDU를 두 번 NACK하면 불필요한 재전송과 중복 수신이 생기므로 status prohibit timer를 쓴다는 점, 너무 길면 window가 멈춘다는 점은 책 p.109–110에 있습니다. report의 트리거와 구성은 TS 36.322 §5.2.3, ACK_SN의 뜻은 §6.2.2.14, SRB1 기본값 ms0은 TS 36.331 §9.2.1.1에 있습니다. "사라진 report를 다음 report가 메운다"는 점과 금지 시간을 잡는 요령은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 확인을 모아서 한 번에</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>STATUS가 지나가는 <b>반대 방향의 무선 자원</b></div>
+  <div class="spare"><b>남는 것</b>확인이 <b>조금 늦어도 되는</b> 여유. 송신 창에 빈칸이 남아 있는 동안은 급하지 않습니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>PDU 여러 개의 확인을 STATUS 하나에 모읍니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-5">🧭 6.5절 Batching</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>확인이 늦는 만큼 송신 창이 늦게 움직입니다. 너무 오래 모으면 <b>window stall</b>이 생깁니다(<a href="#s5-5-2">5.5.2절</a>)</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>PDU 16개를 확인하는 STATUS</span><div class="g"><i style="--from:100%;--to:6%"></i></div></div>
+  <div class="paid"><span>첫 PDU의 확인이 늦어지는 시간</span><div class="g"><i style="--from:5%;--to:45%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: PDU마다 답하기 → 한 번에 답하기. 첫 줄은 계산입니다. NACK이 없는 STATUS는 15 bit에 padding을 더해 2 byte이므로 32 byte → 2 byte가 됩니다. 둘째 줄의 길이는 예시입니다.</p>
+<p>"ACK_SN 미만은 다 받았다"는 문장은 PDU가 1개든 16개든 길이가 같습니다. 그래서 모을수록 이득이 커집니다. 길이가 늘어나는 것은 빠진 PDU마다 붙는 NACK_SN입니다.</p>
+<p class="basis"><b>근거</b>: 여러 report의 낭비, prohibit timer가 길 때의 창 멈춤은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=123">p.109–110</a>, STATUS의 bit 구성은 TS 36.322 §6.2.1.6에 있습니다. 묶음 처리로 읽은 풀이와 2 byte 계산은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🚚 일상 비유 — 확인 전화는 "한 번 걸면 잠시 쉬기"</span>
@@ -940,6 +1038,22 @@ T1 : 만료 → VR(UR) = "SN ≥ 5 중 처음 빈 SN" = <span class="h">7</span>
 <p class="basis"><b>근거</b>: 무선 상태가 나빠져 재전송 때의 크기가 원래 PDU보다 작을 수 있고, 재분할이 없으면 전송 기회를 버려야 해서 자원 낭비라는 점은 책 p.111에 있습니다. 조각의 헤더 필드(RF, LSF, SO)는 TS 36.322 §6.2.1.5와 §6.2.2.7–6.2.2.8에 있습니다. HSPA에서 재분할이 Rel-7부터라는 점은 참고 B Table 2.3(p.60)에 있습니다. 표의 둘째·셋째 줄과 "SN을 바꾸지 않는 까닭"은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 드문 조각에만 긴 헤더를 붙인다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>채널이 나빠진 뒤의 <b>전송 기회</b>. 작은 짐칸이라도 놓치면 아깝습니다</div>
+  <div class="spare"><b>남는 것</b>헤더 몇 byte와 수신 쪽의 <b>memory</b></div>
+  <div class="tech"><b>맞바꾼 방법</b>보통 PDU의 헤더는 그대로 두고, 드물게 생기는 조각에만 LSF와 SO를 붙입니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-6">🧭 6.6절 Common Case</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>수신 쪽은 PDU가 아니라 <b>byte 구간</b>으로 받은 곳을 기억해야 합니다. 조각이 잘아질수록 헤더가 다시 부담이 됩니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>흘려보낸 짐칸 (900 B → 0)</span><div class="g"><i style="--from:100%;--to:0%"></i></div></div>
+  <div class="paid"><span>재전송에 쓴 RLC 헤더 (2 → 8 byte)</span><div class="g"><i style="--from:25%;--to:100%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 통째로 다시 보내기 → 400 B + 500 B로 나눠 보내기. 위 그림의 예에 헤더 크기(PDU 2 byte, 조각 4 byte)를 넣어 계산했습니다. 두 줄의 눈금은 서로 다릅니다.</p>
+<p>헤더 6 byte를 더 내고 900 byte어치 기회를 건진 셈입니다. 조각이 아닌 PDU는 RF 1 bit만 냅니다. <a href="#s5-2">5.2절</a>에서 크기를 늦게 정해 아낀 자리의 값 일부를 여기서 치릅니다.</p>
+<p class="basis"><b>근거</b>: 재분할이 없으면 자원을 낭비한다는 점과 조각의 헤더가 더 길다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=125">p.111–112</a>, 헤더 길이와 필드는 TS 36.322 §6.2.1.4–6.2.1.5에 있습니다. byte 계산과 맞바꿈의 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">🚚 일상 비유 — "원래 짐칸의 400번째 칸부터" 표시</span>
 <figure class="illu">
 <svg viewBox="0 0 760 295" font-family="Malgun Gothic, sans-serif" font-size="12.5">
@@ -1030,6 +1144,22 @@ T1 : 만료 → VR(UR) = "SN ≥ 5 중 처음 빈 SN" = <span class="h">7</span>
   <li>window stalling은 "SN이 모자라서"가 아니라 "확인이 늦어서" 생깁니다. 그렇다면 SN을 늘리는 것 말고 stall을 줄이는 방법에는 무엇이 있을까요? (5.4.1절)</li>
 </ul>
 <p class="basis"><b>근거</b>: window 크기가 SN 공간의 절반(UM 16 또는 512, AM 512)이라는 점은 책 p.112와 TS 36.322 §7.2에 있습니다. 비교할 때 기준값을 빼고 modulus를 취한다는 규칙은 §7.1에 있습니다. 책과 spec은 "왜 절반인가"를 설명하지 않습니다. 위의 2비트 예와 손익 표는 번호를 되돌려 쓰는 재전송 프로토콜에서 흔히 쓰는 논리로 풀어 본 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 번호의 절반을 비워 두고 헤더를 아낀다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>헤더에 쓸 <b>SN bit</b>. 10 bit뿐이라 번호가 1024개마다 되풀이됩니다</div>
+  <div class="spare"><b>남는 것</b>그때의 속도에서 당장 다 쓰지 않는 <b>번호 공간</b></div>
+  <div class="tech"><b>맞바꾼 방법</b>지금 모자라지 않은 쪽(번호)의 절반을 비웁니다. 번호 하나의 뜻이 하나로 정해집니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-3">🧭 6.3절 Bottleneck</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>확인 없이 보낼 수 있는 양이 512개로 묶입니다. 속도가 오르면 <b>창</b>이 새 bottleneck이 됩니다. 확인을 재촉하는 <a href="#s5-4-1">5.4.1절</a>과 v19의 16 bit SN이 그 답입니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>옛 번호와 새 번호를 헷갈릴 위험</span><div class="g"><i style="--from:70%;--to:0%"></i></div></div>
+  <div class="paid"><span>쓰지 못하고 비워 둔 번호</span><div class="g"><i style="--from:0%;--to:50%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 번호를 다 쓰는 창 → 절반만 쓰는 창. 둘째 줄은 실제 비율(1024개 중 512개)이고, 첫 줄의 길이는 예시입니다.</p>
+<p>TTI마다 PDU를 하나씩 보내면 512개는 512 ms어치입니다. 확인이 돌아오기에 넉넉합니다. 한 TTI에 여러 PDU를 보내는 빠른 단말이라면 그만큼 빨리 찹니다. v19는 AM 헤더를 2 byte에서 3 byte로 늘려 창을 32768개로 키웠습니다. 아끼던 bit를 이번에는 내준 것입니다.</p>
+<p class="basis"><b>근거</b>: 창이 SN 공간의 절반이라는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=126">p.112</a>와 TS 36.322 §7.2에, 16 bit SN의 창과 헤더 길이는 TS 36.322 v19.0.0 §7.2와 §6.2.1.4에 있습니다. 512 ms 계산과 무엇이 남았는지의 판단은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🚚 일상 비유 — 번호가 한 바퀴 도는 운송장, 절반까지만 "출발 허가"</span>
@@ -1211,6 +1341,22 @@ T1 : 만료 → VR(UR) = "SN ≥ 5 중 처음 빈 SN" = <span class="h">7</span>
 <p class="basis"><b>근거</b>: RLC가 스스로 버리지 않고 PDCP의 지시가 있을 때만, 일부라도 PDU에 실리지 않은 SDU만 버린다는 점은 책 p.113–114와 TS 36.322 §5.3에 있습니다. PDCP의 discard timer는 책 4.5절에 있습니다. UMTS RLC의 타이머 기반 SDU discard와 explicit signalling은 TS 25.322 §9.7.3(<a href="../../specs/3G/ts_125322v190000p.pdf#page=57">PDF p.57</a>)에 있습니다. "장부가 어긋난다", "창이 멈춘다"는 설명과 오른쪽 그림의 상황은 spec에 적힌 문장이 아니라 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 절차 하나를 없애고 무선 bit로 낸다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>양쪽의 장부를 맞추는 <b>절차</b>. 만들고 시험하고, 잃어버렸을 때도 대비해야 합니다</div>
+  <div class="spare"><b>남는 것</b>이미 실린 SDU 몇 개를 끝까지 보낼 <b>무선 bit</b></div>
+  <div class="tech"><b>맞바꾼 방법</b>한쪽만 아는 변화가 생기지 않게 합니다. 그러면 상태를 알려 줄 일(explicit state exchange)도 없어집니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-10">🧭 6.10절 상태 교환</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>쓸모가 사라진 SDU도 끝까지 재전송합니다. 지연에 민감한 큰 데이터에서는 이 <b>무선 낭비</b>가 새 bottleneck이 됩니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>양쪽이 맞춰야 하는 절차</span><div class="g"><i style="--from:75%;--to:15%"></i></div></div>
+  <div class="paid"><span>늦은 SDU를 보내는 무선 bit</span><div class="g"><i style="--from:5%;--to:30%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 3G처럼 창을 옮기라고 알리기 → LTE처럼 실린 것은 끝까지 보내기. 길이는 예시입니다.</p>
+<p>아직 싣지 않은 SDU는 버려도 상대가 모르므로 공짜입니다. 값은 이미 일부를 실은 SDU에서만 나갑니다. 5G의 <code>stopReTxDiscardedSDU</code>는 저울을 다시 옮겨, 설정하면 절차를 더 두고 무선 bit를 아낍니다(아래 spec).</p>
+<p class="basis"><b>근거</b>: LTE의 discard 규칙은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=127">p.113–114</a>와 TS 36.322 §5.3, 3G의 방식은 TS 25.322 §9.7.3, 5G의 옵션은 TS 38.322 §5.2.3.1.1에 있습니다. 절차와 무선 bit의 맞바꿈이라는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">🚚 일상 비유 — "그 화분은 안 보내셔도 돼요"</span>
 <p>고객(PDCP)이 "그 화분은 이제 필요 없어요"라고 연락합니다. 화분이 아직 <b>창고에 있으면</b> 빼 둡니다. 하지만 화분 절반을 이미 어느 트럭에 실어 보냈다면, 나머지 절반을 빼 버리면 도착지에는 의미 없는 반쪽이 남고 <b>운송장 번호도 비어</b> 장부가 꼬입니다. 그래서 "이미 출발한 짐은 끝까지 배달"이 원칙입니다.</p>
 </div>
@@ -1278,6 +1424,22 @@ T1 : 만료 → VR(UR) = "SN ≥ 5 중 처음 빈 SN" = <span class="h">7</span>
   <li>UM bearer는 PDCP가 다시 보내 주지 않습니다. 음성 통화 중의 Handover에서 사용자는 무엇을 겪게 될까요?</li>
 </ul>
 <p class="basis"><b>근거</b>: Handover 때 RRC가 RLC와 PDCP에 re-establishment를 요청하고, RLC가 상태 변수와 타이머를 초기화하며, 수신 쪽의 완성된 SDU를 순서가 어긋나도 올린다는 점, 빠진 것은 PDCP가 재전송한다는 점은 책 p.114와 TS 36.322 §5.4에 있습니다. RLC가 3G에서는 RNC에, LTE에서는 eNB에 있다는 점은 참고 B Table 2.3(p.60)에 있습니다. "옮길 수 없는 정보"라는 설명, 표의 세 갈래, RLC의 위치와 Handover를 잇는 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 옮기지 않고 다시 만든다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>Handover에 쓸 <b>시간</b>. 끊김이 짧아야 하는데 RLC의 상태는 ms마다 바뀝니다</div>
+  <div class="spare"><b>남는 것</b>새 셀에서 SDU 일부를 <b>다시 보낼</b> 무선 자원</div>
+  <div class="tech"><b>맞바꾼 방법</b>RLC의 상태를 잃어도 되는 것으로 봅니다. 버리고 처음 값에서 다시 쌓습니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-10">🧭 6.10절 Soft State</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>반쯤 도착한 SDU는 처음부터 다시 갑니다. 순서와 중복을 정리하는 부담이 <b>PDCP</b>로 옮겨 갑니다(<a href="ch04-pdcp.html#s4-6">4.6절</a>)</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>새 셀로 넘겨야 할 상태</span><div class="g"><i style="--from:90%;--to:20%"></i></div></div>
+  <div class="paid"><span>새 셀에서 다시 보내는 SDU</span><div class="g"><i style="--from:5%;--to:35%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: RLC 상태까지 넘기기 → SDU와 PDCP SN만 넘기기. 길이는 예시입니다.</p>
+<p>엄밀한 soft state는 타이머가 끝나면 지워지는 상태입니다. 여기서는 RRC가 지우라고 시킵니다. 같은 점은 하나입니다. 잃어도 다시 만들 수 있으니 지키려고 애쓰지 않습니다. 잃으면 안 되는 번호(PDCP SN)를 한 층 위에 따로 두었기 때문에 가능합니다.</p>
+<p class="basis"><b>근거</b>: 상태와 타이머의 초기화, PDCP의 재전송은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=128">p.114</a>와 TS 36.322 §5.4에 있습니다. 시간과 재전송의 맞바꿈, soft state와의 비교는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🚚 일상 비유 — 이사 도중 목적지가 바뀌면 "장부 초기화"</span>
@@ -1381,6 +1543,23 @@ T1 : 만료 → VR(UR) = "SN ≥ 5 중 처음 빈 SN" = <span class="h">7</span>
   <li>10비트 SN UMD 헤더는 AMD 헤더와 같은 모양에 D/C, RF, P 자리만 비워 두었습니다. 이 3비트를 SN으로 돌려 13비트 SN을 만들지 않은 것은 무엇을 위해서일까요?</li>
 </ul>
 <p class="basis"><b>근거</b>: UMD PDU의 SN이 5비트 또는 10비트이고 RRC가 bearer 설정 때 정한다는 점은 책 p.114–115에 있습니다. 5비트 SN이면 고정 헤더가 1바이트이고, 10비트 SN이면 AMD 헤더와 같은 모양이라는 점은 TS 36.322 §6.2.1.3에 있습니다. UM 창이 16 또는 512라는 점은 §7.2에 있습니다. 책과 spec은 5비트를 둔 까닭을 적지 않습니다. 음성 패킷과 헤더 비율, 320 ms와 16 ms의 비교, AM에 5비트가 없는 까닭은 필드 길이에서 계산해 본 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 남는 번호를 덜어 헤더 1 byte를 줄인다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>작은 음성 패킷의 <b>헤더 1 byte</b></div>
+  <div class="spare"><b>남는 것</b>드문드문 보내느라 남는 <b>번호 공간</b></div>
+  <div class="tech"><b>맞바꾼 방법</b>bearer의 성격에 맞춰 공간을 나눕니다. RRC가 SN 길이를 5 bit와 10 bit 중에 고릅니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-2">🧭 6.2절 자원과 제약</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>창이 512칸에서 16칸으로 줄어듭니다. 빠른 bearer에 잘못 설정하면 재정렬 중에 번호가 겹칩니다. 이제 <b>알맞은 설정을 고르는 일</b>이 부담입니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>고정 헤더 (2 → 1 byte)</span><div class="g"><i style="--from:100%;--to:50%"></i></div></div>
+  <div class="spare"><span>160 ms 동안 창을 쓰는 비율</span><div class="g"><i style="--from:2%;--to:50%"></i></div></div>
+  <div class="paid"><span>읽어야 할 헤더 형식 (1 → 2개)</span><div class="g"><i style="--from:50%;--to:100%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 10 bit로 통일 → 음성에 5 bit. 모두 계산값입니다. 20 ms마다 PDU 하나면 160 ms에 8칸을 씁니다(512칸 중 8칸 → 16칸 중 8칸).</p>
+<p>음성은 창의 대부분을 놀리고 있었습니다. 그 노는 자리를 줄여 매 패킷의 1 byte로 바꿨습니다. <a href="#s5-5">5.5절</a>의 AM은 같은 자원을 반대로 다룹니다. 창이 모자라 bit를 늘렸습니다.</p>
+<p class="basis"><b>근거</b>: SN 길이를 RRC가 정한다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=128">p.114–115</a>, 헤더 길이는 TS 36.322 §6.2.1.3, 창의 크기는 §7.2에 있습니다. 창을 쓰는 비율의 계산과 맞바꿈의 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.322 §6.2.1.3 UMD PDU</span>

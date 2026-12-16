@@ -46,6 +46,7 @@
   <div class="legend">
     <span class="l-book">📖 책 내용</span>
     <span class="l-why">🤔 왜 이렇게 만들었을까</span>
+    <span class="l-trade">⚖️ 무엇이 모자라서 무엇을 내줬나</span>
     <span class="l-analogy">✈️ 일상 비유</span>
     <span class="l-ref">📚 다른 책</span>
     <span class="l-spec">📜 3GPP spec 확인</span>
@@ -119,6 +120,22 @@
   <li>스케줄러를 코어망 쪽이 아니라 eNB에 둔 까닭은 무엇일까요? 1 ms마다 정하려면 스케줄러가 어디에 있어야 할까요?</li>
 </ul>
 <p class="basis"><b>근거</b>: "OFDMA로 자원을 동적으로 나눠 쓰고 배분은 eNB가 정한다"는 책 6.4절 첫머리(p.123)에 있습니다. Release 99 DCH와 Release 5 HS-DSCH의 차이, Node B의 MAC-hs가 dynamic scheduling을 한다는 점은 책 1장 Fig 1.6의 설명에 있습니다. DCH의 물리 자원이 통화 내내 유지된다는 점은 참고 C 9.7.2.1(p.147)에 있습니다. "숙제와 답" 표, 그리고 경합 방식과의 비교는 책에 적힌 문장이 아니라 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 빈 활주로를 없애고 무전기가 바빠진다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>무선 자원</b>. UE마다 떼어 주면 조용한 동안 그대로 놀게 됩니다</div>
+  <div class="spare"><b>남는 것</b>UE마다 바쁜 때가 <b>서로 다르다</b>는 점, 그리고 eNB의 계산 능력</div>
+  <div class="tech"><b>맞바꾼 방법</b>한 채널을 여럿이 나눠 쓰고, 바쁜 쪽에 그때그때 몰아 줍니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-4">🧭 6.4절 Statistical Multiplexing</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>누가 쓸지 알려 주는 신호가 매번 듭니다. 새 bottleneck은 <b>PDCCH</b>와 "eNB가 UE 사정을 아는 정도"입니다. 앞의 것은 <a href="#s6-4-2">6.4.2절</a>, 뒤의 것은 <a href="#s6-5">6.5절</a>이 다룹니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>놀고 있는 자리 (36칸 중 24칸 → 0)</span><div class="g"><i style="--from:67%;--to:0%"></i></div></div>
+  <div class="paid"><span>허락을 알리는 신호</span><div class="g"><i style="--from:8%;--to:75%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 전용 채널 → 공유 채널. 첫 줄은 위 그림에서 센 값이고, 둘째 줄의 길이는 예시입니다.</p>
+<p>이 맞바꿈은 모두가 동시에 바쁘지 않을 때 이득입니다. 모든 UE가 한꺼번에 보내려 하면 남는 자리가 없고, 허락 신호만 더 듭니다. 그때는 줄을 세우는 순서(스케줄러의 우선순위)가 중요해집니다.</p>
+<p class="basis"><b>근거</b>: UE들이 자원을 동적으로 나눠 쓰고 배분을 eNB가 정한다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=136">p.123</a>에 있습니다. statistical multiplexing으로 읽은 것과 bottleneck이 옮겨 간다는 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">✈️ 일상 비유 — 이 장의 "비유 사전"</span>
@@ -286,6 +303,22 @@
   <li>CCCH와 DCCH는 둘 다 RRC 메시지를 나릅니다. 굳이 둘로 나눈 것은 UE의 어떤 상태 차이 때문일까요?</li>
 </ul>
 <p class="basis"><b>근거</b>: "transport channel은 어떻게, logical channel은 무엇을"이라는 구분과 채널별 용도는 책 6.3절(p.121–123)과 TS 36.321 §4.5에 있습니다. 3G의 DCH와 common transport channel 구분은 참고 C 9.7.2절(p.147)에 있습니다. "나누지 않았다면" 표와 BCH·PCH가 따로 남은 이유 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 꼬리표 1 byte로 채널 수를 줄인다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>무선 전송 방식을 정보 종류마다 따로 만들고 시험할 <b>노력</b></div>
+  <div class="spare"><b>남는 것</b>TB 안의 <b>몇 byte</b>와 MAC의 처리 능력</div>
+  <div class="tech"><b>맞바꾼 방법</b>"무엇"과 "어떻게" 사이에 표를 하나 둡니다. LCID가 둘을 그때그때 이어 줍니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-8">🧭 6.8절 Indirection</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>짐마다 subheader가 붙고 받는 쪽은 그것을 풀어야 합니다. 작은 짐이 많으면 <b>header</b>가 새 부담입니다(<a href="#s6-11">6.11절</a>)</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>세 종류를 나를 transport channel (3 → 1개)</span><div class="g"><i style="--from:100%;--to:33%"></i></div></div>
+  <div class="paid"><span>TB 안의 subheader (0 → 5 byte)</span><div class="g"><i style="--from:0%;--to:40%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 종류마다 채널 하나 → UL-SCH 하나에 섞기. 5 byte는 위 그림의 세 짐을 128 byte 미만으로 잡은 계산(2 + 2 + 1)이고, 둘째 줄의 길이는 예시입니다.</p>
+<p>한 단계를 거치는 값은 작고 얻는 자유는 큽니다. 새 bearer가 생겨도 LCID 번호 하나를 더 쓰면 되고 PHY는 그대로입니다. 대신 번호가 5 bit뿐이라 나중에는 번호가 모자라졌습니다. 최신 LTE는 eLCID로 늘렸습니다(<a href="#s6-11-1">6.11.1절</a>).</p>
+<p class="basis"><b>근거</b>: 채널의 두 구분은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=134">p.121–123</a>, LCID와 subheader의 길이 규칙은 TS 36.321 §6.1.2와 §6.2.1, eLCID는 v19.3.0 §6.2.1에 있습니다. indirection이라는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">✈️ 일상 비유 — "무엇을"(승객 종류)과 "어떻게"(활주로·방송 수단)</span>
@@ -461,6 +494,22 @@
 <p class="basis"><b>근거</b>: VoIP를 동적으로 스케줄하면 PDCCH가 모자란다는 점, RRC가 주기를 PDCCH가 자원을 알린다는 점, override·재활성화·explicit/implicit release는 책 6.4.2절(p.124–127)에 있습니다. 같은 PDCCH 수로 VoLTE 사용자를 더 받는다는 수치는 참고 B 7.4.2절(p.486)에 있습니다. "완전 고정" 방식과의 비교, 그리고 "반(semi)"이라는 이름의 풀이는 책에 없는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 미리 약속해 PDCCH를 아낀다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>한 subframe에 실을 수 있는 <b>PDCCH 수</b></div>
+  <div class="spare"><b>남는 것</b>음성이 언제 얼마나 올지 아는 <b>예측 가능성</b></div>
+  <div class="tech"><b>맞바꾼 방법</b>허락을 패킷마다 주지 않고 한 번만 줍니다. control을 data 흐름에서 떼어 낸 것입니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-12">🧭 6.12절 Data와 Control</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>약속한 자리는 쓰지 않아도 묶여 있습니다. 다시 활성화하기 전까지는 채널이 변해도 같은 MCS로 갑니다. <b>말이 끊길 때 얼마나 빨리 해제하는가</b>가 새 숙제입니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>음성 6개를 보내는 PDCCH (6 → 1번)</span><div class="g"><i style="--from:100%;--to:17%"></i></div></div>
+  <div class="paid"><span>쓰든 안 쓰든 묶이는 자리</span><div class="g"><i style="--from:5%;--to:35%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 동적 스케줄링 → SPS. 첫 줄은 위 그림에서 센 값(재전송과 해제는 뺌)이고, 둘째 줄의 길이는 예시입니다.</p>
+<p>참고 B는 같은 수의 제어 채널로 VoLTE 사용자를 최대 35% 더 받을 수 있다고 적습니다. 패킷당 PDCCH는 크게 줄어드는데 사용자가 그만큼 늘지는 않습니다. 재전송과 SID는 여전히 동적으로 보내고, 아낀 뒤에는 다른 자원이 bottleneck이 되기 때문이라고 이 노트는 읽습니다. 묶인 자리를 돌려받는 장치는 explicit release와 implicit release입니다.</p>
+<p class="basis"><b>근거</b>: PDCCH가 모자란다는 점과 해제 방법은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=137">p.124–127</a>, 35%는 참고 B 7.4.2절(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=516">p.486</a>)에 있습니다. 무엇을 내줬는지의 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">✈️ 일상 비유 — 정기편과 임시편</span>
 <figure class="illu">
 <svg viewBox="0 0 760 232" font-family="Malgun Gothic, sans-serif" font-size="13">
@@ -579,6 +628,22 @@ HARQ Process ID = [floor(CURRENT_TTI / semiPersistSchedIntervalDL)] mod numberOf
   <li>BSR은 "보낸 순간"의 버퍼 양입니다. grant가 올 때쯤이면 이미 달라져 있을 텐데, eNB는 이 어긋남을 어떻게 메울 수 있을까요? (Periodic BSR, Padding BSR의 구실을 떠올려 보세요.)</li>
 </ul>
 <p class="basis"><b>근거</b>: UL 자원이 직교해서 안 쓰면 버려진다는 점, DL에는 BSR이 필요 없는 이유, channel별 보고는 오버헤드가 커서 최대 4개 LCG로 묶는다는 점은 책 6.5.1절(p.127–129)에 있습니다. 6 bit 구간 표는 TS 36.321 Table 6.1.3.1-1에, HSUPA Scheduling Information은 TS 25.321 §9.2.5.3.2와 참고 B 2.9.5.3절에 있습니다. "스케줄러가 알고 싶은 것은 급한 정도"라는 풀이와 로그 눈금을 고른 이유 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 정확함을 덜어 보고서를 줄인다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>UL 자원</b>. eNB가 모르고 주면 padding으로 버려지고, 보고가 길면 보고서가 자리를 먹습니다</div>
+  <div class="spare"><b>남는 것</b>스케줄러에게 꼭 필요하지는 않은 <b>정확함</b></div>
+  <div class="tech"><b>맞바꾼 방법</b>channel 하나하나가 아니라 묶음(LCG)만 위로 보고합니다. 묶음 안을 나누는 일은 UE가 맡습니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-7">🧭 6.7절 Hierarchy</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>eNB가 아는 양은 어림이고 조금 지난 값입니다. <b>정보의 새로움</b>이 새 bottleneck이라 Periodic BSR로 다시 채웁니다. 묶음 안의 나눔은 <a href="#s6-6">6.6절 LCP</a>로 넘어갑니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>버려지는 UL 자리</span><div class="g"><i style="--from:40%;--to:0%"></i></div></div>
+  <div class="paid"><span>보고한 양의 어긋남</span><div class="g"><i style="--from:0%;--to:17%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 어림으로 넉넉히 주기 → BSR을 받고 주기. 첫 줄은 위 그림의 예(1500 byte 중 padding 600)이고, 둘째 줄은 6 bit 눈금 한 칸의 폭(약 17%)입니다.</p>
+<p>Long BSR은 subheader까지 4 byte입니다. 이 4 byte로 4개 묶음의 사정을 모두 알립니다. 눈금이 로그라서 버퍼가 크든 작든 어긋나는 비율이 비슷합니다. 5G는 묶음을 8개로 늘려 정확함을 조금 되샀습니다.</p>
+<p class="basis"><b>근거</b>: channel별 보고의 오버헤드와 LCG 묶음은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=140">p.127–129</a>, 구간 표와 BSR 크기는 TS 36.321 §6.1.3.1, 5G의 8 LCG는 TS 38.321에 있습니다. hierarchy로 읽은 것과 "새로움이 bottleneck"이라는 판단은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">✈️ 일상 비유 — "화물칸별 남은 화물" 보고서</span>
@@ -703,6 +768,22 @@ HARQ Process ID = [floor(CURRENT_TTI / semiPersistSchedIntervalDL)] mod numberOf
   <li>SR에 2 bit를 써서 "급함/안 급함"까지 알리면 어떨까요? 얻는 것과 드는 비용을 견주어 보세요. (5G NR은 SR 설정을 여러 개 두는 길을 골랐습니다.)</li>
 </ul>
 <p class="basis"><b>근거</b>: SR이 "Regular BSR을 보낼 UL 자원이 없을 때" 시작된다는 점, PUCCH SR 자원과 RA의 맞바꿈(지연 대 한정된 PUCCH 자원), 최대 횟수 뒤 RA로 넘어가는 것, sr-ProhibitTimer의 목적은 책 6.5.2절(p.129–130)과 TS 36.321 §5.4.4에 있습니다. "주기적으로 작은 grant를 주는 방법"과의 비교, "누가는 자리로 안다"는 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 기다림을 내주고 자리를 아낀다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>PUCCH 자리</b>. 쓰지 않아도 UE 수만큼 비워 둬야 합니다</div>
+  <div class="spare"><b>남는 것</b>데이터가 생긴 뒤 <b>몇 ms에서 수십 ms</b>를 기다릴 여유</div>
+  <div class="tech"><b>맞바꾼 방법</b>비워 두는 공간을 1 bit로 줄이고, 주기를 늘려 공간을 시간으로 바꿉니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-2">🧭 6.2절 자원과 제약</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>"손 들기 → grant → BSR"의 왕복만큼 <b>첫 데이터가 늦습니다</b>. 자리를 아예 못 받은 UE는 <a href="#s6-9">6.9절 Random Access</a>로 가고, 부담은 거기로 옮겨 갑니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>1초에 비워 두는 SR 자리 (200 → 12.5개)</span><div class="g"><i style="--from:100%;--to:6%"></i></div></div>
+  <div class="paid"><span>다음 SR 자리까지 가장 긴 기다림 (5 → 80 ms)</span><div class="g"><i style="--from:6%;--to:100%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: SR 주기 5 ms → 80 ms. 주기는 TS 36.213 Table 10.1.5-1의 값이고 자리 수는 1000 ÷ 주기로 계산했습니다.</p>
+<p>두 막대는 정확히 반대로 움직입니다. 주기가 16배가 되면 자리는 16분의 1이 되고 기다림은 16배가 됩니다. 그래서 정답이 하나가 아닙니다. UE가 적은 셀은 짧게, 많은 셀은 길게 잡을 이유가 생깁니다.</p>
+<p class="basis"><b>근거</b>: 지연과 한정된 PUCCH 자원의 맞바꿈은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=142">p.129–130</a>, 주기는 TS 36.213 §10.1.5에 있습니다. 자리 수의 계산과 셀에 따른 선택은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">✈️ 일상 비유 — "관제탑, 할 말 있습니다" 한마디 무전</span>
@@ -898,6 +979,22 @@ HARQ Process ID = [floor(CURRENT_TTI / semiPersistSchedIntervalDL)] mod numberOf
 <p class="basis"><b>근거</b>: UL에서는 UE가 grant 안에서 스스로 나눠야 한다는 점, 절대 우선순위의 starvation 문제와 PBR, 매 subframe PBR을 지킬 때의 header 오버헤드와 토큰 버킷은 책 6.6절(p.130–134)에 있습니다. Bj, 버킷 크기 = PBR × BSD, Step 1–3은 TS 36.321 §5.4.3.1에 있습니다. "bearer마다 grant를 주지 않는 이유", "규칙을 표준으로 고정한 이유", 버킷 한도가 없을 때의 문제는 책·spec에 적힌 문장이 아니라 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 순간의 공평함을 내주고 header를 아낀다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>TB 안의 자리. 자투리마다 붙는 <b>header</b>가 먹습니다</div>
+  <div class="spare"><b>남는 것</b>낮은 channel이 <b>수십 ms</b>를 기다릴 여유</div>
+  <div class="tech"><b>맞바꾼 방법</b>보낼 권리를 버킷에 모았다가 한꺼번에 씁니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-5">🧭 6.5절 Batching</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>최소 속도는 평균으로만 지켜집니다. 모은 권리가 한 번에 나오면 높은 channel이 잠깐 밀립니다. 그래서 <b>버킷 한도(BSD)</b>를 고르는 일이 새 숙제입니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>실은 것 중 header의 비율</span><div class="g"><i style="--from:20%;--to:0.5%"></i></div></div>
+  <div class="paid"><span>한 번에 몰려 나올 수 있는 양 (8 → 400 byte)</span><div class="g"><i style="--from:2%;--to:100%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 매 TTI 8 byte씩 싣기 → 50 ms 모아 400 byte를 한 번에 싣기. PBR 8 kB/s, BSD 50 ms, header 2 byte(책이 든 최소값)로 계산했습니다.</p>
+<p>8 byte를 보내려고 header 2 byte를 붙이면 10 byte 중 2 byte가 header입니다. 400 byte를 모으면 402 byte 중 2 byte입니다. 모으는 시간이 길수록 header는 아끼지만, 그 뒤에는 이득이 거의 늘지 않고 몰림만 커집니다. 그래서 무한정 모으지 않습니다.</p>
+<p class="basis"><b>근거</b>: header 최소 2 byte, 잘게 쪼개지는 문제와 토큰 버킷은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=143">p.130–134</a>, 버킷 크기 = PBR × BSD는 TS 36.321 §5.4.3.1, 설정값은 TS 36.331 §6.3.2에 있습니다. batching으로 읽은 것과 비율 계산은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">✈️ 일상 비유 — 등급별 탑승 순서와 "등급별 최소 좌석 쿠폰"</span>
 <figure class="illu">
 <svg viewBox="0 0 760 300" font-family="Malgun Gothic, sans-serif" font-size="13">
@@ -1020,6 +1117,22 @@ NOTE: The value of Bj can be negative.
 <p class="basis"><b>근거</b>: DRX가 지연과 배터리의 맞바꿈이라는 점, Short cycle이 "늦게 오는 패킷을 너무 오래 기다리지 않게" 하는 선택 기능이라는 점, timer와 DRX Command에 따른 전이는 책 6.7절(p.134–138)과 TS 36.321 §5.7에 있습니다. UTRAN connected mode의 네 substate와 E-UTRAN의 단일 state 비교는 책 3장의 RRC state 설명에 있습니다. "내기"라는 풀이, 표의 "없다면" 칸, IDLE로 보내지 않는 이유 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 기다림을 내주고 배터리를 산다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>UE의 <b>배터리</b>. grant를 기다리며 수신기를 켜 두는 데 듭니다</div>
+  <div class="spare"><b>남는 것</b>조용한 때에 온 첫 패킷이 <b>조금 늦어도 되는</b> 여유</div>
+  <div class="tech"><b>맞바꾼 방법</b>"방금 왔으면 곧 또 온다"에 기댑니다. 방금 바빴으면 깨어 있고, 조용할수록 길게 잡니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-6">🧭 6.6절 Locality</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>조용하다가 온 첫 패킷은 다음 On Duration까지 기다립니다. eNB는 UE가 깬 때에만 보낼 수 있어 <b>스케줄링의 자유</b>도 줄어듭니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>수신기를 켜 둔 시간</span><div class="g"><i style="--from:100%;--to:7.5%"></i></div></div>
+  <div class="paid"><span>첫 패킷의 가장 긴 기다림 (주기 대비)</span><div class="g"><i style="--from:0%;--to:92.5%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 연속 수신 → Long DRX cycle. 위 그림의 눈금(160 중 12만 켬)으로 센 값이고 실제 설정이 아닙니다.</p>
+<p>단계를 둔 덕분에 배터리와 지연을 한꺼번에 다 내지 않습니다. 몰려오는 동안에는 지연을 거의 내지 않고, 조용해진 뒤에만 냅니다. 패킷이 띄엄띄엄 고르게 오면 이 가정이 빗나갑니다. inactivity timer가 헛되이 깨어 있게 만들기 때문입니다.</p>
+<p class="basis"><b>근거</b>: 지연과 배터리의 맞바꿈, 타이머와 cycle은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=147">p.134–138</a>과 TS 36.321 §5.7에 있습니다. locality로 읽은 것과 스케줄링 자유가 준다는 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">✈️ 일상 비유 — 조종사의 "관제 주파수 청취 시간표"</span>
 <figure class="illu">
 <svg viewBox="0 0 760 254" font-family="Malgun Gothic, sans-serif" font-size="13">
@@ -1131,6 +1244,22 @@ NOTE: The value of Bj can be negative.
   <li>HARQ의 최대 재전송 횟수를 무한으로 하면 RLC ARQ를 없앨 수 있을까요? NACK→ACK 오류가 났을 때를 따라가 보세요.</li>
 </ul>
 <p class="basis"><b>근거</b>: soft combining, N-channel stop-and-wait(여러 process를 엇갈려 빈 시간을 없앰), ACK/NACK 오류에 대비해야 한다는 점은 책 6.8절(p.138–140)에 있습니다. FDD의 process 수 8은 TS 36.213(DL 최대 8, UL 8)에, HARQ RTT Timer 8 subframe은 TS 36.321 §7.7에 있습니다. 피드백 4 ms와 처리 시간 3 ms의 타이밍 예산은 참고 A 1.9절(p.87–91)에 있습니다. HARQ와 ARQ를 나눠 둔 이유의 풀이, "8 = 왕복 칸 수"라는 설명, "1 bit 피드백을 위해 stop-and-wait"이라는 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — memory 8벌로 빈 시간을 메운다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>답을 기다리며 노는 <b>subframe</b></div>
+  <div class="spare"><b>남는 것</b>UE와 eNB의 <b>memory</b>. process마다 디코딩 버퍼를 따로 둡니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>기다리는 동안 다음 일감을 겹쳐 넣습니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-5">🧭 6.5절 Pipelining</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>process마다 끝나는 때가 달라 순서가 섞입니다. 부담이 <a href="ch05-rlc.html#s5-3">RLC의 재정렬(5.3절)</a>로 옮겨 갑니다. 속도가 오르면 <b>soft buffer의 크기</b>도 부담이 됩니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>노는 subframe (8칸 중 7칸 → 0)</span><div class="g"><i style="--from:87.5%;--to:0%"></i></div></div>
+  <div class="paid"><span>디코딩 버퍼 (1 → 8벌)</span><div class="g"><i style="--from:12.5%;--to:100%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: process 1개 → 8개. FDD에서 같은 process가 8 subframe마다 돌아온다는 값으로 계산했습니다.</p>
+<p>TB 하나가 끝나는 시간은 전혀 줄지 않습니다. 재전송은 빨라도 8 subframe 뒤입니다. 늘어난 것은 같은 시간에 나가는 TB의 수입니다. 그래서 지연이 문제인 셀 가장자리의 음성에는 다른 답이 필요하고, 그것이 <a href="#s6-8-3">6.8.3절 TTI bundling</a>입니다.</p>
+<p class="basis"><b>근거</b>: 여러 process로 빈 시간을 없애고 process마다 버퍼를 둔다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=151">p.138–140</a>, FDD의 process 8개는 TS 36.213 §7과 §8에 있습니다. memory와 시간의 맞바꿈이라는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <h3 id="s6-8-1">6.8.1–6.8.2 상향(UL)과 하향(DL) HARQ</h3>
@@ -1347,6 +1476,22 @@ NOTE: The value of Bj can be negative.
 <p class="basis"><b>근거</b>: RA를 쓰는 경우(UL 자원 없음, UL 동기 없음), 경합 기반에서 같은 preamble을 고를 수 있어 contention resolution이 필요하다는 점, 비경합은 충돌이 없어 빠르고 핸드오버·재동기에 쓴다는 점, 자기 ID(C-RNTI MAC CE 또는 CCCH SDU)를 넣고 그것으로 성공을 판정한다는 점은 책 6.9절(p.143–145)과 TS 36.321 §5.1에 있습니다. preamble 64개와 group 나누기는 이 페이지의 spec 확인 표(§5.1.1)에 있습니다. "없는 것 셋"으로 묶은 설명, 표의 "아직 남은 문제" 칸, ④가 없을 때의 결과는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 주사위와 왕복 두 번으로 전용 자리를 대신한다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>아직 모르는 UE에게 미리 떼어 줄 <b>자리</b>. preamble은 셀에 64개뿐입니다</div>
+  <div class="spare"><b>남는 것</b>첫 접속에서 <b>왕복 한 번을 더</b> 기다릴 여유</div>
+  <div class="tech"><b>맞바꾼 방법</b>preamble을 무작위로 고르게 합니다. 의논할 길이 없는 UE끼리도 대개 서로 다른 번호를 고릅니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-9">🧭 6.9절 Randomization</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>가끔은 겹칩니다. 그래서 ③④ 단계가 더 듭니다. 한꺼번에 몰리면 <b>충돌</b>이 새 bottleneck이 되고, eNB는 backoff로 시간을 흩어 놓습니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>UE마다 미리 묶어 둘 자리</span><div class="g"><i style="--from:90%;--to:10%"></i></div></div>
+  <div class="paid"><span>성공까지 주고받는 메시지 (2 → 4개)</span><div class="g"><i style="--from:50%;--to:100%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 비경합 방식(자리를 지정) → 경합 방식. 둘째 줄은 실제 단계 수이고, 첫 줄의 길이는 예시입니다.</p>
+<p>경합용 preamble이 52개이고 UE 둘이 같은 PRACH에서 고르게 뽑는다면 겹칠 확률은 52분의 1, 약 2%입니다(group A/B 구분은 무시). UE가 적을 때는 거의 공짜입니다. UE가 늘면 겹칠 짝이 빠르게 늘어납니다. 그래서 끊기면 안 되는 핸드오버에는 전용 자리를 내줍니다.</p>
+<p class="basis"><b>근거</b>: 경합과 비경합, backoff는 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=156">p.143–145</a>, preamble 64개와 group은 TS 36.321 §5.1.1에 있습니다. 52개는 아래 "직접 계산해 보기"의 예입니다. 확률 계산과 맞바꿈의 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">✈️ 일상 비유 — 처음 들어온 항공기의 "공용 주파수 호출"과 혼선 정리</span>
 <figure class="illu">
 <svg viewBox="0 0 760 360" font-family="Malgun Gothic, sans-serif" font-size="13">
@@ -1462,6 +1607,22 @@ NOTE: The value of Bj can be negative.
 <p class="basis"><b>근거</b>: UL 신호가 정해진 시간 창 안에 닿아야 하고 벗어나면 다른 UE에 간섭이 된다는 점, 타이머 만료 시 RA 말고는 못 보내고 HARQ ACK/NACK도 못 보낸다는 점, 데이터가 없는 UE는 일부러 동기를 놓게 둘 수 있다는 점은 책 6.10절(p.145–146)과 TS 36.321 §5.2에 있습니다. symbol 길이 66.67 µs와 CP 4.7 µs는 참고 A 1.8절 부근(p.48)에, 10 km 왕복 66.7 µs 계산은 TS 36.213 §4.2.3의 단위로 한 이 페이지의 계산에, GSM의 TA는 참고 C 7.4.1절(p.83)에 있습니다. "보호 구간을 늘리는 대안"과의 비교, "eNB는 UE가 보낼 때만 잴 수 있어 값이 낡는다"는 타이머 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 빈 시간 대신 유효 기간이 있는 숫자를 관리한다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>모든 symbol 앞에 붙는 <b>보호 구간</b>. 여기서 쓴 시간에는 데이터를 싣지 못합니다</div>
+  <div class="spare"><b>남는 것</b>eNB의 <b>측정 능력</b>과 가끔 보내는 작은 명령</div>
+  <div class="tech"><b>맞바꾼 방법</b>UE마다 값을 하나 기억하게 하고, 타이머가 끝나면 버립니다. 쓰고 싶으면 새로 고칩니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-10">🧭 6.10절 Soft State</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>UE가 많을수록 명령과 측정이 늘고, 조용한 UE의 값은 낡습니다. 낡으면 버리고 <a href="#s6-9">Random Access</a>로 다시 맞추므로 <b>돌아올 때의 지연</b>이 값입니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>보호 구간이 차지하는 시간</span><div class="g"><i style="--from:52%;--to:7%"></i></div></div>
+  <div class="paid"><span>값을 새로 고치는 신호</span><div class="g"><i style="--from:5%;--to:30%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 보호 구간으로 10 km의 왕복 지연까지 흡수하기 → TA로 맞추기. 첫 줄은 계산입니다. (66.7 + 4.7) ÷ (66.7 + 4.7 + 66.7) ≈ 52%, 4.7 ÷ (4.7 + 66.7) ≈ 7%. 둘째 줄의 길이는 예시입니다.</p>
+<p>TA가 없다면 시간의 절반가량을 빈 채로 보내야 한다는 계산입니다. timeAlignmentTimer는 soft state의 타이머와 같은 모양입니다. 새로 고치지 않으면 저절로 지워지므로, eNB는 사라진 UE를 따로 정리하지 않아도 됩니다.</p>
+<p class="basis"><b>근거</b>: 시간 창과 타이머는 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=158">p.145–146</a>과 TS 36.321 §5.2에, symbol 66.7 µs와 CP 4.7 µs는 참고 A 1.8절 부근(p.48)에 있습니다. 보호 구간을 늘리는 대안의 계산과 soft state라는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">✈️ 일상 비유 — "멀리 있는 비행기일수록 일찍 출발"</span>
 <figure class="illu">
 <svg viewBox="0 0 760 262" font-family="Malgun Gothic, sans-serif" font-size="13">
@@ -1557,6 +1718,22 @@ NOTE: The value of Bj can be negative.
   <li>"header를 앞에 모으기"(LTE)와 "짐마다 앞에 붙이기"(NR) 가운데, 보내는 쪽이 미리 만들어 두기 쉬운 것은 어느 쪽일까요? grant를 받고 나서 PDU를 만들 시간이 짧아질수록 무엇이 중요해질까요?</li>
 </ul>
 <p class="basis"><b>근거</b>: 크기가 8 bit 배수인 이유(byte 단위 처리), subheader와 payload 요소의 1:1 대응과 순서, LCID/L/F/E 필드, 마지막 subheader와 고정 크기 CE에 F·L이 없는 것, transparent MAC PDU는 책 6.11절(p.146–148)과 TS 36.321 §6.1.2에 있습니다. NR의 subPDU 구조는 TS 38.321 §6.1.2에 있습니다. "고정 형식이었다면" 표, "1 byte가 매 TTI 되풀이된다"는 설명, 그리고 NR이 구조를 바꾼 이유의 풀이는 책·spec에 적힌 문장이 아니라 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 파싱을 더 하고 header를 덜 보낸다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>TTI마다 되풀이되는 <b>header byte</b></div>
+  <div class="spare"><b>남는 것</b>받는 쪽의 <b>계산 능력</b>. 규칙이 조금 복잡해도 풀 수 있습니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>자주 나오는 모양(작은 SDU, 마지막 짐)을 짧게 적고, 드문 큰 SDU만 길게 적습니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-6">🧭 6.6절 Common Case</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>header를 차례로 다 읽어야 첫 짐의 자리를 압니다. 속도가 오르면 <b>처리 시간</b>이 새 bottleneck입니다. 5G가 구조를 바꾼 자리입니다(<a href="#gen">세대별 비교</a>)</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>짐 3개의 subheader (9 → 4 byte)</span><div class="g"><i style="--from:100%;--to:44%"></i></div></div>
+  <div class="paid"><span>순서대로 풀어야 하는 규칙</span><div class="g"><i style="--from:20%;--to:60%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 짐마다 15 bit L을 붙이기(3 byte씩) → LTE의 가변 규칙. 첫 줄은 위 그림의 큰 TB(BSR 1 + SDU1 2 + SDU2 1)로 계산했고, 둘째 줄의 길이는 예시입니다.</p>
+<p>405 byte짜리 TB에서 5 byte는 약 1%입니다. 작아 보이지만 음성 한 프레임만 담은 40 byte TB라면 3 byte와 1 byte의 차이가 5%입니다. 이득이 가장 큰 곳은 작은 TB입니다.</p>
+<p class="basis"><b>근거</b>: 필드와 생략 규칙은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=159">p.146–148</a>과 TS 36.321 §6.1.2, §6.2.1에 있습니다. 모두 3 byte로 적는 형식은 견주려고 만든 가정입니다. common case라는 풀이와 계산은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">✈️ 일상 비유 — 화물 꼬리표 묶음과 화물칸</span>
@@ -1663,6 +1840,22 @@ NOTE: The value of Bj can be negative.
   <li>새 기능을 만들 때 "RRC 메시지로 할까, MAC CE로 할까, PDCCH(DCI)로 할까"를 정한다면 어떤 기준으로 고르겠습니까? SCell 켜고 끄기(Activation/Deactivation)가 MAC CE가 된 이유를 짐작해 보세요.</li>
 </ul>
 <p class="basis"><b>근거</b>: control entity가 상대 MAC과 MAC CE로 대화한다는 점은 책 6.2절(p.120–121)에, "제어 정보를 빨리 처리하도록 MAC CE를 SDU 앞에 둔다"는 점과 CE 목록·크기는 책 6.11절(p.146–149)과 TS 36.321 §6.1.3에 있습니다. RA 중 C-RNTI CE와 Contention Resolution Identity의 쓰임은 책 6.9절에, 암호화와 무결성 보호가 PDCP의 기능이라는 점은 책 4장에 있습니다. RRC 메시지와의 비교 표, "설정은 RRC, 지시와 보고는 MAC CE"라는 역할 나눔, "잃어버려도 회복하는 장치"라는 풀이는 책·spec에 적힌 문장이 아니라 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 보호를 내주고 빠르기를 산다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>작은 지시 하나가 닿기까지의 <b>시간</b>과, 그때 붙는 header</div>
+  <div class="spare"><b>남는 것</b>한 번 잃어도 <b>다시 보내면 되는</b> 성격. 다음 값이 앞의 값을 덮습니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>control을 따로 보내지 않고 이미 나가는 TB에 얹습니다. 6.12절에서 "data에 control을 싣는" 쪽입니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-12">🧭 6.12절 Data와 Control</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>암호화, 무결성 보호, RLC ARQ가 모두 빠집니다. <b>잃어버렸을 때의 대비</b>를 절차마다 따로 둬야 합니다(retxBSR-Timer, timeAlignmentTimer)</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>거치는 계층 단계 (8 → 2번)</span><div class="g"><i style="--from:100%;--to:25%"></i></div></div>
+  <div class="paid"><span>절차마다 따로 둔 회복 장치</span><div class="g"><i style="--from:10%;--to:55%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: RRC 메시지 → MAC CE. 첫 줄은 위 그림의 화살표로 센 값입니다(RRC에서 PHY까지 4번 + 4번, MAC에서 PHY까지 1번 + 1번). 둘째 줄의 길이는 예시입니다.</p>
+<p>TA 명령은 subheader까지 2 byte면 됩니다. <a href="#s6-4-2">6.4.2절 SPS</a>는 허락을 data 흐름에서 떼어 내 아꼈고, MAC CE는 거꾸로 data에 얹어 아꼈습니다. 되풀이되는 뻔한 control은 떼어 내고, 순간순간 달라지는 작은 control은 얹는 편이 쌌다고 볼 수 있습니다.</p>
+<p class="basis"><b>근거</b>: MAC CE의 목록과 자리는 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=159">p.146–149</a>, TAC 1 byte는 TS 36.321 §6.1.3.5에 있습니다. 보안과 ARQ를 내줬다는 풀이와 SPS와의 비교는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block spec"><span class="tag">📜 Spec 확인 — LCID 표 전체 (Rel-10)</span>

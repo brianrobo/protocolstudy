@@ -38,6 +38,7 @@
   <div class="legend">
     <span class="l-book">📖 책 내용</span>
     <span class="l-why">🤔 왜 이렇게 만들었을까</span>
+    <span class="l-trade">⚖️ 무엇이 모자라서 무엇을 내줬나</span>
     <span class="l-analogy">🏕️ 일상 비유</span>
     <span class="l-ref">📚 다른 책</span>
     <span class="l-spec">📜 3GPP spec 확인</span>
@@ -99,6 +100,23 @@
   <li>eNB가 UE를 잊었다면, 그 UE에게 온 전화는 누가 어떻게 전달을 시작할까요? (2.5절, 2.9절)</li>
 </ul>
 <p class="basis"><b>근거</b>: eNB에 context가 없어 셀 단위로는 위치를 모른다는 점과 IDLE의 동기가 전력 절약이라는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=43">p.27</a>에, IDLE에서 context가 MME에 저장된다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=50">p.34</a>에 있습니다. RRC_INACTIVE와 RNA는 TS 38.304 §4.1에 있습니다. "기억의 값"을 따져 본 표와 "자주 있는 일을 싸게"라는 풀이는 <b>이 노트의 공학적 해석</b>입니다. 더 깊게: <a class="xlink to-idle" href="../idle/u01-overview.html#why-idle">🌙 Idle 노트 1.0절</a></p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 옮길 때의 신호를 다시 만날 때의 시간으로</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>단말 <b>배터리</b>와 eNB의 기억 공간</div>
+  <div class="spare"><b>남는 것</b>MME 한 곳의 기억 공간, 그리고 다시 연결할 때 쓸 짧은 시간</div>
+  <div class="tech"><b>맞바꾼 방법</b>흔한 일(자면서 이동)에는 신호를 쓰지 않고, 드문 일(다시 연결)에 몰아서 치릅니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-6">🧭 6.6절 Common Case</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>망이 단말의 셀을 모릅니다. 이제 어려운 일은 <b>찾기</b>입니다. <a href="#s2-5">2.5절</a>의 TA 목록과 <a href="#s2-9">2.9절</a>의 Paging이 이 일을 맡습니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>자는 동안 이동하며 보내는 신호</span><div class="g"><i style="--from:85%;--to:10%"></i></div></div>
+  <div class="spare"><span>다시 연결하는 데 드는 시간</span><div class="g"><i style="--from:10%;--to:30%"></i></div></div>
+  <div class="paid"><span>단말을 찾으려고 부르는 셀의 수</span><div class="g"><i style="--from:5%;--to:55%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: eNB가 계속 기억할 때 → IDLE로 보내고 잊을 때. 길이는 예시입니다.</p>
+<p>이 장의 나머지는 대부분 이 맞바꿈의 뒤처리입니다. 망이 모르게 되었으니 단말이 스스로 셀을 고르고(2.6, 2.7절), 구역을 벗어날 때만 알립니다.</p>
+<p class="basis"><b>근거</b>: eNB에 context가 없고 망이 TA 단위로만 안다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=43">p.27</a>에 있습니다. 드는 값을 견준 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — Camp on = "캠핑장에 텐트 치기"</span>
@@ -240,6 +258,23 @@
   <li>망 공유로 한 셀이 PLMN을 여섯 개까지 방송할 수 있습니다. "셀이 등급을 알려 주는" 방식이었다면 이것을 어떻게 표현해야 했을까요?</li>
 </ul>
 <p class="basis"><b>근거</b>: 같은 셀이 UE마다 다른 종류가 된다는 점과 조건표는 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=45">p.29–30</a>(Table 2.2)에 있습니다. 판단 재료가 NAS에서 온다는 점은 TS 36.304 §4.3의 "According to the latest information provided by NAS"에 있습니다. "셀은 사실을, UE는 판정을"이라는 정리와 "연결이 필요해진다"는 추론은 <b>이 노트의 공학적 해석</b>입니다. 더 깊게: <a class="xlink to-idle" href="../idle/u02-as-nas-services.html#s5">🌙 Idle 노트 2.5절</a></p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 묻고 답하는 대신 모두에게 틀어 놓기</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>단말의 <b>송신</b>. 셀을 살펴볼 때마다 물으면 배터리와 uplink 신호가 듭니다</div>
+  <div class="spare"><b>남는 것</b>단말의 계산과, 한 번 보내면 모두가 듣는 방송</div>
+  <div class="tech"><b>맞바꾼 방법</b>전송을 아끼고 <b>계산을 씁니다</b>. 셀은 재료만 방송하고 판정은 단말이 합니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-2">🧭 6.2절 자원과 제약</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>듣는 단말이 없어도 방송은 늘 나갑니다. 또 단말이 가진 목록이 <b>낡으면</b> 판정이 틀립니다. 금지 TA 목록을 12~24시간 뒤에 지우는 규칙이 이것을 덜어 줍니다(<a href="#s2-5">2.5절</a>)</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>셀을 고르며 단말이 보내는 신호</span><div class="g"><i style="--from:80%;--to:0%"></i></div></div>
+  <div class="spare"><span>단말이 하는 판정 계산</span><div class="g"><i style="--from:10%;--to:45%"></i></div></div>
+  <div class="paid"><span>늘 나가는 방송이 쓰는 자원</span><div class="g"><i style="--from:15%;--to:35%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 셀이 답해 줄 때 → 단말이 판정할 때. 송신이 0이 되는 것은 사실이고, 나머지 길이는 예시입니다.</p>
+<p>방송의 값은 단말이 몇 대든 같습니다. 그래서 단말이 많은 셀일수록 이 맞바꿈의 이득이 커집니다.</p>
+<p class="basis"><b>근거</b>: 단말이 조건을 따져 셀을 나눈다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=45">p.29–30</a>에 있습니다. 송신과 계산의 맞바꿈이라는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 캠핑장 등급</span>
@@ -419,6 +454,23 @@
 <p class="basis"><b>근거</b>: 우선순위 정보가 USIM의 data file(HPLMN Selector, Operator Controlled, User Controlled)에 들어 있고 구조는 TS 31.102가 정한다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=48">p.32–33</a>(Table 2.3)에, 자동 선택의 순서는 TS 23.122 §4.4.3.1.1에 있습니다. 왜 USIM에 두었는지, 왜 사용자 목록이 앞서는지는 이 장이 읽은 책과 spec 부분에 적혀 있지 않습니다. 위 설명과 표는 <b>이 노트의 공학적 해석</b>입니다. 더 깊게: <a class="xlink to-idle" href="../idle/u03-plmn-selection.html#s5">🌙 Idle 노트 3.5절</a></p>
 </div>
 
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 모든 주파수를 뒤지는 대신 지난번 망부터</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>전원을 켠 뒤의 <b>시간과 배터리</b>. 지원하는 모든 주파수를 스캔하면 오래 걸립니다</div>
+  <div class="spare"><b>남는 것</b>지난번 망(RPLMN)과 주파수를 적어 둘 작은 메모리</div>
+  <div class="tech"><b>맞바꾼 방법</b>"지난번에 있던 곳에 지금도 있다"는 <b>locality</b>에 겁니다. 기억한 것부터 시도합니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-6">🧭 6.6절 Locality</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>비행기에서 내린 날처럼 <b>짐작이 틀리면</b> 헛시도를 한 뒤 전체 스캔까지 합니다. 또 기억에 매달리면 더 나은 망을 놓칩니다. 로밍 중 기본 60분마다 다시 찾는 규칙이 이것을 메웁니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>보통 때 망을 찾는 시간</span><div class="g"><i style="--from:90%;--to:15%"></i></div></div>
+  <div class="spare"><span>기억해 둔 망과 주파수</span><div class="g"><i style="--from:5%;--to:15%"></i></div></div>
+  <div class="paid"><span>짐작이 틀렸을 때의 시간</span><div class="g"><i style="--from:90%;--to:100%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 늘 전체를 스캔할 때 → 기억한 것부터 볼 때. 길이는 예시입니다.</p>
+<p>위 블록은 우선순위 목록을 <b>어디에</b> 두는지를 봤습니다. 여기서는 그 목록을 펼치기 전에 쓰는 지름길을 봅니다. <a href="#s2-6">2.6절</a>의 Stored information cell selection도 같은 맞바꿈입니다.</p>
+<p class="basis"><b>근거</b>: RPLMN을 먼저 시도하고 저장한 정보로 탐색을 줄인다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=47">p.31–34</a>에, 60분은 TS 23.122 §4.4.3.3에 있습니다. locality로 읽은 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 해외 여행지 공항에서 "캠핑 회사" 고르기</span>
 <figure class="illu">
 <svg viewBox="0 0 760 240" font-family="Malgun Gothic, sans-serif" font-size="13">
@@ -501,6 +553,23 @@
   <li>단말마다 경계가 다르면, 착신이 왔을 때 MME는 Paging을 보낼 셀들을 어떻게 알아낼까요? (2.9절의 S1AP Paging에 무엇이 들어 있었나요?)</li>
 </ul>
 <p class="basis"><b>근거</b>: TAI list가 잦은 TAU의 신호 부하를 줄이려고 Rel-8에 들어왔고 등록할 때 전달된다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=50">p.34</a>에 있습니다. 마지막으로 방문한 TA를 목록에 넣어 ping-pong을 막고, 같은 TA에서 들어온 단말들에게 서로 다른 목록을 주어 TAU가 몰리지 않게 한다는 점은 참고 B 5.3.2.2 Tracking Area List Management(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=316">p.286</a>)에 있습니다. 2G와 3G의 구역 이름은 참고 C 11.8.1을 따랐습니다. "지도에 그리는 대신 계산해서 준다"는 풀이는 <b>이 노트의 공학적 해석</b>입니다. 더 깊게: <a class="xlink to-idle" href="../idle/u08-ta-registration-csg.html#s3">🌙 Idle 노트 8.3절</a></p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 신고를 줄이고 방송을 늘리기</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>단말이 위치를 <b>신고(TAU)</b>하는 신호와 배터리</div>
+  <div class="spare"><b>남는 것</b>착신이 올 때만 쓰면 되는 Paging 자원과 MME의 메모리</div>
+  <div class="tech"><b>맞바꾼 방법</b>셀을 TA로, TA를 목록으로 <b>층층이 묶습니다</b>. 위층은 "어느 묶음인가"만 압니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-7">🧭 6.7절 Hierarchy</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>부를 때마다 묶음 안의 <b>모든 셀</b>에 방송합니다. 착신이 잦은 단말에게 긴 목록을 주면 Paging이 새 bottleneck이 됩니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>위치 신고(TAU) 횟수</span><div class="g"><i style="--from:85%;--to:25%"></i></div></div>
+  <div class="paid"><span>착신 한 번에 부르는 셀의 수</span><div class="g"><i style="--from:15%;--to:60%"></i></div></div>
+  <div class="spare"><span>MME가 단말마다 기억하는 목록</span><div class="g"><i style="--from:5%;--to:30%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: TA 하나에 등록할 때 → TA 여러 개를 목록으로 줄 때. 길이는 예시입니다.</p>
+<p>가장 좋은 크기는 단말마다 다릅니다. 많이 움직이고 전화가 드문 단말은 긴 목록이, 움직이지 않고 착신이 잦은 단말은 짧은 목록이 쌉니다. 경계를 단말마다 줄 수 있어서 이 조절이 됩니다.</p>
+<p class="basis"><b>근거</b>: TAI list가 잦은 TAU를 줄이려고 들어왔다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=50">p.34</a>에 있습니다. TAU와 Paging의 맞바꿈은 아래 비유 블록의 설명과 같고, 단말별로 알맞은 크기를 고르는 이야기는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — "이 구역 안에서는 신고 없이 자유롭게"</span>
@@ -638,7 +707,7 @@ Squal  = Q<sub>qualmeas</sub>  − (Q<sub>qualmin</sub>  + Q<sub>qualminoffset</
 <blockquote class="spec-quote">The cell selection criterion S is fulfilled when: Srxlev &gt; 0 AND Squal &gt; 0 … The signalled values Qrxlevminoffset and Qqualminoffset are only applied when a cell is evaluated for cell selection as a result of a periodic search for a higher priority PLMN while camped normally in a VPLMN.
 <span class="cite">— TS 36.304 v10.9.0 §5.2.3.2 Cell Selection Criterion · <a href="../../specs/4G/ts_136304v100900p.pdf#page=18">PDF p.17–18</a></span></blockquote>
 <p><span class="check ok">일치</span> 공식이 책과 같습니다.</p>
-<p><span class="check diff">책보다 정확한 설명</span> 책은 Q<sub>rxlevminoffset</sub>을 "PLMN 경계에서 ping-pong을 막는 offset"으로 짧게 설명합니다. spec은 쓰임새를 <b>"VPLMN에서 주기적으로 상위 PLMN을 찾을 때만"</b>으로 정확히 한정합니다. 2.4절의 60분 주기 탐색과 연결되는 파라미터입니다. 로밍 중 상위 PLMN 셀을 평가할 때 문턱을 조금 높여서, 경계에서 PLMN을 오락가락하지 않게 합니다.</p>
+<p><span class="check diff">책보다 정확한 설명</span> 책도 Q<sub>rxlevminoffset</sub>을 "PLMN 경계에서 상위 PLMN을 주기적으로 찾을 때의 ping-pong을 막는 offset"이라고 설명합니다. spec은 여기에 조건을 더해 <b>"VPLMN에 정상적으로 camp한 동안의 그 탐색에만"</b> 쓴다고 한정합니다. 2.4절의 60분 주기 탐색과 연결되는 파라미터입니다. 로밍 중 상위 PLMN 셀을 평가할 때 문턱을 조금 높여서, 경계에서 PLMN을 오락가락하지 않게 합니다.</p>
 <p><span class="check new">Rel-10 확장</span> Rel-10 spec의 P<sub>compensation</sub>은 책의 식보다 깁니다. UE가 <code>additionalPmax</code>(NS-PmaxList)를 지원하면 <code>max(P<sub>EMAX1</sub> − P<sub>PowerClass</sub>, 0) − (min(P<sub>EMAX2</sub>, P<sub>PowerClass</sub>) − min(P<sub>EMAX1</sub>, P<sub>PowerClass</sub>))</code>가 됩니다. 대역별 추가 전력 제한(NS 값)을 반영한 것으로, 책은 Rel-8/9 식을 소개했습니다.</p>
 <h4>SIB1에서는 이렇게 생겼다</h4>
 <pre class="asn">SystemInformationBlockType1 ::= <span class="k">SEQUENCE</span> {
@@ -704,6 +773,23 @@ Squal  = Q<sub>qualmeas</sub>  − (Q<sub>qualmin</sub>  + Q<sub>qualminoffset</
 <p class="basis"><b>근거</b>: 우선순위로 IDLE 단말을 한 주파수에 모으거나 여러 주파수에 나눌 수 있다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=52">p.36</a>에, camp한 셀에서 RRC 연결을 시작한다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=43">p.27</a>에, 전용 우선순위와 유효 시간은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=53">p.37</a>과 TS 36.304 §5.2.4.1에 있습니다. Rel-8이 priority layer 개념을 들여왔다는 점은 참고 B 3.4.1을 따랐습니다. "IDLE의 분포가 곧 연결의 분포"라는 풀이, 연결 뒤 handover와 견준 값, 표의 "알맞은 쓰임"은 <b>이 노트의 공학적 해석</b>입니다. 더 깊게: <a class="xlink to-idle" href="../idle/u05-reselection-priorities.html#s1">🌙 Idle 노트 5.1절</a></p>
 </div>
 
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 바쁠 때 할 일을 쉴 때 미리 하기</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>연결된 뒤의 <b>시간과 시그널링</b>. 이때 자리를 옮기면 단말마다 handover 신호가 듭니다</div>
+  <div class="spare"><b>남는 것</b>IDLE 단말의 쉬는 시간, 그리고 어차피 나가는 방송</div>
+  <div class="tech"><b>맞바꾼 방법</b>자리 배치라는 control 일을 <b>데이터가 흐르는 시간 밖으로</b> 빼냅니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-12">🧭 6.12절 Data · Control</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>단말은 높은 순위 주파수를 서빙이 좋아도 <b>계속 찾아봐야</b> 합니다. 값이 다시 배터리로 돌아오고, <a href="#s2-7-1">2.7.1절</a>이 이것을 묶습니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>연결한 뒤 옮기는 신호</span><div class="g"><i style="--from:80%;--to:20%"></i></div></div>
+  <div class="paid"><span>IDLE에서 하는 측정</span><div class="g"><i style="--from:25%;--to:45%"></i></div></div>
+  <div class="paid"><span>망이 결과를 바로 알지 못함</span><div class="g"><i style="--from:10%;--to:50%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 자리를 방치할 때 → 우선순위로 유도할 때. 길이는 예시입니다.</p>
+<p>싼 대신 거칩니다. 방송은 셀의 모든 단말에게 같은 말을 하므로 "절반만 옮겨라"라고 하지 못합니다. 나눠 보내려면 단말별 전용 우선순위를 써야 합니다.</p>
+<p class="basis"><b>근거</b>: 우선순위로 단말을 모으거나 나눈다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=52">p.36</a>에, 높은 순위 주파수를 주기적으로 찾는다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=53">p.37–38</a>에 있습니다. 일을 앞당긴다는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <h3 id="s2-7-1">2.7.1 측정 규칙 — 배터리를 아끼는 법</h3>
 
 <div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=53">p.37–38</a> (Fig 2.4)</span>
@@ -755,6 +841,23 @@ Squal  = Q<sub>qualmeas</sub>  − (Q<sub>qualmin</sub>  + Q<sub>qualminoffset</
   <li>"값이 없으면 안전한 쪽"이라는 기본값의 원칙은 이 장의 다른 파라미터에도 보일까요? 반대로 기본값이 "하지 않는다"인 것은 없을까요?</li>
 </ul>
 <p class="basis"><b>근거</b>: 모든 주파수를 늘 측정하면 배터리 소모가 크므로 서빙 셀이 충분히 좋을 때 덜 급한 측정을 건너뛰게 한다는 설명은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=53">p.37–38</a>에 있습니다. s-IntraSearch가 없으면 S<sub>IntraSearchP</sub>에 infinity를, s-IntraSearchQ가 없으면 0 dB를 쓴다는 점은 TS 36.331 SystemInformationBlockType3의 field description(<a href="../../specs/4G/ts_136331v102200p.pdf#page=154">PDF p.154</a>)에 있습니다. 왜 그 값을 기본으로 삼았는지는 적혀 있지 않습니다. "두 실수의 값이 다르다"는 설명은 <b>이 노트의 공학적 해석</b>입니다. 더 깊게: <a class="xlink to-idle" href="../idle/u05-reselection-priorities.html#s4">🌙 Idle 노트 5.4절</a></p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — bottleneck이 바뀌는 자리에 문턱 긋기</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>서빙이 좋을 때는 <b>배터리</b>, 나쁠 때는 <b>연결이 끊기지 않을 여유</b></div>
+  <div class="spare"><b>남는 것</b>서빙이 좋을 때 남는 신호 여유</div>
+  <div class="tech"><b>맞바꾼 방법</b>하나만 아끼지 않고, 지금 <b>무엇이 가장 모자란지</b>에 따라 측정을 끄고 켭니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-3">🧭 6.3절 Bottleneck</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>문턱을 셀마다 맞게 정하는 일이 <b>사업자의 몫</b>으로 넘어갑니다. 너무 낮게 잡으면 측정을 늦게 시작해 재선택할 때를 놓칩니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>서빙이 좋을 때 측정에 쓰는 배터리</span><div class="g"><i style="--from:70%;--to:15%"></i></div></div>
+  <div class="spare"><span>쓰지 않고 남는 신호 여유</span><div class="g"><i style="--from:80%;--to:45%"></i></div></div>
+  <div class="paid"><span>늦게 알아챌 위험</span><div class="g"><i style="--from:5%;--to:20%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 늘 측정할 때 → 문턱 위에서 쉴 때. 길이는 예시입니다.</p>
+<p>단, 높은 순위 주파수는 이 절약에서 빠집니다. 60 × N<sub>layers</sub>초 주기로 따로 찾습니다. 자주 볼 까닭이 없으니 끄지 않고 <b>드물게</b> 바꾼 것입니다.</p>
+<p class="basis"><b>근거</b>: 서빙이 충분히 좋을 때 측정을 건너뛰어 배터리를 아낀다는 점과 60 × N<sub>layers</sub>초는 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=53">p.37–38</a>에 있습니다. bottleneck이 옮겨 다닌다는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — "지금 자리가 좋으면 옆 캠핑장 구경은 생략"</span>
@@ -857,6 +960,22 @@ Rn = Qmeas,n − <span class="h">Qoffset</span>    <span class="c">← 이웃 �
   <li>띠를 넓히면 ping-pong은 줄지만 단말은 어떤 값을 치를까요? 그림에서 F2에 머무는 시간이 어떻게 달라지는지 보세요.</li>
 </ul>
 <p class="basis"><b>근거</b>: 높은 순위로는 서빙 품질과 상관없이 Thresh<sub>X,High</sub>만 넘으면 가고, 낮은 순위로는 서빙이 Thresh<sub>Serving,Low</sub> 아래이면서 대상이 Thresh<sub>X,Low</sub>를 넘어야 간다는 규칙, 그리고 T<sub>reselection</sub>과 1초가 ping-pong을 막는 장치라는 설명은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=55">p.39–41</a>과 TS 36.304 §5.2.4.5에 있습니다. "두 문턱의 간격이 hysteresis 구실을 한다"는 설명과 재선택 횟수의 비교는 <b>이 노트의 공학적 해석</b>입니다. §5.2.4.5에는 두 문턱의 크기 관계를 정한 문장이 없으므로, 띠가 생기는지는 사업자의 설정에 달려 있습니다. 더 깊게: <a class="xlink to-idle" href="../idle/u06-reselection-criteria.html#s2">🌙 Idle 노트 6.2절</a> <a class="xlink to-idle" href="../idle/u06-reselection-criteria.html#s3">🌙 Idle 노트 6.3절</a></p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 가장 좋은 셀을 조금 포기하고 안정을 얻기</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>셀을 옮길 때마다 드는 <b>SI 읽기와 배터리</b>, 그동안 놓칠 수 있는 Paging</div>
+  <div class="spare"><b>남는 것</b>신호 품질의 여유. 가장 좋은 셀이 아니어도 Paging은 들립니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>지금 있는 곳에 따라 <b>문턱을 다르게</b> 둡니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-11">🧭 6.11절 Hysteresis</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>더 좋은 셀이 있어도 <b>한동안 머뭅니다</b>. 빨리 움직이는 단말에게는 이 굼뜸이 새 문제가 되고, <a href="#s2-7-3">2.7.3절</a>이 그것을 풉니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>재선택 횟수 (위 그림: 5번 → 3번)</span><div class="g"><i style="--from:100%;--to:60%"></i></div></div>
+  <div class="paid"><span>가장 좋은 셀이 아닌 곳에 머무는 시간</span><div class="g"><i style="--from:5%;--to:35%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 문턱 하나 → 문턱 둘. 첫 막대는 위 그림의 예를 옮긴 비율이고, 둘째 막대의 길이는 예시입니다.</p>
+<p>같은 순위에서는 값이 dB로 보입니다. 아래 비유 블록의 예에서 Q<sub>Hyst</sub> = 4 dB이면, 이웃이 2 dB 더 세도 옮기지 않습니다. 그 2 dB가 안정을 사려고 낸 값입니다.</p>
+<p class="basis"><b>근거</b>: 두 문턱과 T<sub>reselection</sub>이 ping-pong을 막는다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=55">p.39–41</a>에 있습니다. 품질과 안정의 맞바꿈이라는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 캠핑장 옮기기의 세 가지 규칙</span>
@@ -963,6 +1082,22 @@ Rn = Qmeas,n − <span class="h">Qoffset</span>    <span class="c">← 이웃 �
 <p class="basis"><b>근거</b>: IDLE에서는 재선택 횟수로 mobility state를 짐작한다는 점과 판정 파라미터는 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=57">p.41–42</a>에 있습니다. 같은 두 셀 사이의 잇단 재선택을 세지 않는다는 문장은 TS 36.304 §5.2.4.3(<a href="../../specs/4G/ts_136304v100900p.pdf#page=20">PDF p.20</a>)에 있습니다. spec은 이 예외의 까닭을 적지 않습니다. "스스로 커지는 고리"라는 설명과 표는 <b>이 노트의 공학적 해석</b>입니다. 더 깊게: <a class="xlink to-idle" href="../idle/u05-reselection-priorities.html#s5">🌙 Idle 노트 5.5절</a></p>
 </div>
 
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 정확한 속도 대신 이미 있는 횟수 쓰기</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>속도 정보</b>. IDLE 단말은 자기 속도를 직접 모르고, 따로 재면 배터리가 듭니다</div>
+  <div class="spare"><b>남는 것</b>어차피 하고 있는 재선택의 기록</div>
+  <div class="tech"><b>맞바꾼 방법</b>있는 것을 <b>재서(measure)</b> 파라미터를 스스로 맞춥니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-13">🧭 6.13절 성능 튜닝</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b><b>정확도</b>를 냈습니다. 작은 셀이 촘촘하면 느려도 횟수가 많아집니다. 왕복을 빼는 예외는 이 오차 가운데 하나만 막습니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>빠른 단말이 재선택까지 기다리는 시간 (× 0.25일 때)</span><div class="g"><i style="--from:100%;--to:25%"></i></div></div>
+  <div class="paid"><span>속도를 잘못 짐작할 위험</span><div class="g"><i style="--from:0%;--to:30%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: Normal → High로 판정되어 배율 0.25를 쓸 때. 첫 막대는 spec이 허용하는 가장 작은 배율이고, 둘째 막대의 길이는 예시입니다.</p>
+<p><a href="#s2-7-2">2.7.2절</a>에서 산 안정의 일부를 되파는 셈입니다. 빠른 단말에게는 안정보다 <b>제때 옮기는 것</b>이 더 모자라기 때문입니다.</p>
+<p class="basis"><b>근거</b>: 재선택 횟수로 이동 상태를 짐작한다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=57">p.41–43</a>에, 배율 0.25~1은 아래 spec 확인에 있습니다. 정확도를 값으로 본 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 도보 여행자 vs 자동차 여행자</span>
 <p>걸어서 여행하는 사람은 캠핑장을 고를 때 "이틀은 지내 보고(T<sub>reselection</sub> 길게), 확실히 좋아야(QHyst 크게)" 옮겨도 됩니다. 고속도로로 달리는 사람이 그렇게 하면 결정하는 사이에 이미 그 지역을 지나칩니다. 그래서 "최근 1시간에 캠핑장을 몇 번 바꿨나"로 스스로 <b>"나는 빨리 움직이는 중"</b>임을 알아채고, 판단 기준을 느슨하게(빠르게) 바꿉니다. A와 B 캠핑장 사이를 오락가락한 것은 "이동"이 아니므로 한 번으로 칩니다.</p>
 </div>
@@ -1033,6 +1168,23 @@ Rn = Qmeas,n − <span class="h">Qoffset</span>    <span class="c">← 이웃 �
 <p class="basis"><b>근거</b>: barred 셀에는 camp할 수 없고 긴급 호도 허용되지 않아 다른 셀로 가야 한다는 점, intraFreqReselection과 300초는 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=59">p.43–44</a>에 있고, "not even for emergency calls"는 TS 36.304 §5.3.1에 있습니다. 사업자가 어떤 때 barred를 쓰는지는 책과 이 절에 적혀 있지 않습니다. "자격의 문제와 셀의 문제"라는 구분과 "막는 것이 보호"라는 설명은 <b>이 노트의 공학적 해석</b>입니다. 더 깊게: <a class="xlink to-idle" href="../idle/u07-reservation-access.html#s2">🌙 Idle 노트 7.2절</a></p>
 </div>
 
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 막힌 셀을 300초 동안 잊기</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>단말의 <b>배터리와 시간</b>. 막힌 셀의 SI를 거듭 읽어도 얻는 것이 없습니다</div>
+  <div class="spare"><b>남는 것</b>"이 셀은 막혔다"를 잠깐 적어 둘 메모리</div>
+  <div class="tech"><b>맞바꾼 방법</b>기억에 <b>타이머</b>를 답니다. 풀렸다는 알림이 없어도 300초가 지나면 저절로 다시 봅니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-10">🧭 6.10절 Soft State</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>기억이 <b>낡을 수 있습니다</b>. 셀이 바로 풀려도 단말은 최대 300초 동안 그 셀을 후보에서 뺍니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>막힌 셀을 다시 확인하는 일</span><div class="g"><i style="--from:85%;--to:10%"></i></div></div>
+  <div class="spare"><span>막힌 셀을 적어 둔 메모리</span><div class="g"><i style="--from:0%;--to:10%"></i></div></div>
+  <div class="paid"><span>풀린 셀을 모르고 지나치는 시간 (최대 300초)</span><div class="g"><i style="--from:5%;--to:40%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 볼 때마다 다시 확인할 때 → 300초 동안 뺄 때. 길이는 예시입니다.</p>
+<p>300초는 두 손해 사이의 자리입니다. 짧으면 헛수고가 늘고, 길면 풀린 셀을 오래 놓칩니다. IDLE 단말에게 "풀렸다"고 따로 알려 줄 연결이 없으므로 타이머가 알맞습니다.</p>
+<p class="basis"><b>근거</b>: 300초 동안 후보에서 뺀다는 규칙은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=59">p.43–44</a>와 TS 36.304 §5.3.1에 있습니다. 왜 300초인지는 적혀 있지 않습니다. soft state로 읽은 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — "공사 중" 캠핑장과 "옆 칸으로 가도 되나요?"</span>
 <p>캠핑장 입구에 <b>"공사 중, 출입 금지"</b>(barred) 테이프가 있으면, 응급 상황이라도 그 캠핑장에는 들어가지 않습니다. 대신 표지판에 <b>"같은 단지의 다른 구역은 이용 가능"</b>(intraFreqReselection = allowed)이라고 적혀 있으면 옆 구역으로 갑니다. "단지 전체 이용 불가"(notAllowed)라면 <b>다른 단지</b>(다른 주파수)를 찾아야 합니다. 같은 단지에서 비켜서는 게 간섭 면에서 안 좋을 수 있어서, 망이 이 선택권을 쥐고 있습니다. 한 번 막힌 곳은 <b>5분</b>(300초) 동안 다시 시도하지 않습니다.</p>
 <p><b>"관계자 외 출입 금지"</b>(reserved)는 직원 출입증(AC 11, 15)이 있는 사람만 들어갑니다. 새 셀을 개통하기 전에 사업자가 시험하는 용도로 쓰입니다.</p>
@@ -1085,6 +1237,22 @@ Rn = Qmeas,n − <span class="h">Qoffset</span>    <span class="c">← 이웃 �
   <li>이름으로 IMSI 대신 S-TMSI를 주로 쓰는 것은 무엇을 지키려는 것일까요? PO의 위치를 IMSI로 계산하는 것과는 어떤 관계가 있을까요? (세대별 비교의 5G)</li>
 </ul>
 <p class="basis"><b>근거</b>: P-RNTI로 표시된 PDCCH를 PO에서만 보고, 자기 ID가 record에 있을 때만 호출로 본다는 점과 SI 변경 알림 같은 다른 쓰임이 있다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=60">p.44–45</a>에, eNB에 IDLE UE의 context가 없다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=43">p.27</a>에 있습니다. P-RNTI가 모든 단말에 공통인 고정값(FFFE)이라는 점은 TS 36.321 §7.1의 Table 7.1-1(<a href="../../specs/4G/ts_136321v101000p.pdf#page=46">PDF p.46</a>)에 있습니다. "셀이 준 번호가 없어서 공용 번호를 쓴다"는 추론, 세 관문이라는 정리, 헛깨기 설명은 <b>이 노트의 공학적 해석</b>입니다. 더 깊게: <a class="xlink to-idle" href="../idle/u09-broadcast-paging.html#s3">🌙 Idle 노트 9.3절</a></p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 착신을 조금 늦추고 나머지 시간을 자기</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>배터리</b>. 언제 불릴지 모른다고 수신기를 늘 켜 둘 수는 없습니다</div>
+  <div class="spare"><b>남는 것</b>착신이 1초쯤 늦어도 괜찮은 여유</div>
+  <div class="tech"><b>맞바꾼 방법</b>부르는 일을 <b>약속한 순간에 모읍니다</b>(DRX). 단말은 주기마다 PO 하나만 봅니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-5">🧭 6.5절 Batching</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>착신은 다음 PO까지 기다립니다. T = 128이면 <b>최대 약 1.28초</b>입니다. 또 부름이 좁은 순간에 모이므로 PO의 자리가 모자랄 수 있고, 망은 nB로 자리 수를 조절합니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>수신기를 켜는 시간 (1280 subframe → 1)</span><div class="g"><i style="--from:100%;--to:1%"></i></div></div>
+  <div class="paid"><span>착신이 기다리는 시간 (최대 1.28초)</span><div class="g"><i style="--from:0%;--to:50%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 늘 들을 때 → T = 128 frame(1.28초)마다 PO 하나. 첫 막대는 subframe 수만 센 비율이고, 실제로는 깨어나 동기를 맞추고 측정하는 시간이 더 듭니다. 둘째 막대의 길이는 기본 주기의 최댓값 2.56초(rf256)를 100%로 본 것입니다.</p>
+<p>T를 두 배로 늘리면 깨는 횟수는 절반이 되지만, 이미 거의 자고 있으므로 아끼는 양은 점점 작아집니다. 늦어지는 시간은 그대로 두 배가 됩니다. 그래서 주기를 끝없이 늘리지 않습니다.</p>
+<p class="basis"><b>근거</b>: DRX 주기마다 PO 하나만 본다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=60">p.44–45</a>에, T와 nB는 TS 36.304 §7.1에, 주기의 값(rf32~rf256)은 TS 36.331의 PCCH-Config에 있습니다. 지연과 배터리의 맞바꿈으로 본 것과 막대의 계산은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — "당신의 안내방송 시간은 매 정각 22분입니다"</span>
@@ -1159,7 +1327,7 @@ PagingRecord ::= <span class="k">SEQUENCE</span> {
   <tr><td><b>2G</b></td><td><a href="../../specs/2G/ts_143022v190100p.pdf#page=12">TS 43.022 §3.6</a></td><td><b>C1</b> (path loss criterion)</td><td>"C1 depends on 4 parameters: the received signal level; RXLEV_ACCESS_MIN; MS_TXPWR_MAX_CCH; the maximum power of the MS." 수신 세기, 최소 문턱, 셀 허용 최대 전력, 단말 최대 전력. <b>LTE S 기준의 네 재료(Qrxlevmeas, Qrxlevmin, P<sub>EMAX</sub>, P<sub>PowerClass</sub>)와 똑같습니다.</b> 품질 지표는 없고, 대신 paging 블록 디코딩 성공률로 간섭을 감시합니다.</td></tr>
   <tr><td><b>3G</b></td><td><a href="../../specs/3G/ts_125304v190100p.pdf#page=23">TS 25.304 §5.2.3.1.2</a></td><td><b>S</b> = Srxlev &gt; 0 AND <b>Squal &gt; 0</b> (FDD)</td><td>"Qqualmeas: … the quality of the received signal expressed in <b>CPICH Ec/N0</b>." 3G는 처음부터 품질(Ec/N0) 기준이 있었습니다.</td></tr>
   <tr><td><b>4G Rel-8</b></td><td>TS 36.304</td><td>S = <b>Srxlev &gt; 0만</b> (RSRP)</td><td>품질 기준이 <b>빠졌다가</b> …</td></tr>
-  <tr><td><b>4G Rel-9~</b></td><td><a href="../../specs/4G/ts_136304v100900p.pdf#page=18">TS 36.304 §5.2.3.2</a></td><td>S = Srxlev &gt; 0 AND <b>Squal &gt; 0</b> (RSRQ)</td><td>… <b>다시 추가</b>되었습니다(책 2.6.1). 실제 망에서 "RSRP는 좋은데 간섭이 심한" 셀 문제가 드러났기 때문입니다.</td></tr>
+  <tr><td><b>4G Rel-9~</b></td><td><a href="../../specs/4G/ts_136304v100900p.pdf#page=18">TS 36.304 §5.2.3.2</a></td><td>S = Srxlev &gt; 0 AND <b>Squal &gt; 0</b> (RSRQ)</td><td>… <b>다시 추가</b>되었습니다(책 2.6.1). RSRP는 높은데 간섭 때문에 RSRQ가 낮은 셀을 고르지 않게 하려는 것입니다(책 p.35).</td></tr>
   <tr><td><b>5G</b></td><td><a href="../../specs/5G/ts_138304v190300p.pdf#page=23">TS 38.304 §5.2.3.2</a></td><td>S = Srxlev &gt; 0 AND Squal &gt; 0 (SS-RSRP/RSRQ)</td><td>LTE 구조를 그대로 이어받았고, 측정 대상이 SSB(빔)로 바뀌었습니다.</td></tr>
 </table>
 <p><b>이야기로 읽기:</b> 2G의 C1부터 5G까지 "<b>내가 들을 수 있나</b>(수신 세기)"와 "<b>내 말이 닿나</b>(전력 보정)"라는 뼈대는 그대로입니다. 품질 지표는 3G에 있었고, LTE Rel-8에서 단순화하며 빠졌다가, Rel-9에서 다시 들어왔습니다. 진화가 항상 한 방향은 아니라는 좋은 사례입니다.</p>

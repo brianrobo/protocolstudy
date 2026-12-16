@@ -32,6 +32,7 @@
   <div class="legend">
     <span class="l-spec">📜 ① spec 원문과 풀이</span>
     <span class="l-why">🤔 왜 이렇게 만들었을까</span>
+    <span class="l-trade">⚖️ 무엇이 모자라서 무엇을 내줬나</span>
     <span class="l-analogy">🏕️ ② 일상 비유 + 삽화</span>
     <span class="l-book">📖 ③ 책에서는 어떻게 설명하나</span>
     <span class="l-ref">📚 ④ 관련 spec · 다른 세대 · 최신판</span>
@@ -91,6 +92,23 @@
   <li>사물인터넷 단말처럼 하루에 한 번만 보내는 기기라면, Idle 규칙에서 무엇을 더 줄이고 싶을까요? (힌트: 단원 10의 eDRX)</li>
 </ul>
 <p class="basis"><b>근거</b>: 배터리 절약이 RRC_IDLE의 목적이라는 점은 메인 책 p.27에 있습니다. 망이 Idle 단말의 위치를 Tracking Area 묶음으로만 안다는 점은 §4.1 c)에 있습니다. 표의 "망의 자원"과 "이동 시그널링", 그리고 "모두 같은 규칙으로"는 spec에 적힌 문장이 아니라 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 듣는 시간을 줄이고 기다림을 받는다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>배터리, 그리고 기지국이 단말마다 잡아 둘 무선 자원과 기억</div>
+  <div class="spare"><b>남는 것</b><b>기다려도 되는 시간</b>. 조용한 단말은 몇 초 늦게 불려도 괜찮습니다. 스스로 셀을 고를 계산 능력도 있습니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>하루의 대부분인 <b>조용한 시간</b>에 맞춰 설계하고, 드문 착신은 조금 느리게 처리합니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-6">🧭 6.6절 Locality와 Common Case</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>착신이 DRX cycle만큼 늦어지고, 망은 단말이 어느 셀에 있는지 모릅니다. 부담이 Paging으로 옮겨 갑니다(<a href="#s5">1.5절</a>, <a href="u09-broadcast-paging.html#s3">9.3절</a>)</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>수신기가 켜져 있는 시간</span><div class="g"><i style="--from:95%;--to:8%"></i></div></div>
+  <div class="spare"><span>단말이 혼자 하는 셀 판단</span><div class="g"><i style="--from:10%;--to:70%"></i></div></div>
+  <div class="paid"><span>착신이 기다리는 시간</span><div class="g"><i style="--from:4%;--to:50%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 길이는 예시입니다.</p>
+<p>기다림에는 한도가 있습니다. 방송되는 기본 paging cycle은 32, 64, 128, 256 radio frame 가운데 하나입니다. radio frame이 10 ms이므로 가장 길어도 2.56초입니다. <b>배터리와 지연을 바꾸는 이 저울은 Idle 전체에 깔려 있습니다.</b> 뒤의 단원에서는 같은 말을 되풀이하지 않고, 그 절만의 맞바꿈을 봅니다.</p>
+<p class="basis"><b>근거</b>: paging cycle의 네 값은 TS 36.331 v10.22.0 <a href="../../specs/4G/ts_136331v102200p.pdf#page=187">PDF p.187</a>의 defaultPagingCycle에 있습니다. RRC_IDLE이 배터리를 아끼려는 상태라는 점은 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=43">메인 책 p.27</a>에 있습니다. 무엇이 모자라고 남는지의 판단은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <!-- ============================ 1.1 ============================ -->
@@ -295,6 +313,23 @@ NOTE: When the UE is camped on or searching for a cell to camp on belonging to o
   <li>Acceptable cell에서 긴급 호가 아닌 일반 호까지 허용하면 누가 손해를 볼까요?</li>
 </ul>
 <p class="basis"><b>근거</b>: 각 낱말의 뜻은 §3.1의 정의 그대로입니다. "없다면 생기는 문제"는 정의에서 끌어낸 <b>이 노트의 해석</b>입니다. 실제 조건은 단원 2(§4.3)와 단원 7(§5.3)에서 원문으로 확인합니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 듣는 것은 공짜, 말하는 것은 비싸다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>접속이 몰릴 때 셀이 받아 줄 수 있는 <b>접속 시도의 수</b></div>
+  <div class="spare"><b>남는 것</b><b>방송</b>. 듣는 단말이 열 대든 천 대든 기지국이 쓰는 자원은 같습니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>Restricted cell은 듣기(camp)는 그대로 두고 말하기(접속 시도)만 줄입니다. 누가 물러설지는 <b>추첨</b>으로 정합니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-9">🧭 6.9절 Randomization</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>뽑히지 않은 단말은 기다려야 합니다. 등급 낱말이 늘어 단말이 따질 규칙도 많아집니다. 추첨의 값은 <a href="u07-reservation-access.html#s5">7.5절</a>에서 봅니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>한꺼번에 몰리는 접속 시도</span><div class="g"><i style="--from:95%;--to:35%"></i></div></div>
+  <div class="spare"><span>머무르며 방송을 듣는 단말</span><div class="g"><i style="--from:30%;--to:90%"></i></div></div>
+  <div class="paid"><span>접속하려다 기다리는 단말</span><div class="g"><i style="--from:5%;--to:40%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 길이는 예시입니다.</p>
+<p>셀을 통째로 막으면(Barred) 접속 시도는 확실히 줄지만, 듣는 단말까지 내보냅니다. 듣는 단말은 셀에 부담을 주지 않으므로 내보내서 얻는 것이 없습니다. 오히려 옆 셀이 붐빕니다.</p>
+<p class="basis"><b>근거</b>: Restricted cell이 "camp는 허용, access class가 막힌 단말의 접속 시도는 금지"라는 정의는 TS 36.304 §3.1에 있습니다. 추첨(access barring check)은 TS 36.331 §5.3.3.11에 있습니다. 듣기와 말하기의 값이 다르다는 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 캠핑장 입구의 팻말</span>
@@ -515,6 +550,22 @@ Registration is not performed by UEs only capable of services that need no regis
 <p class="basis"><b>근거</b>: 등록 조건과 "set of tracking areas"에 Paging을 보낸다는 점은 §4.1에 있습니다. 표의 많고 적음은 수치가 아니라 방향을 보인 <b>이 노트의 해석</b>입니다.</p>
 </div>
 
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 위치를 덜 알고, 부를 때 넓게 부른다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>단말이 위치를 알리는 신호. 한 번 알릴 때마다 연결을 맺어야 합니다</div>
+  <div class="spare"><b>남는 것</b>여러 셀의 Paging 자리. 단말을 부르는 일은 셀을 옮기는 일보다 드뭅니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>셀을 <b>지역으로 묶습니다</b>. 망은 지역만 알고, 그 안의 움직임은 몰라도 되게 합니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-7">🧭 6.7절 Hierarchy</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>전화 한 통에 지역의 모든 셀이 부릅니다. 지역을 키울수록 Paging이 새 bottleneck이 됩니다. 조절은 TAI list로 합니다(<a href="u08-ta-registration-csg.html#s3">8.3절</a>)</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>위치 신고 (5번 → 1번)</span><div class="g"><i style="--from:100%;--to:20%"></i></div></div>
+  <div class="paid"><span>한 번 부를 때의 셀 (1곳 → 3곳)</span><div class="g"><i style="--from:33%;--to:100%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 셀마다 신고할 때 → 지역으로 묶은 뒤. 숫자는 바로 위 움직이는 그림의 예이고, 실제 망의 값이 아닙니다.</p>
+<p>지역은 공짜로 커지지 않습니다. 신고를 줄인 몫이 Paging으로 나타납니다. 그래서 알맞은 크기는 <b>얼마나 자주 움직이는가</b>와 <b>얼마나 자주 불리는가</b>가 함께 정합니다. 자주 움직이고 드물게 불리는 단말에는 큰 지역이 이득입니다.</p>
+<p class="basis"><b>근거</b>: "the set of tracking areas"의 모든 셀에서 Paging을 보낸다는 것은 TS 36.304 §4.1 c)에 있습니다. 두 신호를 맞바꾼 것으로 읽는 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 여행 첫날부터 이동까지</span>
 <figure class="illu">
 <svg viewBox="0 0 760 210" font-family="Malgun Gothic, sans-serif" font-size="13">
@@ -621,6 +672,23 @@ e) It enables the UE to receive MBMS services.
   <li>이 상태에서도 단말은 원래 PLMN의 suitable cell을 계속 찾아야 합니다. 찾는 주기가 짧으면, 또는 길면 무엇이 문제일까요? (단원 4의 §5.2.9)</li>
 </ul>
 <p class="basis"><b>근거</b>: acceptable cell에서 긴급 호를 시도할 수 있다는 점은 §3.1에, 네 cause의 뜻은 TS 24.301 Annex A.1에 있습니다. "긴급 호 때문에 이 상태를 두었다"는 인과는 spec에 적힌 문장이 아니라 <b>이 노트의 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 급할 때의 시간을 평소에 벌어 둔다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>긴급 전화를 누른 <b>바로 그 순간의 시간</b></div>
+  <div class="spare"><b>남는 것</b>아무 일도 없는 평소의 시간, 그리고 남의 망 셀이 이미 쏘고 있는 전파</div>
+  <div class="tech"><b>맞바꾼 방법</b>셀 찾기를 급한 순간에서 <b>평소로 옮겨</b> 미리 해 둡니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-3">🧭 6.3절 Bottleneck</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>쓸 일이 없을지도 모르는 준비에 배터리가 듭니다. 내 망을 계속 다시 찾는 일도 생깁니다(<a href="u04-cell-selection.html#s9">4.9절</a>)</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>누른 뒤 셀을 찾는 시간</span><div class="g"><i style="--from:90%;--to:5%"></i></div></div>
+  <div class="spare"><span>평소에 미리 하는 셀 찾기</span><div class="g"><i style="--from:5%;--to:60%"></i></div></div>
+  <div class="paid"><span>서비스 없이 쓰는 배터리</span><div class="g"><i style="--from:8%;--to:45%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 길이는 예시입니다.</p>
+<p>일의 양은 줄지 않습니다. <b>하는 때</b>만 바뀝니다. 셀 찾기가 급한 길 위에 있으면 bottleneck이고, 평소에 해 두면 아닙니다. 1.0절에서는 시간을 내주고 배터리를 얻었는데, 여기서는 반대로 배터리를 내주고 시간을 얻습니다.</p>
+<p class="basis"><b>근거</b>: limited service로 들어가는 조건은 TS 36.304 §4.1에, acceptable cell에서 긴급 호를 시도할 수 있다는 것은 §3.1에 있습니다. 시간을 미리 벌어 둔다는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 텐트를 치는 이유, 그리고 "비상 야영"</span>

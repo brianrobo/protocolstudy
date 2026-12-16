@@ -34,6 +34,7 @@
   <div class="legend">
     <span class="l-book">📖 책 내용</span>
     <span class="l-why">🤔 왜 이렇게 만들었을까</span>
+    <span class="l-trade">⚖️ 무엇이 모자라서 무엇을 내줬나</span>
     <span class="l-analogy">🏠 일상 비유</span>
     <span class="l-ref">📚 다른 책</span>
     <span class="l-spec">📜 3GPP spec 확인</span>
@@ -106,6 +107,23 @@
 <p class="basis"><b>근거</b>: 책 1.4절 p.11(UMTS는 CS와 PS를 함께 지원해야 해서 패킷에 맞춘 최적화가 어려웠고, 새 시스템을 정의할 수밖에 없었다는 설명), p.14 Service 항목(회선교환을 지원하려면 정적 자원 예약 기능이 필요하다는 설명), 1.5.1절 p.15(Node B와 RNC 두 노드 때문에 RLC 왕복이 길다는 설명). CS fallback은 참고 B 1.5.1절 p.11에 나옵니다. 표의 "치른 값" 칸과 "덧대기로는 못 푼다"는 정리는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 비어 있는 자리를 남에게 빌려주기</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>무선 자원. 회선교환은 말이 끊긴 순간에도 자리를 붙잡고 있어서 남이 쓰지 못합니다</div>
+  <div class="spare"><b>남는 것</b>기지국의 계산 능력. 자리를 미리 떼어 두는 대신 그때그때 계산해서 나눠 줄 수 있습니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>전용 자리를 없애고 모두가 <b>한 통로를 나눠 씁니다</b>(패킷 전용) <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-4">🧭 6.4절 Multiplexing</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>자리가 보장되지 않으니 <b>몰리면 기다립니다</b>. 가장 아픈 쪽은 음성입니다. 그래서 ROHC(<a href="ch04-pdcp.html#s4-2">4.2절</a>)와 SPS(<a href="ch06-mac.html#s6-4-2">6.4.2절</a>)가 붙었습니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>비어 있는데 붙잡힌 무선 자원</span><div class="g"><i style="--from:80%;--to:15%"></i></div></div>
+  <div class="spare"><span>기지국이 하는 자원 배분 계산</span><div class="g"><i style="--from:20%;--to:70%"></i></div></div>
+  <div class="paid"><span>몰릴 때 기다리는 시간</span><div class="g"><i style="--from:5%;--to:35%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 회선교환 → 패킷 전용. 길이는 예시입니다.</p>
+<p>나눠 쓰기가 이득인 까닭은 모두가 같은 순간에 말하지 않기 때문입니다. 쉬는 사람의 자리를 말하는 사람이 씁니다. 이제 모자란 것은 자리 자체가 아니라 <b>"다음 1 ms를 누구에게 줄지" 잘 고르는 일</b>입니다. 이 일을 맡은 것이 6장의 scheduler입니다.</p>
+<p class="basis"><b>근거</b>: 회선교환에 정적 자원 예약이 필요하고, 패킷 전용 구조에서 VoIP를 받치려고 ROHC, SPS, TTI bundling을 넣었다는 내용은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=30">p.14</a>에 있습니다. 자원과 계산의 맞바꿈으로 본 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <!-- ============================ 1.1 ============================ -->
 <h2 id="s1-1"><span class="num">1.1</span>3GPP</h2>
 
@@ -156,6 +174,23 @@
   <li>옛 단말이 모르는 필드를 무시해도 안전하려면, 새 필드를 설계하는 쪽은 어떤 규칙을 지켜야 할까요?</li>
 </ul>
 <p class="basis"><b>근거</b>: 책 1.1절 p.4는 Release마다 기능이 쌓이고 하위 호환이 보장된다고, 곧 옛 Release의 단말이 새 Release의 망에서 동작하고 그 반대도 된다고 적습니다. 기존 필드를 두고 확장 필드를 덧붙이는 방식은 이 페이지 1.6절에서 TS 36.331의 UE-EUTRA-Capability로 확인한 것입니다. "같은 날 바꿀 수 없어서"라는 이유와 표는 책에 없는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 한날에 다 바꿀 수 없으니 bit로 갚기</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>모든 단말과 기지국을 <b>같은 날</b> 바꿀 시간과 돈</div>
+  <div class="spare"><b>남는 것</b>메시지의 빈 bit와 spec의 지면. 몇 칸 더 쓰는 값은 장비를 바꾸는 값보다 쌉니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>옛 필드는 그대로 두고, 미리 남겨 둔 고리에 <b>확장 필드를 덧붙입니다</b> <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-13">🧭 6.13절 Extensibility</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>메시지가 길어지고, 망은 "이 단말이 무엇을 아는가"를 <b>단말마다 묻고 기억</b>해야 합니다(<a href="ch03-rrc.html#s3-7">3.7절 UE Capability Transfer</a>)</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>새 기능을 켜려고 한꺼번에 바꿀 장비</span><div class="g"><i style="--from:95%;--to:10%"></i></div></div>
+  <div class="paid"><span>메시지와 spec의 길이</span><div class="g"><i style="--from:30%;--to:60%"></i></div></div>
+  <div class="paid"><span>망이 단말마다 기억할 능력 정보</span><div class="g"><i style="--from:10%;--to:50%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 형식을 새로 짤 때 → 확장 필드를 덧붙일 때. 길이는 예시입니다.</p>
+<p>고리는 처음 판을 만들 때 걸어 두어야 합니다. 이미 팔린 단말에는 나중에 걸 수 없습니다. Rel-8의 빈자리는 Rel-10을 위해 미리 치른 값입니다.</p>
+<p class="basis"><b>근거</b>: 하위 호환이 보장된다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=20">p.4</a>에, 확장 필드의 실제 모양(<code>ue-Category-v1020</code>)은 <a href="#s1-6">1.6절</a> spec 확인에 있습니다. 시간과 bit의 맞바꿈이라는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏠 일상 비유 — "USB 표준 협회"와 "스마트폰 OS 업데이트"</span>
@@ -233,6 +268,23 @@
   <li>eNB가 RNC 없이 혼자 판단하면 이웃 셀과의 간섭 조정은 누가 어떻게 해야 할까요? (15장 eICIC와 이어집니다.)</li>
 </ul>
 <p class="basis"><b>근거</b>: 책 1.2절 p.8(HSPA에서 MAC-hs를 Node B에 두어 빠른 스케줄링), 1.5.1절 p.15(Node B와 RNC 두 노드 때문에 RLC 왕복이 길어 재전송이 늦다, MME가 eNB에 보안 키를 준다), 1.4절 p.13(UMTS는 soft, LTE는 hard handover). soft handover에서 uplink를 RNC가 합친다는 내용은 참고 C 9장의 WCDMA soft handover 설명(Fig 9.14 부근)에 있습니다. eNB끼리 잇는 X2는 참고 B Fig 1.2(p.11)에 보입니다. "그래서 3G는 RNC를 두었다"는 연결과 표의 "치른 값" 칸은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 층 하나를 빼서 왕복 시간 사기</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>재전송과 자원 배분을 판단하러 RNC까지 다녀오는 <b>왕복 시간</b></div>
+  <div class="spare"><b>남는 것</b>기지국에 더 얹을 수 있는 처리 능력</div>
+  <div class="tech"><b>맞바꾼 방법</b>나무에서 <b>가운데 층을 빼고</b>, 이웃 기지국끼리는 X2라는 지름길을 놓습니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-7">🧭 6.7절 Hierarchy</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>위에서 내려다보는 곳이 없어졌습니다. 어려운 자리가 <b>셀과 셀 사이</b>로 옮겨 갑니다. Handover의 짧은 끊김은 <a href="ch03-rrc.html#s3-8">3.8절</a>과 <a href="ch04-pdcp.html#s4-6">4.6절</a>이 메웁니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>RLC 왕복 시간</span><div class="g"><i style="--from:90%;--to:30%"></i></div></div>
+  <div class="spare"><span>기지국 하나가 맡는 일</span><div class="g"><i style="--from:25%;--to:80%"></i></div></div>
+  <div class="paid"><span>이웃 기지국끼리 주고받는 신호</span><div class="g"><i style="--from:10%;--to:50%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 3G(Node B + RNC) → LTE(eNB). 왕복 시간은 위 그림의 예(같은 시간에 1번 → 3번)를 따랐고, 나머지 길이도 예시입니다.</p>
+<p>네트워크 공학 6.7절은 계층 구조의 약점으로 "잎과 잎 사이의 통신이 비싸다"를, 처방으로 "지름길"을 듭니다. 3G는 RNC라는 위층에서 이웃 기지국을 조정했고, LTE는 위층을 없애면서 지름길(X2)을 놓았습니다.</p>
+<p class="basis"><b>근거</b>: RNC에서 만든 RLC PDU가 Node B를 거치느라 왕복이 길다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=31">p.15</a>에 있습니다. 계층 하나를 빼고 지름길을 놓았다는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏠 일상 비유 ① — 회선교환 = "전세 낸 차선", 패킷교환 = "다 같이 쓰는 도로의 택배"</span>
@@ -374,6 +426,23 @@
 <p class="basis"><b>근거</b>: 책 1.3절 p.10–11(트래픽 증가, femto와 pico를 쓴 고밀도 배치, Wi-Fi offload, 사람이 움직이므로 cellular 망의 진화가 가장 중요하다는 말, M2M 트래픽의 증가). 셀이 작으면 Handover가 늘어난다는 점은 1.4절 Coverage 항목에 있습니다. "세 가지의 곱"으로 푼 설명과 출력을 키울 때의 간섭 이야기는 책에 없는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 살 수 없는 주파수를 살 수 있는 장비로</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>주파수 폭</b>. 나라가 나눠 주는 한정된 자원이라 마음대로 늘릴 수 없습니다</div>
+  <div class="spare"><b>남는 것</b>돈으로 늘릴 수 있는 것. 기지국 장비와 설치 장소입니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>같은 주파수를 <b>장소를 바꿔 여러 번</b> 씁니다. 돈과 공간을 내고 대역을 얻습니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-2">🧭 6.2절 자원과 제약</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>셀 경계가 늘어납니다. 이제 모자란 것은 <b>경계에서의 품질</b>입니다. 간섭은 15장 eICIC가, 잦은 이동은 <a href="ch02-idle-mode.html#s2-7">2.7절</a>과 <a href="ch03-rrc.html#s3-8">3.8절</a>이 다룹니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>셀 하나를 나눠 쓰는 사람 (12명 → 3명)</span><div class="g"><i style="--from:100%;--to:25%"></i></div></div>
+  <div class="spare"><span>기지국 수 (1개 → 4개)</span><div class="g"><i style="--from:25%;--to:100%"></i></div></div>
+  <div class="paid"><span>경계를 넘는 횟수</span><div class="g"><i style="--from:20%;--to:50%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 큰 셀 하나 → 작은 셀 넷. 앞의 두 막대는 위 그림의 예를 그대로 옮긴 비율이고, 셋째 막대의 길이는 예시입니다.</p>
+<p>이 맞바꿈은 끝없이 되지 않습니다. 셀이 작아질수록 간섭과 이동 신호가 먼저 한도에 닿습니다. 그때부터는 기지국을 더 놓아도 얻는 것이 줄어듭니다.</p>
+<p class="basis"><b>근거</b>: 소형 셀 고밀도 배치는 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=26">p.10–11</a>에, 셀이 작으면 Handover가 늘어난다는 점은 1.4절 Coverage 항목에 있습니다. 돈과 주파수의 맞바꿈이라는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <!-- ============================ 1.4 ============================ -->
 <h2 id="s1-4"><span class="num">1.4</span>LTE 요구사항</h2>
 
@@ -427,6 +496,23 @@
   <li>100 ms를 맞추려면 연결 설정 때 오가는 메시지 수와 거치는 노드 수는 어떻게 되어야 할까요? (1.5.1절의 노드 구성과 이어집니다.)</li>
 </ul>
 <p class="basis"><b>근거</b>: 책 1.4절 p.11–12(5 ms는 이미 연결된 상태에서 첫 전송이 성공하고 자원이 바로 주어질 때의 값, 100 ms는 RRC_IDLE에서 RRC_CONNECTED로 가는 시간, 낮은 지연은 단말 전력을 더 쓴다, RRC_CONNECTED를 오래 유지하면 측정과 시그널링과 망 관리가 더 든다), p.13(음성 codec은 20 ms마다 패킷을 만든다). "짧게 쓰고 오래 쉬므로 설정 시간이 체감을 좌우한다"는 설명과 표는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 배터리를 아끼고 재접속 신호를 더 내기</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>단말 <b>배터리</b>와, 망이 동시에 붙잡고 있을 수 있는 연결의 수</div>
+  <div class="spare"><b>남는 것</b>사용자가 눈치채지 못할 만큼의 짧은 시간</div>
+  <div class="tech"><b>맞바꾼 방법</b>패킷 서비스에서 <b>흔한 경우는 쉬는 시간</b>입니다. 쉬는 쪽을 싸게 만들고, 다시 시작하는 쪽이 값을 냅니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-6">🧭 6.6절 Common Case</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>다시 쓸 때마다 연결 설정 신호가 듭니다. 짧게 자주 쓰는 앱이 많아지면 <b>시그널링 처리</b>가 새 bottleneck이 됩니다. 뒤에 나온 답이 <a href="#gen">RRC_INACTIVE</a>입니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>쉬는 동안 쓰는 배터리</span><div class="g"><i style="--from:85%;--to:15%"></i></div></div>
+  <div class="spare"><span>다시 시작할 때 기다리는 시간 (목표 100 ms 미만)</span><div class="g"><i style="--from:2%;--to:12%"></i></div></div>
+  <div class="paid"><span>연결을 다시 맺는 신호</span><div class="g"><i style="--from:10%;--to:55%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 연결을 계속 붙잡을 때 → 쉬면 IDLE로 내릴 때. 길이는 예시입니다.</p>
+<p>100 ms라는 요구는 이 맞바꿈의 <b>값을 미리 묶어 둔 것</b>으로 읽을 수 있습니다. 돌아오는 값이 이보다 비싸면 망은 단말을 IDLE로 내리기를 꺼리게 되고, 배터리 이득도 사라집니다.</p>
+<p class="basis"><b>근거</b>: 100 ms가 RRC_IDLE에서 RRC_CONNECTED로 가는 시간이고, 낮은 지연이 단말 전력을 더 쓴다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=27">p.11–12</a>에 있습니다. 시그널링이 새 bottleneck이 된다는 설명과 RRC_INACTIVE를 그 답으로 이은 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏠 일상 비유 — Soft vs Hard Handover = "구름사다리 건너기"</span>
@@ -525,6 +611,23 @@
   <li>IDLE 단말에게 데이터가 오면 S-GW는 패킷을 잠시 보관하고 MME가 Paging을 시작합니다. 두 장비가 나뉘어 있으므로 이 순간에 꼭 있어야 하는 것은 무엇일까요?</li>
 </ul>
 <p class="basis"><b>근거</b>: 책 1.5.1절 p.14–17(MME는 UE와 시그널링을 주고받는 코어의 중심 노드, S-GW는 mobility anchor이자 사용자 데이터의 통로, S1은 S1-MME와 S1-U 두 갈래), 1.3절 p.11(M2M 통신의 증가). 3G에서 control plane과 user plane이 모두 SGSN을 지나는 구조와, HSPA 이후 direct tunnel이 선택 사항으로 들어온 것은 참고 B 1.5.1절 Fig 1.1(p.10)에 있습니다. S11은 참고 B Fig 1.2(p.11)에 보입니다. "따로 늘릴 수 있도록 나눴다"는 이유와 표는 책에 없는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 장비 값을 아끼고 장비 사이의 대화를 늘리기</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>처리 능력을 <b>필요한 쪽만 골라 늘릴 방법</b>. 한 장비에 묶여 있으면 한쪽만 모자라도 통째로 사야 합니다</div>
+  <div class="spare"><b>남는 것</b>코어 장비끼리 잇는 유선 구간. 무선보다 훨씬 여유가 있습니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>판단하는 길(MME)과 나르는 길(S-GW)을 <b>따로 둡니다</b> <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-12">🧭 6.12절 Data · Control</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b><b>아는 곳과 가진 곳이 갈라집니다</b>. IDLE 단말에게 온 패킷은 S-GW에 있는데, 단말이 있는 곳은 MME가 압니다. 첫 패킷은 두 장비가 말을 맞추고 Paging이 끝날 때까지 기다립니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>한쪽만 모자랄 때 함께 사야 하는 능력</span><div class="g"><i style="--from:80%;--to:10%"></i></div></div>
+  <div class="spare"><span>장비 사이(S11)의 메시지</span><div class="g"><i style="--from:5%;--to:45%"></i></div></div>
+  <div class="paid"><span>IDLE 단말의 첫 패킷이 기다리는 일</span><div class="g"><i style="--from:20%;--to:35%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 한 장비 → MME와 S-GW. 길이는 예시입니다.</p>
+<p>연결 중에는 이 값이 거의 보이지 않습니다. 길이 한 번 놓이면 데이터는 MME를 거치지 않고 흐르기 때문입니다. 값은 길을 <b>놓거나 바꿀 때만</b> 치릅니다.</p>
+<p class="basis"><b>근거</b>: S-GW가 IDLE 단말의 데이터를 잠시 보관하고 MME가 Paging을 맡는다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=31">p.15–17</a>에 있습니다. 유선 구간에 여유가 있다는 판단과 첫 패킷의 대기를 값으로 본 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏠 일상 비유 — EPS = "택배 회사"</span>
@@ -677,6 +780,23 @@
   <li>QCI 표에 없는 새로운 성격의 서비스가 나오면 어떻게 해야 할까요? 번호 표를 늘리는 것과 파라미터를 직접 보내는 것 중 어느 쪽이 나을까요?</li>
 </ul>
 <p class="basis"><b>근거</b>: 책 1.5.2절 p.18(서비스마다 요구가 달라 흐름을 서로 다른 bearer에 싣는다, bearer는 QoS 제어의 단위), 1.5.1절 p.17(eNB의 Radio admission control). DRB 하나에 설정이 묶여 있다는 점과 최대 11개라는 점은 이 페이지의 TS 36.331 §6.3.2 확인에 있습니다. 망이 QoS를 정한다는 점은 참고 A 1.6절에서 본 내용입니다. "패킷 표시만으로는 안 되는 이유"를 정리한 표는 책과 spec에 없는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 설명 대신 번호 하나 보내기</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>통로를 만들 때마다 품질을 설명할 <b>시그널링 bit와 시간</b></div>
+  <div class="spare"><b>남는 것</b>장비마다 넣어 둘 수 있는 표. 한 번 외워 두면 계속 씁니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>Priority, PDB, PELR 같은 값 대신 <b>QCI라는 이름</b>만 보내고, 뜻은 각자의 표에서 찾습니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-8">🧭 6.8절 Binding과 Indirection</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>표에 없는 성격은 <b>말할 수 없습니다</b>. 새 서비스가 나오면 표부터 고쳐야 합니다. 통로 수도 단말마다 DRB 11개가 한도라, 흐름을 묶어야 합니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>품질을 알리는 데 드는 값의 수 (네 가지 → 번호 1개)</span><div class="g"><i style="--from:100%;--to:25%"></i></div></div>
+  <div class="spare"><span>장비가 미리 외워 둔 표</span><div class="g"><i style="--from:10%;--to:60%"></i></div></div>
+  <div class="paid"><span>표에 없는 요구를 맞추기 어려움</span><div class="g"><i style="--from:10%;--to:50%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 특성을 모두 보낼 때 → QCI만 보낼 때. 첫 막대는 Resource Type, Priority, PDB, PELR 네 가지를 번호 하나로 줄인 비율이고, 나머지 길이는 예시입니다.</p>
+<p>아래 spec 확인 ②에서 QCI는 octet 하나입니다. 다만 GBR Bearer는 속도(MBR, GBR)를 숫자로 따로 붙입니다. 성격은 몇 가지로 묶이지만 속도는 서비스마다 달라서 표에 담기 어렵기 때문으로 읽을 수 있습니다.</p>
+<p class="basis"><b>근거</b>: QCI와 네 특성은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=34">p.18–21</a>에, octet 배치는 TS 24.301 §9.9.4.3에, 최대 11개는 TS 36.331의 maxDRB에 있습니다. 이름과 표의 맞바꿈이라는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏠 일상 비유 — Bearer = "택배 배송 등급", Bearer 계층 = "구간별 운송 수단"</span>
@@ -834,6 +954,23 @@ maxDRB <span class="k">INTEGER</span> ::= 11   <span class="c">-- Maximum number
 <p class="basis"><b>근거</b>: 계층별 역할은 책 1.5.3절 p.21–24에 있습니다. TS 36.323 v10.3.0 §4.2.1(<a href="../../specs/4G/ts_136323v100300p.pdf#page=9">PDF p.9</a>)은 RB마다 PDCP entity가 하나이고 각 PDCP entity가 RLC entity 하나 또는 둘(방향별)과 이어진다고 적습니다. TS 36.321 v10.10.0 §4.2.1(<a href="../../specs/4G/ts_136321v101000p.pdf#page=9">PDF p.9</a>)은 MAC entity를 UE에 하나, E-UTRAN에 하나로 정의합니다. MAC-hs 이야기는 책 1.2절 p.8입니다. "개수와 단위가 달라서 나눴다"는 설명과 "치른 값"은 책과 spec에 없는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 마지막 순간에 할 일을 줄이기</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>얼마나 보낼지 정해진 뒤 <b>실제로 보내기까지의 짧은 시간</b></div>
+  <div class="spare"><b>남는 것</b>그 앞의 기다리는 시간과 메모리</div>
+  <div class="tech"><b>맞바꾼 방법</b>크기를 몰라도 되는 일(PDCP)과 알아야 하는 일(RLC, MAC)을 <b>다른 단계로</b> 나눕니다. 앞 단계는 미리 해 둘 수 있습니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-5">🧭 6.5절 Pipelining</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>계층마다 header와 번호가 붙습니다. 그리고 <b>RLC의 자르고 잇기</b>는 여전히 마지막 순간에 남습니다. 5G는 여기서 잇기(concatenation)를 없앱니다(<a href="ch05-rlc.html#s5-2">5.2절</a>)</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>크기가 정해진 뒤에 몰리는 일</span><div class="g"><i style="--from:90%;--to:50%"></i></div></div>
+  <div class="spare"><span>미리 만들어 쌓아 두는 메모리</span><div class="g"><i style="--from:15%;--to:45%"></i></div></div>
+  <div class="paid"><span>패킷에 붙는 header와 번호</span><div class="g"><i style="--from:20%;--to:40%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 한 계층이 다 할 때 → 셋으로 나눌 때. 길이는 예시입니다.</p>
+<p>header 압축과 암호화는 IP 패킷 하나만 있으면 할 수 있습니다. 자르기는 MAC이 허락한 크기를 알아야 합니다. 경계가 이 자리에 있어서 공장의 조립 라인처럼 앞일을 먼저 끝내 둘 수 있습니다.</p>
+<p class="basis"><b>근거</b>: 계층별 역할은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=37">p.21–24</a>에 있습니다. 단말이 PDCP 일을 실제로 미리 하는지는 구현에 달려 있고 spec이 시키는 것은 아닙니다. 시간의 맞바꿈으로 본 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">🏠 일상 비유 — 프로토콜 스택 = "택배 포장 라인"</span>
 <figure class="illu">
 <svg viewBox="0 0 760 360" font-family="Malgun Gothic, sans-serif" font-size="13">
@@ -961,6 +1098,22 @@ maxDRB <span class="k">INTEGER</span> ::= 11   <span class="c">-- Maximum number
   <li>Category의 값이 최소 요구치가 아니라 "평균 성능"이었다면 eNB는 그 숫자를 믿고 자원을 줄 수 있을까요?</li>
 </ul>
 <p class="basis"><b>근거</b>: 책 1.6절 p.24–25(eNB가 단말 능력을 알아야 하는 이유, 수천 가지 조합 대신 category, 표의 값은 최소 요구치). TS 36.306 v10.15.0 §4.1(<a href="../../specs/4G/ts_136306v101500p.pdf#page=10">PDF p.10</a>)의 표가 TTI당 transport block bits와 soft channel bits로 Category를 정의합니다. §4.2.1.3(<a href="../../specs/4G/ts_136306v101500p.pdf#page=11">PDF p.11</a>)은 soft channel bits를 HARQ 처리에 쓸 수 있는 총량이라고 적습니다. "scheduler의 단위라서 그렇게 적는다"는 설명, 메모리와 단말 값의 관계, 시험 이야기는 spec에 없는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 메모리를 내고 전파를 아끼기</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>무선 자원</b>. 틀린 블록을 버리면 이미 쓴 전파가 헛일이 됩니다</div>
+  <div class="spare"><b>남는 것</b>단말의 메모리</div>
+  <div class="tech"><b>맞바꾼 방법</b>틀린 블록을 보관했다가 재전송과 합칩니다. Category는 처리 속도와 메모리를 <b>한 번호로 묶어</b> 한쪽만 모자라지 않게 합니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-3">🧭 6.3절 Bottleneck</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>빠른 단말일수록 <b>메모리</b>가 새 bottleneck이 됩니다. Cat 2와 Cat 3은 메모리가 같은데 한 TTI에 받는 양은 두 배입니다. 합치는 방법은 <a href="ch06-mac.html#s6-8">6.8절 HARQ</a>에 있습니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>재전송 때 헛일이 되는 전파</span><div class="g"><i style="--from:80%;--to:25%"></i></div></div>
+  <div class="spare"><span>단말이 갖춰야 할 메모리</span><div class="g"><i style="--from:10%;--to:60%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 틀린 블록을 버릴 때 → 보관했다가 합칠 때. 길이는 예시입니다.</p>
+<p>표로 나눠 보면 값이 보입니다. soft channel bits ÷ TTI당 DL bits는 Cat 2가 1 237 248 ÷ 51 024 ≈ <b>24</b>, Cat 3이 1 237 248 ÷ 102 048 ≈ <b>12</b>입니다. Cat 4와 Cat 5도 약 12입니다. 속도를 두 배로 올리면서 bit 하나에 돌아가는 보관 자리는 절반으로 줄였습니다.</p>
+<p class="basis"><b>근거</b>: 표의 값은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=40">p.24–25</a>와 TS 36.306 v10.15.0 §4.1(<a href="../../specs/4G/ts_136306v101500p.pdf#page=10">PDF p.10</a>)에 있습니다. 나눗셈과 "메모리로 전파를 아낀다"는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏠 일상 비유 — UE Category = "옷 사이즈 S / M / L / XL"</span>

@@ -31,6 +31,7 @@
   <div class="legend">
     <span class="l-spec">📜 ① spec 원문과 풀이</span>
     <span class="l-why">🤔 왜 이렇게 만들었을까</span>
+    <span class="l-trade">⚖️ 무엇이 모자라서 무엇을 내줬나</span>
     <span class="l-analogy">🏕️ ② 일상 비유 + 삽화</span>
     <span class="l-book">📖 ③ 책에서는 어떻게 설명하나</span>
     <span class="l-ref">📚 ④ 관련 spec · 다른 세대 · 최신판</span>
@@ -136,6 +137,23 @@ PLMN-IdentityInfo ::=   <span class="k">SEQUENCE</span> {
   <li>셀 하나가 PLMN을 여섯 개까지 방송할 수 있게 한 것은 어떤 사업 형태를 위한 것일까요? 그때 셀 예약 표시가 PLMN마다 따로 있어야 하는 까닭은 무엇일까요? (단원 7)</li>
 </ul>
 <p class="basis"><b>근거</b>: 선택은 NAS가 하고 AS는 찾아서 보고한다는 분담은 §5.1, §5.1.2.1과 §4.2 Table 1에 있습니다. NAS가 SIM의 정보("Forbidden PLMNs", selector 파일 등)를 쓴다는 것은 TS 23.122 §4.4.3에 있습니다. "전파가 아니라 계약이 정한다"와 표의 세 가지 문제는 spec에 적힌 문장이 아니라 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — RAT마다 다른 것을 한 꼴로 바꿔 올린다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>규칙을 서로 맞추는 수고. RAT마다 고르는 규칙을 두면 RAT가 늘 때마다 모두 다시 맞춰야 합니다</div>
+  <div class="spare"><b>남는 것</b>단말 안의 층 사이 신호. 전파를 쓰지 않으므로 쌉니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>전파의 사실을 <b>PLMN identity와 "high quality인가"</b>라는 이름으로 바꿔 올립니다. NAS는 RAT를 몰라도 고를 수 있습니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-8">🧭 6.8절 Binding과 Indirection</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>바꾸는 동안 자세한 값이 사라집니다. NAS는 잘 들리는 망끼리 어느 쪽이 더 나은지 모릅니다. 무엇을 버릴지가 새 고민입니다(<a href="#s2">3.2절</a>)</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>맞춰야 할 선택 규칙 (4벌 → 1벌)</span><div class="g"><i style="--from:100%;--to:25%"></i></div></div>
+  <div class="spare"><span>층 사이에 오가는 보고</span><div class="g"><i style="--from:10%;--to:50%"></i></div></div>
+  <div class="paid"><span>보고하면서 버려지는 정보</span><div class="g"><i style="--from:5%;--to:40%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: RAT마다 고를 때 → NAS가 한 번에 고를 때. 4벌은 §5.1.2.2~§5.1.2.5의 네 RAT를 센 것이고, 나머지 길이는 예시입니다.</p>
+<p>이 값은 뒤에 돌려받습니다. 최신판에 NR이 더해질 때 §5.1.2.6은 "TS 38.304를 보라"는 한 문장이면 됐고, i)~v)의 순서는 그대로였습니다(<a href="#gen">비교 절</a>).</p>
+<p class="basis"><b>근거</b>: RAT별 절은 TS 36.304 §5.1.2.2~§5.1.2.5에, NR 절은 v19.3.0 §5.1.2.6에 있습니다. 복잡도를 줄이려고 정보를 내줬다는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 간판에 회사 이름이 여러 개 적힌 캠핑장</span>
@@ -303,6 +321,23 @@ Found PLMNs that do not satisfy the high quality criterion, but for which the UE
 <p class="basis"><b>근거</b>: strongest cell만 읽는다는 것, −110 dBm, 값 없이 보고한다는 것은 §5.1.2.2에 있습니다. high quality PLMN을 무작위 순서로 고른다는 것은 TS 23.122 §4.4.3.1.1 iv)에 있습니다. 탐색 시간, 간섭, 사업자 사이의 공정성에 관한 설명은 spec에 없는 <b>이 노트의 공학적 해석</b>입니다. −110이라는 숫자가 어떻게 정해졌는지는 이 노트가 가진 문서에서 찾지 못했습니다.</p>
 </div>
 
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 빠짐없이 보기를 포기하고 빨리 끝낸다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>서비스가 뜰 때까지의 시간. 셀을 하나 읽을 때마다 방송 차례를 <b>기다려야</b> 합니다</div>
+  <div class="spare"><b>남는 것</b>완전함. 주파수마다 쓸 만한 셀을 하나 알면 대개 충분합니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>시간을 가장 많이 먹는 "System Information 읽기"를 <b>주파수마다 한 번</b>으로 묶습니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-3">🧭 6.3절 Bottleneck</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>둘째로 센 셀만 방송하는 PLMN은 놓칩니다. 부담이 사업자의 주파수 배치로 옮겨 갑니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>읽는 셀 (12개 → 4개)</span><div class="g"><i style="--from:100%;--to:33%"></i></div></div>
+  <div class="spare"><span>읽지 않고 넘어가는 셀 (0개 → 8개)</span><div class="g"><i style="--from:0%;--to:67%"></i></div></div>
+  <div class="paid"><span>PLMN을 놓칠 위험</span><div class="g"><i style="--from:2%;--to:20%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 모든 셀을 읽기 → strongest cell만 읽기. 셀 수는 위 움직이는 그림의 예이고, 마지막 막대는 예시입니다.</p>
+<p>왜 읽기가 bottleneck일까요? PLMN 목록은 SIB1에 있고, SIB1은 짝수 번호 radio frame에서만 나옵니다. 곧 <b>20 ms에 한 번</b>입니다. 한 번에 해독하지 못하면 다음 차례를 또 기다립니다. 단말의 계산이 아무리 빨라도 이 기다림은 줄지 않으므로, 읽는 횟수를 줄이는 수밖에 없습니다.</p>
+<p class="basis"><b>근거</b>: strongest cell만 읽는다는 것은 TS 36.304 §5.1.2.2에, SIB1의 방송 시각(80 ms 주기, SFN mod 2 = 0마다 반복)은 TS 36.331 v10.22.0 §5.2.1.2 <a href="../../specs/4G/ts_136331v102200p.pdf#page=25">PDF p.25</a>에 있습니다. 읽기가 bottleneck이라는 판단은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 길마다 가장 잘 보이는 간판 하나만 읽기</span>
 <p>답사팀은 갈 수 있는 <b>모든 길</b>(RF channel)을 한 번씩 지나갑니다. 길마다 <b>가장 잘 보이는 간판 하나</b>(strongest cell)만 읽습니다. 간판이 <b>또렷하면</b>(RSRP ≥ −110 dBm) "A사, 또렷함"이라고만 적습니다. <b>흐릿하면</b> "C사, 밝기 −118"처럼 숫자를 적습니다. 간판이 있어도 글자를 읽지 못했으면 적을 것이 없습니다.</p>
 <figure class="illu">
@@ -452,6 +487,23 @@ If a CSG ID is provided by NAS as part of PLMN selection, the UE shall search fo
   <li>수동으로 고른 CSG의 셀을 벗어났을 때 AS가 조용히 다른 셀로 옮기지 않고 NAS에 알려야 하는 까닭은 무엇일까요? (단원 8)</li>
 </ul>
 <p class="basis"><b>근거</b>: shall과 may의 구분, stored information의 예(carrier frequencies, cell parameters), NAS의 요청으로 멈출 수 있다는 것은 §5.1.2.2에 있습니다. "결과는 규격으로, 방법은 구현으로"라는 설명과 표의 오른쪽 칸은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 지난번 주파수를 기억해 둔다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>탐색 시간. 지원하는 band와 RAT가 늘수록 훑을 주파수가 늘어납니다</div>
+  <div class="spare"><b>남는 것</b>메모리 몇 칸. 주파수 번호를 적어 두는 데에는 거의 들지 않습니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>"지난번에 있던 곳에 또 있을 것이다"에 기대어 <b>적어 둔 주파수부터</b> 봅니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-6">🧭 6.6절 Locality와 Common Case</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>어긋나면 적어 둔 곳을 본 시간만큼 오히려 늦습니다. 또 "may"라서 빠르기가 단말마다 다릅니다. 전체 탐색이라는 바닥 동작도 계속 갖고 있어야 합니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>훑는 주파수 (6칸 → 1칸)</span><div class="g"><i style="--from:100%;--to:17%"></i></div></div>
+  <div class="spare"><span>기억해 둔 주파수</span><div class="g"><i style="--from:0%;--to:20%"></i></div></div>
+  <div class="paid"><span>기억이 틀렸을 때 (6칸 → 7칸)</span><div class="g"><i style="--from:86%;--to:100%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 기억 없이 훑기 → 기억부터 보기. 6칸과 1칸은 위 움직이는 그림의 예이고, 7칸은 틀린 주파수를 하나 먼저 본 뒤 여섯 칸을 다 훑는다고 친 계산입니다.</p>
+<p>이 예에서 맞으면 다섯 칸을 벌고, 틀리면 한 칸을 잃습니다. 여섯 번에 한 번만 맞아도 본전인 셈이라 대부분의 경우 이득입니다. 전원을 켜면 지난번 PLMN부터 시도하는 <a href="#s4">3.4절</a>의 규칙도 같은 맞바꿈입니다.</p>
+<p class="basis"><b>근거</b>: "may optimise PLMN search by using stored information"은 TS 36.304 §5.1.2.2에 있습니다. 칸 수의 셈과 locality로 읽는 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — "그만 찾아도 됩니다"와 지난 여행의 메모</span>
@@ -733,6 +785,23 @@ If the user does not select a PLMN, the selected PLMN shall be the one that was 
 <p class="basis"><b>근거</b>: 다섯 순서와 "in random order", 요구사항 d)는 TS 23.122 §4.4.3.1.1에, 수동 선택 때 forbidden 목록을 무시한다는 것은 §4.4.3.1.2에, 수동 선택 뒤 등록에 성공하면 forbidden PLMNs에서 빠진다는 것은 §3.1에 있습니다. 표의 "이 자리에 있는 까닭", 쏠림 방지, "기록을 고칠 길"이라는 설명은 spec에 적혀 있지 않은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 모를 때는 주사위를 던진다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>고를 근거. 목록에 없는 망들은 어느 쪽이 나은지 단말이 모릅니다. 모두 같은 규칙으로 고르면 <b>한 망에 몰립니다</b></div>
+  <div class="spare"><b>남는 것</b>"아무 데나 괜찮다"는 여유. high quality인 망은 모두 쓸 만합니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>쓸 만한 망 사이의 동점을 <b>무작위</b>로 풉니다(iv의 "in random order") <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-9">🧭 6.9절 Randomization</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>결과를 미리 알 수 없습니다. 같은 자리의 두 단말이 다른 망에 붙고, 등록이 거절될 망을 먼저 뽑을 수도 있습니다. 거절되면 다음 망을 또 시도해야 합니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>가장 센 망 하나에 몰리는 단말</span><div class="g"><i style="--from:90%;--to:35%"></i></div></div>
+  <div class="spare"><span>쓸 만한 망들이 단말을 나눠 받는 정도</span><div class="g"><i style="--from:10%;--to:65%"></i></div></div>
+  <div class="paid"><span>결과를 예측하기 어려움</span><div class="g"><i style="--from:5%;--to:55%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 가장 센 망을 고를 때 → 무작위로 고를 때. 길이는 예시입니다.</p>
+<p>주사위는 <b>맨 뒤에서만</b> 던집니다. 홈 망, 사용자 목록, 사업자 목록이라는 근거가 있으면 그것을 씁니다. 겨우 잡히는 망들(v) 사이에서도 던지지 않습니다. 거기서는 몇 dB의 차이가 통신이 되느냐를 가르므로 신호 품질이 다시 쓸모 있는 근거가 됩니다.</p>
+<p class="basis"><b>근거</b>: iv)의 "in random order"와 v)의 "in order of decreasing signal quality"는 TS 23.122 v10.5.0 §4.4.3.1.1 <a href="../../specs/4G/ts_123122v100500p.pdf#page=20">PDF p.20</a>에 있습니다. 무작위로 둔 까닭은 spec에 적혀 있지 않습니다. 쏠림을 막는다는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 순서표대로 문을 두드리기</span>
 <p>답사팀의 보고서(왼쪽)를 받은 본사 담당은 <b>순서표</b>(오른쪽)를 위에서부터 내려가며 "보고서에 있는가, 출입 거절당한 곳은 아닌가"를 따집니다. 맞는 곳이 나오면 그 회사에 가입 신청(registration)을 해 봅니다.</p>
 <figure class="illu">
@@ -902,6 +971,22 @@ otherwise, any PLMN with same MCC as the one of the current VPLMN itself.
   <li>주기적 탐색으로 찾은 더 높은 순위 PLMN의 셀이 겨우 잡히는 세기라면, 옮겼다가 곧 되돌아오는 일이 생길 수 있습니다. 셀 선택의 S 기준은 이것을 어떻게 막을까요? (단원 4의 Qrxlevminoffset)</li>
 </ul>
 <p class="basis"><b>근거</b>: 조건 a)~h), T의 범위와 기본값, Annex B의 "networks in North America"는 TS 23.122 v10.5.0 §4.4.3.3.1과 Annex B에, IoT 단말의 T는 v19.7.0 §4.4.3.3.1.1에 있습니다. RRC_IDLE의 목적이 배터리 절약이라는 점은 메인 책 p.27에 있습니다. 재선택이 selected PLMN과 equivalent PLMN 안에서 일어난다는 것은 36.304의 suitable cell 정의(§4.3, 단원 2)에 바탕을 둔 설명입니다. 표의 "줄이려는 비용"과 "눌러앉는다"는 설명은 spec에 적힌 이유가 아니라 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 탐색 횟수와 홈으로 돌아오는 시간</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>다른 주파수와 RAT까지 훑는 탐색의 값. 한 번 한 번이 비쌉니다</div>
+  <div class="spare"><b>남는 것</b>로밍 망에서 <b>조금 더 머물러도 되는 시간</b>. 서비스는 그동안에도 됩니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>주기 T를 <b>돌릴 수 있는 손잡이</b>로 만들어 SIM에 둡니다. 저울의 눈금을 홈 사업자가 고릅니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-13">🧭 6.13절 Extensibility와 튜닝</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>홈 망이 잡혀도 길게는 T만큼 로밍 망에 남습니다. 그동안의 로밍 비용이 새로 치르는 값입니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>하루 탐색 횟수 (240번 → 24번)</span><div class="g"><i style="--from:100%;--to:10%"></i></div></div>
+  <div class="paid"><span>홈 망을 알아채기까지 (최대 6분 → 60분)</span><div class="g"><i style="--from:10%;--to:100%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: T가 가장 짧은 6분일 때 → 기본값 60분일 때. 하루 1440분을 T로 나눈 값이고, 하루 내내 로밍 중이며 Idle이라고 쳤습니다.</p>
+<p>두 막대는 <b>정확히 반대로</b> 움직입니다. 횟수를 10분의 1로 줄이면 기다림은 10배가 됩니다. 둘 다 좋은 T는 없고, 무엇이 더 귀한지에 따라 고를 뿐입니다. IoT 단말의 기본값 72시간은 사흘에 한 번입니다. 그 단말에는 배터리가 그만큼 더 귀하다는 뜻입니다.</p>
+<p class="basis"><b>근거</b>: T의 범위와 기본값 60분은 TS 23.122 v10.5.0 §4.4.3.3.1 <a href="../../specs/4G/ts_123122v100500p.pdf#page=24">PDF p.24</a>에, 72시간은 v19.7.0 §4.4.3.3.1.1에 있습니다. 횟수는 이 노트의 계산이고, 로밍 비용과 맞바꿨다는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 
 <div class="block analogy"><span class="tag">🏕️ 일상 비유 — 남의 회사 캠핑장에 묵는 동안 한 시간마다 둘러보기</span>
