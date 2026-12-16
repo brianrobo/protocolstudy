@@ -62,7 +62,7 @@
 </div>
 
 <h2 id="s7-1"><span class="num">7.1</span>Identification — 이름이 있어야 열쇠를 찾는다</h2>
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=124">p.109–110</a></span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=123">p.109–110</a></span>
 <p>인증은 "나는 누구입니다"라는 <b>주장</b>에서 시작합니다. 망은 그 이름으로 가입자의 비밀 키를 찾고, 그 키로 주장이 진짜인지 확인합니다. EPS에서 쓰는 이름은 네 가지입니다. 사람(가입자)의 이름과 기계(단말)의 이름이 따로 있고, 영구 이름과 임시 이름이 따로 있습니다.</p>
 <table><tr><th>이름</th><th>무엇을 가리키나</th><th>구성</th><th>얼마나 오래 쓰나</th></tr>
 <tr><td><b>IMSI</b><br>International Mobile Subscriber Identity</td><td>가입자</td><td>MCC(나라) + MNC(홈 망) + MSIN(홈 망 안의 가입자 번호)</td><td>영구</td></tr>
@@ -85,7 +85,7 @@
 <figcaption>움직이는 그림: 파란 점(IMSI)이 서랍을 훑다가 자기 서랍에서 멈춥니다. 이름은 공개되어도 K는 서랍 안에 남습니다.</figcaption>
 </figure>
 <ul class="think"><li>IMSI 가운데 MCC와 MNC는 숨기지 못하고 MSIN만 지키려 합니다. 왜 앞부분은 숨길 수 없을까요?</li><li>USIM과 단말을 나눈 덕분에 얻은 것과, 그 때문에 생긴 보안의 틈은 각각 무엇일까요?</li></ul>
-<p class="basis"><b>근거</b>: IMSI의 구성, IMSI가 K의 색인이라는 것, K가 두 곳에만 있다는 것은 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=124">p.109–110</a>에 있습니다. "이름마다 수명과 보는 사람이 다르다"로 묶은 설명과 표는 <b>이 노트의 공학적 해석</b>입니다.</p>
+<p class="basis"><b>근거</b>: IMSI의 구성, IMSI가 K의 색인이라는 것, K가 두 곳에만 있다는 것은 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=123">p.109–110</a>에 있습니다. "이름마다 수명과 보는 사람이 다르다"로 묶은 설명과 표는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 <div class="block analogy"><span class="tag">🏦 일상 비유 — "은행 본점의 금고와 고객번호"</span>
 <p>이 장의 비유는 <b>은행의 금고와 열쇠</b>입니다. 본점 금고에는 고객마다 원본 열쇠가 하나씩 있고, 같은 열쇠가 고객의 보안카드 속에도 들어 있습니다. 두 열쇠는 꺼내지지 않습니다. 카드와 금고가 각자 안에서 계산해서 답만 내놓습니다.</p>
@@ -109,7 +109,7 @@
 <span class="cite">— TS 33.401 v11.9.0 §5.1.1 User identity and device confidentiality · <a href="../../specs/4G/ts_133401v110900p.pdf#page=16">PDF p.16</a></span></blockquote><p><span class="check ok">일치</span> K가 USIM과 AuC에 있다는 설명이 같습니다.</p><p><span class="check diff">책에 빠진 디테일</span> 지킬 대상은 IMSI 전체가 아니라 <b>MSIN</b>입니다. MCC와 MNC는 홈 망을 찾는 길잡이라서 이 목록에 없습니다. 그리고 낱말이 shall이 아니라 <b>should</b>입니다.</p><p><span class="check diff">원본 spec</span> IMSI와 GUTI의 구성을 정한 원본은 TS 23.003인데, 이 폴더에 없어 원문을 <b>확인하지 못함</b>. 아래 7.1.1절에서는 NAS 메시지 형식(TS 24.301)으로 대신 확인했습니다.</p>
 </div>
 <h3 id="s7-1-1">7.1.1 User Identity Confidentiality — 이름 대신 대기표</h3>
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=125">p.110–111</a></span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=124">p.110–111</a></span>
 <p>망은 가입자에게 <b>임시 이름</b>을 주고, 평소에는 그 이름으로 부릅니다. EPS의 임시 이름이 <b>GUTI</b>입니다. 망과 단말은 GUTI를 IMSI로 바꿀 수 있지만, 듣기만 하는 사람은 바꿀 수 없습니다.</p>
 <figure class="illu">
 <svg viewBox="0 0 760 196" font-family="Malgun Gothic, sans-serif" font-size="13" fill="#1f2328">
@@ -121,7 +121,7 @@
 <li><b>무엇을 막나</b>: NAS가 암호화되어 있으면 새 GUTI가 무엇인지 엿볼 수 없습니다. 그래서 새 이름을 옛 이름이나 IMSI와 잇지 못합니다.</li>
 <li><b>암호화를 안 쓰는 망이면</b>: 새 GUTI가 그대로 보이므로 보호가 약해집니다.</li>
 <li><b>못 막는 것</b>: 가짜 기지국이 Identity Request를 보내면 단말은 IMSI를 평문으로 답합니다. MME가 표를 잃었을 때 단말이 영영 못 들어오는 일을 막으려면 이 절차가 필요했기 때문입니다.</li></ul>
-<p>3GPP는 능동 공격까지 막는 방법을 다시 논의했지만, 쓸 만한 수단은 단말이 <b>공개키 인증서</b>를 쓰는 것뿐이라고 보았습니다. 로밍까지 되려면 모든 로밍 사업자를 잇는 PKI가 있어야 해서 값이 너무 비싸다고 판단했습니다(<a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=126">p.111</a>).</p>
+<p>3GPP는 능동 공격까지 막는 방법을 다시 논의했지만, 쓸 만한 수단은 단말이 <b>공개키 인증서</b>를 쓰는 것뿐이라고 보았습니다. 로밍까지 되려면 모든 로밍 사업자를 잇는 PKI가 있어야 해서 값이 너무 비싸다고 판단했습니다(<a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=125">p.111</a>).</p>
 </div>
 <div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 왜 새 대기표는 잠근 봉투에 넣어 줄까</span>
 <p class="q">Q. 어차피 다음 접속 때 GUTI는 평문으로 나갈 텐데, 새 GUTI를 줄 때만 암호화하는 것이 무슨 소용일까?</p>
@@ -137,7 +137,7 @@
 <figcaption>움직이는 그림: 엿듣는 사람은 ①과 ②를 모두 받아 적지만, 둘을 잇는 가운데 메시지를 읽지 못합니다.</figcaption>
 </figure>
 <ul class="think"><li>새벽에 그 동네에 사람이 한 명뿐이라면, 이름을 바꿔도 추적이 끊길까요?</li><li>MME가 GUTI를 얼마나 자주 바꾸는 것이 좋을까요? 자주 바꾸면 무엇이 늘어날까요?</li></ul>
-<p class="basis"><b>근거</b>: NAS 보호 뒤에만 GUTI를 준다는 것, 연속된 임시 이름으로 사람을 추적하는 일을 막는다는 것, 암호화가 없으면 약해진다는 것은 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=126">p.111</a>과 TS 33.401 §7.1에 있습니다. "값이 아니라 연결을 숨긴다"는 정리는 <b>이 노트의 공학적 해석</b>입니다.</p>
+<p class="basis"><b>근거</b>: NAS 보호 뒤에만 GUTI를 준다는 것, 연속된 임시 이름으로 사람을 추적하는 일을 막는다는 것, 암호화가 없으면 약해진다는 것은 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=125">p.111</a>과 TS 33.401 §7.1에 있습니다. "값이 아니라 연결을 숨긴다"는 정리는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 <div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 이름을 한 겹 더 두기</span>
 <div class="swap">
@@ -149,7 +149,7 @@
 <div class="gauge"><div class="lack"><span>공중에 나가는 ID 길이</span><div class="g"><i style="--from:80%;--to:40%"></i></div></div><div class="spare"><span>MME가 기억할 양</span><div class="g"><i style="--from:10%;--to:60%"></i></div></div><div class="paid"><span>표를 잃었을 때의 위험</span><div class="g"><i style="--from:5%;--to:55%"></i></div></div></div>
 <p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 첫 막대는 GUTI 80 bit → S-TMSI 40 bit의 비율입니다. 나머지 길이는 예시입니다.</p>
 <p>이름을 한 겹 더 두면 "부르는 이름"과 "진짜 이름"을 따로 바꿀 수 있습니다. 얻은 것은 사생활이고, 짧은 S-TMSI 덕에 무선 bit도 아낍니다. 치른 값은 표입니다. 5G는 이 값을 공개키로 다시 치릅니다(이 장 끝의 <a href="#map">비교</a>).</p>
-<p class="basis"><b>근거</b>: S-TMSI가 더 효율적인 무선 신호를 위한 것이라는 말은 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=126">p.111</a>과 TS 33.401 §7.1에 있습니다. bit 수는 TS 24.301 §9.9.3.12와 TS 36.331에서 셌습니다. 맞바꿈으로 본 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
+<p class="basis"><b>근거</b>: S-TMSI가 더 효율적인 무선 신호를 위한 것이라는 말은 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=125">p.111</a>과 TS 33.401 §7.1에 있습니다. bit 수는 TS 24.301 §9.9.3.12와 TS 36.331에서 셌습니다. 맞바꿈으로 본 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 <div class="block analogy"><span class="tag">🏦 일상 비유 — "대기표 번호로만 부르는 창구"</span>
 <p>대기실에서 고객번호를 크게 부르면 모두가 듣습니다. 그래서 지점은 <b>대기표 번호</b>로 부릅니다. 다음번에 쓸 새 대기표는 <b>봉투에 넣어</b> 건넵니다. 봉투를 못 연 사람은 27번 손님과 81번 손님이 같은 사람인지 알 수 없습니다.</p>
@@ -177,7 +177,7 @@
 <span class="cite">— TS 33.401 v19.2.0 §7.1 Mechanism for user identity confidentiality · <a href="../../specs/4G/ts_133401v190200p.pdf#page=34">PDF p.34</a></span></blockquote><p><span class="check new">그 뒤 바뀜</span> 최신판은 M-TMSI를 <b>예측할 수 없게</b> 만들고 <b>자주 바꾸라</b>는 권고를 더했습니다. Rel-11에는 없는 문장입니다. 번호를 27, 28, 29처럼 차례로 주면 봉투에 넣어도 짐작할 수 있기 때문입니다(이유는 이 노트의 해석).</p>
 </div>
 <h3 id="s7-1-2">7.1.2 Terminal Identity Confidentiality — 기계 번호도 사람을 가리킨다</h3>
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=126">p.111–112</a></span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=125">p.111–112</a></span>
 <p>가입자 이름 쪽은 GSM, 3G와 거의 같지만, <b>단말 이름(IMEI)</b> 쪽은 EPS가 나아졌습니다.</p>
 <table><tr><th></th><th>GSM · 3G</th><th>EPS</th></tr>
 <tr><td>망이 IMEI를 물을 수 있는 때</td><td>언제든지. 보호가 켜지기 전에도</td><td><b>NAS 보안이 켜진 뒤</b>에만 답합니다</td></tr>
@@ -198,7 +198,7 @@
 <figcaption>움직이는 그림: 위의 GUTI는 날마다 바뀌어 잘립니다. 아래의 IMEI는 그대로라 빨간 줄로 이어집니다. 번호와 장소는 예시입니다.</figcaption>
 </figure>
 <ul class="think"><li>IMSI는 평문으로 답하게 두면서 IMEI는 막았습니다. 두 경우의 차이는 무엇일까요? (망이 복구에 꼭 필요한 것은 어느 쪽일까요?)</li><li>단말 소프트웨어 버전(SV)까지 숨기는 것은 사생활 말고 또 무엇을 지킬까요?</li></ul>
-<p class="basis"><b>근거</b>: 3G까지는 보호 없이도 답했다는 것, IMEI가 사용자 신원의 강한 단서라는 것은 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=126">p.111</a>에 있습니다. "이름표 하나가 나머지를 잇는다"는 설명과 그림은 <b>이 노트의 공학적 해석</b>입니다.</p>
+<p class="basis"><b>근거</b>: 3G까지는 보호 없이도 답했다는 것, IMEI가 사용자 신원의 강한 단서라는 것은 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=125">p.111</a>에 있습니다. "이름표 하나가 나머지를 잇는다"는 설명과 그림은 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 <div class="block analogy"><span class="tag">🏦 일상 비유 — "번호판은 지점 안에서만 보여 준다"</span>
 <p>옷과 대기표를 매번 바꿔도 <b>같은 차</b>를 타고 오면 누구인지 드러납니다. 그래서 EPS의 고객은 입구에서는 번호판(IMEI)을 가리고, 확인이 끝나 문이 닫힌 지점 안에서만 보여 줍니다(NAS Security Mode Complete).</p>
@@ -217,7 +217,7 @@
 <span class="cite">— TS 33.501 v19.7.0 §5.2.5 Subscriber privacy · <a href="../../specs/5G/ts_133501v190700p.pdf#page=36">PDF p.36</a></span></blockquote><p><span class="check new">더 알기</span> 5G도 같은 규칙을 이어받았습니다. 이름만 PEI(Permanent Equipment Identifier)로 바뀌었습니다.</p>
 </div>
 <h2 id="s7-2"><span class="num">7.2</span>The EPS AKA Procedure — 서로 확인하면서 열쇠까지 만든다</h2>
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=127">p.112–114</a> (Fig 7.1)</span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=126">p.112–114</a> (Fig 7.1)</span>
 <p><b>EPS AKA</b>는 이름 그대로 두 가지 일을 한 번에 합니다. 서로가 진짜인지 확인하고(Authentication), 앞으로 쓸 열쇠에 합의합니다(Key Agreement). 세 절차로 이루어집니다.</p>
 <ol><li>HSS가 <b>EPS Authentication Vector(AV)</b>를 만들어 MME에 줍니다(<a href="#s7-2-2">7.2.2절</a>).</li><li>MME와 단말이 서로를 확인하고 새 공유 키를 세웁니다(<a href="#s7-2-3">7.2.3절</a>).</li><li>단말이 옮겨 가면 MME끼리 인증 자료를 넘깁니다(<a href="#s7-2-4">7.2.4절</a>).</li></ol>
 <figure class="illu">
@@ -234,7 +234,7 @@
 <tr><td>ME가 더 하는 일</td><td>—</td><td>AMF separation bit 검사, K<sub>ASME</sub> 계산</td></tr></table>
 </div>
 <h3 id="s7-2-1">7.2.1 Goals and Prerequisites — 3G보다 딱 하나 더</h3>
-<div class="block book"><span class="tag">📖 책 내용 · <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=127">p.112–114</a></span>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=126">p.112–114</a></span>
 <p>목표는 UMTS AKA와 거의 같습니다. 새로 얻은 것은 하나, <b>implicit serving network authentication</b>입니다. 단말이 "홈 망이 허락한 어떤 망"이 아니라 "<b>바로 이 이름의 망</b>"과 통신하고 있음을 알게 됩니다. 방법은 K<sub>ASME</sub>를 만들 때 망의 이름(<b>SN id</b>)을 섞는 것입니다.</p>
 <table><tr><th>전제 조건</th><th>누가 무엇을 믿나 / 갖추나</th></tr>
 <tr><td>영구 키 K 공유</td><td>USIM과 AuC. 밖으로 나가지 않습니다</td></tr>
@@ -257,7 +257,7 @@
 <figcaption>움직이는 그림: 망 B가 A의 이름을 방송해도, 홈 망은 B의 진짜 이름으로 열쇠를 만듭니다. 값은 예시 CK, IK로 이 노트가 TS 33.401 A.2의 식을 계산한 것입니다(7.3.1절의 숫자 예제).</figcaption>
 </figure>
 <ul class="think"><li>망 이름이 틀렸다는 것을 단말은 정확히 어느 메시지에서 알게 될까요?</li><li>이 방법은 홈 망을 무조건 믿습니다. 방문 망이 홈 망을 속이는 경우(가입자가 없는데 있다고 요금을 청구)는 막을까요? (5G AKA가 바꾼 점)</li></ul>
-<p class="basis"><b>근거</b>: 3G USIM을 그대로 쓰기로 한 결정은 책 6.3절(<a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=113">p.98</a>), SN id로 묶어 망을 인증한다는 것과 새 전제 두 가지는 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=127">p.112–114</a>, 한 망의 사고가 다른 망으로 번지지 않게 한다는 목적은 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=114">p.99</a>에 있습니다. "서명 대신 열쇠로 확인"이라는 비교는 <b>이 노트의 공학적 해석</b>입니다.</p>
+<p class="basis"><b>근거</b>: 3G USIM을 그대로 쓰기로 한 결정은 책 6.3절(<a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=113">p.98</a>), SN id로 묶어 망을 인증한다는 것과 새 전제 두 가지는 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=126">p.112–114</a>, 한 망의 사고가 다른 망으로 번지지 않게 한다는 목적은 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=114">p.99</a>에 있습니다. "서명 대신 열쇠로 확인"이라는 비교는 <b>이 노트의 공학적 해석</b>입니다.</p>
 </div>
 <div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 카드는 그대로, 일은 단말이</span>
 <div class="swap">
@@ -988,7 +988,7 @@
 <span class="cite">— TS 33.401 v19.2.0 §6.4 Handling of EPS security contexts · <a href="../../specs/4G/ts_133401v190200p.pdf#page=32">PDF p.32</a></span></blockquote><p><span class="check new">그 뒤 바뀜</span> 책의 "K<sub>ASME</sub>는 <b>절대</b> EPC 밖으로 나가지 않는다"에 예외가 생겼습니다. 최신판은 <b>5G로 옮겨 갈 때</b>를 허용합니다. 3G로 갈 때와 달리 믿을 만한 상대(5G 코어)라고 본 것으로 읽힙니다(뒷문장은 이 노트의 해석).</p>
 </div>
 <h2 id="map"><span class="num">＋</span>4G EPS AKA와 5G AKA 나란히 보기</h2>
-<p>책이 나온 뒤의 5G 보안(TS 33.501)은 이 장의 구조를 이어받으면서 두 곳을 고칩니다. 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=126">p.111</a>이 알고도 남겨 둔 구멍이라고 적은 <b>IMSI의 평문 응답</b>, 그리고 홈 망이 결과를 직접 보지 못하고 <b>방문 망에 맡기던 인증</b>입니다.</p>
+<p>책이 나온 뒤의 5G 보안(TS 33.501)은 이 장의 구조를 이어받으면서 두 곳을 고칩니다. 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=125">p.111</a>이 알고도 남겨 둔 구멍이라고 적은 <b>IMSI의 평문 응답</b>, 그리고 홈 망이 결과를 직접 보지 못하고 <b>방문 망에 맡기던 인증</b>입니다.</p>
 <figure class="illu">
 <svg viewBox="0 0 760 318" font-family="Malgun Gothic, sans-serif" font-size="13" fill="#1f2328">
 <text x="12" y="57" font-size="12" fill="#5f6670">홈 망</text><text x="12" y="103" font-size="12" fill="#5f6670">홈 망</text><text x="12" y="149" font-size="12" fill="#5f6670">홈 망</text><text x="12" y="195" font-size="12" fill="#5f6670">방문 망</text><text x="12" y="241" font-size="12" fill="#5f6670">방문 망</text><text x="12" y="287" font-size="12" fill="#5f6670">기지국</text><text x="170" y="24" text-anchor="middle" font-weight="700" fill="#2e8b57">4G (EPS)</text><text x="490" y="24" text-anchor="middle" font-weight="700" fill="#2f6fb3">5G (5GS)</text><rect x="80" y="36" width="180" height="32" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="170" y="56.5" text-anchor="middle" font-size="12.5" font-weight="700">K</text><line x1="170" y1="68" x2="170" y2="73" stroke="#9aa3ad" stroke-width="1.5"/><path d="M170 81 L174.5 73 L165.5 73 z" fill="#9aa3ad"/><rect x="80" y="82" width="180" height="32" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="170" y="102.5" text-anchor="middle" font-size="12.5" font-weight="700">CK, IK</text><line x1="170" y1="114" x2="170" y2="165" stroke="#9aa3ad" stroke-width="1.5"/><path d="M170 173 L174.5 165 L165.5 165 z" fill="#9aa3ad"/><rect x="80" y="174" width="180" height="32" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="170" y="194.5" text-anchor="middle" font-size="12.5" font-weight="700">KASME</text><line x1="170" y1="206" x2="170" y2="257" stroke="#9aa3ad" stroke-width="1.5"/><path d="M170 265 L174.5 257 L165.5 257 z" fill="#9aa3ad"/><rect x="80" y="266" width="180" height="32" rx="8" fill="#f6f7f8" stroke="#9aa3ad"/><text x="170" y="286.5" text-anchor="middle" font-size="12.5" font-weight="700">KeNB</text><rect x="400" y="36" width="180" height="32" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="490" y="56.5" text-anchor="middle" font-size="12.5" font-weight="700">K</text><line x1="490" y1="68" x2="490" y2="73" stroke="#9aa3ad" stroke-width="1.5"/><path d="M490 81 L494.5 73 L485.5 73 z" fill="#9aa3ad"/><rect x="400" y="82" width="180" height="32" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="490" y="102.5" text-anchor="middle" font-size="12.5" font-weight="700">CK, IK</text><line x1="490" y1="114" x2="490" y2="119" stroke="#9aa3ad" stroke-width="1.5"/><path d="M490 127 L494.5 119 L485.5 119 z" fill="#9aa3ad"/><g><animate attributeName="opacity" values="1;1;0.3;0.3;1;1" keyTimes="0;0.1;0.2;0.4;0.5;1" dur="10s" repeatCount="indefinite"/><rect x="400" y="128" width="180" height="32" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="490" y="148.5" text-anchor="middle" font-size="12.5" font-weight="700">KAUSF → KSEAF</text></g><line x1="490" y1="160" x2="490" y2="165" stroke="#9aa3ad" stroke-width="1.5"/><path d="M490 173 L494.5 165 L485.5 165 z" fill="#9aa3ad"/><g><animate attributeName="opacity" values="1;1;0.3;0.3;1;1" keyTimes="0;0.1;0.2;0.5;0.6;1" dur="10s" repeatCount="indefinite"/><rect x="400" y="174" width="180" height="32" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="490" y="194.5" text-anchor="middle" font-size="12.5" font-weight="700">KSEAF</text><rect x="400" y="220" width="180" height="32" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="490" y="240.5" text-anchor="middle" font-size="12.5" font-weight="700">KAMF</text></g><line x1="490" y1="206" x2="490" y2="211" stroke="#9aa3ad" stroke-width="1.5"/><path d="M490 219 L494.5 211 L485.5 211 z" fill="#9aa3ad"/><line x1="490" y1="252" x2="490" y2="257" stroke="#9aa3ad" stroke-width="1.5"/><path d="M490 265 L494.5 257 L485.5 257 z" fill="#9aa3ad"/><rect x="400" y="266" width="180" height="32" rx="8" fill="#f6f7f8" stroke="#9aa3ad"/><text x="490" y="286.5" text-anchor="middle" font-size="12.5" font-weight="700">KgNB</text><text x="590" y="146" font-size="12" fill="#2f6fb3">← AUSF가 홈 망에 남음</text><text x="590" y="192" font-size="12" fill="#2f6fb3">← 방문 망에 주는 열쇠</text><text x="590" y="238" font-size="12" fill="#2f6fb3">← AMF를 옮기면 새로</text><text x="590" y="254" font-size="12" fill="#2f6fb3">   만들 수 있음</text><line x1="10" y1="168" x2="390" y2="168" stroke="#c0392b" stroke-dasharray="5 4"/><line x1="390" y1="168" x2="750" y2="168" stroke="#c0392b" stroke-dasharray="5 4"/>
@@ -1008,7 +1008,7 @@
 <blockquote class="spec-quote">5G AKA enhances EPS AKA [10] by providing the home network with proof of successful authentication of the UE from the visited network. … 5G AKA does not support requesting multiple 5G AVs, neither the SEAF pre-fetching 5G AVs from the home network for future use.
 <span class="cite">— TS 33.501 v19.7.0 §6.1.3.2.0 5G AKA · <a href="../../specs/5G/ts_133501v190700p.pdf#page=55">PDF p.55</a></span></blockquote><blockquote class="spec-quote">The SUbscription Concealed Identifier, called SUCI, is a privacy preserving identifier containing the concealed SUPI. The UE shall generate a SUCI using a protection scheme with the raw public key, i.e. the Home Network Public Key, that was securely provisioned in control of the home network. … The UE shall not conceal the Home Network Identifier and the Routing Indicator.
 <span class="cite">— TS 33.501 v19.7.0 §6.12.2 Subscription concealed identifier · <a href="../../specs/5G/ts_133501v190700p.pdf#page=116">PDF p.116</a></span></blockquote><blockquote class="spec-quote">Upon receiving Registration Request message of type "initial registration" or "mobility registration update" from a UE, the AMF shall send a new 5G-GUTI to the UE in the registration procedure.
-<span class="cite">— TS 33.501 v19.7.0 §6.12.3 Subscription temporary identifier · <a href="../../specs/5G/ts_133501v190700p.pdf#page=117">PDF p.117</a></span></blockquote><p><span class="check new">책 이후의 답</span> 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=126">p.111</a>은 능동 공격을 막을 길이 "모든 로밍 사업자를 잇는 공개키 체계"뿐이라고 보았습니다. 5G는 다른 길을 찾았습니다. 단말은 <b>자기 홈 망의 공개키 하나</b>만 USIM에 갖고 있으면 됩니다. 이름을 푸는 일은 홈 망이 하므로 방문 망과 열쇠를 나눌 필요가 없습니다.</p><p><span class="check diff">5G도 조건부</span> 조건이 있습니다. 홈 망이 공개키를 USIM에 넣어 주지 않았으면 단말은 <b>null-scheme</b>을 쓰고, 그러면 이름이 가려지지 않습니다(§5.2.5, <a href="../../specs/5G/ts_133501v190700p.pdf#page=36">PDF p.36</a>). MCC와 MNC는 어느 경우에도 보입니다.</p>
+<span class="cite">— TS 33.501 v19.7.0 §6.12.3 Subscription temporary identifier · <a href="../../specs/5G/ts_133501v190700p.pdf#page=117">PDF p.117</a></span></blockquote><p><span class="check new">책 이후의 답</span> 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=125">p.111</a>은 능동 공격을 막을 길이 "모든 로밍 사업자를 잇는 공개키 체계"뿐이라고 보았습니다. 5G는 다른 길을 찾았습니다. 단말은 <b>자기 홈 망의 공개키 하나</b>만 USIM에 갖고 있으면 됩니다. 이름을 푸는 일은 홈 망이 하므로 방문 망과 열쇠를 나눌 필요가 없습니다.</p><p><span class="check diff">5G도 조건부</span> 조건이 있습니다. 홈 망이 공개키를 USIM에 넣어 주지 않았으면 단말은 <b>null-scheme</b>을 쓰고, 그러면 이름이 가려지지 않습니다(§5.2.5, <a href="../../specs/5G/ts_133501v190700p.pdf#page=36">PDF p.36</a>). MCC와 MNC는 어느 경우에도 보입니다.</p>
 </div>
 <h2 id="summary"><span class="num">✔</span>핵심 정리 · 셀프 퀴즈</h2>
 <div class="key"><b class="t">7장을 한 문단으로</b>
