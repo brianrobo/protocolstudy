@@ -20,7 +20,7 @@
 |---|---|---|---|---|
 | 1 Introduction | `study/radio/ch01-introduction.html` | ✅ 완료 | 택배 회사(EPS), 표준 협회, 옷 사이즈 등 절마다 | SVG 7개, 세대별 RRC 상태/NAS 비교 |
 | 2 Idle Mode Procedure | `study/radio/ch02-idle-mode.html` | ✅ 완료 | **캠핑**(셀=캠핑장, DRX=텐트에서 잠, Paging=안내방송, TAU=본사에 위치 신고) | SVG 9개, 퀴즈 7문항, Paging PF/PO 계산 예 |
-| 3 RRC | `study/radio/ch03-rrc.html` | ✅ 완료 | **호텔 체인**(RRC=프런트 데스크, SRB=창구, SI=로비 안내판, Handover=다른 지점 이동, 보안 키=마스터키→객실 열쇠) | SVG 9개, 퀴즈 7문항, Tbarring·SI-window·A3 계산 예. 책의 "DRB 최대 8개"는 spec(maxDRB=11)과 다름 |
+| 3 RRC | `study/radio/ch03-rrc.html` | ✅ 완료 | **호텔 체인**(RRC=프런트 데스크, SRB=창구, SI=로비 안내판, Handover=다른 지점 이동, 보안 키=마스터키→객실 열쇠) | SVG 9개, 퀴즈 7문항, Tbarring·SI-window·A3 계산 예. DRB 수: ASN.1 한도 maxDRB=11, 단말이 지원해야 하는 수는 8(36.331 §11.1, 책의 "8개") |
 | 4 PDCP | `study/radio/ch04-pdcp.html` | ✅ 완료 | **우체국 등기 창구**(헤더 압축=주소 줄여 쓰기, 무결성=봉인 도장, 암호화=자물쇠, SN=일련번호, status report=수령표) | SVG 9개, 퀴즈 7문항. discardTimer는 DRB 전용, Fig 4.7의 "ACK 11"은 FMS로 암시될 뿐 |
 | 5 RLC | `study/radio/ch05-rlc.html` | ✅ 완료 | **이삿짐 센터**(분할=짐칸에 맞춰 자르기, LI=송장 길이, reordering=트럭 도착 순서 정리, ARQ=분실 짐 재발송, window=번호표 범위) | SVG 10개, 퀴즈 7문항. LI 최대 2047(0 예약), window 크기는 상수(§7.2), poll 조건 5번째(window stall) |
 | 6 MAC | `study/radio/ch06-mac.html` | ✅ 완료 | **공항 관제탑**(eNB=관제탑, UE=항공기, subframe=활주로 슬롯, SPS=정기편, HARQ=복행, RACH=공용 주파수 호출, TA=멀수록 일찍 출발, MAC 헤더=화물 태그 묶음) | SVG 12개, 퀴즈 7문항. DRX Active Time 조건 4개 추가, inactivity timer는 새 전송에만 재시작, PHR은 pathloss "변화" 기준 |
@@ -323,6 +323,7 @@ bash _work/mobile.sh radio/ch03-rrc.html light 7000   # 390px 폭 화면을 2배
 - 자리: `block why` **바로 뒤**. 자원의 맞바꿈이 억지스러운 절에서는 뺍니다(한 장에 절 수의 절반 이상은 넣는 것이 기준).
 - 구성: `div.swap`(모자란 것 → 남는 것 → 맞바꾼 방법 → 치른 값 = 새 bottleneck, 네 칸) → `div.gauge`(움직이는 막대 2~3개, `--from`/`--to`) → `p.gauge-note` → 설명 2~4문장 → `p.basis` 근거.
 - "맞바꾼 방법" 칸에는 네트워크 공학 6장의 해당 기법 절로 링크(`a.xlink.to-neteng`)를 하나 겁니다.
+- 무선 1~6장과 Idle 1~10단원에도 넣었습니다(2026-12-17, 사용자 지시). 같은 맞바꿈이 겹치는 절은 빼고 먼저 나온 블록으로 링크합니다. 네트워크 공학 6·7장에는 없습니다(6장은 장 전체가 이 관점). 지침은 `_work/AGENT_BRIEF_trade.md`.
 - 막대 길이가 실제 수치가 아니면 "길이는 예시입니다"라고 적습니다. 책·spec에 있는 수치면 출처를 적습니다.
 
 ## 19. LTE Security 페이지의 블록 순서와 검사 도구 (2026-12-17)
