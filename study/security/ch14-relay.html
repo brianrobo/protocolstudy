@@ -1,0 +1,1181 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ch.14 Relay Node Security — LTE Security 학습 노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav class="toc">
+  <a class="home" href="index.html">← LTE Security 목차</a>
+  <ol>
+    <li><a href="#s14-1">14.1 Relay 구조</a></li>
+    <li class="sub"><a href="#s14-1-1">14.1.1 얼굴이 둘인 장비</a></li>
+    <li class="sub"><a href="#s14-1-2">14.1.2 시작 절차 세 단계</a></li>
+    <li><a href="#s14-2">14.2 보안 해법</a></li>
+    <li class="sub"><a href="#s14-2-1">14.2.1 (1) 플랫폼 믿기</a></li>
+    <li class="sub"><a href="#s14-2-1-un">14.2.1 (2) Un의 무결성</a></li>
+    <li class="sub"><a href="#s14-2-1-bind">14.2.1 (3) secure channel</a></li>
+    <li class="sub"><a href="#s14-2-1-cert">14.2.1 (4) 인증서와 PSK</a></li>
+    <li class="sub"><a href="#s14-2-2">14.2.2 절차</a></li>
+    <li class="sub"><a href="#s14-2-3">14.2.3 Un의 열쇠</a></li>
+    <li class="sub"><a href="#s14-2-4">14.2.4 USIM과 짝 확인</a></li>
+    <li class="sub"><a href="#s14-2-5">14.2.5 인증서 발급</a></li>
+    <li class="sub"><a href="#s14-2-6">14.2.6 가입과 인증서 회수</a></li>
+    <li><a href="#map">＋ 갈림길과 5G IAB</a></li>
+    <li><a href="#summary">핵심 정리 · 셀프 퀴즈</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="chapter-head">
+  <div class="kicker">CHAPTER 14 · 책 p.281–292</div>
+  <h1>Relay Node Security — 전파로 이어진 기지국을 어떻게 믿나</h1>
+  <p>Relay Node(RN)는 선이 아니라 <b>전파로</b> 코어에 이어진 기지국입니다. 망에게는 단말이고 단말에게는 기지국입니다. 이 장은 그 두 얼굴에서 생기는 보안 문제를 다룹니다. 산 위의 장비가 멀쩡한지, 카드에서 나온 열쇠를 엉뚱한 장비가 쓰지 않는지, 하늘로 나온 S1·X2 신호를 어떻게 지키는지입니다. 이 장의 비유는 <b>중계 산장</b>입니다. 골짜기 역에게는 손님이고 등산객에게는 주인입니다.</p>
+  <div class="legend">
+    <span class="l-book">📖 책 내용</span>
+    <span class="l-why">🤔 왜 이렇게 만들었을까</span>
+    <span class="l-trade">⚖️ 무엇이 모자라서 무엇을 내줬나</span>
+    <span class="l-analogy">🏔️ 일상 비유</span>
+    <span class="l-attack">⚔️ 공격 → 방어</span>
+    <span class="l-ref">📚 다른 책 · 무선 노트</span>
+    <span class="l-spec">📜 3GPP spec 확인</span>
+  </div>
+</header>
+
+<div class="block spec"><span class="tag">📜 이 장에서 쓰는 spec</span>
+<table>
+  <tr><th>Spec</th><th>내용</th><th>역할</th></tr>
+  <tr><td><a href="../../specs/4G/ts_133401v110900p.pdf">TS 33.401</a> v11.9.0 / <a href="../../specs/4G/ts_133401v190200p.pdf">v19.2.0</a></td><td><b>부속서 D</b> Relay Node 보안, §5.1 · §7.3.2 · A.7</td><td>이 장의 <b>기준 spec</b></td></tr>
+  <tr><td><a href="../../specs/4G/ts_123401v111100p.pdf">TS 23.401</a> v11.11.0 · <a href="../../specs/4G/ts_136300v190200p.pdf">TS 36.300</a> v19.2.0</td><td>Relay 구조와 시작 절차</td><td>14.1절. 36.300은 Rel-19판만 있습니다</td></tr>
+  <tr><td><a href="../../specs/4G/ts_136331v102200p.pdf">TS 36.331</a> v10.22.0 · <a href="../../specs/4G/ts_136323v100300p.pdf">TS 36.323</a> v10.3.0</td><td>RRC의 스위치, PDCP의 봉인</td><td>14.2.3절. Un의 무결성이 실제로 놓인 자리</td></tr>
+  <tr><td><a href="../../specs/all_generations/ts_133310v110200p.pdf">TS 33.310</a> v11.2.0</td><td>기지국 인증서 등록</td><td>14.2.5절</td></tr>
+  <tr><td><a href="../../specs/5G/ts_133501v190700p.pdf">TS 33.501</a> v19.7.0 · <a href="../../specs/5G/ts_138300v190400p.pdf">TS 38.300</a> v19.4.0</td><td>IAB의 보안과 구조</td><td>5G 비교</td></tr>
+</table>
+<p>TR 33.816(RN 보안의 후보 연구), ETSI TS 102 484(secure channel), TS 31.102(USIM)는 이 폴더에 없습니다. 그 문서에만 있는 내용은 해당 자리에 "확인하지 못함"으로 적었습니다.</p>
+</div>
+
+<h2 id="s14-1"><span class="num">14.1</span>Overview of Relay Node Architecture — 선 대신 전파로 이어진 기지국</h2>
+
+<h3 id="s14-1-1">14.1.1 Basic Relay Node Architecture — 얼굴이 둘인 장비</h3>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=293">p.281–282</a> (Fig 14.1)</span>
+<p><b>RN(Relay Node)</b>은 코어와 <b>무선으로</b> 이어진 기지국입니다. 보통 기지국은 광케이블 같은 선으로 코어에 붙습니다. RN은 선이 없는 곳에 세우고, 가까운 기지국의 전파를 빌려 코어까지 갑니다. 전파를 빌려 주는 기지국을 <b>DeNB(Donor eNB)</b>, 둘 사이의 무선 구간을 <b>Un</b>이라고 부릅니다. 단말과 기지국 사이의 보통 무선 구간은 Uu입니다.</p>
+<table>
+  <tr><th>누가 보나</th><th>RN의 모습</th><th>보안에서 생기는 일</th></tr>
+  <tr><td>DeNB와 코어</td><td><b>단말(UE)</b>. 같은 방식으로 붙고, 그래서 <b>USIM</b>이 들어 있습니다</td><td>인증(EPS AKA)과 열쇠 유도를 그대로 다시 씁니다</td></tr>
+  <tr><td>단말</td><td><b>기지국(eNB)</b>. Release 8의 eNB와 구별되지 않습니다</td><td>단말의 무선 열쇠를 갖고 있어야 합니다. 그 열쇠가 Un을 건너옵니다</td></tr>
+</table>
+<p>DeNB도 하는 일이 늘어납니다. RN 밑에 있는 단말의 신호를 <b>대신 받아 넘기는 proxy</b>가 됩니다. RN이 보기에 DeNB는 S1에서는 MME이고, X2에서는 옆 기지국입니다. RN 자신의 데이터 통로를 위한 S-GW와 P-GW 노릇도 안에서 합니다. 물론 자기 단말을 직접 받는 보통 기지국 일도 계속합니다.</p>
+<p>여기서 이 장 전체를 움직이는 사실이 하나 나옵니다. RN과 코어가 주고받는 <b>S1 신호</b>는 Un의 눈으로 보면 "RN이라는 단말의 사용자 데이터"입니다. 그래서 신호용 통로(SRB)가 아니라 <b>데이터용 통로(DRB)</b>에 실립니다. X2 신호도 같습니다.</p>
+<p>구조를 고를 때의 중요한 목표는 Uu와 Un을 <b>되도록 같게</b> 두는 것이었습니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — Un을 새로 만들지 않은 이유</span>
+<p class="q">Q. 기지국과 기지국 사이의 무선 구간이라면 성격이 다른데, 왜 전용 프로토콜을 만들지 않고 RN에게 단말 흉내를 시켰을까?</p>
+<p><b>이미 검증된 무선 접속, 인증, 암호화가 Uu에 다 있기 때문입니다.</b> RN이 단말처럼 행동하면 DeNB와 코어는 새로 배울 것이 거의 없습니다.</p>
+<table>
+  <tr><th>이것이 없다면</th><th>생기는 문제</th></tr>
+  <tr><td>Un 전용 프로토콜을 새로 만든다</td><td>기지국, MME, HSS가 모두 새 절차를 배워야 합니다. 새 인증 방식도 설계하고 검증해야 합니다</td></tr>
+  <tr><td>단말에게 "나는 relay"라고 알린다</td><td>이미 팔린 단말이 못 씁니다</td></tr>
+  <tr><td>relay 대신 선을 깐다</td><td>선을 깔기 어려운 곳은 계속 빈칸으로 남습니다</td></tr>
+</table>
+<p>대신 흉내에는 빈틈이 따라옵니다. Uu는 "단말 한 대의 데이터"를 나르도록 만들어졌습니다. 거기에 <b>여러 단말의 제어 신호</b>를 싣자, 원래는 필요 없다고 뺐던 보호가 갑자기 필요해집니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="20" y="92" width="90" height="56" rx="8" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.5"/><text x="65" y="124.5" text-anchor="middle" font-size="13" font-weight="700" fill="#2e8b57">UE</text><rect x="220" y="80" width="130" height="80" rx="8" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.5"/><text x="285" y="117" text-anchor="middle" font-size="13" font-weight="700" fill="#c27a12">RN</text><text x="285" y="134" text-anchor="middle" font-size="11.5" fill="#5f6670">얼굴이 둘</text><rect x="470" y="80" width="130" height="80" rx="8" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/><text x="535" y="117" text-anchor="middle" font-size="13" font-weight="700" fill="#2f6fb3">DeNB</text><text x="535" y="134" text-anchor="middle" font-size="11.5" fill="#5f6670">proxy + GW</text><rect x="660" y="92" width="86" height="56" rx="8" fill="#f4effb" stroke="#7a4bb5" stroke-width="1.5"/><text x="703" y="117" text-anchor="middle" font-size="13" font-weight="700" fill="#7a4bb5">MME</text><text x="703" y="134" text-anchor="middle" font-size="11.5" fill="#5f6670">(UE)</text><line x1="110" y1="120" x2="220" y2="120" stroke="#2e8b57" stroke-width="2" stroke-dasharray="5 4"/><line x1="350" y1="120" x2="470" y2="120" stroke="#2f6fb3" stroke-width="2" stroke-dasharray="5 4"/><line x1="600" y1="120" x2="660" y2="120" stroke="#5f6670" stroke-width="3"/><text x="165" y="176" text-anchor="middle" font-size="12" font-weight="700" fill="#2e8b57">Uu</text><text x="410" y="176" text-anchor="middle" font-size="12" font-weight="700" fill="#2f6fb3">Un (무선)</text><text x="630" y="176" text-anchor="middle" font-size="12" font-weight="700" fill="#5f6670">S1 (유선)</text><text x="180" y="62" text-anchor="middle" font-size="12" fill="#2e8b57">← 단말이 보기에 기지국</text><text x="430" y="40" text-anchor="middle" font-size="12" fill="#2f6fb3">DeNB가 보기에 단말 →</text><text x="410" y="198" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b">DRB, 즉 "데이터용" 통로에 실림</text><g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;0 0;-134 0;-134 0;-256 0;-256 0" keyTimes="0;0.1;0.35;0.5;0.75;1"/><rect x="610" y="107" width="40" height="26" rx="4" fill="#7a4bb5"/><text x="630" y="125" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">S1</text></g><text x="380" y="230" text-anchor="middle" font-size="12" fill="#7a4bb5">보라색 = UE를 위한 S1 신호. 그 안에 UE의 무선 열쇠 K_eNB도 들어 있습니다</text>
+</svg>
+<figcaption>움직이는 그림: S1 신호 하나가 유선으로 DeNB까지 온 뒤, 무선 Un을 건너 RN에 도착합니다. Un에서는 이 신호가 "RN이라는 단말의 데이터"로 다뤄집니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>RN이 흉내를 너무 잘 내면 DeNB는 RN과 보통 단말을 어떻게 구별할까요? 구별해야 할 때는 언제일까요?</li>
+  <li>여러 단말의 신호가 RN 하나의 통로에 모입니다. 그 통로 하나가 뚫리면 몇 명이 영향을 받을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: Uu와 Un의 공통점을 크게 한다는 목표, RN의 두 역할, S1·X2가 DRB에 실린다는 것은 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=294">p.282</a>에 있습니다. "이것이 없다면" 표와 "흉내의 빈틈"이라는 정리는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 선이 없는 곳에 전파를 나눠 쓰기</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>기지국까지 끌어올 <b>유선 backhaul</b></div>
+  <div class="spare"><b>남는 것</b>DeNB가 가진 무선 대역과, 이미 완성된 Uu 절차</div>
+  <div class="tech"><b>맞바꾼 방법</b>DeNB의 전파를 RN과 나눠 씁니다. 여러 UE의 신호와 데이터를 RN의 통로에 모아 싣습니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-4">🧭 6.4절 Multiplexing</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>DeNB의 대역이 줄고, 건물 안에 있던 S1 신호가 <b>하늘로 나옵니다</b></div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>선을 까는 비용</span><div class="g"><i style="--from:90%;--to:10%"></i></div></div>
+  <div class="spare"><span>DeNB 무선 대역을 나눠 쓰는 정도</span><div class="g"><i style="--from:15%;--to:60%"></i></div></div>
+  <div class="paid"><span>S1 신호가 드러나는 정도</span><div class="g"><i style="--from:10%;--to:70%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 길이는 예시입니다.</p>
+<p>마지막 막대가 이 장의 주제입니다. 유선이었다면 벽이 해 주던 일을 이제 암호가 해야 합니다.</p>
+<p class="basis"><b>근거</b>: RN이 무선으로 DeNB에 붙는다는 것은 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=293">p.281</a>, 선이 필요한 곳마다 eNB를 세우기 어렵다는 배경은 메인 책 13.1절(<a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=268">p.261</a>)에 있습니다. 맞바꿈으로 보는 관점은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏔️ 일상 비유 — 골짜기 역과 중계 산장</span>
+<p>이 장의 비유는 <b>중계 산장</b>입니다. 산 위까지는 도로가 없습니다. 골짜기 역에서 산장까지는 케이블카만 다닙니다. 산장은 역에게는 <b>손님</b>이고, 등산객에게는 <b>주인</b>입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 236" font-family="Malgun Gothic, sans-serif" font-size="13">
+<polygon points="0,236 120,166 210,196 400,30 520,126 600,176 760,236" fill="#f3f1ec"/><polygon points="322,72 395,46 468,72" fill="#c27a12"/><rect x="330" y="72" width="130" height="50" rx="2" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.5"/><text x="395" y="94" text-anchor="middle" font-size="13" font-weight="700" fill="#c27a12">중계 산장</text><text x="395" y="111" text-anchor="middle" font-size="11.5" fill="#5f6670">RN</text><rect x="24" y="146" width="140" height="54" rx="8" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/><text x="94" y="170" text-anchor="middle" font-size="13" font-weight="700" fill="#2f6fb3">골짜기 역</text><text x="94" y="187" text-anchor="middle" font-size="11.5" fill="#5f6670">DeNB</text><rect x="590" y="146" width="140" height="54" rx="8" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.5"/><text x="660" y="170" text-anchor="middle" font-size="13" font-weight="700" fill="#2e8b57">등산객</text><text x="660" y="187" text-anchor="middle" font-size="11.5" fill="#5f6670">UE</text><line x1="160" y1="146" x2="326" y2="100" stroke="#2f6fb3" stroke-width="3"/><text x="200" y="104" text-anchor="middle" font-size="12" font-weight="700" fill="#2f6fb3">케이블카 = Un</text><line x1="462" y1="104" x2="588" y2="164" stroke="#2e8b57" stroke-width="2" stroke-dasharray="5 4"/><text x="580" y="120" text-anchor="middle" font-size="12" font-weight="700" fill="#2e8b57">산길 = Uu</text><g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;140 -39;140 -39;0 0;0 0" keyTimes="0;0.4;0.55;0.95;1"/><rect x="152" y="144" width="26" height="20" rx="4" fill="#2f6fb3"/></g><text x="94" y="222" text-anchor="middle" font-size="12" fill="#2f6fb3">역에게 산장은 손님</text><text x="395" y="150" text-anchor="middle" font-size="12" fill="#5f6670">한 곳, 얼굴 둘</text><text x="660" y="222" text-anchor="middle" font-size="12" fill="#2e8b57">등산객에게 산장은 주인</text>
+</svg>
+<figcaption>움직이는 그림: 케이블카가 역과 산장 사이를 오갑니다. 사람 짐도, 본사의 비밀 서류도 같은 케이블카를 탑니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>골짜기 역</td><td>DeNB</td></tr>
+  <tr><td>케이블카</td><td>Un interface</td></tr>
+  <tr><td>산장이 역에게는 손님</td><td>RN은 DeNB에게 단말 (USIM이 있음)</td></tr>
+  <tr><td>산장이 등산객에게는 주인</td><td>RN은 UE에게 기지국</td></tr>
+  <tr><td>본사 서류가 짐칸에 실림</td><td>S1·X2 신호가 DRB에 실림</td></tr>
+  <tr><td>본사</td><td>코어 (MME, HSS)</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 산장은 손님을 쉬게 하지만 RN은 머무는 곳이 아니라 지나는 곳입니다. 또 케이블카는 정해진 줄로만 다니지만, Un의 전파는 근처의 누구나 받을 수 있습니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 다른 책 · 다른 노트에서 함께 보기</span>
+<ul>
+  <li><b>메인 책</b> <i>Radio Protocols</i> 13장 Relay: 어디에 세우나(<a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=268">p.261</a>), 구조(<a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=269">p.262</a>), 그리고 왜 Layer 3 relay를 골랐나(<a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=271">p.264</a>–266). Uu를 그대로 쓸 수 있고 옛 단말이 붙을 수 있다는 이유를 듭니다.</li>
+  <li><b>참고 C</b> <i>Mobile Network Engineering</i> 12.4 Relay Nodes(<a href="../../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=329">p.309</a>), 12.4.2 Relay Architecture(<a href="../../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=331">p.311</a>). 같은 구조를 주파수를 함께 쓰는 relay와 따로 쓰는 relay로 나눠 봅니다.</li>
+  <li><a class="xlink to-security" href="ch06-architecture.html#s6-2-2-up">🔐 6.2.2절 데이터의 무결성</a> 사용자 데이터에 무결성을 넣지 않은 결정. 이 장이 그 예외입니다.</li>
+</ul>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 23.401 §4.3.20, TS 36.300 §4.7, TS 33.401 §5.1.0</span>
+<blockquote class="spec-quote">The relaying function and use of RN/DeNB entities in a network is transparent to the operations of the UEs connected to it and associated core network entities (e.g. MME, S/P-GW, PCRF etc.) for the UEs.
+<span class="cite">— TS 23.401 v11.11.0 §4.3.20.1 General · <a href="../../specs/4G/ts_123401v111100p.pdf#page=51">PDF p.51</a></span></blockquote>
+<p><span class="check ok">일치</span> 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=293">p.281</a>이 인용한 문장이 그대로 있습니다. 단말과, 그 단말을 맡은 코어 장비는 relay가 있는지 모릅니다.</p>
+<blockquote class="spec-quote">Due to the proxy functionality, the DeNB appears as an MME (for S1), an eNB (for X2) and an S-GW to the RN.
+<span class="cite">— TS 23.401 v11.11.0 §4.3.20.1 General · <a href="../../specs/4G/ts_123401v111100p.pdf#page=51">PDF p.51</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> 책은 "S1에서는 MME, X2에서는 eNB"까지 적습니다. spec에는 하나가 더 있습니다. 사용자 데이터 길(S1-U)에서 DeNB는 RN에게 <b>S-GW</b>로도 보입니다. TS 36.300 §4.7.2(<a href="../../specs/4G/ts_136300v190200p.pdf#page=49">PDF p.49</a>)도 같습니다.</p>
+<blockquote class="spec-quote">The statements relating to eNBs in clause 5.1 apply also to RNs regarding the security between a UE and a relay node. The statements relating to UEs in clause 5.1 apply also to RNs regarding the security between a relay node and a Donor eNB and between a relay node and its MME unless stated otherwise.
+<span class="cite">— TS 33.401 v11.9.0 §5.1.0 General · <a href="../../specs/4G/ts_133401v110900p.pdf#page=15">PDF p.15</a></span></blockquote>
+<p><span class="check ok">일치</span> "얼굴이 둘"이 보안 규격의 문장으로도 적혀 있습니다. 등산객 쪽으로는 eNB 규칙, 역 쪽으로는 UE 규칙을 따릅니다. 6장과 7장의 첫머리에도 같은 문장이 있습니다(<a href="../../specs/4G/ts_133401v110900p.pdf#page=20">PDF p.20</a>, <a href="../../specs/4G/ts_133401v110900p.pdf#page=30">PDF p.30</a>).</p>
+<blockquote class="spec-quote">NOTE: Inter-cell handover of the RN is not supported. … NOTE: An RN may not use another RN as its DeNB.
+<span class="cite">— TS 36.300 v19.2.0 §4.7.1 General · <a href="../../specs/4G/ts_136300v190200p.pdf#page=48">PDF p.48</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> 산장은 다른 역으로 옮겨 다니지 못하고, 산장 위에 또 산장을 세울 수도 없습니다. v19에도 이 문장이 남아 있습니다. 책은 이 두 가지를 16.1.1절에서 앞으로 할 일로 다룹니다(<a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=321">p.309–310</a>). <a href="#map">＋절</a>에서 이어 봅니다.</p>
+</div>
+
+<h3 id="s14-1-2">14.1.2 Phases for Start-Up — 준비, 단말로 한 번, RN으로 한 번</h3>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=295">p.283–284</a> (Fig 14.2)</span>
+<p>RN은 전원을 켠다고 바로 기지국이 되지 않습니다. 세 단계를 거칩니다.</p>
+<table>
+  <tr><th>단계</th><th>하는 일</th><th>망이 보는 모습</th></tr>
+  <tr><td><b>0. Preparation</b></td><td>부팅하면서 자기 플랫폼이 변조되지 않았는지 스스로 검사합니다. 다른 장비와 연결하기 <b>전</b>입니다</td><td>아직 모릅니다</td></tr>
+  <tr><td><b>I. Pre-configuration</b></td><td>보통 단말처럼 붙습니다. <b>O&M 서버</b>에서 무선 설정과 "붙어도 되는 DeNB 목록"을 받습니다. 첫 설치라면 운영자의 PKI에서 <b>인증서</b>도 받습니다. 끝나면 detach합니다</td><td>보통 단말. RN이라고 밝히지 않습니다</td></tr>
+  <tr><td><b>II. RN operation</b></td><td>목록에 있는 DeNB에 "나는 RN"이라고 밝히고 다시 붙습니다</td><td>RN. MME가 자격을 확인합니다</td></tr>
+</table>
+<p>phase II에서는 MME도 둘로 나눠 생각합니다. RN을 맡는 <b>MME(RN)</b>과, 나중에 RN 밑으로 들어올 단말을 맡는 <b>MME(UE)</b>입니다. 논리적으로 다른 역할이고 한 장비에 같이 있어도 됩니다. MME(RN)은 HSS에서 받은 가입 정보에 "이 카드는 RN으로 써도 된다"는 표시가 있는지 봅니다. 맞으면 <b>DeNB 안에 있는</b> S-GW와 P-GW를 고릅니다. 평소의 APN 절차는 건너뜁니다.</p>
+<p>phase I은 건너뛸 수 있습니다. 인증서, 취소 정보, DeNB 목록, 나머지 설정을 이미 갖고 있을 때입니다. O&M 서버는 phase II에서도 닿으므로, 모자란 설정은 그때 더 받을 수 있습니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 한 번에 붙지 않는 이유</span>
+<p class="q">Q. 어차피 RN이 될 장비입니다. 왜 처음부터 RN이라고 밝히고 붙지 않고, 단말로 한 번 들어왔다 나가는 수고를 할까?</p>
+<p><b>처음 켠 RN은 RN으로 붙는 데 필요한 것을 아직 갖고 있지 않기 때문입니다.</b> 어느 셀이 DeNB인지도, 운영자의 인증서도 없습니다. 그것을 받으려면 먼저 망에 닿아야 합니다.</p>
+<table>
+  <tr><th>이것이 없다면</th><th>생기는 문제</th></tr>
+  <tr><td>phase I이 없다</td><td>공장이나 현장에서 사람이 DeNB 목록과 인증서를 손으로 넣어야 합니다</td></tr>
+  <tr><td>phase I만 있고 다시 붙지 않는다</td><td>처음 잡은 셀이 relay를 모르는 eNB일 수 있습니다. 그 셀에는 RN용 GW도, RN용 MME로 가는 길도 없습니다</td></tr>
+  <tr><td>phase 0이 없다</td><td>변조된 장비가 인증서를 받아 정식 RN이 됩니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 272" font-family="Malgun Gothic, sans-serif" font-size="13">
+<g opacity="1"><rect x="8" y="8" width="238" height="208" rx="8" fill="#f3f1ec" stroke="#5f6670"/><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="1;1;0.4;0.4" keyTimes="0;0.28;0.3;1"/></g><g opacity="0.4"><rect x="261" y="8" width="238" height="208" rx="8" fill="#edf7f1" stroke="#2e8b57"/><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.4;0.4;1;1;0.4;0.4" keyTimes="0;0.3;0.32;0.62;0.64;1"/></g><g opacity="0.4"><rect x="514" y="8" width="238" height="208" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.4;0.4;1;1" keyTimes="0;0.64;0.66;1"/></g><text x="127" y="34" text-anchor="middle" font-size="14" font-weight="700" fill="#5f6670">0. 준비</text><text x="380" y="34" text-anchor="middle" font-size="14" font-weight="700" fill="#2e8b57">I. 단말로 붙기</text><text x="633" y="34" text-anchor="middle" font-size="14" font-weight="700" fill="#2f6fb3">II. RN으로 붙기</text><rect x="62" y="60" width="130" height="54" rx="8" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.5"/><text x="127" y="84" text-anchor="middle" font-size="13" font-weight="700" fill="#c27a12">RN</text><text x="127" y="101" text-anchor="middle" font-size="11.5" fill="#5f6670">스스로 검사</text><text x="127" y="142" text-anchor="middle" font-size="12" fill="#1f2328">부팅 코드가 그대로인가?</text><text x="127" y="162" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b">아니면 여기서 멈춤</text><text x="127" y="198" text-anchor="middle" font-size="12" fill="#5f6670">망과 연결 없음</text><rect x="272" y="60" width="78" height="54" rx="8" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.5"/><text x="311" y="84" text-anchor="middle" font-size="13" font-weight="700" fill="#c27a12">RN</text><text x="311" y="101" text-anchor="middle" font-size="11.5" fill="#5f6670">단말 얼굴</text><rect x="410" y="60" width="80" height="54" rx="8" fill="#f3f1ec" stroke="#5f6670" stroke-width="1.5"/><text x="450" y="91.5" text-anchor="middle" font-size="13" font-weight="700" fill="#5f6670">보통 eNB</text><line x1="350" y1="87" x2="410" y2="87" stroke="#2e8b57" stroke-width="2" stroke-dasharray="5 4"/><text x="380" y="142" text-anchor="middle" font-size="12" font-weight="700" fill="#1f2328">받아 오는 것</text><text x="380" y="162" text-anchor="middle" font-size="12" fill="#1f2328">DeNB 목록, 무선 설정, 인증서</text><text x="380" y="198" text-anchor="middle" font-size="12" font-weight="700" fill="#2e8b57">끝나면 detach</text><rect x="524" y="60" width="78" height="54" rx="8" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.5"/><text x="563" y="84" text-anchor="middle" font-size="13" font-weight="700" fill="#c27a12">RN</text><text x="563" y="101" text-anchor="middle" font-size="11.5" fill="#5f6670">RN 얼굴</text><rect x="664" y="60" width="78" height="54" rx="8" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/><text x="703" y="91.5" text-anchor="middle" font-size="13" font-weight="700" fill="#2f6fb3">DeNB</text><line x1="602" y1="87" x2="664" y2="87" stroke="#2f6fb3" stroke-width="2" stroke-dasharray="5 4"/><text x="633" y="142" text-anchor="middle" font-size="12" font-weight="700" fill="#1f2328">"나는 RN입니다"</text><text x="633" y="162" text-anchor="middle" font-size="12" fill="#1f2328">MME가 자격 확인</text><text x="633" y="198" text-anchor="middle" font-size="12" font-weight="700" fill="#2f6fb3">이제 UE를 받음</text><line x1="30" y1="240" x2="730" y2="240" stroke="#5f6670" stroke-width="2"/><text x="24" y="264" font-size="11.5" fill="#5f6670">전원 켬</text><text x="736" y="264" text-anchor="end" font-size="11.5" fill="#5f6670">기지국으로 동작</text><circle cx="30" cy="240" r="8" fill="#c27a12"><animate attributeName="cx" dur="9s" repeatCount="indefinite" values="30;230;280;490;530;730;730" keyTimes="0;0.28;0.32;0.6;0.66;0.92;1"/></circle>
+</svg>
+<figcaption>움직이는 그림: 주황 점이 전원을 켠 뒤의 시간을 따라갑니다. 지금 단계의 칸이 밝아집니다. phase I과 II는 서로 다른 셀에 붙을 수 있습니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>phase I에서 붙은 보통 eNB가 마침 DeNB 목록에도 있다면, detach하지 않고 그대로 이어 갈 수 있을까요? 무엇이 걸릴까요?</li>
+  <li>집에 새 공유기를 설치할 때 "설정용 접속"과 "실제 접속"이 나뉘는 것과 무엇이 닮았나요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 세 단계의 내용, phase I을 건너뛰는 조건은 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=295">p.283</a>에 있습니다. "켠 직후에는 어느 셀에 붙어도 되는지 모른다"는 이유는 메인 책 13.5절(<a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=279">p.272</a>)이 직접 적습니다. 표의 나머지와 그림의 시간 비율은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 미리 넣지 않고 가서 받기</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>설치하는 <b>사람의 손</b>과, 공장에서 미리 알 수 있는 정보</div>
+  <div class="spare"><b>남는 것</b>이미 있는 단말 접속 절차, 그리고 켤 때의 시간 여유</div>
+  <div class="tech"><b>맞바꾼 방법</b>DeNB 이름을 장비에 박지 않고 현장에서 목록을 받아 정합니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-8">🧭 6.8절 Binding, Indirection</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>켜지는 시간이 길어지고, 설정을 받으러 가는 <b>임시 통로</b>를 또 지켜야 합니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>사람이 넣는 설정</span><div class="g"><i style="--from:85%;--to:15%"></i></div></div>
+  <div class="spare"><span>자동으로 받는 설정</span><div class="g"><i style="--from:10%;--to:80%"></i></div></div>
+  <div class="paid"><span>지켜야 할 입구의 수</span><div class="g"><i style="--from:35%;--to:60%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 길이는 예시입니다.</p>
+<p>새 입구를 하나 만들면 그 입구도 지켜야 합니다. 그래서 phase I에 쓰는 카드는 갈 수 있는 곳이 아주 좁습니다(<a href="#s14-2-1-cert">USIM-INI</a>).</p>
+<p class="basis"><b>근거</b>: phase I에서 O&M 서버와 인증 기관에 연결한다는 것은 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=295">p.283</a>, 최소 권한은 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=299">p.287</a>에 있습니다. 사람의 손과 시간을 맞바꿨다는 정리는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏔️ 일상 비유 — 산장지기의 첫 출근</span>
+<p>산장지기가 새 산장의 문을 엽니다. 먼저 건물에 이상이 없는지 봅니다(phase 0). 다음에는 <b>평범한 승객</b>으로 아무 역에나 내려가 본사에서 "이 산장이 쓸 케이블카 역 목록"과 사원증을 받아 옵니다(phase I). 돌아와서 목록에 있는 역에 "여기는 중계 산장입니다"라고 알리고 정식으로 잇습니다(phase II).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 196" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="20" y="40" width="150" height="70" rx="8" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.5"/><text x="95" y="72" text-anchor="middle" font-size="13" font-weight="700" fill="#c27a12">산장</text><text x="95" y="89" text-anchor="middle" font-size="11.5" fill="#5f6670">① 건물 점검</text><rect x="300" y="40" width="160" height="70" rx="8" fill="#f3f1ec" stroke="#5f6670" stroke-width="1.5"/><text x="380" y="72" text-anchor="middle" font-size="13" font-weight="700" fill="#5f6670">아무 역</text><text x="380" y="89" text-anchor="middle" font-size="11.5" fill="#5f6670">② 승객으로</text><rect x="590" y="40" width="150" height="70" rx="8" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/><text x="665" y="72" text-anchor="middle" font-size="13" font-weight="700" fill="#2f6fb3">지정된 역</text><text x="665" y="89" text-anchor="middle" font-size="11.5" fill="#5f6670">③ 산장으로</text><line x1="172" y1="62" x2="296" y2="62" stroke="#2e8b57" stroke-width="1.6"/><polygon points="296,62 288.0,58.0 288.0,66.0" fill="#2e8b57"/><line x1="296" y1="92" x2="172" y2="92" stroke="#2e8b57" stroke-width="1.6" stroke-dasharray="5 4"/><polygon points="172,92 180.0,96.0 180.0,88.0" fill="#2e8b57"/><text x="234" y="52" text-anchor="middle" font-size="12" font-weight="700" fill="#2e8b57">승객</text><text x="234" y="114" text-anchor="middle" font-size="12" fill="#2e8b57">목록, 사원증</text><path d="M95 112 C 95 190, 665 190, 665 114" fill="none" stroke="#2f6fb3" stroke-width="2"/><polygon points="665,112 661,122 669,122" fill="#2f6fb3"/><text x="380" y="158" text-anchor="middle" font-size="12" font-weight="700" fill="#2f6fb3">"여기는 중계 산장입니다"</text>
+</svg>
+<figcaption>역 이름을 외워서 올라가지 않습니다. 내려가서 목록을 받아 온 뒤 정식으로 잇습니다.</figcaption>
+</figure>
+<p><b>비유가 깨지는 곳</b>: 산장지기는 나간 김에 바로 정식 계약까지 할 수 있습니다. RN은 phase I을 끝내면 망에서 나갔다가(detach) 다른 얼굴로 다시 들어옵니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 다른 책 · 다른 노트에서 함께 보기</span>
+<ul>
+  <li><b>메인 책</b> 13.5 Relay Node Start-Up Procedure(<a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=279">p.272</a>–273): 같은 두 단계를 RRC 메시지로 봅니다. 준비 단계(phase 0)는 나오지 않습니다.</li>
+  <li><a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-4">📡 무선 3.4절 연결 설정 4단계</a> RN 표시는 이 절차의 마지막 메시지 RRCConnectionSetupComplete에 실립니다.</li>
+  <li><b>참고 B</b> <i>4G-LTE Design</i> 5.6.3 Relaying(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=337">p.307</a>): 코어 쪽에서 본 구조.</li>
+</ul>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 33.401 §D.2.2, TS 23.401 §4.3.20.2, TS 36.331 §6.2.2</span>
+<blockquote class="spec-quote">The start-up of an RN shall proceed in the following steps, which are arranged in three phases. The Preparation Phase and Phase II procedures are the same for the certificate-based and the PSK-based case.
+<span class="cite">— TS 33.401 v11.9.0 §D.2.2 Security Procedures · <a href="../../specs/4G/ts_133401v110900p.pdf#page=111">PDF p.111</a></span></blockquote>
+<p><span class="check ok">일치</span> 보안 규격은 <b>세 단계</b>로 적습니다. 23.401(<a href="../../specs/4G/ts_123401v111100p.pdf#page=51">PDF p.51</a>)과 36.300(<a href="../../specs/4G/ts_136300v190200p.pdf#page=53">PDF p.53</a>)은 <b>두 단계</b>(Phase I, II)만 적습니다. 준비 단계는 보안 규격에만 있다는 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=295">p.283</a>의 설명과 맞습니다.</p>
+<blockquote class="spec-quote">Because the eNB does not indicate that this is a RN in the S1 interface Initial UE message, the MME does not perform any further RN specific actions (e.g. it ignores any indication from the HSS that "this subscription includes a permission to operate as a RN").
+<span class="cite">— TS 23.401 v11.11.0 §4.3.20.2.2 Attach for RN preconfiguration · <a href="../../specs/4G/ts_123401v111100p.pdf#page=52">PDF p.52</a></span></blockquote>
+<p><span class="check ok">일치</span> phase I에서는 보통 단말입니다. 가입 정보에 RN 표시가 있어도 MME는 무시합니다.</p>
+<blockquote class="spec-quote">If present, this field indicates that the connection establishment is for an RN and whether a subframe configuration is requested or not.
+<span class="cite">— TS 36.331 v10.22.0 §6.2.2 RRCConnectionSetupComplete field descriptions · <a href="../../specs/4G/ts_136331v102200p.pdf#page=140">PDF p.140</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> "RN이라고 밝힌다"의 실제 자리입니다. <code>rn-SubframeConfigReq</code>라는 칸이 <b>있으면</b> RN입니다. 값은 <code>required</code> 또는 <code>notRequired</code>입니다. 이 메시지는 AS 보안이 켜지기 전에 나가므로 표시만으로는 자격을 증명하지 못합니다. 그래서 뒤에서 인증과 가입 확인을 합니다(<a href="#s14-2-2">14.2.2절</a>).</p>
+<blockquote class="spec-quote">For the certificate-based case, the RN may skip Phase I attachment if the RN has an operator certificate available and a valid CRL list (if needed).
+<span class="cite">— TS 33.401 v11.9.0 §D.2.2 Phase I (certificate-based case) · <a href="../../specs/4G/ts_133401v110900p.pdf#page=112">PDF p.112</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> 33.401은 건너뛰는 조건으로 <b>인증서와 CRL</b>만 적습니다. 책은 DeNB 목록과 설정 데이터까지 합쳐 적었습니다.</p>
+<p><span class="check diff">책과 spec이 다름</span> PSK 방식은 다릅니다. spec은 건너뛸 수 있는 경우가 있지만 "outside the scope of the present document"라고 적습니다(<a href="../../specs/4G/ts_133401v110900p.pdf#page=113">PDF p.113</a>). 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=300">p.288</a>은 두 방식을 가르지 않고 건너뛸 수 있다고 적습니다.</p>
+</div>
+
+<h2 id="s14-2"><span class="num">14.2</span>Security Solution — 카드 하나, 산장 하나</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=296">p.284</a></span>
+<p>RN의 보안 해법은 고르기 어려웠습니다. 책에 따르면 3GPP에는 <b>열 개가 넘는</b> 제안이 올라왔고, 그것은 TR 33.816에 모여 있습니다. 책은 마지막에 뽑힌 하나만 설명합니다.</p>
+<p>뽑힌 해법을 한 줄로 줄이면 이렇습니다. <b>RN 한 대와 USIM 한 장을 일대일로 묶고, 둘 사이를 암호 통로로 잇는다.</b> 나머지는 이 한 줄을 지키려고 붙은 규칙입니다.</p>
+<table>
+  <tr><th>절</th><th>답하는 질문</th></tr>
+  <tr><td><a href="#s14-2-1">14.2.1 플랫폼</a></td><td>산 위의 장비가 멀쩡한지 망이 어떻게 아나</td></tr>
+  <tr><td><a href="#s14-2-1-un">Un의 무결성</a></td><td>하늘로 나온 S1·X2 신호를 어떻게 지키나</td></tr>
+  <tr><td><a href="#s14-2-1-bind">열쇠의 결합</a></td><td>카드에서 나온 열쇠를 엉뚱한 장비가 못 쓰게 하려면</td></tr>
+  <tr><td><a href="#s14-2-1-cert">인증서와 PSK</a></td><td>카드와 장비가 서로를 알아보는 두 가지 방법</td></tr>
+  <tr><td><a href="#s14-2-2">14.2.2–14.2.6</a></td><td>실제 순서, Un의 열쇠, 카드 설정, 인증서 발급과 회수</td></tr>
+</table>
+</div>
+
+<div class="block attack"><span class="tag">⚔️ 공격 → 방어 — 산장을 노리는 네 가지</span>
+<table>
+  <tr><th>공격</th><th>막지 않으면</th><th>무엇이 막나</th><th>그래도 남는 것</th></tr>
+  <tr><td>산장에 올라가 장비를 고쳐 놓기</td><td>가짜 소프트웨어가 단말의 열쇠를 빼냅니다</td><td>부팅 때의 무결성 검사 (<a href="#s14-2-1">14.2.1절</a>)</td><td>검사 뒤에 실행 중인 장비가 뚫리는 경우</td></tr>
+  <tr><td>산장의 카드를 뽑아 다른 장비에 꽂기</td><td>아무 장비나 RN이 되거나, 공짜로 망을 씁니다</td><td>일대일 결합과 secure channel (<a href="#s14-2-1-bind">결합</a>), USIM-INI의 좁은 권한</td><td>USIM-INI로 O&M 쪽 입구까지 가는 것</td></tr>
+  <tr><td>카드와 장비 사이의 선 엿듣기</td><td>CK, IK가 그대로 보입니다</td><td>secure channel의 암호화</td><td>양 끝의 secure environment가 뚫리는 경우</td></tr>
+  <tr><td>Un의 전파에 손대기</td><td>S1·X2 신호가 바뀐 채 받아들여집니다</td><td>DRB 무결성 K<sub>UPint</sub> (<a href="#s14-2-1-un">Un의 무결성</a>)</td><td>전파 방해. 암호로는 못 막습니다</td></tr>
+</table>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 33.401 Annex D</span>
+<blockquote class="spec-quote">The basic idea of the solution for relay node security presented in this Annex is realizing a one-to-one binding of an RN and a USIM called USIM-RN. Such a one-to-one binding is realized in this solution either by using symmetric pre-shared keys (psk) or by certificates.
+<span class="cite">— TS 33.401 v11.9.0 §D.2.1 General · <a href="../../specs/4G/ts_133401v110900p.pdf#page=111">PDF p.111</a></span></blockquote>
+<p><span class="check ok">일치</span> 책이 설명하는 해법의 뼈대가 부속서 D의 첫 문장입니다. 부속서 D는 normative, 즉 지켜야 하는 본문입니다.</p>
+<p><span class="check new">그 뒤 바뀜</span> v19.2.0의 부속서 D(<a href="../../specs/4G/ts_133401v190200p.pdf#page=127">PDF p.127</a>부터)를 v11.9.0과 문장 단위로 맞춰 보았습니다. 뜻이 달라진 곳은 <b>TLS와 인증서 profile</b>뿐입니다(<a href="#s14-2-4">14.2.4절</a>). 절차는 그대로입니다.</p>
+<p><span class="check new">확인하지 못함</span> 제안이 열 개가 넘었다는 것과 떨어진 안의 내용은 TR 33.816에 있는데 이 폴더에 없습니다. 책의 설명을 따랐습니다.</p>
+</div>
+
+<h3 id="s14-2-1">14.2.1 Security Concepts (1) — 산 위의 장비를 어떻게 믿나</h3>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=296">p.284–286</a></span>
+<p>RN은 기지국이므로 기지국의 플랫폼 요구(<a class="xlink to-security" href="ch06-architecture.html#s6-4-4">🔐 6.4.4절</a>)를 모두 지켜야 합니다. 그것만으로는 모자랍니다. RN이 놓이는 곳은 사람 손이 닿기 쉽습니다.</p>
+<table>
+  <tr><th>장비</th><th>공격자가 만질 가능성</th><th>그래서</th></tr>
+  <tr><td>보통 eNB</td><td>낮음</td><td>기본 요구</td></tr>
+  <tr><td><b>RN</b></td><td><b>중간</b></td><td>부팅 때 스스로 무결성 검사. 통과해야 나머지 소프트웨어를 올리고 통신을 시작</td></tr>
+  <tr><td>HeNB (집 안 기지국)</td><td>높음. 많이 팔리고 집에 놓임</td><td>RN의 검사에 더해, 소프트웨어를 올리고 기준값을 보관하는 자세한 규정까지</td></tr>
+</table>
+<p>RN에는 HeNB의 자세한 규정을 적용하지 않았습니다. 위험이 더 낮다고 보았기 때문입니다. 대신 RN에만 있는 요구가 있습니다. USIM과의 암호 통로를 세우고 쓰는 일이 모두 <b>secure environment</b> 안에서 일어나야 합니다.</p>
+<p>그런데 검사는 RN이 <b>혼자</b> 합니다. 망은 결과를 직접 보지 못합니다. 책은 망이 안심하게 되는 길을 세 걸음으로 설명합니다.</p>
+<ol>
+  <li>RN은 자기 검사를 통과해야만 USIM과 secure channel을 세우기 시작합니다.</li>
+  <li>USIM은 secure channel이 서야만 진짜 RN과 이야기한다고 믿고 다음으로 갑니다.</li>
+  <li>망은 EPS AKA로 진짜 USIM임을 확인하고, 가입 정보에서 이 USIM이 RN 전용임을 봅니다.</li>
+</ol>
+<p>3이 성공했다면 2가 있었고, 2가 있었다면 1이 있었습니다. 망은 USIM과 RN이 제대로 만들어졌다고 믿으므로, 보지 못한 1까지 믿게 됩니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 망이 직접 묻지 않는 이유</span>
+<p class="q">Q. 망이 RN에게 "당신 멀쩡합니까?"라고 묻는 메시지를 하나 만들면 간단할 텐데, 왜 세 걸음을 거꾸로 짚어 짐작할까?</p>
+<p><b>변조된 장비는 "멀쩡합니다"라고 거짓말할 수 있기 때문입니다.</b> 말 대신, 멀쩡할 때만 할 수 있는 <b>행동</b>을 보는 편이 낫습니다. 여기서 그 행동은 "USIM이 열쇠를 내주었다"입니다.</p>
+<table>
+  <tr><th>이것이 없다면</th><th>생기는 문제</th></tr>
+  <tr><td>망이 묻고 RN이 답한다</td><td>고장 난 쪽이 스스로를 보증합니다. 답에 서명을 붙이려면 새 프로토콜과 새 열쇠가 필요합니다</td></tr>
+  <tr><td>검사만 하고 USIM과 잇지 않는다</td><td>검사에 실패한 장비도 카드를 쓸 수 있습니다. 검사가 장식이 됩니다</td></tr>
+  <tr><td>RN 전용 가입 표시가 없다</td><td>secure channel을 요구하지 않는 보통 USIM으로도 RN이 됩니다. 3에서 1로 거슬러 올라갈 수 없습니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 232" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="380" y="28" text-anchor="middle" font-size="12" font-weight="700" fill="#2e8b57">앞 일이 끝나야 다음 일이 일어납니다 →</text><g opacity="1"><rect x="14" y="66" width="150" height="62" rx="8" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.5"/><text x="89" y="94" text-anchor="middle" font-size="13" font-weight="700" fill="#c27a12">① 검사 통과</text><text x="89" y="111" text-anchor="middle" font-size="11.5" fill="#5f6670">RN 혼자</text><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="1;1;0.45;0.45" keyTimes="0;0.26;0.28;1"/></g><g opacity="0.45"><rect x="208" y="66" width="150" height="62" rx="8" fill="#f4effb" stroke="#7a4bb5" stroke-width="1.5"/><text x="283" y="94" text-anchor="middle" font-size="13" font-weight="700" fill="#7a4bb5">② 암호 통로</text><text x="283" y="111" text-anchor="middle" font-size="11.5" fill="#5f6670">RN ↔ USIM-RN</text><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.45;0.45;1;1;0.45;0.45" keyTimes="0;0.24;0.26;0.5;0.52;1"/></g><g opacity="0.45"><rect x="402" y="66" width="150" height="62" rx="8" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/><text x="477" y="94" text-anchor="middle" font-size="13" font-weight="700" fill="#2f6fb3">③ EPS AKA</text><text x="477" y="111" text-anchor="middle" font-size="11.5" fill="#5f6670">USIM ↔ MME</text><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.45;0.45;1;1;0.45;0.45" keyTimes="0;0.48;0.5;0.74;0.76;1"/></g><g opacity="0.45"><rect x="596" y="66" width="150" height="62" rx="8" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.5"/><text x="671" y="94" text-anchor="middle" font-size="13" font-weight="700" fill="#2e8b57">RN 허가</text><text x="671" y="111" text-anchor="middle" font-size="11.5" fill="#5f6670">가입 정보 확인</text><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.45;0.45;1;1" keyTimes="0;0.72;0.74;1"/></g><line x1="166" y1="97" x2="204" y2="97" stroke="#5f6670" stroke-width="1.6"/><polygon points="204,97 196.0,93.0 196.0,101.0" fill="#5f6670"/><line x1="360" y1="97" x2="398" y2="97" stroke="#5f6670" stroke-width="1.6"/><polygon points="398,97 390.0,93.0 390.0,101.0" fill="#5f6670"/><line x1="554" y1="97" x2="592" y2="97" stroke="#5f6670" stroke-width="1.6"/><polygon points="592,97 584.0,93.0 584.0,101.0" fill="#5f6670"/><rect x="14" y="136" width="150" height="5" rx="2" fill="#c27a12"><animate attributeName="x" dur="8s" repeatCount="indefinite" values="14;14;208;208;402;402;596;596" keyTimes="0;0.22;0.26;0.46;0.5;0.7;0.74;1"/></rect><path d="M671 152 C 671 204, 89 204, 89 158" fill="none" stroke="#c0392b" stroke-width="1.8" stroke-dasharray="5 4"/><polygon points="89,150 85,160 93,160" fill="#c0392b"/><text x="380" y="218" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b">망의 추론은 거꾸로: ③이 됐다 → ②가 있었다 → ①이 통과했다</text>
+</svg>
+<figcaption>움직이는 그림: 일은 왼쪽에서 오른쪽으로 일어나고, 망의 믿음은 오른쪽에서 왼쪽으로 거슬러 갑니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>세 걸음 중 하나를 건너뛰는 불량 USIM이 섞여 들어온다면, 망은 그것을 알아챌 수 있을까요?</li>
+  <li>부팅 때는 멀쩡했지만 한 달 뒤에 뚫린 RN은 이 방식으로 걸러질까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 노출 정도가 HeNB와 eNB 사이라는 것, 세 걸음의 논증, USIM과 RN의 구현을 믿는다는 전제는 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=296">p.284</a>과 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=298">p.286</a>에 있습니다. "말 대신 행동"이라는 설명과 표는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 원격 검사 대신 믿음의 사슬</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>산 위 장비의 속을 <b>멀리서 확인할 방법</b></div>
+  <div class="spare"><b>남는 것</b>이미 있는 USIM, AKA, 가입 정보</div>
+  <div class="tech"><b>맞바꾼 방법</b>각 조각이 자기 바로 앞 조각만 확인하게 합니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-7">🧭 6.7절 Hierarchy</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>사슬의 어느 고리라도 잘못 만들어지면 망은 <b>모른 채</b> 속습니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>새로 만들 프로토콜</span><div class="g"><i style="--from:80%;--to:10%"></i></div></div>
+  <div class="spare"><span>다시 쓰는 장치 (AKA, USIM)</span><div class="g"><i style="--from:20%;--to:80%"></i></div></div>
+  <div class="paid"><span>구현을 믿어야 하는 정도</span><div class="g"><i style="--from:30%;--to:75%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 길이는 예시입니다.</p>
+<p>이런 믿음을 책은 뒤에서 "transitive trust"라고 부릅니다. 갑이 을을 확인하고 을이 병을 확인하면, 갑은 병을 믿습니다. 값싸지만 을이 중요해집니다.</p>
+<p class="basis"><b>근거</b>: 망이 안전한 구현을 믿는다는 전제는 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=298">p.286</a>, transitive trust라는 말은 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=300">p.288</a>에 있습니다. 맞바꿈의 정리는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏔️ 일상 비유 — 본사는 산에 오르지 않는다</span>
+<p>본사는 산장에 사람을 보내지 않습니다. 대신 순서를 정했습니다. 건물 점검표가 깨끗해야 금고가 열리고, 금고가 열려야 사원 카드가 나오고, 카드가 있어야 본사에 전화가 됩니다. 본사에 전화가 왔다면 점검은 끝난 것입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 184" font-family="Malgun Gothic, sans-serif" font-size="13">
+<polygon points="16,60 89,34 162,60" fill="#c27a12"/><rect x="24" y="60" width="130" height="50" rx="2" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.5"/><text x="89" y="82" text-anchor="middle" font-size="13" font-weight="700" fill="#c27a12">산장</text><text x="89" y="99" text-anchor="middle" font-size="11.5" fill="#5f6670">점검표 통과</text><line x1="170" y1="86" x2="222" y2="86" stroke="#5f6670" stroke-width="1.6"/><polygon points="222,86 214.0,82.0 214.0,90.0" fill="#5f6670"/><rect x="226" y="58" width="120" height="56" rx="8" fill="#f3f1ec" stroke="#5f6670" stroke-width="1.5"/><text x="286" y="83" text-anchor="middle" font-size="13" font-weight="700" fill="#5f6670">금고</text><text x="286" y="100" text-anchor="middle" font-size="10.5" fill="#5f6670">secure environment</text><line x1="350" y1="86" x2="402" y2="86" stroke="#5f6670" stroke-width="1.6"/><polygon points="402,86 394.0,82.0 394.0,90.0" fill="#5f6670"/><rect x="406" y="58" width="120" height="56" rx="8" fill="#f4effb" stroke="#7a4bb5" stroke-width="1.5"/><text x="466" y="83" text-anchor="middle" font-size="13" font-weight="700" fill="#7a4bb5">사원 카드</text><text x="466" y="100" text-anchor="middle" font-size="11.5" fill="#5f6670">USIM-RN</text><line x1="530" y1="86" x2="582" y2="86" stroke="#5f6670" stroke-width="1.6"/><polygon points="582,86 574.0,82.0 574.0,90.0" fill="#5f6670"/><rect x="586" y="58" width="150" height="56" rx="8" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/><text x="661" y="83" text-anchor="middle" font-size="13" font-weight="700" fill="#2f6fb3">본사</text><text x="661" y="100" text-anchor="middle" font-size="11.5" fill="#5f6670">전화가 왔다</text><text x="380" y="150" text-anchor="middle" font-size="12" fill="#c0392b">점검표가 깨끗하지 않으면 금고가 열리지 않고, 전화는 오지 않습니다</text>
+</svg>
+<figcaption>본사가 보는 것은 맨 오른쪽의 전화뿐입니다.</figcaption>
+</figure>
+<p><b>비유가 깨지는 곳</b>: 본사 사람은 나중에라도 산에 올라가 볼 수 있습니다. 부속서 D에서는 망이 나중에 다시 확인하는 절차를 찾지 못했습니다. 의심이 들면 가입을 막습니다(<a href="#s14-2-6">14.2.6절</a>).</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 다른 책 · 다른 노트에서 함께 보기</span>
+<ul>
+  <li><a class="xlink to-security" href="ch13-henb.html#s13-3">🔐 13.3절 HeNB</a> 기기 무결성 검사. RN이 앞부분만 빌려 온 원형입니다.</li>
+  <li><a class="xlink to-security" href="ch06-architecture.html#s6-4">🔐 6.4절 기지국의 플랫폼 보안</a> secure environment의 뜻과 요구.</li>
+  <li><a class="xlink to-security" href="ch02-background.html#s2-2-2">🔐 2.2.2절 설계 원칙</a> 위협 목록에서 시작하는 설계.</li>
+</ul>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 33.401 §5.3, §D.2.2</span>
+<blockquote class="spec-quote">The RN platform secure environment shall perform an integrity check of the RN platform. This shall include checking the integrity of the sensitive parts of the boot process and proceeding with the boot process only if the integrity checks of all these parts are successful.
+<span class="cite">— TS 33.401 v11.9.0 §D.2.2 Preparation Phase · <a href="../../specs/4G/ts_133401v110900p.pdf#page=111">PDF p.111</a></span></blockquote>
+<p><span class="check ok">일치</span> 검사를 하는 주체는 RN의 secure environment이고, 실패하면 부팅이 멈춥니다. 검사 결과를 망에 알리라는 문장은 없습니다.</p>
+<blockquote class="spec-quote">More stringent requirements for specific types of eNodeBs may be defined in other 3GPP specifications.
+<span class="cite">— TS 33.401 v11.9.0 §5.3.1 General · <a href="../../specs/4G/ts_133401v110900p.pdf#page=18">PDF p.18</a></span></blockquote>
+<p><span class="check new">더 알기</span> 기지국 종류마다 더 엄격한 요구를 둘 수 있다는 근거입니다. HeNB는 TS 33.320에, RN은 같은 33.401의 부속서 D에 적었습니다.</p>
+<blockquote class="spec-quote">The private key corresponding to the RN certificate and the root certificate used to verify the UICC certificate shall be stored in the secure environment of the RN platform validated in the Preparation Phase, and the TLS connection as well as the secure channel with the UICC shall terminate there.
+<span class="cite">— TS 33.401 v11.9.0 §D.2.2 Step Ec6 · <a href="../../specs/4G/ts_133401v110900p.pdf#page=112">PDF p.112</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> 책의 1번 걸음을 묶는 못이 여기 있습니다. secure channel의 <b>끝점</b>과 비밀 키가 "준비 단계에서 검사한" 바로 그 환경 안에 있어야 합니다. 그래서 검사에 실패한 장비는 통로를 세울 열쇠를 쓸 수 없습니다.</p>
+<p><span class="check new">spec에서 못 찾음</span> "망이 이 순서로 안심한다"는 논증 자체는 부속서 D에서 찾지 못했습니다. 걸음 하나하나(검사 → secure channel → AKA와 가입 확인)는 절차로 모두 있습니다. 그것을 이어서 해석한 것은 책입니다.</p>
+</div>
+
+<h3 id="s14-2-1-un">14.2.1 (2) Un의 무결성 — 데이터 통로에 봉인을 다는 예외</h3>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=297">p.285</a></span>
+<p>RN으로 동작할 때 Un의 데이터 통로에는 S1과 X2 신호가 흐릅니다. 그 안에는 아주 민감한 것이 들어 있습니다. <b>단말과 RN 사이 무선을 지키는 열쇠</b>와 <b>붙어 있는 사용자의 신원</b>입니다. 그래서 암호화와 무결성이 둘 다 필요합니다.</p>
+<p>문제는 Un이 Uu를 본떴다는 것입니다. Release 8의 Uu는 사용자 데이터를 <b>암호화만</b> 하고 무결성은 지키지 않습니다. 3GPP는 빈칸을 메우는 두 길을 놓고 의논했습니다.</p>
+<table>
+  <tr><th></th><th><b>PDCP에서 봉인</b> (선택됨)</th><th><b>IPsec으로 감싸기</b></th></tr>
+  <tr><td>닮은 것</td><td>RRC 신호에 이미 하고 있는 방식</td><td>유선 backhaul의 S1·X2에 이미 쓰는 방식</td></tr>
+  <tr><td>준비하는 신호</td><td>IPsec 보안 연결을 맺는 신호가 필요 없음</td><td>보안 연결(SA)을 맺는 신호가 더 필요</td></tr>
+  <tr><td>패킷마다 붙는 것</td><td>작음</td><td>ESP라서 더 큼</td></tr>
+</table>
+<p>DeNB는 <b>S1·X2 신호를 나르는 DRB에만</b> 무결성을 켜서 부담을 더 줄입니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 암호화만으로 모자란 이유</span>
+<p class="q">Q. Un은 이미 암호화됩니다. 내용을 못 읽는데 무엇이 걱정이어서 봉인까지 붙였을까? 그리고 보통 단말의 데이터에는 왜 안 붙였을까?</p>
+<p><b>못 읽어도 바꿀 수는 있기 때문입니다.</b> LTE의 암호화는 열쇠로 만든 bit 줄을 원문에 XOR하는 방식이라, 암호문의 한 bit를 뒤집으면 원문의 같은 자리가 뒤집힙니다(<a class="xlink to-radio" href="../radio/ch04-pdcp.html#s4-3-2">📡 무선 4.3.2절 Ciphering</a>). 받는 쪽은 풀어 보고도 모릅니다.</p>
+<table>
+  <tr><th></th><th>보통 단말의 데이터 (Uu)</th><th>RN의 S1·X2 (Un)</th></tr>
+  <tr><td>바뀌면 생기는 피해</td><td>그 사람의 패킷 하나가 깨짐</td><td><b>여러 단말</b>의 연결과 열쇠를 다루는 명령이 바뀜</td></tr>
+  <tr><td>다른 층이 막아 주나</td><td>TLS 같은 위층 보호가 있을 수 있음</td><td>유선이라면 IPsec이 막던 자리인데 Un에는 그것이 없음</td></tr>
+  <tr><td>봉인의 값</td><td>패킷이 많아 전체 부담이 큼</td><td>신호는 양이 적어 부담이 작음</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 262" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="24" font-size="12" font-weight="700" fill="#c0392b">암호화만</text><text x="20" y="146" font-size="12" font-weight="700" fill="#2e8b57">암호화 + MAC-I</text><rect x="20" y="40" width="96" height="46" rx="8" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.5"/><text x="68" y="67.5" text-anchor="middle" font-size="13" font-weight="700" fill="#c27a12">RN</text><rect x="480" y="40" width="96" height="46" rx="8" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/><text x="528" y="67.5" text-anchor="middle" font-size="13" font-weight="700" fill="#2f6fb3">DeNB</text><line x1="116" y1="63" x2="480" y2="63" stroke="#5f6670" stroke-width="1.5" stroke-dasharray="5 4"/><rect x="20" y="162" width="96" height="46" rx="8" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.5"/><text x="68" y="189.5" text-anchor="middle" font-size="13" font-weight="700" fill="#c27a12">RN</text><rect x="480" y="162" width="96" height="46" rx="8" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/><text x="528" y="189.5" text-anchor="middle" font-size="13" font-weight="700" fill="#2f6fb3">DeNB</text><line x1="116" y1="185" x2="480" y2="185" stroke="#5f6670" stroke-width="1.5" stroke-dasharray="5 4"/><line x1="318" y1="44" x2="318" y2="120" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="5 4"/><line x1="318" y1="166" x2="318" y2="236" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="5 4"/><text x="318" y="254" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b">전파에 손대는 사람</text><g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;0 0;116 0;116 0;220 0;220 0" keyTimes="0;0.06;0.36;0.44;0.72;1"/><rect x="150" y="48" width="104" height="30" rx="4" fill="#5f6670"/><text x="202" y="68" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">S1 신호</text></g><g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;0 0;116 0;116 0;220 0;220 0" keyTimes="0;0.06;0.36;0.44;0.72;1"/><rect x="150" y="170" width="104" height="30" rx="4" fill="#2e8b57"/><text x="202" y="190" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">S1 + 봉인</text></g><text x="318" y="36" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b">여기서 bit가 바뀜</text><text x="318" y="158" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b">여기서 bit가 바뀜</text><g opacity="0.4"><rect x="600" y="40" width="146" height="46" rx="8" fill="#fde8e4" stroke="#c0392b" stroke-width="1.5"/><text x="673" y="60" text-anchor="middle" font-size="13" font-weight="700" fill="#c0392b">받아들임</text><text x="673" y="77" text-anchor="middle" font-size="11.5" fill="#5f6670">바뀐 줄 모름</text><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.4;0.4;1;1;0.4;0.4" keyTimes="0;0.72;0.74;0.98;1;1"/></g><g opacity="0.4"><rect x="600" y="162" width="146" height="46" rx="8" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.5"/><text x="673" y="182" text-anchor="middle" font-size="13" font-weight="700" fill="#2e8b57">버림</text><text x="673" y="199" text-anchor="middle" font-size="11.5" fill="#5f6670">봉인이 안 맞음</text><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.4;0.4;1;1;0.4;0.4" keyTimes="0;0.72;0.74;0.98;1;1"/></g>
+</svg>
+<figcaption>움직이는 그림: 같은 자리에서 같은 방해를 받아도 결과가 다릅니다. 위는 바뀐 신호를 그대로 쓰고, 아래는 검사값이 맞지 않아 버립니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>5G는 보통 단말의 데이터에도 봉인을 붙일 수 있게 했습니다. 2012년과 무엇이 달라졌기 때문일까요?</li>
+  <li>S1 신호만 봉인한다면, DeNB는 어느 DRB에 신호가 들었는지 어떻게 알까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: S1·X2에 열쇠와 신원이 들었다는 것, Uu에 무결성이 없다는 것, 두 선택지와 고른 이유(신호와 패킷의 부담)는 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=297">p.285</a>에 있습니다. 피해 비교 표는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 무겁고 완성된 것 대신 가볍고 새로운 것</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>Un의 <b>무선 대역</b>과, 켤 때의 왕복</div>
+  <div class="spare"><b>남는 것</b>PDCP에 이미 있는 봉인 기계. RRC 신호에 쓰던 것입니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>봉인이 꼭 필요한 DRB에만 켭니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-6">🧭 6.6절 Common case</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>PDCP와 RRC 규격에 <b>RN만을 위한 예외</b>가 생깁니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>패킷마다 붙는 크기</span><div class="g"><i style="--from:97%;--to:7%"></i></div></div>
+  <div class="spare"><span>이미 있는 PDCP 기계의 쓰임</span><div class="g"><i style="--from:20%;--to:80%"></i></div></div>
+  <div class="paid"><span>규격에 생긴 예외</span><div class="g"><i style="--from:10%;--to:45%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 첫 막대는 아래 계산의 58바이트와 4바이트, 나머지 길이는 예시입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 176" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="26" font-size="12" font-weight="700" fill="#1f2328">패킷 하나에 더 붙는 바이트 (예시 계산)</text><text x="190" y="66" text-anchor="end" font-size="12" font-weight="700" fill="#2e8b57">PDCP의 봉인</text><rect x="200" y="50" width="28.8" height="26" rx="2" fill="#2e8b57"/><text x="240" y="68" font-size="12" font-weight="700" fill="#2e8b57">4 (MAC-I)</text><text x="190" y="116" text-anchor="end" font-size="12" font-weight="700" fill="#c27a12">IPsec ESP tunnel</text><rect x="200" y="100" width="144" height="26" rx="2" fill="#c27a12"/><text x="272" y="118" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">새 IP 20</text><rect x="344" y="100" width="57.6" height="26" rx="2" fill="#a8611b"/><text x="372.8" y="118" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">8</text><rect x="401.6" y="100" width="115.2" height="26" rx="2" fill="#7a4bb5"/><text x="459.20000000000005" y="118" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">IV 16</text><rect x="516.8000000000001" y="100" width="14.4" height="26" rx="2" fill="#5f6670"/><rect x="531.2" y="100" width="86.4" height="26" rx="2" fill="#2f6fb3"/><text x="574.4000000000001" y="118" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">검사값 12</text><text x="628" y="118" font-size="12" font-weight="700" fill="#c27a12">= 58 + padding</text><text x="200" y="154" font-size="11.5" fill="#5f6670">8 = SPI와 순번, 회색 2 = padding 길이와 다음 header. padding은 0~15입니다</text>
+</svg>
+<figcaption>예시 계산: AES-CBC 128, 검사값 96 bit, IPv4 tunnel mode를 가정했습니다. PDCP의 4바이트는 TS 36.323의 값입니다.</figcaption>
+</figure>
+<p>신호는 대개 작은 패킷입니다. 100바이트짜리 신호에 58바이트가 붙으면 절반이 넘는 덤입니다. 4바이트면 4%입니다.</p>
+<p class="basis"><b>근거</b>: "신호 부담"과 "패킷 부담"이 이유였다는 것은 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=297">p.285</a>에 있습니다. 숫자는 책에 없습니다. ESP의 크기는 흔한 설정을 가정해 이 노트가 계산했고, ESP 형식을 정한 RFC 4303은 이 폴더에 없어 원문과 대조하지 못했습니다(확인하지 못함). 맞바꿈의 정리는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏔️ 일상 비유 — 서류 자루에만 봉인</span>
+<p>케이블카 짐칸에는 자물쇠가 달려 있어 속을 볼 수 없습니다. 등산객 배낭은 그것으로 충분합니다. 하지만 <b>본사 서류 자루</b>에는 등산객들의 방 열쇠가 들어 있습니다. 누가 자루를 흔들거나 바꿔 놓으면 큰일입니다. 그래서 서류 자루에만 납 봉인을 하나 더 답니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 190" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="60" y="34" width="640" height="104" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="380" y="24" text-anchor="middle" font-size="12" font-weight="700" fill="#2f6fb3">케이블카 짐칸 (전체에 자물쇠 = 암호화)</text><rect x="90" y="60" width="130" height="54" rx="8" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.5"/><text x="155" y="84" text-anchor="middle" font-size="13" font-weight="700" fill="#2e8b57">등산객 배낭</text><text x="155" y="101" text-anchor="middle" font-size="11.5" fill="#5f6670">사용자 데이터</text><rect x="240" y="60" width="130" height="54" rx="8" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.5"/><text x="305" y="84" text-anchor="middle" font-size="13" font-weight="700" fill="#2e8b57">등산객 배낭</text><text x="305" y="101" text-anchor="middle" font-size="11.5" fill="#5f6670">사용자 데이터</text><rect x="420" y="60" width="180" height="54" rx="8" fill="#f4effb" stroke="#7a4bb5" stroke-width="1.5"/><text x="510" y="84" text-anchor="middle" font-size="13" font-weight="700" fill="#7a4bb5">본사 서류 자루</text><text x="510" y="101" text-anchor="middle" font-size="11.5" fill="#5f6670">S1·X2 신호</text><circle cx="640" cy="87" r="20" fill="#c0392b"/><text x="640" y="92" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">봉인</text><line x1="600" y1="87" x2="620" y2="87" stroke="#c0392b" stroke-width="2"/><text x="380" y="166" text-anchor="middle" font-size="12" fill="#5f6670">봉인은 서류 자루 하나에만. 배낭마다 달면 짐칸이 좁아집니다</text>
+</svg>
+<figcaption>자물쇠는 모두에게, 봉인은 서류에만 답니다.</figcaption>
+</figure>
+<p><b>비유가 깨지는 곳</b>: 봉인은 손댄 흔적을 보여 줄 뿐 자루를 되돌려 주지 않습니다. RN과 DeNB도 봉인이 안 맞는 신호는 버릴 뿐입니다.</p>
+</div>
+
+<div class="block attack"><span class="tag">⚔️ 공격 → 방어 — Un의 S1·X2 신호</span>
+<table>
+  <tr><th>공격</th><th>막지 않으면</th><th>무엇이 막나</th><th>그래도 남는 것</th></tr>
+  <tr><td>암호문의 bit를 바꿔 신호를 비틀기</td><td>잘못된 신호가 진짜로 처리됩니다</td><td>DRB 무결성 (MAC-I 32 bit)</td><td>신호가 버려짐. 계속하면 서비스 방해</td></tr>
+  <tr><td>지난 신호를 녹음해 다시 보내기</td><td>옛 명령이 다시 실행됩니다</td><td>무결성과 함께 켜는 replay protection. 같은 COUNT는 한 번만 받음</td><td>없음 (같은 열쇠로 COUNT가 되풀이되지 않는 동안)</td></tr>
+  <tr><td>열쇠 없이 RN인 척 신호 보내기</td><td>가짜 산장이 본사 서류를 보냅니다</td><td>K<sub>UPint</sub>를 모르면 봉인을 만들 수 없음. null 무결성(EIA0)도 금지</td><td>진짜 RN이 뚫린 경우</td></tr>
+</table>
+</div>
+
+<div class="block ref"><span class="tag">📚 다른 책 · 다른 노트에서 함께 보기</span>
+<ul>
+  <li><b>메인 책</b> 13.4.2 Integrity Protection for a Un DRB(<a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=275">p.268</a>–269): 같은 결정을 PDCP 쪽에서 설명합니다. Release 8에서는 데이터마다 4바이트를 더 붙일 값어치가 없다고 보았다고 적습니다.</li>
+  <li><a class="xlink to-radio" href="../radio/ch04-pdcp.html#s4-3-1">📡 무선 4.3.1절 Integrity Protection</a> 봉인의 원리와, DRB에는 왜 없나.</li>
+  <li><a class="xlink to-security" href="ch08-protection.html#s8-4-2">🔐 8.4.2절 S1과 X2</a> 유선 구간이 고른 답(IPsec). <a class="xlink to-security" href="ch10-algorithms.html#s10-3">🔐 10.3절 EIA</a> 32 bit 봉인을 만드는 알고리즘.</li>
+</ul>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 33.401 §5.1.3.1, §5.1.4, §5.3.4a</span>
+<blockquote class="spec-quote">User plane packets between the eNB and the UE shall not be integrity protected on the Uu interface. User plane packets between the RN and the UE shall not be integrity protected. All user plane packets carrying S1 and X2 messages between RN and DeNB shall be integrity-protected. Integrity protection for all other user plane packets between RN and DeNB may be supported.
+<span class="cite">— TS 33.401 v11.9.0 §5.1.4.1 · <a href="../../specs/4G/ts_133401v110900p.pdf#page=17">PDF p.17</a></span></blockquote>
+<p><span class="check ok">일치</span> S1·X2는 의무(shall), Uu는 금지(shall not)입니다. 책과 같습니다. 암호화도 의무입니다. "All S1 and X2 messages carried between RN and DeNB shall be confidentiality-protected"(§5.1.3.1, <a href="../../specs/4G/ts_133401v110900p.pdf#page=16">PDF p.16</a>).</p>
+<p><span class="check diff">책에 빠진 디테일</span> 마지막 문장에 세 번째 경우가 있습니다. Un의 <b>나머지 데이터</b>에도 무결성을 "지원해도 된다(may)"고 적습니다. 책은 S1·X2 DRB에만 켠다고 설명하지만, 규격이 나머지를 막은 것은 아닙니다.</p>
+<blockquote class="spec-quote">EIA0 shall not be used for integrity protection between RN and DeNB.
+<span class="cite">— TS 33.401 v11.9.0 §5.1.4.2 Algorithm Identifier Values · <a href="../../specs/4G/ts_133401v110900p.pdf#page=18">PDF p.18</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> 책에 없는 한 줄입니다. EIA0은 검사를 하지 않는 null 알고리즘입니다(<a class="xlink to-security" href="ch10-algorithms.html#s10-1">🔐 10.1절</a>). Un에는 쓸 수 없습니다. 그러지 않으면 "무결성을 켰다"고 하면서 빈 봉인을 달 수 있습니다.</p>
+<blockquote class="spec-quote">If this is to be accomplished by cryptographic means, clause 11 shall be applied except for the Un interface between RN and DeNB.
+<span class="cite">— TS 33.401 v11.9.0 §5.3.4a Requirements for handling Control plane data for the eNB · <a href="../../specs/4G/ts_133401v110900p.pdf#page=19">PDF p.19</a></span></blockquote>
+<p><span class="check ok">일치</span> clause 11은 S1·X2의 신호를 IPsec으로 지키는 절입니다. Un은 거기서 <b>이름을 들어 빠져 있습니다</b>. IPsec 대신 PDCP를 골랐다는 책의 설명과 맞습니다.</p>
+<blockquote class="spec-quote">User plane packets between the eNB and the UE may be integrity protected on the Uu interface. User plane packets between the RN and the UE may be integrity protected.
+<span class="cite">— TS 33.401 v19.2.0 §5.1.4.1 · <a href="../../specs/4G/ts_133401v190200p.pdf#page=20">PDF p.20</a></span></blockquote>
+<p><span class="check new">그 뒤 바뀜</span> v19에서는 보통 단말의 데이터도 무결성을 <b>붙일 수 있습니다(may)</b>. 2012년에는 relay만의 예외였던 것이 이제 예외가 아닙니다. RN의 S1·X2에 대한 의무는 그대로입니다.</p>
+<p><span class="check new">확인하지 못함</span> 3GPP가 두 선택지를 어떻게 저울질했는지의 기록은 이 폴더에 없습니다. 이유는 책의 설명입니다.</p>
+</div>
+
+<h3 id="s14-2-1-bind">14.2.1 (3) 열쇠를 장비에 묶기 — USIM과 RN 사이의 secure channel</h3>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=297">p.285–286</a></span>
+<p>RN으로 붙으면 EPS AKA가 돌고, USIM이 <b>CK와 IK</b>를 만들어 RN에 건넵니다. RN은 그것으로 Un을 지키는 열쇠를 만듭니다. 사람이 들고 다니는 전화기라면 카드와 전화기 사이는 주인의 손안에 있습니다. RN은 지키는 사람이 없는 곳에 서 있습니다. 공격자가 <b>카드와 장비 사이의 접점</b>을 만질 수 있습니다.</p>
+<p>그래서 세 가지를 동시에 만족해야 합니다.</p>
+<ul>
+  <li>접점을 지나는 열쇠가 보이지 않을 것</li>
+  <li>USIM은 허락된 RN에게만 열쇠를 줄 것</li>
+  <li>RN은 허락된 USIM에게서만 열쇠를 받을 것</li>
+</ul>
+<p>3GPP의 답은 <b>secure channel</b>입니다. UICC(카드) 속 USIM과 RN의 secure environment가 서로를 인증하고, 그 사이를 암호 통로로 잇습니다. 통로를 세우는 규격은 ETSI TS 102 484입니다.</p>
+<table>
+  <tr><th>묶는 방법</th><th>언제 묶나</th><th>장단점</th></tr>
+  <tr><td><b>Physical binding</b>. 카드를 장비에 안전하게 붙박음</td><td><b>제조할 때</b></td><td>뽑을 수 없지만, 만들 때 짝을 정해야 합니다</td></tr>
+  <tr><td><b>Logical binding</b>. 암호로 짝을 확인함 (선택됨)</td><td><b>설치할 때도 됨</b></td><td>유연합니다. 대신 짝을 확인하는 절차가 필요합니다</td></tr>
+</table>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 카드를 붙박아 버리지 않은 이유</span>
+<p class="q">Q. USIM을 기판에 녹여 붙이면 뽑을 수도, 선을 엿들을 수도 없습니다. 왜 뽑히는 카드를 그대로 두고 암호 통로를 놓았을까?</p>
+<p><b>장비를 만드는 때와, 어느 운영자의 어떤 가입이 될지 정해지는 때가 다르기 때문입니다.</b> 카드는 운영자의 것이고 장비는 제조사의 것입니다. 붙박으면 두 회사가 공장에서부터 짝을 맞춰야 합니다.</p>
+<table>
+  <tr><th>이것이 없다면</th><th>생기는 문제</th></tr>
+  <tr><td>secure channel 없이 보통 USIM을 꽂는다</td><td>접점에서 CK, IK가 평문으로 지나갑니다. 카드를 뽑아 다른 장비에 꽂아도 똑같이 열쇠를 내줍니다</td></tr>
+  <tr><td>공장에서 붙박는다</td><td>운영자가 정해지기 전에는 만들 수 없습니다. 카드만 고장 나도 장비를 통째로 바꿉니다</td></tr>
+  <tr><td>통로는 있지만 상대를 확인하지 않는다</td><td>공격자의 장비와도 "안전하게" 통로를 맺고 열쇠를 넘겨줍니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 256" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="26" font-size="12" font-weight="700" fill="#c0392b">보통 USIM</text><rect x="40" y="40" width="130" height="56" rx="8" fill="#f4effb" stroke="#7a4bb5" stroke-width="1.5"/><text x="105" y="72.5" text-anchor="middle" font-size="13" font-weight="700" fill="#7a4bb5">USIM</text><rect x="590" y="40" width="130" height="56" rx="8" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.5"/><text x="655" y="72.5" text-anchor="middle" font-size="13" font-weight="700" fill="#c27a12">RN</text><line x1="170" y1="68" x2="590" y2="68" stroke="#5f6670" stroke-width="2"/><text x="20" y="146" font-size="12" font-weight="700" fill="#2e8b57">USIM-RN</text><rect x="40" y="160" width="130" height="56" rx="8" fill="#f4effb" stroke="#7a4bb5" stroke-width="1.5"/><text x="105" y="192.5" text-anchor="middle" font-size="13" font-weight="700" fill="#7a4bb5">USIM-RN</text><rect x="590" y="160" width="130" height="56" rx="8" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.5"/><text x="655" y="185" text-anchor="middle" font-size="13" font-weight="700" fill="#c27a12">RN</text><text x="655" y="202" text-anchor="middle" font-size="11.5" fill="#5f6670">secure env.</text><rect x="170" y="170" width="420" height="36" rx="16" fill="#edf7f1" stroke="#2e8b57"/><line x1="380" y1="40" x2="380" y2="92" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="5 4"/><line x1="380" y1="118" x2="380" y2="232" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="5 4"/><text x="380" y="32" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b">접점에 손이 닿는 사람</text><g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;160 0;160 0;320 0;320 0" keyTimes="0;0.3;0.5;0.8;1"/><rect x="180" y="56" width="80" height="24" rx="4" fill="#c27a12"/><text x="220" y="73" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">CK, IK</text></g><g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;160 0;160 0;320 0;320 0" keyTimes="0;0.3;0.5;0.8;1"/><rect x="180" y="176" width="80" height="24" rx="4" fill="#5f6670"/><text x="220" y="193" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">######</text></g><g opacity="0.45"><text x="380" y="108" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b">보임: CK, IK</text><text x="380" y="248" text-anchor="middle" font-size="12" font-weight="700" fill="#2e8b57">안 보임: 통로의 열쇠가 없음</text><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.45;0.45;1;1;0.45;0.45" keyTimes="0;0.3;0.32;0.95;0.97;1"/></g>
+</svg>
+<figcaption>움직이는 그림: 같은 열쇠가 카드에서 장비로 건너갑니다. 위에서는 접점을 짚으면 그대로 읽힙니다. 아래에서는 통로 안이라 뜻 없는 글자만 보입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>사람이 쓰는 전화기의 USIM 접점에는 왜 이런 통로가 기본이 아닐까요? 누가 카드를 쥐고 있나요?</li>
+  <li>요즘의 eSIM은 카드를 기판에 붙입니다. 위 표의 "공장에서 붙박는다"의 단점은 어떻게 풀었을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 세 가지 조건, secure channel, physical과 logical의 비교는 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=297">p.285–286</a>에 있습니다. 카드는 운영자 것이고 장비는 제조사 것이라는 설명과 "이것이 없다면" 표는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 제조 때의 확신을 설치 때의 계산으로</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>공장에서 알 수 있는 <b>정보</b>. 어느 운영자, 어느 카드인지 모릅니다</div>
+  <div class="spare"><b>남는 것</b>카드와 장비의 계산 능력, 그리고 설치하는 시점</div>
+  <div class="tech"><b>맞바꾼 방법</b>짝을 <b>늦게</b> 정합니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-8">🧭 6.8절 Binding</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>통로를 세울 <b>열쇠나 인증서</b>를 양쪽에 미리 넣고 관리해야 합니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>공장에서 맞춰야 할 것</span><div class="g"><i style="--from:85%;--to:15%"></i></div></div>
+  <div class="spare"><span>설치 때 정할 수 있는 폭</span><div class="g"><i style="--from:10%;--to:80%"></i></div></div>
+  <div class="paid"><span>미리 넣을 비밀의 관리</span><div class="g"><i style="--from:10%;--to:60%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 길이는 예시입니다.</p>
+<p>문제가 또 한 번 옮겨 갑니다. "열쇠 CK, IK를 어떻게 건네나"가 "<b>건네는 통로의 열쇠</b>를 어떻게 나누나"가 됩니다. 다음 절의 주제입니다.</p>
+<p class="basis"><b>근거</b>: logical binding의 장점이 유연성이라는 것은 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=298">p.286</a>에 있습니다. "늦게 묶기"로 보는 관점은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏔️ 일상 비유 — 금고와 카드 사이의 말하는 관</span>
+<p>산장에는 무인 시간이 많습니다. 사원 카드가 방 열쇠 번호를 알려 줄 때 소리 내어 말하면 문밖의 누구나 듣습니다. 그래서 카드함과 금고 사이에 <b>막힌 관</b>을 놓았습니다. 카드는 관 저쪽이 우리 산장 금고인지 확인한 뒤에만 말합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 190" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="30" y="20" width="700" height="130" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="60" y="42" font-size="12" font-weight="700" fill="#c27a12">산장 안</text><rect x="70" y="62" width="150" height="62" rx="8" fill="#f4effb" stroke="#7a4bb5" stroke-width="1.5"/><text x="145" y="90" text-anchor="middle" font-size="13" font-weight="700" fill="#7a4bb5">카드함</text><text x="145" y="107" text-anchor="middle" font-size="11.5" fill="#5f6670">USIM-RN</text><rect x="220" y="78" width="320" height="30" rx="14" fill="#edf7f1" stroke="#2e8b57"/><text x="380" y="98" text-anchor="middle" font-size="12" font-weight="700" fill="#2e8b57">막힌 관 = secure channel</text><rect x="540" y="62" width="150" height="62" rx="8" fill="#f3f1ec" stroke="#5f6670" stroke-width="1.5"/><text x="615" y="90" text-anchor="middle" font-size="13" font-weight="700" fill="#5f6670">금고</text><text x="615" y="107" text-anchor="middle" font-size="11" fill="#5f6670">secure environment</text><text x="380" y="174" text-anchor="middle" font-size="12" fill="#5f6670">문밖에서는 관 속의 말이 들리지 않습니다</text>
+</svg>
+<figcaption>관의 양 끝이 어디에 꽂혀 있는지가 관의 두께만큼 중요합니다.</figcaption>
+</figure>
+<p><b>비유가 깨지는 곳</b>: 진짜 관은 한 번 놓으면 계속 있습니다. secure channel은 켤 때마다 새로 세우고, 수명을 둘 수도 있습니다.</p>
+</div>
+
+<div class="block attack"><span class="tag">⚔️ 공격 → 방어 — 카드와 장비 사이</span>
+<table>
+  <tr><th>공격</th><th>막지 않으면</th><th>무엇이 막나</th><th>그래도 남는 것</th></tr>
+  <tr><td>접점에서 CK, IK 읽기</td><td>Un의 열쇠를 모두 계산해 낼 수 있습니다</td><td>secure channel의 암호화</td><td>없음 (양 끝이 안전한 동안)</td></tr>
+  <tr><td>카드를 뽑아 자기 장비에 꽂기</td><td>공격자의 장비가 정식 RN이 됩니다</td><td>USIM-RN은 짝이 아닌 장비와 통로를 맺지 않음</td><td>카드 속 USIM-INI는 누구나 쓸 수 있음 (<a href="#s14-2-1-cert">다음 절</a>)</td></tr>
+  <tr><td>훔친 RN에 가짜 카드를 꽂기</td><td>공격자의 망에서 훔친 RN이 일합니다</td><td>RN이 UICC 인증서를 확인</td><td>UICC 인증서의 비밀 키까지 샌 경우. CRL 확인이 필요 (<a href="#s14-2-6">14.2.6절</a>)</td></tr>
+</table>
+</div>
+
+<div class="block ref"><span class="tag">📚 다른 책 · 다른 노트에서 함께 보기</span>
+<ul>
+  <li><a class="xlink to-security" href="ch07-aka.html#s7-2-3">🔐 7.2.3절 Mutual Authentication</a> USIM이 CK, IK를 만드는 과정.</li>
+  <li><a class="xlink to-security" href="ch07-aka.html#s7-3">🔐 7.3절 Key Hierarchy</a> CK, IK 다음에 무엇이 나오나.</li>
+  <li><a class="xlink to-security" href="ch06-architecture.html#s6-3-3">🔐 6.3절 ③ 3G USIM을 그대로 쓴다</a> 전화기에서는 CK, IK가 카드 밖으로 나오는 것을 받아들인 결정.</li>
+</ul>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 33.401 §D.2.2</span>
+<blockquote class="spec-quote">The USIM-RN shall not engage in any communication with any entity prior to the the completion of establishment of the Secure Channel according to steps Ec5 and Ec6 other than messages for establishing the Secure Channel
+<span class="cite">— TS 33.401 v11.9.0 §D.2.2 Phase I (certificate-based case) · <a href="../../specs/4G/ts_133401v110900p.pdf#page=112">PDF p.112</a></span></blockquote>
+<p><span class="check ok">일치</span> USIM 쪽의 조건입니다. 통로가 서기 전에는 통로를 세우는 말 말고는 하지 않습니다. PSK 방식에도 같은 문장이 있습니다(<a href="../../specs/4G/ts_133401v110900p.pdf#page=113">PDF p.113</a>).</p>
+<blockquote class="spec-quote">The RN shall accept only authentication responses and keys in an RN attach procedure that were received from the USIM-RN over the Secure Channel.
+<span class="cite">— TS 33.401 v11.9.0 §D.2.2 Phase II, step A2 · <a href="../../specs/4G/ts_133401v110900p.pdf#page=114">PDF p.114</a></span></blockquote>
+<p><span class="check ok">일치</span> RN 쪽의 조건입니다. 양쪽이 다 지켜야 짝이 맞습니다.</p>
+<blockquote class="spec-quote">One may want to limit the lifetime of a secure channel between USIM-RN and RN for security reasons. Suitable counters providing such a limit include a transaction counter
+<span class="cite">— TS 33.401 v11.9.0 §D.2.2 NOTE 5 · <a href="../../specs/4G/ts_133401v110900p.pdf#page=113">PDF p.113</a></span></blockquote>
+<p><span class="check new">더 알기</span> 통로에도 수명을 둘 수 있습니다. 시간이 아니라 <b>주고받은 횟수</b>로 셉니다. 카드에는 시계가 없기 때문에 어울리는 방법입니다. 시계 이야기는 14.2.6절에서 다시 나옵니다.</p>
+<p><span class="check new">spec에서 못 찾음</span> physical binding을 검토했다는 내용은 33.401에 없습니다. 고른 결과만 적혀 있습니다.</p>
+<p><span class="check new">확인하지 못함</span> ETSI TS 102 484(secure channel)와 TS 31.102(USIM)는 이 폴더에 없습니다. 통로의 속은 33.401이 인용한 만큼만 확인했습니다.</p>
+</div>
+
+<h3 id="s14-2-1-cert">14.2.1 (4) 인증서와 PSK, 그리고 두 장의 USIM</h3>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=298">p.286–288</a></span>
+<p>secure channel을 세우려면 양쪽이 서로를 알아봐야 합니다. 방법은 둘입니다. 보안의 세기는 같고 <b>관리하는 방법</b>이 다르다고 책은 적습니다.</p>
+<table>
+  <tr><th></th><th>인증서 방식</th><th>PSK(미리 나눈 열쇠) 방식</th></tr>
+  <tr><td>RN에 미리 넣는 것</td><td>제조 때는 운영자를 몰라도 됨. 운영자 인증서는 나중에 자동으로 받음</td><td>RN마다 다른 열쇠를 안전하게. 넣는 방법은 제조사마다 다름</td></tr>
+  <tr><td>UICC에 미리 넣는 것</td><td>UICC 인증서, 운영자 root 인증서, <b>짝이 될 RN의 이름</b></td><td>같은 열쇠</td></tr>
+  <tr><td>짝을 바꾸려면</td><td>UICC 쪽 설정을 바꿈</td><td><b>양쪽 다</b> 바꿔야 함</td></tr>
+  <tr><td>필요한 USIM</td><td><b>둘</b>: USIM-INI와 USIM-RN</td><td><b>하나</b>: USIM-RN</td></tr>
+  <tr><td>PKI</td><td>필요</td><td>필요 없음. PKI가 없는 운영자에게 유리</td></tr>
+</table>
+<p>인증서 방식에는 <b>닭과 달걀</b> 문제가 있습니다. RN의 인증서는 망에서 받는데, 망에 붙으려면 USIM이 필요하고, USIM-RN은 인증서가 있어야 통로를 열어 줍니다. 책의 답은 이렇습니다. secure channel은 phase II에만 필요하니, phase I에는 통로를 요구하지 않는 <b>다른 USIM</b>을 쓰면 됩니다.</p>
+<table>
+  <tr><th></th><th>USIM-INI</th><th>USIM-RN</th></tr>
+  <tr><td>쓰는 때</td><td>phase I</td><td>phase II (PSK 방식이면 phase I도)</td></tr>
+  <tr><td>secure channel</td><td>없음. 보통 USIM과 같음</td><td><b>반드시 필요</b></td></tr>
+  <tr><td>권한</td><td>아주 좁음. 인증 기관과 O&M 서버 정도</td><td>RN으로 동작할 권한</td></tr>
+  <tr><td>도둑맞으면</td><td>일반 통화도, 인터넷도 안 됨</td><td>짝인 RN 없이는 말을 안 함</td></tr>
+</table>
+<p>일대일로 묶으면 덤이 하나 생깁니다. 망은 USIM-RN을 인증하고, USIM-RN은 RN을 인증했습니다. 그래서 망은 <b>어느 RN인지</b>도 압니다. 운영자가 카드와 RN의 짝을 적어 둔 표를 보면 됩니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — USIM이 두 장인 이유</span>
+<p class="q">Q. 카드는 하나인데 왜 그 안에 USIM을 두 개나 넣었을까? USIM-RN이 처음 한 번만 통로 없이 일해 주면 안 될까?</p>
+<p><b>예외를 한 번 열어 두면, 공격자도 그 예외로 들어오기 때문입니다.</b> USIM-RN이 "처음 한 번은 통로 없이"라고 봐준다면, 훔친 카드를 꽂은 장비가 언제나 "처음입니다"라고 말하면 됩니다. 그래서 규칙을 무르게 하지 않고, <b>권한이 거의 없는 다른 USIM</b>을 따로 두었습니다.</p>
+<table>
+  <tr><th>이것이 없다면</th><th>생기는 문제</th></tr>
+  <tr><td>USIM-RN 하나만 있다 (인증서 방식)</td><td>인증서를 받으러 갈 길이 없습니다. 사람이 현장에서 넣어야 합니다</td></tr>
+  <tr><td>USIM-INI의 권한이 넓다</td><td>카드를 뽑은 사람이 공짜로 통화와 인터넷을 씁니다</td></tr>
+  <tr><td>두 USIM의 IMSI가 같다</td><td>망이 phase I의 좁은 손님과 phase II의 RN을 가려 대할 수 없습니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 288" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="160" y="64" width="150" height="56" rx="8" fill="#f4effb" stroke="#7a4bb5" stroke-width="1.5"/><text x="235" y="89" text-anchor="middle" font-size="13" font-weight="700" fill="#7a4bb5">USIM-RN이</text><text x="235" y="106" text-anchor="middle" font-size="12" fill="#5f6670">통로를 요구</text><rect x="310" y="134" width="150" height="56" rx="8" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.5"/><text x="385" y="159" text-anchor="middle" font-size="13" font-weight="700" fill="#2e8b57">통로에는</text><text x="385" y="176" text-anchor="middle" font-size="12" fill="#5f6670">인증서가 필요</text><rect x="160" y="204" width="150" height="56" rx="8" fill="#f3f1ec" stroke="#5f6670" stroke-width="1.5"/><text x="235" y="229" text-anchor="middle" font-size="13" font-weight="700" fill="#5f6670">인증서는</text><text x="235" y="246" text-anchor="middle" font-size="12" fill="#5f6670">망에서 받음</text><rect x="10" y="134" width="150" height="56" rx="8" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/><text x="85" y="159" text-anchor="middle" font-size="13" font-weight="700" fill="#2f6fb3">망에 붙으려면</text><text x="85" y="176" text-anchor="middle" font-size="12" fill="#5f6670">USIM이 필요</text><line x1="312" y1="92" x2="372" y2="130" stroke="#5f6670" stroke-width="1.6"/><polygon points="372,130 367.4,122.3 363.1,129.1" fill="#5f6670"/><line x1="384" y1="192" x2="314" y2="224" stroke="#5f6670" stroke-width="1.6"/><polygon points="314,224 322.9,224.3 319.6,217.0" fill="#5f6670"/><line x1="158" y1="232" x2="94" y2="194" stroke="#5f6670" stroke-width="1.6"/><polygon points="94,194 98.8,201.5 102.9,194.6" fill="#5f6670"/><line x1="86" y1="130" x2="156" y2="96" stroke="#5f6670" stroke-width="1.6"/><polygon points="156,96 147.1,95.9 150.6,103.1" fill="#5f6670"/><text x="235" y="40" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b">닭과 달걀: 끝없이 돕니다</text><circle r="8" fill="#c0392b" cx="235" cy="64"><animateMotion dur="8s" repeatCount="indefinite" calcMode="linear" path="M0 0 L150 70 L0 196 L-150 70 Z"/></circle><rect x="540" y="44" width="190" height="56" rx="8" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.5"/><text x="635" y="69" text-anchor="middle" font-size="13" font-weight="700" fill="#2e8b57">USIM-INI</text><text x="635" y="86" text-anchor="middle" font-size="11.5" fill="#5f6670">통로 없이 붙는 옆문</text><rect x="540" y="134" width="190" height="56" rx="8" fill="#f3f1ec" stroke="#5f6670" stroke-width="1.5"/><text x="635" y="159" text-anchor="middle" font-size="13" font-weight="700" fill="#5f6670">인증 기관, O&M 서버</text><text x="635" y="176" text-anchor="middle" font-size="11.5" fill="#5f6670">여기까지만 갈 수 있음</text><rect x="540" y="224" width="190" height="50" rx="8" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.5"/><text x="635" y="253.5" text-anchor="middle" font-size="13" font-weight="700" fill="#c27a12">인증서를 받음</text><line x1="635" y1="102" x2="635" y2="130" stroke="#2e8b57" stroke-width="1.6"/><polygon points="635,130 639.0,122.0 631.0,122.0" fill="#2e8b57"/><line x1="635" y1="192" x2="635" y2="220" stroke="#2e8b57" stroke-width="1.6"/><polygon points="635,220 639.0,212.0 631.0,212.0" fill="#2e8b57"/><circle r="7" fill="#2e8b57" cx="560" cy="102"><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="102;130;130;220;220" keyTimes="0;0.25;0.45;0.75;1"/></circle><path d="M536 250 L 470 250 L 470 162 L 466 162" fill="none" stroke="#2e8b57" stroke-width="1.8"/><polygon points="462,162 472,158 472,166" fill="#2e8b57"/><text x="500" y="280" text-anchor="middle" font-size="12" font-weight="700" fill="#2e8b57">고리를 끊음</text>
+</svg>
+<figcaption>움직이는 그림: 왼쪽의 빨간 점은 네 조건을 끝없이 돕니다. 오른쪽의 USIM-INI는 옆문으로 나가 인증서를 받아 오고, 그것으로 고리가 끊어집니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>호텔에서 방 카드를 받기 전에 로비까지는 들어갈 수 있습니다. 로비에는 무엇을 두지 말아야 할까요?</li>
+  <li>PSK 방식에는 USIM-INI가 없습니다. 그 대신 어떤 일이 사람의 손으로 남았나요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 순환 문제와 USIM-INI라는 답, 최소 권한은 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=299">p.287</a>, PSK 방식에 USIM-INI가 없는 이유는 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=300">p.288</a>에 있습니다. "처음 한 번만 봐주면 안 되나"에 대한 답은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 사람의 손 대신 PKI</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>RN마다 비밀을 안전하게 넣을 <b>사람의 손</b></div>
+  <div class="spare"><b>남는 것</b>이미 기지국용으로 만들어 둔 PKI와 자동 등록 절차</div>
+  <div class="tech"><b>맞바꾼 방법</b>사람이 하던 일을 기계와 규격에 넘깁니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-2">🧭 6.2절 자원: labor와 money</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>PKI를 세우고 지켜야 하고, 카드 한 장에 <b>가입이 둘</b>입니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>RN 한 대마다 드는 손</span><div class="g"><i style="--from:80%;--to:15%"></i></div></div>
+  <div class="spare"><span>자동 절차가 하는 일</span><div class="g"><i style="--from:15%;--to:80%"></i></div></div>
+  <div class="paid"><span>PKI를 운영하는 부담</span><div class="g"><i style="--from:5%;--to:60%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 길이는 예시입니다. PKI가 이미 있는 운영자는 마지막 막대의 많은 부분을 벌써 냈습니다.</p>
+<p>RN이 몇 대뿐이고 PKI가 없다면 저울이 반대로 기웁니다. 그래서 두 방식이 다 남았다고 읽을 수 있습니다.</p>
+<p class="basis"><b>근거</b>: 자동 등록이 인증서 방식의 주된 장점이고, PKI를 새로 들이지 않아도 되는 것이 PSK의 장점이라는 것은 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=298">p.286</a>과 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=300">p.288</a>에 있습니다. 대수에 따라 저울이 기운다는 해석은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏔️ 일상 비유 — 임시 출입증과 사원 카드</span>
+<p>새 산장지기는 아직 사원증이 없습니다. 사원증은 본사 인사과에서 만듭니다. 그런데 본사 건물에 들어가려면 사원증이 필요합니다. 그래서 <b>임시 출입증</b>을 줍니다. 인사과와 안내 창구까지만 갈 수 있고, 식당도 사무실도 못 들어갑니다. 주운 사람이 있어도 큰 탈이 없습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 190" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="20" y="56" width="150" height="60" rx="8" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.5"/><text x="95" y="83" text-anchor="middle" font-size="13" font-weight="700" fill="#2e8b57">임시 출입증</text><text x="95" y="100" text-anchor="middle" font-size="11.5" fill="#5f6670">USIM-INI</text><line x1="172" y1="86" x2="224" y2="86" stroke="#2e8b57" stroke-width="1.6"/><polygon points="224,86 216.0,82.0 216.0,90.0" fill="#2e8b57"/><rect x="228" y="56" width="130" height="60" rx="8" fill="#f3f1ec" stroke="#5f6670" stroke-width="1.5"/><text x="293" y="83" text-anchor="middle" font-size="13" font-weight="700" fill="#5f6670">인사과</text><text x="293" y="100" text-anchor="middle" font-size="11.5" fill="#5f6670">인증 기관</text><rect x="388" y="56" width="130" height="60" rx="8" fill="#f3f1ec" stroke="#5f6670" stroke-width="1.5"/><text x="453" y="83" text-anchor="middle" font-size="13" font-weight="700" fill="#5f6670">안내 창구</text><text x="453" y="100" text-anchor="middle" font-size="11.5" fill="#5f6670">O&M 서버</text><rect x="588" y="56" width="150" height="60" rx="8" fill="#fde8e4" stroke="#c0392b" stroke-width="1.5"/><text x="663" y="83" text-anchor="middle" font-size="13" font-weight="700" fill="#c0392b">산장 운영실</text><text x="663" y="100" text-anchor="middle" font-size="11.5" fill="#5f6670">들어갈 수 없음</text><line x1="553" y1="30" x2="553" y2="142" stroke="#c0392b" stroke-width="3"/><text x="553" y="164" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b">여기부터는 사원 카드(USIM-RN)만</text><line x1="360" y1="86" x2="384" y2="86" stroke="#2e8b57" stroke-width="1.6"/><polygon points="384,86 376.0,82.0 376.0,90.0" fill="#2e8b57"/><text x="300" y="36" text-anchor="middle" font-size="12" font-weight="700" fill="#2e8b57">임시 출입증으로 갈 수 있는 곳</text>
+</svg>
+<figcaption>임시 출입증의 쓸모는 "정식 사원증을 받으러 가는 것" 하나입니다.</figcaption>
+</figure>
+<p><b>비유가 깨지는 곳</b>: 임시 출입증은 쓰고 나면 거둬들입니다. USIM-INI는 카드 안에 계속 남아 있어, 다음에 또 phase I을 밟을 때 다시 씁니다. 그래서 권한이 늘 좁아야 합니다.</p>
+</div>
+
+<div class="block attack"><span class="tag">⚔️ 공격 → 방어 — USIM-INI</span>
+<table>
+  <tr><th>공격</th><th>막지 않으면</th><th>무엇이 막나</th><th>그래도 남는 것</th></tr>
+  <tr><td>카드를 뽑아 자기 전화기에 꽂고 USIM-INI로 통화나 인터넷</td><td>공짜 사용, 남의 이름으로 사용</td><td>가입의 최소 권한. 정해진 APN만 열어 둠</td><td>O&M 쪽 입구까지는 닿음</td></tr>
+  <tr><td>USIM-INI로 O&M 서버 앞까지 가서 괴롭히기</td><td>설정 서버가 느려지거나 뚫립니다</td><td>O&M 서버를 따로 단단히 하거나, 앞에 SEG를 세움</td><td>입구를 두드리는 것 자체는 남음</td></tr>
+</table>
+</div>
+
+<div class="block ref"><span class="tag">📚 다른 책 · 다른 노트에서 함께 보기</span>
+<ul>
+  <li><a class="xlink to-security" href="ch02-background.html#s2-3-5">🔐 2.3.5절 공개키와 PKI</a> 인증서가 무엇이고 누가 서명하나.</li>
+  <li><a class="xlink to-security" href="ch08-protection.html#s8-5">🔐 8.5절 Certificate Enrolment</a> RN이 빌려 쓰는 자동 등록 절차.</li>
+</ul>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 33.401 §D.2.1, §D.2.4, TS 23.401 §4.3.20.2</span>
+<blockquote class="spec-quote">The certificate-based procedures are mandatory to support. The pre-shared-key-based procedures are mandatory to support.
+<span class="cite">— TS 33.401 v11.9.0 §D.2.1 General · <a href="../../specs/4G/ts_133401v110900p.pdf#page=111">PDF p.111</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> 책은 "둘 중 하나를 쓸 수 있다"고만 적습니다. spec에서는 <b>둘 다 지원이 의무</b>입니다. 고르는 것은 운영자입니다.</p>
+<blockquote class="spec-quote">In the psk case, the binding needs to be pre-established in the UICC and in the RN prior to deployment; in the certificate case, the binding needs to be pre-established only in the UICC prior to deployment.
+<span class="cite">— TS 33.401 v11.9.0 §D.2.1 General · <a href="../../specs/4G/ts_133401v110900p.pdf#page=111">PDF p.111</a></span></blockquote>
+<p><span class="check ok">일치</span> 짝을 어디에 미리 적어 두는지가 책의 설명과 같습니다.</p>
+<blockquote class="spec-quote">When using certificates the UICC inserted in the RN shall contain two USIMs: a USIM-RN which shall perform any communication only via a secure channel, and a USIM-INI communicating with the RN without secure channel and used for initial IP connectivity purposes prior to RN attachment.
+<span class="cite">— TS 33.401 v11.9.0 §D.2.1 General · <a href="../../specs/4G/ts_133401v110900p.pdf#page=111">PDF p.111</a></span></blockquote>
+<p><span class="check ok">일치</span> 카드는 한 장, USIM은 둘입니다. 둘 중 한 번에 하나만 켤 수 있습니다(NOTE 6, <a href="../../specs/4G/ts_133401v110900p.pdf#page=113">PDF p.113</a>).</p>
+<blockquote class="spec-quote">When the certificate-based solution is used, the RN uses USIM-INI in Phase I and USIM-RN in Phase II with necessarily different IMSIs.
+<span class="cite">— TS 23.401 v11.11.0 §4.3.20.2.1 General · <a href="../../specs/4G/ts_123401v111100p.pdf#page=52">PDF p.52</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> 망이 두 USIM을 구별하는 근거는 IMSI입니다. 이름이 다르니 가입 정보도 다릅니다.</p>
+<blockquote class="spec-quote">As the USIM-INI can be accessed by any UE, an attacker can use the USIM-INI to connect to the APN used for OAM in phase I.
+<span class="cite">— TS 33.401 v11.9.0 §D.2.5 NOTE 4 · <a href="../../specs/4G/ts_133401v110900p.pdf#page=115">PDF p.115</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> 최소 권한으로도 남는 위험을 spec이 스스로 적습니다. 그래서 OAM 서버 자신이 단단하거나, 앞에 SEG가 있어야 합니다.</p>
+<p><span class="check new">확인하지 못함</span> 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=299">p.287</a>은 "인증서만 맞으면 아무 RN과도 통로를 여는" 다른 안(TR 33.816 §10.11.7.1.1)을 소개합니다. 이 TR은 이 폴더에 없습니다.</p>
+</div>
+
+<h3 id="s14-2-2">14.2.2 Security Procedures — 개장 순서표</h3>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=300">p.288–290</a></span>
+<p>모든 단계에 걸리는 규칙이 하나 있습니다. <b>어느 한 걸음이라도 실패하면 다음 걸음은 하지 않습니다.</b> 실패했다는 알림만 보낼 수 있습니다. 준비 단계는 앞에서 봤으니 phase I부터 나란히 놓습니다.</p>
+<table>
+  <tr><th>phase I</th><th>인증서 방식</th><th>PSK 방식</th></tr>
+  <tr><td>1. 붙기</td><td><b>USIM-INI</b>로 보통 단말처럼 붙음</td><td><b>먼저 secure channel을 세우고</b>, USIM-RN으로 보통 단말처럼 붙음</td></tr>
+  <tr><td>2. 설정</td><td>PKI에 등록해 인증서를 받음. 취소 목록과 O&M 설정도 받음</td><td>O&M 설정을 받음. 인증서 일은 O&M 연결처럼 다른 데 필요할 때만</td></tr>
+  <tr><td>3. 나가기</td><td>detach</td><td>detach</td></tr>
+  <tr><td>4. 통로</td><td>USIM-RN과 <b>서로 인증서를 보이며</b> secure channel을 세움</td><td>(1에서 이미 세움)</td></tr>
+</table>
+<p>4번 걸음을 들여다보면 RN이 TLS의 client이고 UICC가 server입니다. RN은 운영자 root 인증서로 UICC를 확인합니다. UICC는 RN의 인증서를 확인하고, 거기 적힌 이름이 <b>미리 받아 둔 이름과 같은지</b>까지 봅니다.</p>
+<p><b>phase II</b>는 두 방식이 같습니다. RN이 USIM-RN을 켜고, 목록에 있는 DeNB에 "RN입니다"라고 알리며 붙습니다. DeNB는 relay를 아는 MME를 고릅니다. MME(RN)은 EPS AKA를 돌리고, 가입 정보에서 이 USIM이 RN용인지 확인한 뒤에야 받아들입니다.</p>
+<p>그 뒤로 RN의 모든 IP 트래픽은 Un을 건너 DeNB 안의 GW로 갑니다. 그래서 O&M 서버와 PKI가 <b>그 GW에서도 닿게</b> 망을 짜 두어야 합니다. 나중에 인증서를 갱신할 때 필요합니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 표시가 있는데 또 확인하는 이유</span>
+<p class="q">Q. DeNB가 MME에게 "이 장비는 RN입니다"라고 이미 알려 줍니다. 왜 MME는 인증을 하고도 가입 정보를 한 번 더 볼까?</p>
+<p><b>"RN입니다"는 주장이고, 인증은 이름을 확인할 뿐이며, 자격은 또 다른 질문이기 때문입니다.</b> 세 질문의 답이 서로 다른 곳에 있습니다.</p>
+<table>
+  <tr><th>질문</th><th>누가 답하나</th><th>이것만으로는</th></tr>
+  <tr><td>RN이 되려 하나?</td><td>RN 자신 (RRC의 표시)</td><td>누구나 그렇게 말할 수 있습니다</td></tr>
+  <tr><td>이 USIM이 진짜인가?</td><td>EPS AKA</td><td>보통 사람의 진짜 USIM도 통과합니다</td></tr>
+  <tr><td>이 USIM이 RN이 되어도 되나?</td><td>HSS의 가입 정보</td><td>—</td></tr>
+</table>
+<p>셋째 확인이 없으면 보통 USIM을 꽂은 장비가 "RN입니다"라고 말해 통과합니다. 보통 USIM은 secure channel을 요구하지 않습니다. 그러면 플랫폼 검사까지 이어지는 믿음의 사슬이 끊어집니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 286" font-family="Malgun Gothic, sans-serif" font-size="13">
+<line x1="70" y1="52" x2="70" y2="272" stroke="#9aa3ad" stroke-width="1.5" stroke-dasharray="3 4"/><rect x="36" y="18" width="68" height="34" rx="8" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.5"/><text x="70" y="39.5" text-anchor="middle" font-size="12" font-weight="700" fill="#c27a12">RN</text><line x1="230" y1="52" x2="230" y2="272" stroke="#9aa3ad" stroke-width="1.5" stroke-dasharray="3 4"/><rect x="188" y="18" width="84" height="34" rx="8" fill="#f4effb" stroke="#7a4bb5" stroke-width="1.5"/><text x="230" y="39.5" text-anchor="middle" font-size="12" font-weight="700" fill="#7a4bb5">USIM-RN</text><line x1="400" y1="52" x2="400" y2="272" stroke="#9aa3ad" stroke-width="1.5" stroke-dasharray="3 4"/><rect x="366" y="18" width="68" height="34" rx="8" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/><text x="400" y="39.5" text-anchor="middle" font-size="12" font-weight="700" fill="#2f6fb3">DeNB</text><line x1="560" y1="52" x2="560" y2="272" stroke="#9aa3ad" stroke-width="1.5" stroke-dasharray="3 4"/><rect x="518" y="18" width="84" height="34" rx="8" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.5"/><text x="560" y="39.5" text-anchor="middle" font-size="12" font-weight="700" fill="#2e8b57">MME(RN)</text><line x1="700" y1="52" x2="700" y2="272" stroke="#9aa3ad" stroke-width="1.5" stroke-dasharray="3 4"/><rect x="666" y="18" width="68" height="34" rx="8" fill="#f3f1ec" stroke="#5f6670" stroke-width="1.5"/><text x="700" y="39.5" text-anchor="middle" font-size="12" font-weight="700" fill="#5f6670">HSS</text><g opacity="0.45"><line x1="230" y1="74" x2="70" y2="74" stroke="#7a4bb5" stroke-width="2"/><polygon points="70,74 78.0,78.0 78.0,70.0" fill="#7a4bb5"/><text x="150" y="67" text-anchor="middle" font-size="11.5" font-weight="700" fill="#7a4bb5">secure channel</text><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.45;0.45;1;1" keyTimes="0;0.02;0.04;1"/></g><g opacity="0.45"><line x1="70" y1="108" x2="400" y2="108" stroke="#2f6fb3" stroke-width="2"/><polygon points="400,108 392.0,104.0 392.0,112.0" fill="#2f6fb3"/><text x="315" y="101" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2f6fb3">"RN입니다" (RRC)</text><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.45;0.45;1;1" keyTimes="0;0.17;0.19;1"/></g><g opacity="0.45"><line x1="400" y1="142" x2="560" y2="142" stroke="#2f6fb3" stroke-width="2"/><polygon points="560,142 552.0,138.0 552.0,146.0" fill="#2f6fb3"/><text x="480" y="135" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2f6fb3">RN 표시 (S1)</text><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.45;0.45;1;1" keyTimes="0;0.32;0.34;1"/></g><g opacity="0.45"><line x1="560" y1="176" x2="70" y2="176" stroke="#2e8b57" stroke-width="2"/><polygon points="70,176 78.0,180.0 78.0,172.0" fill="#2e8b57"/><text x="315" y="169" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2e8b57">EPS AKA (USIM-RN이 답함)</text><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.45;0.45;1;1" keyTimes="0;0.47;0.49;1"/></g><g opacity="0.45"><line x1="700" y1="210" x2="560" y2="210" stroke="#5f6670" stroke-width="2"/><polygon points="560,210 568.0,214.0 568.0,206.0" fill="#5f6670"/><text x="630" y="203" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5f6670">가입 정보: RN 허용?</text><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.45;0.45;1;1" keyTimes="0;0.62;0.64;1"/></g><g opacity="0.45"><line x1="560" y1="244" x2="70" y2="244" stroke="#2e8b57" stroke-width="2"/><polygon points="70,244 78.0,248.0 78.0,240.0" fill="#2e8b57"/><text x="315" y="237" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2e8b57">맞으면 허가, 아니면 거절</text><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.45;0.45;1;1" keyTimes="0;0.77;0.79;1"/></g><rect x="4" y="60" width="7" height="22" rx="3" fill="#c0392b"><animate attributeName="y" dur="10s" repeatCount="indefinite" calcMode="discrete" values="60;94;128;162;196;230" keyTimes="0;0.17;0.32;0.47;0.62;0.77"/></rect>
+</svg>
+<figcaption>움직이는 그림: phase II의 순서입니다. 위에서 아래로 한 걸음씩 밝아지고, 왼쪽의 빨간 막대가 지금 걸음을 가리킵니다. 앞 걸음이 실패하면 다음 걸음은 오지 않습니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>DeNB의 표시가 없이 USIM-RN이 붙으면 MME는 어떻게 대할까요? (phase I의 PSK 방식을 떠올려 보세요)</li>
+  <li>가입 정보를 먼저 보고 AKA를 나중에 하면 무엇이 달라질까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: phase II의 순서와 가입 확인은 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=302">p.290</a>, 실패하면 멈춘다는 규칙은 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=300">p.288</a>에 있습니다. 세 질문으로 나눈 것과 사슬이 끊어진다는 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏔️ 일상 비유 — 개장 점검표</span>
+<p>산장의 개장 점검표는 위에서부터 하나씩 지웁니다. 한 칸이라도 못 지우면 그날은 문을 열지 않습니다. 본사에는 "오늘은 못 엽니다"라고만 알립니다. 두 가지 양식이 있지만 마지막 줄은 같습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 196" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="24" y="14" width="340" height="168" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="194" y="36" text-anchor="middle" font-size="12" font-weight="700" fill="#2e8b57">인증서 양식</text><text x="50" y="62" font-size="12" fill="#1f2328">① 임시 출입증으로 내려감</text><text x="50" y="87" font-size="12" fill="#1f2328">② 사원증, 설정을 받음</text><text x="50" y="112" font-size="12" fill="#1f2328">③ 올라옴</text><text x="50" y="137" font-size="12" fill="#1f2328">④ 카드와 금고를 관으로 이음</text><rect x="396" y="14" width="340" height="168" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="566" y="36" text-anchor="middle" font-size="12" font-weight="700" fill="#7a4bb5">PSK 양식</text><text x="422" y="62" font-size="12" fill="#1f2328">① 카드와 금고를 관으로 이음</text><text x="422" y="87" font-size="12" fill="#1f2328">② 사원 카드로 내려감</text><text x="422" y="112" font-size="12" fill="#1f2328">③ 설정을 받음</text><text x="422" y="137" font-size="12" fill="#1f2328">④ 올라옴</text><text x="194" y="170" text-anchor="middle" font-size="12" font-weight="700" fill="#2f6fb3">→ 지정된 역에서 정식 개장</text><text x="566" y="170" text-anchor="middle" font-size="12" font-weight="700" fill="#2f6fb3">→ 지정된 역에서 정식 개장</text>
+</svg>
+<figcaption>관을 잇는 걸음의 자리가 다릅니다. 인증서 양식은 맨 나중, PSK 양식은 맨 처음입니다.</figcaption>
+</figure>
+<p><b>비유가 깨지는 곳</b>: 사람은 급하면 칸을 건너뜁니다. spec의 절차는 실패한 장비가 스스로 멈추도록(shall be aborted) 적혀 있습니다.</p>
+</div>
+
+<div class="block attack"><span class="tag">⚔️ 공격 → 방어 — phase II 붙기</span>
+<table>
+  <tr><th>공격</th><th>막지 않으면</th><th>무엇이 막나</th><th>그래도 남는 것</th></tr>
+  <tr><td>보통 USIM을 꽂은 장비가 "RN입니다"라고 하기</td><td>아무나 기지국이 되어 단말을 받습니다</td><td>가입 정보 확인. MME가 거절하고 DeNB에 알림</td><td>없음 (HSS의 표시가 맞는 동안)</td></tr>
+  <tr><td>걸음이 실패했는데 다음으로 넘어가게 하기</td><td>검사를 통과하지 못한 RN이 동작합니다</td><td>실패한 쪽이 절차를 끊고 다음 걸음을 하지 않음</td><td>반복 시도로 개장을 막는 것</td></tr>
+</table>
+</div>
+
+<div class="block ref"><span class="tag">📚 다른 책 · 다른 노트에서 함께 보기</span>
+<ul>
+  <li><a class="xlink to-security" href="ch07-aka.html#s7-2">🔐 7.2절 EPS AKA</a> phase II의 인증. <a class="xlink to-security" href="ch08-protection.html#s8-3-1">🔐 8.3.1절 AS SMC</a> 그 뒤 Un의 보안을 켜는 절차.</li>
+  <li><b>메인 책</b> Figure 13.13(<a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=280">p.273</a>): 같은 순서를 RN, DeNB, MME, OAM의 그림으로 봅니다. USIM과 secure channel은 나오지 않습니다.</li>
+</ul>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 33.401 §D.2.2, TS 24.301 Annex A</span>
+<blockquote class="spec-quote">If one of the steps fails in any of the involved entities the procedure shall be aborted by that entity, and the steps that follow the failed step shall not be executed (but the sending of failure messages is possible).
+<span class="cite">— TS 33.401 v11.9.0 §D.2.2 Security Procedures · <a href="../../specs/4G/ts_133401v110900p.pdf#page=111">PDF p.111</a></span></blockquote>
+<p><span class="check ok">일치</span> 책의 첫 규칙입니다. 걸음마다 spec의 이름이 붙어 있습니다.</p>
+<table>
+  <tr><th>spec의 걸음</th><th>내용</th><th>쪽</th></tr>
+  <tr><td>Ec2–Ec4</td><td>USIM-INI로 붙기 → 등록, OAM, CRL → detach. <b>UICC의 OTA 설정</b>도 이때 할 수 있음</td><td><a href="../../specs/4G/ts_133401v110900p.pdf#page=112">PDF p.112</a></td></tr>
+  <tr><td>Ec5, Ec6</td><td>secure channel을 TLS handshake로 세우고, 양쪽이 인증서를 확인</td><td><a href="../../specs/4G/ts_133401v110900p.pdf#page=112">PDF p.112</a></td></tr>
+  <tr><td>Ep2</td><td>PSK로 secure channel. <b>붙기 전</b>에 함</td><td><a href="../../specs/4G/ts_133401v110900p.pdf#page=113">PDF p.113</a></td></tr>
+  <tr><td>Ep3, Ep4</td><td>OAM 연결(선택) → detach</td><td><a href="../../specs/4G/ts_133401v110900p.pdf#page=113">PDF p.113</a></td></tr>
+  <tr><td>A1–A5</td><td>USIM-RN 켜기 → RN 표시와 AKA → 가입 확인 → NAS 보안과 AS 보안 → OAM(선택)</td><td><a href="../../specs/4G/ts_133401v110900p.pdf#page=114">PDF p.114</a></td></tr>
+</table>
+<p>Ec1과 Ep1은 "Void"입니다. 빈 번호로 남아 있습니다.</p>
+<blockquote class="spec-quote">The MME-RN shall check from the RN-specific subscription data received from the HSS that the USIM-RN is permitted for use in RN attach procedures. When this is not the case, but the S1 Initial UE message indicated that the attachment is for an RN, the MME-RN shall reject the Attach request and indicate to the DeNB that the set-up has failed.
+<span class="cite">— TS 33.401 v11.9.0 §D.2.2 Phase II, step A3 · <a href="../../specs/4G/ts_133401v110900p.pdf#page=114">PDF p.114</a></span></blockquote>
+<p><span class="check ok">일치</span> AKA(A2) 다음에 가입 확인(A3)이 오는 순서가 책과 같습니다.</p>
+<blockquote class="spec-quote">This EMM cause is sent to the UE if it requests in a PLMN a service option for which it is not authorized, e.g. if it attempts to attach for relay node operation in a PLMN with a USIM which does not belong to a relay node-specific subscription.
+<span class="cite">— TS 24.301 v10.15.0 Annex A, Cause #35 · <a href="../../specs/4G/ts_124301v101500p.pdf#page=293">PDF p.293</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> 거절할 때 쓰는 이유 번호까지 NAS 규격에 있습니다. EMM cause <b>#35</b> "Requested service option not authorized in this PLMN"입니다.</p>
+<p><span class="check diff">책에 빠진 디테일</span> Ec4의 OTA 설정 자리와, UICC가 스스로 서명한 인증서를 쓰면 안 된다는 NOTE 3(<a href="../../specs/4G/ts_133401v110900p.pdf#page=113">PDF p.113</a>)은 책의 절차 설명에 없습니다. TS 102 484는 그런 인증서를 잠시 받아도 된다고 하는데, RN에서는 보호가 약해지므로 금지했습니다.</p>
+</div>
+
+<h3 id="s14-2-3">14.2.3 Security on the Un Interface — 열쇠 하나를 더 깎는다</h3>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=302">p.290</a></span>
+<p>phase II의 AKA에서 나온 열쇠로 Un을 지킵니다. 방법은 단말과 eNB 사이와 같습니다. 다른 점은 <b>하나뿐</b>입니다. S1·X2를 나르는 DRB에 무결성이 붙으므로, 그 일을 할 열쇠를 하나 더 만듭니다. spec의 이름은 K<sub>UPint</sub>입니다.</p>
+<table>
+  <tr><th>Un의 통로</th><th>암호화</th><th>무결성</th></tr>
+  <tr><td>RRC 신호 (SRB)</td><td>보통의 AS 보안과 같음</td><td>있음 (K<sub>RRCint</sub>)</td></tr>
+  <tr><td><b>S1·X2 신호 (DRB)</b></td><td>있음 (K<sub>UPenc</sub>)</td><td><b>있음 (K<sub>UPint</sub>)</b></td></tr>
+  <tr><td>단말의 사용자 데이터 (DRB)</td><td>있음 (K<sub>UPenc</sub>)</td><td>없음</td></tr>
+</table>
+<p>DeNB는 S1·X2의 proxy이므로 어느 것이 신호이고 어느 것이 데이터인지 압니다. 그래서 무결성은 <b>골라서</b> 켭니다. 암호화는 고르지 않습니다. Uu의 방식 그대로 모두에게 겁니다. S1·X2에는 암호화가 의무이므로, 결국 Un의 모든 트래픽이 암호화됩니다.</p>
+<p>이 열쇠로 보호된 트래픽이 DeNB에 도착했다면, 허락된 RN이 보낸 것입니다. 카드가 통로를 세울 때 상대를 확인했고, 망은 카드와 RN이 제대로 만들어졌다고 믿기 때문입니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 열쇠를 따로 깎고, 통로마다 켜고 끄는 이유</span>
+<p class="q">Q. 데이터용 열쇠 K<sub>UPenc</sub>가 이미 있습니다. 왜 봉인용 열쇠를 따로 만들고, 왜 DRB마다 켜고 끄게 했을까?</p>
+<p><b>열쇠 하나에는 일 하나만 시키고, 값은 꼭 낼 곳에서만 내기 위해서입니다.</b> 앞의 것은 <a class="xlink to-security" href="ch07-aka.html#s7-3-3">🔐 7.3.3절 key separation</a>의 원칙이고, 뒤의 것은 Un이 여러 단말이 나눠 쓰는 좁은 길이라는 사정입니다.</p>
+<table>
+  <tr><th>이것이 없다면</th><th>생기는 문제</th></tr>
+  <tr><td>암호화 열쇠로 봉인까지 한다</td><td>한쪽 용도에서 생긴 약점이 다른 쪽까지 번집니다</td></tr>
+  <tr><td>모든 DRB에 봉인을 켠다</td><td>음성 같은 작은 패킷마다 4바이트와 계산이 더 듭니다</td></tr>
+  <tr><td>무결성 켜짐이 장비 전체에 하나뿐이다</td><td>신호와 데이터를 가를 수 없습니다. 전부 켜거나 전부 꺼야 합니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 270" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="14" y="108" width="100" height="50" rx="8" fill="#f3f1ec" stroke="#5f6670" stroke-width="1.5"/><text x="64" y="130" text-anchor="middle" font-size="13" font-weight="700" fill="#5f6670">K_eNB</text><text x="64" y="147" text-anchor="middle" font-size="11.5" fill="#5f6670">Un의 뿌리</text><line x1="114" y1="133" x2="170" y2="37" stroke="#5f6670" stroke-width="1.5"/><rect x="170" y="20" width="120" height="34" rx="8" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/><text x="230" y="41.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="#2f6fb3">K_RRCenc</text><line x1="114" y1="133" x2="170" y2="87" stroke="#5f6670" stroke-width="1.5"/><rect x="170" y="70" width="120" height="34" rx="8" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/><text x="230" y="91.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="#2f6fb3">K_RRCint</text><line x1="114" y1="133" x2="170" y2="155" stroke="#5f6670" stroke-width="1.5"/><rect x="170" y="138" width="120" height="34" rx="8" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.5"/><text x="230" y="159.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="#c27a12">K_UPenc</text><line x1="114" y1="133" x2="170" y2="217" stroke="#5f6670" stroke-width="1.5"/><rect x="170" y="200" width="120" height="34" rx="8" fill="#fde8e4" stroke="#c0392b" stroke-width="1.5"/><text x="230" y="221.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="#c0392b">K_UPint</text><rect x="500" y="36" width="240" height="42" rx="8" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/><text x="620" y="61.5" text-anchor="middle" font-size="13" font-weight="700" fill="#2f6fb3">SRB: RRC 신호</text><rect x="500" y="124" width="240" height="42" rx="8" fill="#f4effb" stroke="#7a4bb5" stroke-width="1.5"/><text x="620" y="149.5" text-anchor="middle" font-size="13" font-weight="700" fill="#7a4bb5">DRB: S1·X2 신호</text><rect x="500" y="200" width="240" height="42" rx="8" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.5"/><text x="620" y="225.5" text-anchor="middle" font-size="13" font-weight="700" fill="#2e8b57">DRB: 단말의 데이터</text><line x1="292" y1="37" x2="496" y2="52" stroke="#2f6fb3" stroke-width="1.6"/><polygon points="496,52 488.3,47.4 487.7,55.4" fill="#2f6fb3"/><line x1="292" y1="87" x2="496" y2="64" stroke="#2f6fb3" stroke-width="1.6"/><polygon points="496,64 487.6,60.9 488.5,68.9" fill="#2f6fb3"/><line x1="292" y1="150" x2="496" y2="142" stroke="#c27a12" stroke-width="1.6"/><polygon points="496,142 487.8,138.3 488.2,146.3" fill="#c27a12"/><line x1="292" y1="164" x2="496" y2="216" stroke="#c27a12" stroke-width="1.6"/><polygon points="496,216 489.2,210.1 487.3,217.9" fill="#c27a12"/><line x1="292" y1="217" x2="496" y2="156" stroke="#c0392b" stroke-width="2.4"/><polygon points="496,156 487.2,154.5 489.5,162.1" fill="#c0392b"/><text x="400" y="252" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b">봉인은 S1·X2 통로에만</text><text x="390" y="132" text-anchor="middle" font-size="12" font-weight="700" fill="#c27a12">암호화는 둘 다</text><circle r="7" fill="#c0392b" cx="292" cy="217"><animate attributeName="cx" dur="7s" repeatCount="indefinite" values="114;170;292;496;496" keyTimes="0;0.2;0.35;0.8;1"/><animate attributeName="cy" dur="7s" repeatCount="indefinite" values="133;217;217;156;156" keyTimes="0;0.2;0.35;0.8;1"/></circle>
+</svg>
+<figcaption>움직이는 그림: K_eNB에서 열쇠가 네 개 나옵니다. 보통 단말은 위의 셋만 씁니다. 빨간 점이 지나는 길이 RN에만 있는 네 번째 열쇠입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>5G 단말은 데이터용 무결성 열쇠도 만듭니다. RN의 예외가 모두의 규칙이 된 셈입니다. 값은 누가 내고 있을까요?</li>
+  <li>무결성 검사에 실패한 신호를 RN이 그냥 버리기만 하면, 위층은 그 사실을 어떻게 알게 될까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 열쇠가 하나 더 있다는 것, 무결성은 골라서, 암호화는 모두에게라는 것은 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=302">p.290</a>에 있습니다. 왜 DRB마다 고르게 했는지는 메인 책 13.4.2절(<a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=276">p.269</a>)도 설명합니다. 표는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 모두에게 조금씩 대신 꼭 필요한 곳에만</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>여러 단말이 나눠 쓰는 <b>Un의 대역</b></div>
+  <div class="spare"><b>남는 것</b>DeNB가 이미 아는 것. 어느 통로가 신호인지 압니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>드물지만 중요한 신호에만 봉인을 켭니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-12">🧭 6.12절 Data와 Control의 분리</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>단말의 데이터는 <b>바뀌어도 Un에서 알아채지 못합니다</b></div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>봉인이 쓰는 대역</span><div class="g"><i style="--from:70%;--to:10%"></i></div></div>
+  <div class="spare"><span>통로를 가르는 정보의 쓸모</span><div class="g"><i style="--from:20%;--to:75%"></i></div></div>
+  <div class="paid"><span>데이터가 몰래 바뀔 위험</span><div class="g"><i style="--from:5%;--to:40%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 길이는 예시입니다.</p>
+<p>이 선택은 Uu가 했던 선택과 똑같습니다. 데이터는 암호화만, 신호는 봉인까지. 다른 것은 신호가 DRB에 실려 있다는 점뿐입니다.</p>
+<p class="basis"><b>근거</b>: 무결성을 고른 DRB에만 켠다는 것은 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=297">p.285</a>와 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=302">p.290</a>에 있습니다. 남는 위험을 "치른 값"으로 본 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏔️ 일상 비유 — 짐칸의 봉인 도구</span>
+<p>산장에는 자물쇠 열쇠 말고 <b>납 봉인 집게</b>가 하나 더 있습니다. 등산객이 쓰는 산길에는 없는 도구입니다. 짐을 싣는 사람은 자루에 "본사 서류"라고 적혔는지 보고, 그때만 집게를 씁니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 184" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="24" y="62" width="120" height="52" rx="8" fill="#f3f1ec" stroke="#5f6670" stroke-width="1.5"/><text x="84" y="85" text-anchor="middle" font-size="13" font-weight="700" fill="#5f6670">짐 분류대</text><text x="84" y="102" text-anchor="middle" font-size="11.5" fill="#5f6670">DeNB, RN</text><line x1="146" y1="80" x2="236" y2="50" stroke="#7a4bb5" stroke-width="1.6"/><polygon points="236,50 227.1,48.7 229.7,56.3" fill="#7a4bb5"/><line x1="146" y1="96" x2="236" y2="130" stroke="#2e8b57" stroke-width="1.6"/><polygon points="236,130 229.9,123.4 227.1,130.9" fill="#2e8b57"/><rect x="240" y="24" width="150" height="52" rx="8" fill="#f4effb" stroke="#7a4bb5" stroke-width="1.5"/><text x="315" y="47" text-anchor="middle" font-size="13" font-weight="700" fill="#7a4bb5">본사 서류</text><text x="315" y="64" text-anchor="middle" font-size="11.5" fill="#5f6670">S1·X2</text><rect x="240" y="104" width="150" height="52" rx="8" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.5"/><text x="315" y="127" text-anchor="middle" font-size="13" font-weight="700" fill="#2e8b57">등산객 짐</text><text x="315" y="144" text-anchor="middle" font-size="11.5" fill="#5f6670">데이터</text><line x1="392" y1="50" x2="446" y2="50" stroke="#7a4bb5" stroke-width="1.6"/><polygon points="446,50 438.0,46.0 438.0,54.0" fill="#7a4bb5"/><rect x="450" y="24" width="120" height="52" rx="8" fill="#fde8e4" stroke="#c0392b" stroke-width="1.5"/><text x="510" y="47" text-anchor="middle" font-size="13" font-weight="700" fill="#c0392b">봉인 집게</text><text x="510" y="64" text-anchor="middle" font-size="12" fill="#5f6670">K_UPint</text><line x1="572" y1="50" x2="616" y2="66" stroke="#c0392b" stroke-width="1.6"/><polygon points="616,66 609.8,59.5 607.1,67.0" fill="#c0392b"/><line x1="392" y1="130" x2="616" y2="102" stroke="#2e8b57" stroke-width="1.6"/><polygon points="616,102 607.6,99.0 608.6,107.0" fill="#2e8b57"/><rect x="620" y="58" width="120" height="52" rx="8" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/><text x="680" y="81" text-anchor="middle" font-size="13" font-weight="700" fill="#2f6fb3">자물쇠 칸</text><text x="680" y="98" text-anchor="middle" font-size="12" fill="#5f6670">K_UPenc</text>
+</svg>
+<figcaption>모두 자물쇠 칸에 들어갑니다. 서류만 그 전에 봉인을 거칩니다. PDCP도 봉인(무결성)을 먼저 하고 자물쇠(암호화)를 채웁니다.</figcaption>
+</figure>
+<p><b>비유가 깨지는 곳</b>: 봉인 집게는 물건이라 산장마다 같아도 됩니다. K<sub>UPint</sub>는 붙을 때마다, 그리고 K<sub>eNB</sub>가 바뀔 때마다 새로 만듭니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 다른 책 · 다른 노트에서 함께 보기</span>
+<ul>
+  <li><a class="xlink to-security" href="ch07-aka.html#s7-3-2">🔐 7.3.2절 열쇠마다 하나의 일</a> 열쇠 표의 마지막 줄이 K<sub>UPint</sub>입니다.</li>
+  <li><a class="xlink to-radio" href="../radio/ch04-pdcp.html#s4-7-1">📡 무선 4.7.1절 Data PDU</a> 봉투 양식. Un에는 여기에 MAC-I가 붙은 변형이 있습니다. <a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-5">📡 무선 3.5절 Security</a> RN일 때 K<sub>UPint</sub>를 만드는 자리.</li>
+  <li><b>메인 책</b> 13.4.2(<a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=276">p.269</a>): RRC와 PDCP에 생긴 네 가지 변화를 정리합니다. 검사에 실패해도 재연결을 하지 않는 이유도 나옵니다.</li>
+</ul>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 33.401 §7.3.2, A.7, TS 36.331 §5.3.1.2a, TS 36.323</span>
+<blockquote class="spec-quote">The user plane data is integrity-protected by the PDCP protocol between the RN and the DeNB as specified in TS 36.323 [12]. Replay protection shall be activated when integrity protection is activated.
+<span class="cite">— TS 33.401 v11.9.0 §7.3.2 UP integrity mechanisms · <a href="../../specs/4G/ts_133401v110900p.pdf#page=45">PDF p.45</a></span></blockquote>
+<p><span class="check ok">일치</span> 무결성이 PDCP에 있고 RN과 DeNB 사이에만 있습니다. 이 절의 첫 줄은 "applies only to the user plane on the Un interface"입니다. <b>replay protection</b>이 함께 켜진다는 것은 책에 빠져 있습니다.</p>
+<p>책이 "straightforward"라고만 한 열쇠 유도를 숫자로 적으면 이렇습니다(TS 33.401 A.7, <a href="../../specs/4G/ts_133401v110900p.pdf#page=73">PDF p.73</a>).</p>
+<table>
+  <tr><th>입력</th><th>값</th></tr>
+  <tr><td>KEY</td><td>K<sub>eNB</sub> (256 bit)</td></tr>
+  <tr><td>FC</td><td><b>0x15</b></td></tr>
+  <tr><td>P0 (용도)</td><td>UP-int-alg = <b>0x06</b></td></tr>
+  <tr><td>P1 (알고리즘)</td><td>128-EIA1 = 1, 128-EIA2 = 2, 128-EIA3 = 3</td></tr>
+  <tr><td>결과</td><td>256 bit 가운데 아래쪽 128 bit = K<sub>UPint</sub></td></tr>
+</table>
+<blockquote class="spec-quote">The use of integrity protection may be configured only upon DRB establishment and reconfigured only upon handover or upon the first reconfiguration following RRC connection re-establishment.
+<span class="cite">— TS 36.331 v10.22.0 §5.3.1.2a RN security · <a href="../../specs/4G/ts_136331v102200p.pdf#page=37">PDF p.37</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> "골라서 켠다"에는 때가 정해져 있습니다. DRB를 <b>만들 때</b> 정하고, 쓰는 도중에는 마음대로 바꾸지 못합니다. 알고리즘은 따로 고르지 않고 SRB에 쓰는 것을 같이 씁니다(같은 절).</p>
+<blockquote class="spec-quote">Indicates that integrity protection or verification shall be applied for all subsequent packets received and sent by the RN on the DRB.
+<span class="cite">— TS 36.331 v10.22.0 §6.3.2 PDCP-Config field descriptions · <a href="../../specs/4G/ts_136331v102200p.pdf#page=176">PDF p.176</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> 스위치의 이름은 <code>rn-IntegrityProtection-r10</code>이고 PDCP 설정 안에 있습니다.</p>
+<blockquote class="spec-quote">For RNs, for the user plane, in addition to the data part of the PDCP PDU, the MAC-I (see 6.3.4) is also ciphered if integrity protection is configured.
+<span class="cite">— TS 36.323 v10.3.0 §5.6 Ciphering and Deciphering · <a href="../../specs/4G/ts_136323v100300p.pdf#page=19">PDF p.19</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> 봉인 값 자신도 암호화됩니다. 봉인을 먼저 만들고, 데이터와 함께 자물쇠 칸에 넣는 순서입니다. 봉투 양식은 §6.2.8(<a href="../../specs/4G/ts_136323v100300p.pdf#page=23">PDF p.23</a>)에 있고 MAC-I는 4바이트입니다.</p>
+<blockquote class="spec-quote">In case of integrity verification failure, the RN should discard the PDCP Data PDU without performing header decompression and without delivering any stored PDCP SDU(s) to upper layers. The RN should also set the RX_HFN, Next_PDCP_RX_SN and Last_Submitted_PDCP_RX_SN to the respective values they had before the reception of the PDCP Data PDU.
+<span class="cite">— TS 36.323 v10.3.0 §5.1.2.1.2a RN procedures for DRBs mapped on RLC AM · <a href="../../specs/4G/ts_136323v100300p.pdf#page=13">PDF p.13</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> 검사에 실패하면 버리고, <b>번호표를 받기 전으로 되돌립니다</b>. 가짜 패킷 하나가 순번을 앞으로 밀어 놓는 일을 막습니다. 다만 "should"입니다. 33.401은 실패 처리를 "an implementation issue"라고 적습니다(<a href="../../specs/4G/ts_133401v110900p.pdf#page=45">PDF p.45</a>).</p>
+<p><span class="check new">그 뒤 바뀜</span> v19.2.0의 §7.3.2(<a href="../../specs/4G/ts_133401v190200p.pdf#page=52">PDF p.52</a>)는 범위가 "Un 그리고 UE와 eNB 사이의 Uu"로 넓어졌습니다. K<sub>UPint</sub>는 이제 보통 단말도 만들 수 있는 열쇠입니다.</p>
+</div>
+
+<h3 id="s14-2-4">14.2.4 USIM and Secure Channel Aspects — 짝인지 누가 확인하나</h3>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=302">p.290–291</a></span>
+<p>"RN 하나에 USIM-RN 하나"라는 약속을 실제로 지키게 하는 곳이 방식마다 다릅니다.</p>
+<table>
+  <tr><th></th><th>PSK 방식</th><th>인증서 방식</th></tr>
+  <tr><td>일대일을 지키는 힘</td><td>같은 열쇠를 <b>딱 두 곳</b>에만 넣었다는 사실</td><td><b>USIM-RN</b>이 RN의 이름을 확인</td></tr>
+  <tr><td>RN이 확인하는 것</td><td>상대가 같은 열쇠를 가졌나</td><td>상대가 "우리 운영자의 유효한 UICC"인가. <b>어느 카드인지는 묻지 않음</b></td></tr>
+  <tr><td>USIM-RN이 확인하는 것</td><td>상대가 같은 열쇠를 가졌나</td><td>RN 인증서의 subject name이 <b>미리 적어 둔 이름</b>과 같은가</td></tr>
+  <tr><td>지켜야 할 조건</td><td>열쇠마다 짝이 하나</td><td>RN 이름이 겹치지 않을 것. 한 이름은 USIM-RN 한 장에만 적을 것</td></tr>
+  <tr><td>다시 쓰기</td><td>양쪽에 새 열쇠를 넣으면 됨</td><td>카드의 이름을 바꿈. 운영자가 허용했다면 <b>OTA</b>(무선)로도 됨</td></tr>
+</table>
+<p>secure channel의 규격(ETSI TS 102 484)에는 선택지가 여럿 있습니다. 3GPP는 RN에 맞게 몇 개만 남겼습니다. 그 목록이 TS 33.401 부속서 D.3입니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 한쪽만 이름을 확인하는 이유</span>
+<p class="q">Q. 일대일이라면 서로 상대의 이름을 확인해야 할 것 같습니다. 왜 카드만 RN의 이름을 보고, RN은 카드의 이름을 묻지 않을까?</p>
+<p><b>문지기는 한 명이면 되고, 열쇠를 내주는 쪽이 문지기여야 하기 때문입니다.</b> Un의 열쇠는 USIM-RN에서 나옵니다. USIM-RN이 짝 아닌 장비에 말을 하지 않으면, 짝 아닌 장비는 열쇠를 얻지 못합니다.</p>
+<table>
+  <tr><th>이것이 없다면</th><th>생기는 문제</th></tr>
+  <tr><td>RN도 카드 이름을 미리 알아야 한다</td><td>카드를 바꿀 때마다 산 위의 RN 설정까지 고쳐야 합니다</td></tr>
+  <tr><td>카드가 "진짜 RN이기만 하면" 열어 준다</td><td>뚫린 RN 한 대가 아무 카드나 쓸 수 있습니다. 카드가 RN 인증서의 취소 여부를 스스로 확인해야 하는데, 카드는 그 일에 서툽니다</td></tr>
+  <tr><td>같은 이름을 카드 두 장에 적는다</td><td>한 장을 막아도 다른 장으로 붙습니다. 14.2.6절의 회수 방법이 무너집니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="20" y="26" width="120" height="40" rx="8" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.5"/><text x="80" y="50.5" text-anchor="middle" font-size="13" font-weight="700" fill="#2e8b57">RN-17</text><rect x="20" y="105" width="120" height="40" rx="8" fill="#fde8e4" stroke="#c0392b" stroke-width="1.5"/><text x="80" y="129.5" text-anchor="middle" font-size="13" font-weight="700" fill="#c0392b">RN-23</text><rect x="20" y="184" width="120" height="40" rx="8" fill="#f3f1ec" stroke="#5f6670" stroke-width="1.5"/><text x="80" y="208.5" text-anchor="middle" font-size="13" font-weight="700" fill="#5f6670">이름 없는 장비</text><rect x="330" y="74" width="170" height="102" rx="8" fill="#f4effb" stroke="#7a4bb5" stroke-width="1.5"/><text x="415" y="122" text-anchor="middle" font-size="13" font-weight="700" fill="#7a4bb5">USIM-RN</text><text x="415" y="139" text-anchor="middle" font-size="11.5" fill="#5f6670">적어 둔 이름: RN-17</text><rect x="610" y="96" width="130" height="58" rx="8" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/><text x="675" y="122" text-anchor="middle" font-size="13" font-weight="700" fill="#2f6fb3">CK, IK</text><text x="675" y="139" text-anchor="middle" font-size="11.5" fill="#5f6670">Un의 열쇠</text><line x1="142" y1="46" x2="326" y2="96" stroke="#2e8b57" stroke-width="1.6"/><polygon points="326,96 319.3,90.0 317.2,97.8" fill="#2e8b57"/><line x1="142" y1="125" x2="326" y2="125" stroke="#c0392b" stroke-width="1.6" stroke-dasharray="5 4"/><polygon points="326,125 318.0,121.0 318.0,129.0" fill="#c0392b"/><line x1="142" y1="204" x2="326" y2="156" stroke="#5f6670" stroke-width="1.6" stroke-dasharray="5 4"/><polygon points="326,156 317.2,154.1 319.3,161.9" fill="#5f6670"/><line x1="502" y1="125" x2="606" y2="125" stroke="#2e8b57" stroke-width="1.6"/><polygon points="606,125 598.0,121.0 598.0,129.0" fill="#2e8b57"/><text x="266" y="44" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2e8b57">인증서 OK, 이름 OK</text><text x="234" y="114" text-anchor="middle" font-size="11.5" font-weight="700" fill="#c0392b">인증서 OK, 이름 다름</text><text x="226" y="208" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5f6670">인증서 없음</text><circle r="7" fill="#2e8b57" cx="150" cy="48"><animate attributeName="cx" dur="9s" repeatCount="indefinite" values="150;322;500;606;606" keyTimes="0;0.15;0.2;0.33;1"/><animate attributeName="cy" dur="9s" repeatCount="indefinite" values="48;95;125;125;125" keyTimes="0;0.15;0.2;0.33;1"/></circle><circle r="7" fill="#c0392b" cx="150" cy="125"><animate attributeName="cx" dur="9s" repeatCount="indefinite" values="150;150;318;150;150" keyTimes="0;0.36;0.5;0.64;1"/></circle><circle r="7" fill="#5f6670" cx="150" cy="202"><animate attributeName="cx" dur="9s" repeatCount="indefinite" values="150;150;318;150;150" keyTimes="0;0.67;0.8;0.94;1"/><animate attributeName="cy" dur="9s" repeatCount="indefinite" values="202;202;158;202;202" keyTimes="0;0.67;0.8;0.94;1"/></circle><text x="415" y="206" text-anchor="middle" font-size="12" font-weight="700" fill="#7a4bb5">열쇠를 내주는 쪽이 문지기</text><text x="675" y="180" text-anchor="middle" font-size="12" font-weight="700" fill="#2e8b57">RN-17에게만</text>
+</svg>
+<figcaption>움직이는 그림: 세 장비가 차례로 카드에 다가갑니다. 인증서가 진짜여도 이름이 다르면 되돌아갑니다. 이름(RN-17)은 예시입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>RN이 카드 이름을 묻지 않으므로, RN-17에 다른 유효한 USIM-RN을 꽂을 수는 있습니다. 왜 그래도 망에 붙지 못할까요?</li>
+  <li>같은 열쇠를 세 곳에 넣으면 PSK 방식의 "일대일"은 어떻게 될까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 누가 무엇을 확인하는지와 두 조건은 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=303">p.291</a>, RN이 특정 UICC를 미리 알지 않는다는 것은 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=301">p.289</a>, 취소 확인이 어려워 일대일을 골랐다는 것은 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=299">p.287</a>에 있습니다. "문지기는 한 명"이라는 설명과 표의 나머지는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏔️ 일상 비유 — 카드가 산장 이름표를 읽는다</span>
+<p>사원 카드에는 "이 카드는 <b>솔바람 산장</b>의 것"이라고 적혀 있습니다. 카드를 꽂으면 카드가 먼저 산장 문패를 읽습니다. 다르면 입을 다뭅니다. 산장은 카드가 회사 카드인지만 봅니다. 문패가 겹치는 산장이 없도록 본사가 이름을 관리합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 180" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="40" y="50" width="170" height="64" rx="8" fill="#f4effb" stroke="#7a4bb5" stroke-width="1.5"/><text x="125" y="79" text-anchor="middle" font-size="13" font-weight="700" fill="#7a4bb5">사원 카드</text><text x="125" y="96" text-anchor="middle" font-size="11.5" fill="#5f6670">"솔바람 산장 것"</text><polygon points="322,56 395,30 468,56" fill="#c27a12"/><rect x="330" y="56" width="130" height="50" rx="2" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.5"/><text x="395" y="78" text-anchor="middle" font-size="13" font-weight="700" fill="#c27a12">솔바람</text><text x="395" y="95" text-anchor="middle" font-size="11.5" fill="#5f6670">문패 일치</text><polygon points="562,56 635,30 708,56" fill="#c27a12"/><rect x="570" y="56" width="130" height="50" rx="2" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.5"/><text x="635" y="78" text-anchor="middle" font-size="13" font-weight="700" fill="#c27a12">달맞이</text><text x="635" y="95" text-anchor="middle" font-size="11.5" fill="#5f6670">문패 다름</text><path d="M212 70 C 250 40, 290 50, 322 76" fill="none" stroke="#2e8b57" stroke-width="2.4"/><polygon points="326,80 317,78 322,71" fill="#2e8b57"/><text x="268" y="40" text-anchor="middle" font-size="12" font-weight="700" fill="#2e8b57">말을 함</text><path d="M212 100 C 300 170, 500 170, 566 96" fill="none" stroke="#c0392b" stroke-width="2" stroke-dasharray="5 4"/><text x="390" y="172" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b">입을 다뭄</text>
+</svg>
+<figcaption>카드 한 장에는 문패 이름이 하나만 적힙니다. 산장 이름은 지어낸 것입니다.</figcaption>
+</figure>
+<p><b>비유가 깨지는 곳</b>: 문패는 누구나 베껴 달 수 있습니다. RN의 이름은 인증서에 적혀 있고, 비밀 키로 자기 것임을 증명해야 하므로 베낄 수 없습니다.</p>
+</div>
+
+<div class="block attack"><span class="tag">⚔️ 공격 → 방어 — 짝 바꿔치기</span>
+<table>
+  <tr><th>공격</th><th>막지 않으면</th><th>무엇이 막나</th><th>그래도 남는 것</th></tr>
+  <tr><td>다른 진짜 RN에 이 카드를 꽂기</td><td>뚫린 RN이 멀쩡한 카드의 자격을 빌립니다</td><td>카드가 subject name을 비교</td><td>없음</td></tr>
+  <tr><td>오래된 약한 알고리즘을 쓰게 만들기</td><td>통로의 암호가 풀립니다</td><td>3GPP가 약한 선택지를 목록에서 뺌</td><td>남긴 알고리즘이 훗날 약해지는 것</td></tr>
+  <tr><td>지난 TLS 세션을 이어 붙이기</td><td>인증서 확인 없이 통로가 열립니다</td><td>session resumption 금지</td><td>없음</td></tr>
+</table>
+</div>
+
+<div class="block ref"><span class="tag">📚 다른 책 · 다른 노트에서 함께 보기</span>
+<ul>
+  <li><a class="xlink to-security" href="ch02-background.html#s2-3-5">🔐 2.3.5절 공개키와 PKI</a> subject name과 root 인증서의 뜻.</li>
+  <li><a class="xlink to-security" href="ch10-algorithms.html#s10-2-3">🔐 10.2.3절 AES</a> 통로의 암호화에 쓰는 같은 AES.</li>
+</ul>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 33.401 §D.2.3, §D.3</span>
+<blockquote class="spec-quote">The UICC shall verify the RN identity, represented by the RN identity in the certificate, through the TLS handshake as part of the secure channel set-up, and shall check whether it coincides with the locally stored identity of the RN authorized to set up a secure channel with the USIM-RN; … the identity in an RN certificate shall be unique; … a particular RN identity shall be available in only one UICC.
+<span class="cite">— TS 33.401 v11.9.0 §D.2.3 USIM Binding Aspects · <a href="../../specs/4G/ts_133401v110900p.pdf#page=114">PDF p.114</a></span></blockquote>
+<p><span class="check ok">일치</span> 책의 두 조건과 확인 방법이 그대로 있습니다. PSK 쪽의 조건도 같은 절에 있습니다. 나눠 가진 열쇠는 "shall not be available in any other entity"입니다.</p>
+<p>책이 부속서 D.3에 맡긴 목록은 이렇습니다.</p>
+<table>
+  <tr><th>항목</th><th>정해진 것 (v11.9.0)</th><th>쪽</th></tr>
+  <tr><td>통로의 암호화</td><td><b>AES-CBC</b> 지원 의무. "3DES - outer CBC using 2 keys"는 금지</td><td><a href="../../specs/4G/ts_133401v110900p.pdf#page=117">PDF p.117</a></td></tr>
+  <tr><td>통로의 무결성</td><td><b>AES-CMAC</b> 지원 의무. 규격의 나머지 선택지는 모두 금지</td><td><a href="../../specs/4G/ts_133401v110900p.pdf#page=117">PDF p.117</a></td></tr>
+  <tr><td>TLS</td><td>session resumption 금지. TLS 1.0으로 내려가기 지원은 필요 없음</td><td><a href="../../specs/4G/ts_133401v110900p.pdf#page=117">PDF p.117</a></td></tr>
+  <tr><td>인증서</td><td>SHA-1과 1024 bit 공개키 지원은 필요 없음</td><td><a href="../../specs/4G/ts_133401v110900p.pdf#page=117">PDF p.117</a></td></tr>
+  <tr><td>RN 이름</td><td>같은 root CA 아래에서 겹치지 않을 것. <code>serialNumber</code>를 넣을 수 있음</td><td><a href="../../specs/4G/ts_133401v110900p.pdf#page=118">PDF p.118</a></td></tr>
+  <tr><td>PSK</td><td>그 열쇠로 곧바로 master secret을 유도. 강한 열쇠(WeakKey=0)의 조건을 지킬 것</td><td><a href="../../specs/4G/ts_133401v110900p.pdf#page=118">PDF p.118</a></td></tr>
+</table>
+<blockquote class="spec-quote">The algorithm CRC32 is for redundancy check only, and not a cryptographic checksum.
+<span class="cite">— TS 33.401 v11.9.0 §D.3.2 APDU secure channel profile · <a href="../../specs/4G/ts_133401v110900p.pdf#page=117">PDF p.117</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> 금지한 까닭까지 적혀 있습니다. 원래 규격의 선택지에는 CRC32처럼 <b>실수만 잡고 공격은 못 잡는</b> 검사도 있었습니다.</p>
+<blockquote class="spec-quote">The TLS profile shall follow the profile given in clause 6.2 of TS 33.210 [5] with the following restrictions and extensions: - neither UICC nor RN shall use TLS session resumption.
+<span class="cite">— TS 33.401 v19.2.0 §D.3.3.1 TLS profile · <a href="../../specs/4G/ts_133401v190200p.pdf#page=133">PDF p.133</a></span></blockquote>
+<p><span class="check new">그 뒤 바뀜</span> 부속서 D에서 v11과 v19가 실제로 다른 곳입니다. TLS profile의 기준이 TS 33.310 Annex E에서 <b>TS 33.210 §6.2</b>로 옮겨 갔습니다. SHA-1, 1024 bit, TLS 1.0에 대한 예외 문장은 사라졌습니다. 기준 문서가 새로워져 따로 적을 필요가 없어졌기 때문으로 보입니다(이 이유는 이 노트의 해석).</p>
+</div>
+
+<h3 id="s14-2-5">14.2.5 Enrolment Procedures — 산 위에서 신분증 받기</h3>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=303">p.291</a></span>
+<p>인증서 방식의 RN에는 운영자의 인증서가 있어야 합니다. UICC가 그것으로 RN을 알아보기 때문입니다. O&M 연결을 TLS로 지킬 때도 쓰입니다. 그래서 많은 경우 RN은 운영자의 PKI에 <b>등록(enrolment)</b>합니다.</p>
+<table>
+  <tr><th>방법</th><th>규격</th><th>필요한 것</th></tr>
+  <tr><td>오프라인</td><td>3GPP는 절차를 정하지 않음</td><td>사람의 손</td></tr>
+  <tr><td>온라인</td><td><b>보통 기지국과 같은 절차</b>(TS 33.310, <a class="xlink to-security" href="ch08-protection.html#s8-5">🔐 8.5절</a>)</td><td>RA(등록 창구)까지의 IP 연결</td></tr>
+</table>
+<p>온라인이면 RA까지 가는 길이 있어야 합니다. 길은 때에 따라 다릅니다.</p>
+<table>
+  <tr><th>언제</th><th>어느 USIM으로</th><th>열어 둘 길</th></tr>
+  <tr><td>phase I의 첫 등록 (인증서 방식)</td><td>USIM-INI</td><td>USIM-INI의 가입이 RA까지 허용할 것</td></tr>
+  <tr><td>인증서 갱신, 또는 PSK 방식에서 O&M용 인증서를 받을 때</td><td>USIM-RN도 가능</td><td>DeNB 안의 P-GW에서 RA가 닿을 것</td></tr>
+</table>
+<p>등록 메시지는 <b>스스로를 보호</b>합니다. 그래서 그것을 나르는 IP 연결에는 따로 보안을 걸지 않아도 됩니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 보안 없는 길로 신분증을 받아도 되는 이유</span>
+<p class="q">Q. 인증서는 신분의 뿌리입니다. 그것을 왜 아직 지켜지지 않는 길로 받으러 보낼까?</p>
+<p><b>길을 지키는 대신 편지를 지키기 때문입니다.</b> 신청서에는 제조사가 넣어 준 열쇠로 한 서명이 있고, 답장에는 창구의 서명이 있습니다. 중간에서 고치면 서명이 깨집니다. 엿봐도 잃을 것이 없습니다. 인증서는 원래 공개하는 것이고, 비밀 키는 RN을 떠나지 않습니다.</p>
+<table>
+  <tr><th>이것이 없다면</th><th>생기는 문제</th></tr>
+  <tr><td>안전한 길을 먼저 요구한다</td><td>안전한 길을 만들려면 인증서가 필요합니다. 또 닭과 달걀입니다</td></tr>
+  <tr><td>편지에 서명이 없다</td><td>중간 사람이 자기 공개 키로 바꿔치기해, RN 이름의 인증서를 가로챕니다</td></tr>
+  <tr><td>제조사 신분증을 안 본다</td><td>아무 장비나 산장이라며 인증서를 받아 갑니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 236" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="20" y="66" width="130" height="70" rx="8" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.5"/><text x="85" y="98" text-anchor="middle" font-size="13" font-weight="700" fill="#c27a12">RN</text><text x="85" y="115" text-anchor="middle" font-size="11.5" fill="#5f6670">제조사 열쇠</text><rect x="610" y="66" width="130" height="70" rx="8" fill="#f3f1ec" stroke="#5f6670" stroke-width="1.5"/><text x="675" y="98" text-anchor="middle" font-size="13" font-weight="700" fill="#5f6670">RA / CA</text><text x="675" y="115" text-anchor="middle" font-size="11.5" fill="#5f6670">인증 기관</text><line x1="150" y1="84" x2="610" y2="84" stroke="#5f6670" stroke-width="1.5" stroke-dasharray="5 4"/><line x1="150" y1="120" x2="610" y2="120" stroke="#5f6670" stroke-width="1.5" stroke-dasharray="5 4"/><rect x="300" y="40" width="160" height="124" rx="8" fill="#fde8e4" stroke="#c0392b" stroke-dasharray="5 4"/><text x="380" y="32" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b">지켜지지 않는 길</text><g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;350 0;350 0;0 0;0 0" keyTimes="0;0.4;0.94;0.95;1"/><rect x="156" y="70" width="96" height="28" rx="4" fill="#c27a12"/><text x="204" y="89" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">신청 + 서명</text></g><g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;0 0;-350 0;-350 0;0 0" keyTimes="0;0.5;0.9;0.95;1"/><rect x="508" y="106" width="96" height="28" rx="4" fill="#2e8b57"/><text x="556" y="125" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">답장 + 서명</text></g><text x="85" y="164" text-anchor="middle" font-size="12" font-weight="700" fill="#c27a12">비밀 키는 여기 머묾</text><text x="675" y="164" text-anchor="middle" font-size="12" font-weight="700" fill="#5f6670">제조사 root로 확인</text><text x="380" y="200" text-anchor="middle" font-size="12" font-weight="700" fill="#2e8b57">길은 믿지 않습니다. 양 끝에서 서명을 확인합니다</text><text x="380" y="222" text-anchor="middle" font-size="12" fill="#5f6670">고치면 서명이 깨지고, 읽혀도 공개된 내용뿐입니다</text>
+</svg>
+<figcaption>움직이는 그림: 주황 신청서가 가고 초록 답장이 옵니다. 가운데 빨간 구간은 누가 들여다볼 수도 있는 길입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>편지를 중간에서 버리기만 하는 공격에는 서명이 도움이 될까요?</li>
+  <li>제조사의 열쇠가 새면 어떤 일이 벌어질까요? 어느 쪽에서 막아야 할까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 등록 메시지가 스스로를 보호해 추가 보안이 필요 없다는 것은 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=303">p.291</a>에 있습니다. 서명을 확인하는 주체와 열쇠는 TS 33.310 §9.2, 비밀 키를 가졌음을 증명한다는 것도 같은 절입니다. 표는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏔️ 일상 비유 — 봉인된 신청서</span>
+<p>임시 출입증으로 내려간 산장지기가 사원증을 신청합니다. 신청서에는 산장을 지은 건설사의 도장이 찍혀 있습니다. 인사과는 건설사 도장을 장부와 맞춰 보고, 본사 도장이 찍힌 사원증을 줍니다. 케이블카에서 누가 신청서를 훔쳐봐도 쓸모가 없습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 170" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="30" y="44" width="150" height="60" rx="8" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.5"/><text x="105" y="71" text-anchor="middle" font-size="13" font-weight="700" fill="#c27a12">신청서</text><text x="105" y="88" text-anchor="middle" font-size="11.5" fill="#5f6670">건설사 도장</text><line x1="184" y1="64" x2="296" y2="64" stroke="#c27a12" stroke-width="1.6"/><polygon points="296,64 288.0,60.0 288.0,68.0" fill="#c27a12"/><rect x="300" y="44" width="150" height="60" rx="8" fill="#f3f1ec" stroke="#5f6670" stroke-width="1.5"/><text x="375" y="71" text-anchor="middle" font-size="13" font-weight="700" fill="#5f6670">인사과</text><text x="375" y="88" text-anchor="middle" font-size="11.5" fill="#5f6670">장부와 맞춤</text><line x1="454" y1="64" x2="566" y2="64" stroke="#2e8b57" stroke-width="1.6"/><polygon points="566,64 558.0,60.0 558.0,68.0" fill="#2e8b57"/><rect x="570" y="44" width="150" height="60" rx="8" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.5"/><text x="645" y="71" text-anchor="middle" font-size="13" font-weight="700" fill="#2e8b57">사원증</text><text x="645" y="88" text-anchor="middle" font-size="11.5" fill="#5f6670">본사 도장</text><text x="240" y="56" text-anchor="middle" font-size="12" fill="#c27a12">내려감</text><text x="510" y="56" text-anchor="middle" font-size="12" fill="#2e8b57">받아 옴</text><text x="380" y="140" text-anchor="middle" font-size="12" fill="#5f6670">도장이 편지를 지킵니다. 우편배달부를 믿을 필요가 없습니다</text>
+</svg>
+<figcaption>건설사 도장(제조사 인증서)으로 들어가서 본사 도장(운영자 인증서)으로 나옵니다.</figcaption>
+</figure>
+<p><b>비유가 깨지는 곳</b>: 도장은 흉내 낼 수 있지만, 전자 서명은 비밀 키 없이는 만들지 못합니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 다른 책 · 다른 노트에서 함께 보기</span>
+<ul>
+  <li><a class="xlink to-security" href="ch08-protection.html#s8-5-1">🔐 8.5.1–8.5.2절</a> 왜 자동 등록인가. <a class="xlink to-security" href="ch08-protection.html#s8-5-3">🔐 8.5.3–8.5.4절</a> CMPv2 메시지와 인증서 양식.</li>
+</ul>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 33.401 §D.2.4, TS 33.310 §9</span>
+<blockquote class="spec-quote">The certificate enrolment procedure does not rely on the security at the AS level, but is secured at the application layer. It can be therefore executed before security on the Un interface has been established.
+<span class="cite">— TS 33.401 v11.9.0 §D.2.4 Enrolment procedures for RNs · <a href="../../specs/4G/ts_133401v110900p.pdf#page=114">PDF p.114</a></span></blockquote>
+<p><span class="check ok">일치</span> "등록 메시지가 스스로를 보호한다"는 책의 말과 같습니다.</p>
+<blockquote class="spec-quote">In both cases, the network shall ensure that the destinations the RN can reach are restricted to only the PDN(s) where the RA (Registration Authority for the certificate enrolment) and other servers to be contacted during phase I, e.g. the OAM server are located.
+<span class="cite">— TS 33.401 v11.9.0 §D.2.4 Enrolment procedures for RNs · <a href="../../specs/4G/ts_133401v110900p.pdf#page=115">PDF p.115</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> 갈 수 있는 곳을 좁히는 일이 <b>망의 의무(shall)</b>입니다. 오프라인으로 등록하는 경우까지 "both cases"에 들어갑니다. 방법은 APN 제한이고 USIM-INI의 가입 정보에 넣습니다.</p>
+<p><span class="check diff">책에 빠진 디테일</span> 부속서 D.2.4의 첫 줄은 "applies only to the certificate-based case"입니다(<a href="../../specs/4G/ts_133401v110900p.pdf#page=114">PDF p.114</a>). 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=303">p.291</a>은 PSK 방식에서도 O&M용 인증서를 받으려고 USIM-RN으로 등록하는 경우를 더 다룹니다. 이 경우는 부속서 D에 따로 적혀 있지 않습니다. 막혀 있는 것은 아닙니다.</p>
+<blockquote class="spec-quote">The network authenticates the messages from the base station based on the vendor-signed certificate of the base station and the vendor root certificate pre-installed in the network.
+<span class="cite">— TS 33.310 v11.2.0 §9.2 Architecture · <a href="../../specs/all_generations/ts_133310v110200p.pdf#page=34">PDF p.34</a></span></blockquote>
+<p><span class="check ok">일치</span> RN이 빌려 쓰는 기지국 등록 절차입니다. 프로토콜은 CMPv2입니다(§9.3, <a href="../../specs/all_generations/ts_133310v110200p.pdf#page=35">PDF p.35</a>).</p>
+</div>
+
+<h3 id="s14-2-6">14.2.6 Handling of Subscription and Certificates — 인증서 대신 가입을 막는다</h3>
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=303">p.291–292</a></span>
+<p>RN이 뚫렸다고 의심되면 망에서 내보내야 합니다. 인증서를 쓰는 세계의 정석은 인증서를 취소하고 그 목록을 모두에게 알리는 것입니다. RN에서는 더 간단한 길이 있습니다. <b>짝인 USIM-RN의 가입을 막으면</b> 됩니다. 카드와 RN이 일대일이니, 카드를 막는 것이 곧 RN을 막는 것입니다.</p>
+<table>
+  <tr><th>하고 싶은 일</th><th>방법</th></tr>
+  <tr><td>RN을 망에서 내보내기</td><td>USIM-RN의 가입을 막음</td></tr>
+  <tr><td>PSK가 샜다고 의심될 때</td><td>같음. 가입을 막으면 충분</td></tr>
+  <tr><td>RN 인증서를 쓰지 못하게 하기</td><td>같음. 다른 USIM에는 그 이름이 없으므로</td></tr>
+  <tr><td>UICC 인증서를 쓰지 못하게 하기</td><td>가입 막기로는 <b>일부만</b> 됨. CRL까지 둘지는 운영자의 위험 판단</td></tr>
+</table>
+<p>RN 인증서를 O&M 연결처럼 다른 데도 쓴다면, 그쪽을 위해 취소 목록이 따로 필요할 수 있습니다.</p>
+<p>재미있는 사정이 하나 있습니다. <b>UICC에는 시계가 없습니다.</b> 그래서 인증서의 유효 기간이 지났는지 알 수 없습니다. RN에는 시계가 있어서 UICC의 인증서를 확인할 수 있습니다. 반대쪽은 어떻게 할까요? 운영자가 RN 인증서의 만료일을 알고 있으니, <b>가입의 수명을 인증서보다 길지 않게</b> 잡습니다. 시계가 있는 HSS 쪽이 대신 끊어 줍니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 인증서를 취소하지 않고 가입을 막는 이유</span>
+<p class="q">Q. 인증서에는 취소 목록(CRL)과 OCSP라는 정식 방법이 있습니다. 왜 그것을 두고 HSS에서 가입을 막는 길로 돌아갔을까?</p>
+<p><b>취소를 확인해야 할 쪽이 카드이고, 카드는 그 일을 할 처지가 아니기 때문입니다.</b> 시계도 없고 스스로 망에 물어볼 수도 없습니다. 물어보려면 RN을 거쳐야 하는데, 바로 그 RN을 의심하는 중입니다.</p>
+<table>
+  <tr><th>이것이 없다면</th><th>생기는 문제</th></tr>
+  <tr><td>카드가 CRL을 확인한다</td><td>목록을 가져다주는 것이 의심받는 RN입니다. 낡은 목록을 줘도 카드는 모릅니다</td></tr>
+  <tr><td>가입에 수명이 없다</td><td>인증서가 만료돼도 카드가 몰라서 RN이 계속 동작합니다</td></tr>
+  <tr><td>짝 표(mapping table)가 없다</td><td>RN 이름은 아는데 어느 IMSI를 막아야 할지 모릅니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="110" y="52" text-anchor="end" font-size="12" font-weight="700" fill="#c27a12">RN 인증서</text><rect x="120" y="36" width="520" height="26" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="640" y="82" text-anchor="middle" font-size="11.5" fill="#c27a12">인증서 만료</text><text x="110" y="122" text-anchor="end" font-size="12" font-weight="700" fill="#2f6fb3">USIM-RN 가입</text><rect x="120" y="106" width="460" height="26" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><line x1="580" y1="98" x2="580" y2="206" stroke="#2f6fb3" stroke-width="2"/><text x="588" y="124" font-size="11.5" font-weight="700" fill="#2f6fb3">가입 수명 끝 (더 길면 안 됨)</text><text x="110" y="182" text-anchor="end" font-size="12" font-weight="700" fill="#5f6670">망의 대답</text><rect x="120" y="166" width="460" height="26" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="350" y="184" text-anchor="middle" font-size="12" font-weight="700" fill="#2e8b57">붙을 수 있음</text><rect x="580" y="166" width="164" height="26" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="662" y="184" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b">HSS가 막음</text><g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;460 0;560 0;560 0" keyTimes="0;0.65;0.85;1"/><line x1="130" y1="24" x2="130" y2="206" stroke="#c0392b" stroke-width="2"/><text x="130" y="18" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b">오늘</text></g><text x="380" y="236" text-anchor="middle" font-size="12" font-weight="700" fill="#7a4bb5">카드는 "오늘"이 어디인지 모릅니다. 시계가 있는 HSS가 대신 끊습니다</text>
+</svg>
+<figcaption>움직이는 그림: "오늘"이 오른쪽으로 갑니다. 인증서가 끝나기 전에 가입이 먼저 끝나므로, 카드가 만료를 몰라도 망이 막습니다. 길이는 예시입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>가입을 막는 것은 "망에 붙는 순간"에 힘을 냅니다. 이미 붙어 있는 RN은 어떻게 될까요?</li>
+  <li>스마트카드로 여는 건물에서 카드를 잃어버리면 자물쇠를 바꾸나요, 명단을 고치나요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 가입 막기가 RN 인증서 취소를 대신한다는 것, UICC에 시계가 없고 가입 수명으로 메운다는 것은 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=304">p.292</a>에, 카드의 취소 확인이 프로토콜 면에서 어려웠다는 것은 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=299">p.287</a>에 있습니다. 의심받는 RN이 목록을 나른다는 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 카드의 능력 대신 본사의 장부</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>UICC의 능력. <b>시계도, 망에 물을 길도</b> 없습니다</div>
+  <div class="spare"><b>남는 것</b>HSS에 이미 있는 "이 가입을 막는다"는 스위치</div>
+  <div class="tech"><b>맞바꾼 방법</b>RN 이름을 IMSI로 바꿔 주는 표를 거칩니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-8">🧭 6.8절 Indirection</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b><b>표가 정확해야</b> 하고, UICC 인증서가 샌 경우는 못 막습니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>카드에 시킬 일</span><div class="g"><i style="--from:80%;--to:15%"></i></div></div>
+  <div class="spare"><span>HSS의 스위치가 하는 일</span><div class="g"><i style="--from:20%;--to:80%"></i></div></div>
+  <div class="paid"><span>짝 표를 지키는 부담</span><div class="g"><i style="--from:5%;--to:55%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 길이는 예시입니다.</p>
+<p>취소 목록을 온 세상에 퍼뜨리는 대신 스위치 하나를 내립니다. 일대일이라는 조건이 있어서 가능한 지름길입니다.</p>
+<p class="basis"><b>근거</b>: mapping table이 필요하다는 것, 가입 막기가 UICC 인증서의 취소를 완전히 대신하지 못한다는 것은 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=304">p.292</a>에 있습니다. 맞바꿈의 정리는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏔️ 일상 비유 — 자물쇠를 바꾸지 않고 명단에서 지운다</span>
+<p>산장 하나가 수상합니다. 본사는 산에 올라가 자물쇠를 바꾸지 않습니다. 장부에서 "솔바람 산장 = 사원 카드 41번"을 찾아 <b>41번을 정지</b>합니다. 그 카드로 거는 전화는 이제 받지 않습니다. 사원 카드에는 달력이 없어서 자기 유효 기간을 모르지만, 본사 달력이 대신 봅니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 180" font-family="Malgun Gothic, sans-serif" font-size="13">
+<polygon points="16,60 89,34 162,60" fill="#c27a12"/><rect x="24" y="60" width="130" height="50" rx="2" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.5"/><text x="89" y="82" text-anchor="middle" font-size="13" font-weight="700" fill="#c27a12">솔바람 산장</text><text x="89" y="99" text-anchor="middle" font-size="11.5" fill="#5f6670">의심됨</text><line x1="166" y1="86" x2="236" y2="86" stroke="#5f6670" stroke-width="1.6"/><polygon points="236,86 228.0,82.0 228.0,90.0" fill="#5f6670"/><rect x="240" y="50" width="220" height="72" rx="8" fill="#f3f1ec" stroke="#5f6670" stroke-width="1.5"/><text x="350" y="83" text-anchor="middle" font-size="13" font-weight="700" fill="#5f6670">본사 장부</text><text x="350" y="100" text-anchor="middle" font-size="11.5" fill="#5f6670">솔바람 산장 = 카드 41</text><line x1="464" y1="86" x2="534" y2="86" stroke="#c0392b" stroke-width="2.4"/><polygon points="534,86 526.0,82.0 526.0,90.0" fill="#c0392b"/><rect x="538" y="50" width="190" height="72" rx="8" fill="#fde8e4" stroke="#c0392b" stroke-width="1.5"/><text x="633" y="83" text-anchor="middle" font-size="13" font-weight="700" fill="#c0392b">카드 41 정지</text><text x="633" y="100" text-anchor="middle" font-size="11.5" fill="#5f6670">HSS의 가입 막기</text><text x="350" y="146" text-anchor="middle" font-size="12" font-weight="700" fill="#5f6670">mapping table</text><text x="632" y="146" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b">스위치 하나</text>
+</svg>
+<figcaption>장부가 틀리면 엉뚱한 산장이 정지됩니다. 이름과 번호는 예시입니다.</figcaption>
+</figure>
+<p><b>비유가 깨지는 곳</b>: 본사의 정지는 본사 전화망에서만 힘이 있습니다. 공격자가 자기 망을 따로 차리면 소용없습니다. 아래 표의 마지막 줄이 그 이야기입니다.</p>
+</div>
+
+<div class="block attack"><span class="tag">⚔️ 공격 → 방어 — 뚫린 RN과 샌 열쇠</span>
+<table>
+  <tr><th>공격</th><th>막지 않으면</th><th>무엇이 막나</th><th>그래도 남는 것</th></tr>
+  <tr><td>뚫린 RN으로 계속 붙기</td><td>가짜 산장이 계속 손님을 받습니다</td><td>USIM-RN의 가입을 막음</td><td>막기 전까지의 시간</td></tr>
+  <tr><td>만료된 RN 인증서로 통로 세우기</td><td>카드는 시계가 없어 받아 줍니다</td><td>가입 수명을 인증서 수명보다 길지 않게</td><td>비밀 키가 안전하다면 문제가 아니라고 spec은 적음</td></tr>
+  <tr><td>UICC 인증서의 비밀 키를 얻어 가짜 카드로 훔친 RN을 자기 망에서 쓰기</td><td>가입 막기가 통하지 않는 곳에서 RN이 일합니다</td><td>RN이 UICC 인증서를 CRL로 확인</td><td>CRL을 안 쓰는 운영자는 이 위험을 받아들인 것</td></tr>
+</table>
+</div>
+
+<div class="block ref"><span class="tag">📚 다른 책 · 다른 노트에서 함께 보기</span>
+<ul>
+  <li><a class="xlink to-security" href="ch02-background.html#s2-3-5">🔐 2.3.5절 공개키와 PKI</a> 인증서와 취소의 기본.</li>
+  <li><a class="xlink to-security" href="ch08-protection.html#s8-5-5">🔐 8.5.5–8.5.6절</a> 인증서를 갱신하는 흐름.</li>
+</ul>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 33.401 §D.2.6</span>
+<blockquote class="spec-quote">Whenever the operator intends to prevent the RN from attaching to the network the operator shall bar the subscription relating to the USIM-RN in the HSS.
+<span class="cite">— TS 33.401 v11.9.0 §D.2.6 Certificate and subscription handling · <a href="../../specs/4G/ts_133401v110900p.pdf#page=115">PDF p.115</a></span></blockquote>
+<p><span class="check ok">일치</span> RN을 내보내는 방법이 책과 같습니다. 이 과정을 spec은 "invalidation"이라고 부릅니다(<a href="../../specs/4G/ts_133401v110900p.pdf#page=116">PDF p.116</a>).</p>
+<blockquote class="spec-quote">The certificate shall also be revoked, but the operator does not need to use CRLs or OCSP in this context. This implies that no new certificate shall be issued for the same RN identity from that point onwards.
+<span class="cite">— TS 33.401 v11.9.0 §D.2.6 RN Certificate revocation and invalidation · <a href="../../specs/4G/ts_133401v110900p.pdf#page=116">PDF p.116</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> 책은 가입만 막으면 "충분하다"고 적습니다. spec은 <b>인증서 취소도 함께</b> 하라고 합니다. 다만 CRL이나 OCSP로 알릴 필요가 없을 뿐입니다. 그리고 그 이름으로는 다시 인증서를 내주지 않습니다.</p>
+<blockquote class="spec-quote">The subscription shall have a limit on its lifetime. When the lifetime of the subscription is exceeded the subscription shall be barred in the HSS. The lifetime shall not be greater than the lifetime of the RN certificate.
+<span class="cite">— TS 33.401 v11.9.0 §D.2.6 Lifetime · <a href="../../specs/4G/ts_133401v110900p.pdf#page=116">PDF p.116</a></span></blockquote>
+<p><span class="check ok">일치</span> 그림의 두 막대입니다. UICC에 시계가 없다는 것도 NOTE 2에 그대로 있습니다.</p>
+<blockquote class="spec-quote">The operator shall maintain a table with this mapping (the "mapping table").
+<span class="cite">— TS 33.401 v11.9.0 §D.2.6 Binding in network · <a href="../../specs/4G/ts_133401v110900p.pdf#page=116">PDF p.116</a></span></blockquote>
+<p><span class="check diff">책과 spec이 다름</span> 이 의무는 spec에서 <b>인증서 방식</b>에만 걸립니다. 같은 절에 "The remainder of this subclause applies only to the certificate-based case"라고 적은 뒤에 나오기 때문입니다. 책 <a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=304">p.292</a>은 방식을 가르지 않고 표가 필요하다고 적습니다. PSK 방식이라도 어느 카드를 막을지 알려면 표가 있어야 한다는 점에서 책의 말이 실무에 맞습니다(이 판단은 이 노트의 해석).</p>
+<p><span class="check diff">책과 spec이 다름</span> PSK가 샜다고 의심될 때 spec은 가입을 "<b>may</b> be performed"라고 적습니다(<a href="../../specs/4G/ts_133401v110900p.pdf#page=115">PDF p.115</a>). 의무가 아닙니다. 책은 "충분하다"고만 적어 의무인지는 밝히지 않았습니다.</p>
+<blockquote class="spec-quote">The CRL check is optional to support by the RN.
+<span class="cite">— TS 33.401 v11.9.0 §D.2.6 · <a href="../../specs/4G/ts_133401v110900p.pdf#page=116">PDF p.116</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> RN이 UICC 인증서를 CRL로 확인하는 것은 "should"이고, 그 기능의 지원 자체가 선택입니다. NOTE 0이 바로 위 표의 마지막 공격을 설명하고, 위험이 낮다고 보면 확인하지 않게 설정해도 된다고 적습니다.</p>
+</div>
+
+<h2 id="map"><span class="num">＋</span>갈림길의 지도, 그리고 5G의 relay</h2>
+
+<p>이 장의 선택은 갈림길 다섯 개로 정리됩니다. 떨어진 길에도 나름의 장점이 있었습니다.</p>
+<table>
+  <tr><th>갈림길</th><th>고른 길</th><th>떨어진 길</th><th>고른 이유</th></tr>
+  <tr><td>Un의 S1·X2 보호</td><td>PDCP 무결성</td><td>IPsec</td><td>신호와 패킷 부담이 작음 (<a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=297">p.285</a>)</td></tr>
+  <tr><td>카드와 장비 묶기</td><td>logical (secure channel)</td><td>physical (붙박이)</td><td>설치할 때 묶을 수 있음 (<a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=298">p.286</a>)</td></tr>
+  <tr><td>카드가 받아 줄 상대</td><td><b>이름이 맞는 한 대</b></td><td>진짜 RN이면 누구나</td><td>카드가 취소 여부를 확인하기 어려움 (<a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=299">p.287</a>)</td></tr>
+  <tr><td>phase I의 USIM</td><td>USIM-INI를 따로</td><td>(따로 두지 않으면 순환 문제)</td><td>통로 없이 인증서를 받으러 가야 함 (<a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=299">p.287</a>)</td></tr>
+  <tr><td>짝을 알아보는 방법</td><td>인증서와 PSK <b>둘 다</b></td><td>—</td><td>관리 방법이 다르고 세기는 같음 (<a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=298">p.286</a>)</td></tr>
+</table>
+<p>책은 16.1.1절(<a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=321">p.309–310</a>)에서 앞으로의 숙제로 <b>움직이는 RN</b>과 <b>여러 번 건너는 multi-hop</b>을 꼽았습니다. LTE 규격은 v19에도 둘을 허용하지 않습니다(14.1.1절). 그 숙제는 5G의 <b>IAB(Integrated Access and Backhaul)</b>에서 풀렸습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 286" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="24" font-size="12" font-weight="700" fill="#c27a12">4G relay</text><rect x="20" y="36" width="90" height="44" rx="8" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.5"/><text x="65" y="62.5" text-anchor="middle" font-size="13" font-weight="700" fill="#2e8b57">UE</text><rect x="220" y="36" width="110" height="44" rx="8" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.5"/><text x="275" y="62.5" text-anchor="middle" font-size="13" font-weight="700" fill="#c27a12">RN</text><rect x="470" y="36" width="110" height="44" rx="8" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/><text x="525" y="62.5" text-anchor="middle" font-size="13" font-weight="700" fill="#2f6fb3">DeNB</text><line x1="110" y1="58" x2="220" y2="58" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="5 4"/><line x1="330" y1="58" x2="470" y2="58" stroke="#2f6fb3" stroke-width="1.5" stroke-dasharray="5 4"/><rect x="334" y="92" width="132" height="24" rx="12" fill="#fde8e4" stroke="#c0392b"/><text x="400" y="109" text-anchor="middle" font-size="11.5" font-weight="700" fill="#c0392b">PDCP 무결성</text><text x="594" y="62" font-size="11" fill="#5f6670">한 번만 건넘. 봉인은 그 구간</text><line x1="20" y1="136" x2="740" y2="136" stroke="#9aa3ad" stroke-width="1.5" stroke-dasharray="3 4"/><text x="20" y="160" font-size="12" font-weight="700" fill="#7a4bb5">5G IAB</text><rect x="20" y="172" width="90" height="44" rx="8" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.5"/><text x="65" y="198.5" text-anchor="middle" font-size="13" font-weight="700" fill="#2e8b57">UE</text><rect x="180" y="172" width="110" height="44" rx="8" fill="#f4effb" stroke="#7a4bb5" stroke-width="1.5"/><text x="235" y="198.5" text-anchor="middle" font-size="13" font-weight="700" fill="#7a4bb5">IAB-node</text><rect x="360" y="172" width="110" height="44" rx="8" fill="#f4effb" stroke="#7a4bb5" stroke-width="1.5"/><text x="415" y="198.5" text-anchor="middle" font-size="13" font-weight="700" fill="#7a4bb5">IAB-node</text><rect x="560" y="172" width="180" height="44" rx="8" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/><text x="650" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#2f6fb3">IAB-donor</text><text x="650" y="208" text-anchor="middle" font-size="11.5" fill="#5f6670">CU가 안에 있음</text><line x1="110" y1="194" x2="180" y2="194" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="5 4"/><line x1="290" y1="194" x2="360" y2="194" stroke="#2f6fb3" stroke-width="1.5" stroke-dasharray="5 4"/><line x1="470" y1="194" x2="560" y2="194" stroke="#2f6fb3" stroke-width="1.5" stroke-dasharray="5 4"/><rect x="236" y="230" width="414" height="24" rx="12" fill="#edf7f1" stroke="#2e8b57"/><text x="443" y="247" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2e8b57">F1 신호를 IPsec으로. 중간 노드를 지나 끝에서 끝까지</text><circle r="6" fill="#c0392b" cx="338" cy="84"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="338;462;462;338;338" keyTimes="0;0.4;0.5;0.9;1"/></circle><circle r="6" fill="#2e8b57" cx="242" cy="223"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="242;644;644;242;242" keyTimes="0;0.4;0.5;0.9;1"/></circle><text x="380" y="276" text-anchor="middle" font-size="12" font-weight="700" fill="#5f6670">LTE에서 떨어졌던 IPsec이 여러 번 건너는 길에서는 다시 뽑혔습니다</text>
+</svg>
+<figcaption>움직이는 그림: 점은 보호받으며 건너는 제어 신호입니다. 4G는 한 구간, 5G는 중간 노드를 지나 양 끝까지 보호합니다.</figcaption>
+</figure>
+<table>
+  <tr><th>질문</th><th>4G relay (TS 33.401 부속서 D)</th><th>5G IAB (TS 33.501 부속서 M)</th></tr>
+  <tr><td>무선으로 붙는 쪽 얼굴</td><td>UE (USIM-RN)</td><td><b>IAB-UE</b>. 보통 UE의 인증을 다시 씀 (<a href="../../specs/5G/ts_133501v190700p.pdf#page=290">PDF p.290</a>)</td></tr>
+  <tr><td>단말에게 보이는 쪽 얼굴</td><td>eNB 전체</td><td><b>gNB-DU</b>. 기지국의 일부 (<a href="../../specs/5G/ts_138300v190400p.pdf#page=35">PDF p.35</a>)</td></tr>
+  <tr><td>자격 확인</td><td>MME가 HSS의 가입 정보로</td><td>5GC가 결정 (<a href="../../specs/5G/ts_133501v190700p.pdf#page=289">PDF p.289</a>)</td></tr>
+  <tr><td>무선 구간을 지나는 제어 신호</td><td>S1·X2</td><td>F1 (과 그 위의 신호)</td></tr>
+  <tr><td>그 신호의 보호</td><td>PDCP 무결성과 암호화. EIA0 금지</td><td><b>IPsec</b> ESP와 IKEv2. 지원은 의무, 사용은 운영자 결정 (<a href="../../specs/5G/ts_133501v190700p.pdf#page=163">PDF p.163</a>–164)</td></tr>
+  <tr><td>양 끝의 인증</td><td>(Un의 AS 열쇠를 그대로)</td><td>인증서 또는 PSK. PSK는 K<sub>gNB</sub>에서 만들 수도 있음: K<sub>IAB</sub>, FC 0x83 (<a href="../../specs/5G/ts_133501v190700p.pdf#page=245">PDF p.245</a>)</td></tr>
+  <tr><td>USIM과의 secure channel</td><td>의무</td><td>부속서 M에서 찾지 못함</td></tr>
+  <tr><td>여러 번 건너기</td><td>안 됨</td><td>됨 (<a href="../../specs/5G/ts_138300v190400p.pdf#page=35">PDF p.35</a>)</td></tr>
+  <tr><td>움직이기</td><td>안 됨</td><td>mobile IAB-node가 따로 정의됨 (<a href="../../specs/5G/ts_138300v190400p.pdf#page=26">PDF p.26</a>)</td></tr>
+</table>
+<p>눈여겨볼 곳은 넷째 줄부터입니다. LTE는 패킷 부담 때문에 IPsec을 버렸습니다. 5G의 IAB에서는 신호가 <b>중간 노드를 여러 번</b> 거칩니다. 구간마다 봉인을 뜯고 다시 붙이면 중간 노드를 다 믿어야 합니다. 끝에서 끝까지 감싸는 IPsec이 값을 할 자리입니다. 이 연결은 <b>이 노트의 공학적 해석</b>입니다.</p>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 33.501 Annex M, §9.8.2, TS 38.300 §4.7, TS 33.401 v19 Annex K</span>
+<blockquote class="spec-quote">The IAB-UE function shall behave as a UE, and shall reuse the UE procedures specified in this document for the primary authentication (see clause 6), key derivation and distribution scheme, subscription credential(s) storage requirements, NAS security and AS security.
+<span class="cite">— TS 33.501 v19.7.0 §M.3.2 Authentication and Authorization of IAB-node (Phase-1) · <a href="../../specs/5G/ts_133501v190700p.pdf#page=290">PDF p.290</a></span></blockquote>
+<p><span class="check new">5G에서는</span> "얼굴 하나는 단말"이라는 relay의 생각이 그대로 이어졌습니다. 첫 단계도 Phase-1, 단말로 등록하기입니다.</p>
+<blockquote class="spec-quote">Additionally, to support a flexible plug and play of IAB-node and IAB-donor without a pre-configuration of the PSK(s), dynamic PSK computation for IKEv2 PSK authentication may also be supported.
+<span class="cite">— TS 33.501 v19.7.0 §M.3.3.2 Security mechanisms for the F1 interface · <a href="../../specs/5G/ts_133501v190700p.pdf#page=291">PDF p.291</a></span></blockquote>
+<p><span class="check new">5G에서는</span> PSK의 약점이던 "손으로 미리 넣기"를 푼 방법입니다. 단말로 붙을 때 생긴 열쇠 K<sub>gNB</sub>에서 IPsec용 PSK를 <b>계산해</b> 씁니다. 4G에서 PSK 값을 넣는 일은 규격 밖이었습니다.</p>
+<blockquote class="spec-quote">Backhauling can occur via a single or via multiple hops.
+<span class="cite">— TS 38.300 v19.4.0 §4.7.1 Architecture · <a href="../../specs/5G/ts_138300v190400p.pdf#page=35">PDF p.35</a></span></blockquote>
+<p><span class="check new">5G에서는</span> 책이 "보안, 특히 열쇠 관리가 어려울 것"이라고 내다본 multi-hop이 NR에서 들어왔습니다.</p>
+<blockquote class="spec-quote">Authorization of IAB-nodes shall be performed by the EPC supporting IAB architecture as described in TS 23.401 [2].
+<span class="cite">— TS 33.401 v19.2.0 §K.2.1 Authentication and Authorization of IAB-node · <a href="../../specs/4G/ts_133401v190200p.pdf#page=167">PDF p.167</a></span></blockquote>
+<p><span class="check new">그 뒤 바뀜</span> IAB-node는 LTE 코어에도 붙을 수 있습니다(EN-DC). 그래서 v19의 33.401에도 IAB 부속서 K가 생겼습니다. relay의 부속서 D와는 따로입니다.</p>
+<p><span class="check new">확인하지 못함</span> F1 위에 어떤 프로토콜이 놓이고 단말의 열쇠가 어디에 있는지(TS 38.401)는 이 폴더에 없어 원문을 확인하지 못했습니다.</p>
+</div>
+
+<h2 id="summary"><span class="num">핵심</span>한 문단 정리와 퀴즈</h2>
+
+<div class="key"><b>한 문단으로:</b> RN은 DeNB에게는 <b>단말</b>, UE에게는 <b>기지국</b>입니다. 켜지면 스스로 무결성을 검사하고(phase 0), 보통 단말로 붙어 인증서와 DeNB 목록을 받은 뒤(phase I), RN이라고 밝히고 다시 붙습니다(phase II). 보안의 뼈대는 <b>RN 한 대와 USIM-RN 한 장의 일대일 결합</b>입니다. 둘은 인증서나 PSK로 서로를 알아보고 <b>secure channel</b>로 이어집니다. 인증서를 받으러 가는 길에는 권한이 거의 없는 <b>USIM-INI</b>를 씁니다. Un에서는 S1·X2 신호가 데이터 통로(DRB)에 실리므로, LTE가 단말 데이터에는 하지 않던 <b>무결성(K<sub>UPint</sub>)</b>을 그 DRB에만 켭니다. RN을 내보낼 때는 인증서 취소 목록 대신 <b>가입을 막습니다</b>.</div>
+
+<details class="quiz"><summary>Q1. RN 하나가 DeNB, UE, MME에게 각각 무엇으로 보이나요? 그리고 DeNB는 RN에게 무엇으로 보이나요?</summary>답: RN은 DeNB와 MME(RN)에게 단말, UE에게 eNB입니다. DeNB는 RN에게 S1에서 MME, X2에서 eNB, S1-U에서 S-GW로 보입니다. (<a href="#s14-1-1">14.1.1절</a>, TS 23.401 §4.3.20.1)</details>
+<details class="quiz"><summary>Q2. RN은 왜 망에 두 번 붙나요? 첫 번째에는 무엇을 얻나요?</summary>답: 켠 직후에는 어느 셀이 DeNB인지 모르고 운영자 인증서도 없기 때문입니다. 첫 번째(phase I)에 DeNB 목록, 무선 설정, 인증서를 받습니다. (<a href="#s14-1-2">14.1.2절</a>)</details>
+<details class="quiz"><summary>Q3. Un은 암호화되는데도 S1·X2에 무결성이 필요한 이유는? 왜 IPsec을 쓰지 않았나요?</summary>답: 암호문의 bit를 뒤집으면 원문도 뒤집히는데 받는 쪽이 모릅니다. S1·X2에는 열쇠와 여러 단말의 명령이 들어 있습니다. IPsec은 맺는 신호와 패킷 부담이 커서 PDCP 무결성을 골랐습니다. (<a href="#s14-2-1-un">Un의 무결성</a>, TS 33.401 §5.1.4.1)</details>
+<details class="quiz"><summary>Q4. 인증서 방식에만 USIM이 둘 필요한 까닭은?</summary>답: USIM-RN은 인증서가 있어야 통로를 여는데, 그 인증서를 받으러 가려면 USIM이 필요합니다. 통로를 요구하지 않는 USIM-INI로 이 고리를 끊습니다. PSK 방식은 처음부터 통로를 세울 수 있습니다. (<a href="#s14-2-1-cert">인증서와 PSK</a>)</details>
+<details class="quiz"><summary>Q5. 망은 RN의 플랫폼 검사 결과를 받지 않습니다. 그런데 어떻게 믿나요?</summary>답: USIM-RN이 AKA에 답했다면 secure channel이 있었고, 통로가 있었다면 검사를 통과한 환경의 열쇠가 쓰였습니다. 망은 거꾸로 짚어 믿습니다. (<a href="#s14-2-1">14.2.1절</a>, TS 33.401 §D.2.2 Ec6)</details>
+<details class="quiz"><summary>Q6. K<sub>UPint</sub>는 무엇에서 어떤 값으로 만들고, 어떤 DRB에 쓰나요?</summary>답: K<sub>eNB</sub>에서 FC 0x15, 용도 값 0x06, 무결성 알고리즘 번호로 만듭니다. DeNB가 rn-IntegrityProtection을 켠 DRB, 곧 S1·X2를 나르는 DRB에 씁니다. (<a href="#s14-2-3">14.2.3절</a>, TS 33.401 A.7, TS 36.331 §6.3.2)</details>
+<details class="quiz"><summary>Q7. UICC에는 시계가 없습니다. 만료된 RN 인증서는 누가 걸러 내나요?</summary>답: HSS입니다. USIM-RN 가입의 수명을 RN 인증서의 수명보다 길지 않게 잡고, 수명이 끝나면 가입을 막습니다. (<a href="#s14-2-6">14.2.6절</a>, TS 33.401 §D.2.6)</details>
+
+<div class="pager">
+  <a href="ch13-henb.html">← 13장 · Home 기지국</a>
+  <a data-to="ch15-mtc.html">15장 · 기계 통신(MTC) →</a>
+</div>
+</main>
+</div>
+</body>
+</html>
