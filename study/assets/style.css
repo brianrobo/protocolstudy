@@ -282,3 +282,6 @@ a.xlink.to-security { color: #0f7f86; }  a.xlink.to-idle { color: #7a4bb5; }  a.
   .swap { grid-template-columns: 1fr; gap: 20px; }  .swap > div + div::before { content: '▼'; left: 50%; top: -17px; transform: translateX(-50%); }
   .gauge > div { grid-template-columns: 1fr; gap: 3px; }
 }
+
+/* 폰: 긴 상호 링크는 줄을 바꿈 */
+@media (max-width: 600px) { a.xlink { white-space: normal; } }
