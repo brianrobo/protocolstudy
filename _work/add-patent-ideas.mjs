@@ -7,6 +7,7 @@ import { A } from './patent/ideas-1-3.mjs';
 import { B } from './patent/ideas-4-6.mjs';
 import { D } from './patent/ideas-7.mjs';
 import { E } from './patent/ideas-8.mjs';
+import { G } from './patent/ideas-9.mjs';
 const root = import.meta.dirname.replace(/\\/g, '/') + '/../study/radio/';
 const BEG = '<!-- ==== patent ideas (add-patent-ideas.mjs) ==== -->', END = '<!-- ==== /patent ideas ==== -->';
 const no = '①②③④⑤';
@@ -73,13 +74,13 @@ function block(d, i, pick) {
 </div>`;
 }
 
-for (const [page, { pick, list }] of Object.entries({ ...A, ...B, ...D, ...E })) {
+for (const [page, { pick, list, date }] of Object.entries({ ...A, ...B, ...D, ...E, ...G })) {
   const f = root + page + '.html'; let h = readFileSync(f, 'utf8'); const crlf = h.includes('\r\n'); if (crlf) h = h.replace(/\r\n/g, '\n');
   const ch = +page.match(/ch(\d+)/)[1];
   for (const d of list) if (!h.includes(`id="${d.s[0]}"`)) throw Error(page + ' 앵커 없음 ' + d.s[0]);
   const html = `${BEG}
 <h2 id="patent"><span class="num">💡</span>특허로 파고들 만한 도메인</h2>
-<p>이 장에서 배운 것이 지금 어디서 다시 설계되고 있는지, ${list.length}곳을 골랐습니다. 2026년 12월 17일에 3GPP 회의 문서와 논문을 읽고 정리했습니다. 제목을 누르면 펼쳐집니다.</p>
+<p>이 장에서 배운 것이 지금 어디서 다시 설계되고 있는지, ${list.length}곳을 골랐습니다. ${date || '2026년 12월 17일'}에 3GPP 회의 문서와 논문을 읽고 정리했습니다. 제목을 누르면 펼쳐집니다.</p>
 ${map(ch, list)}
 <div class="block idea warn" id="patent-rule"><span class="tag">💡 시작하기 전에 — 내 아이디어는 여기에 적지 않습니다</span>
 <p><b>출원하기 전에 공개하면 특허를 못 받을 수 있습니다.</b> 이 페이지는 인터넷에 공개되어 있습니다. 그래서 여기에는 이미 공개된 사실과 질문만 있고, 해결책은 일부러 쓰지 않았습니다. 떠오른 답은 공개되지 않는 곳에 날짜와 함께 적어 두세요. 공개한 뒤에도 일정 기간 봐주는 제도가 있는 나라가 있지만(한국은 12개월), 예외가 매우 좁은 곳도 있어 기대지 않는 편이 안전합니다.</p>
