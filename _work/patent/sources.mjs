@@ -36,6 +36,11 @@ export const SRC = {
   sonmdt: ['RAN2#136 SON/MDT RRC CR', R('136', '[Post136][601][SONMDT] Running RRC CR for SONMDT (Ericsson)')],
   aiot:  ['RAN2#136 Ambient IoT 절전 토론', R('136', '[Post136][412][AIoT] Power saving before access occasion (LG)')],
   aiotpg: ['RAN2#136 Ambient IoT paging LS 초안', R('136', '[Post136][413][AIoT] LS to SA2 and RAN3 on dedicated paging (Huawei)')],
+  tr135b: ['RAN2 TR 38.760-2 초안 (#135bis 뒤)', R('135bis', '[POST135bis][029][6G] TR update (CMCC)')],
+  ntnst2: ['RAN2#135bis 위성 IoT Stage 2 CR', R('135bis', '[Post135bis][301][R20 IOT NTN] Stage 2 CR (Ericsson)')],
+  ntnmac: ['RAN2#136 위성 IoT MAC CR과 남은 문제', R('136', '[POST136][304][R20 IOT NTN] MAC CR (ZTE)')],
+  spsls: ['RAN2#136 음성용 SPS RNTI LS', R('136', '[POST136][301][R20 IoT NTN] LS to RAN1 on RNTIs (vivo)')],
+  sa2tr: ['SA2 TR 23.801-01 v0.b.0 (zip)', 'https://www.3gpp.org/ftp/Specs/archive/23_series/23.801-01/23801-01-0b0.zip'],
   h13:   ['3GPP Highlights 13호 (2026-12)', 'https://www.3gpp.org/ftp/Information/Highlights/3GPP_Highlights_Issue_13_WEB_Single.pdf'],
   aMrss: ['논문: DSS의 교훈과 MRSS (2026)', A('2604.26853')],
   aNtn:  ['논문: NR-NTN 프로토콜 과제 (2026)', A('2601.14883')],
@@ -57,5 +62,6 @@ const F = {
   mac: ['5G/ts_138321v190400p', 'TS 38.321'], rlc: ['5G/ts_138322v190300p', 'TS 38.322'], pdcp: ['5G/ts_138323v190100p', 'TS 38.323'],
   sec: ['5G/ts_133501v190700p', 'TS 33.501'], lcap: ['4G/ts_136306v101500p', 'TS 36.306'], lmac: ['4G/ts_136321v101000p', 'TS 36.321'], lrlc: ['4G/ts_136322v100000p', 'TS 36.322'],
   lst2: ['4G/ts_136300v101200p', 'TS 36.300'], lidle19: ['4G/ts_136304v190300p', 'TS 36.304 v19'], mdt: ['4G/ts_137320v100400p', 'TS 37.320'],
+  lrrc: ['4G/ts_136331v102200p', 'TS 36.331'], n502: ['5G/ts_123502v190900p', 'TS 23.502'],
 };
 export const spec = (k, sec, p) => `<a href="../../specs/${F[k][0]}.pdf#page=${p}">${F[k][1]} ${sec} (PDF p.${p})</a>`;

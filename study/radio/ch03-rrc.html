@@ -1511,7 +1511,7 @@ shortMAC-I  <span class="c">-- "the 16 least significant bits of the MAC-I calcu
 <figcaption>움직이는 그림: 위쪽에서 봉투(Handover 명령)가 목표 → 원본 → 단말 순서로 건너갑니다. 아래쪽은 네 가지 방법을 준비의 양에 따라 늘어놓은 것입니다.</figcaption>
 </figure>
 <ul class="think">
-  <li>CS Fallback(8장)으로 음성 통화를 걸 때, 망에 따라 Handover를 쓰기도 하고 redirection을 쓰기도 합니다. 통화 연결 시간과 망 구축 비용 가운데 어느 쪽을 택한 것인지 각각 말해 보세요.</li>
+  <li>CS Fallback(<a href="ch08-volte.html#s8-3">8장</a>)으로 음성 통화를 걸 때, 망에 따라 Handover를 쓰기도 하고 redirection을 쓰기도 합니다. 통화 연결 시간과 망 구축 비용 가운데 어느 쪽을 택한 것인지 각각 말해 보세요.</li>
   <li>UTRA CELL_FACH와는 이동 절차가 없습니다. "잠깐 머무는 상태"와 오가는 길을 만들지 않은 것은 무엇을 아낀 것일까요?</li>
 </ul>
 <p class="basis"><b>근거</b>: 세 가지 방법, "목표 시스템이 명령을 만들고 원본이 전달한다", "실패는 원본 RAN의 spec을 따른다", CELL_FACH와는 이동이 없다는 것은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=93">p.78–84</a>에 있습니다. 단말 능력(FGI)에 따라 Handover와 redirection 가운데 고른다는 실무는 참고 B <i>4G-LTE Networks</i> 3.7.1절입니다. 표의 "준비"와 "끊김" 비교, "갖춘 만큼 고르게 했다"는 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>

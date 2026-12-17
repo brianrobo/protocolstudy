@@ -25,7 +25,8 @@
 | 5 RLC | `study/radio/ch05-rlc.html` | ✅ 완료 | **이삿짐 센터**(분할=짐칸에 맞춰 자르기, LI=송장 길이, reordering=트럭 도착 순서 정리, ARQ=분실 짐 재발송, window=번호표 범위) | SVG 10개, 퀴즈 7문항. LI 최대 2047(0 예약), window 크기는 상수(§7.2), poll 조건 5번째(window stall) |
 | 6 MAC | `study/radio/ch06-mac.html` | ✅ 완료 | **공항 관제탑**(eNB=관제탑, UE=항공기, subframe=활주로 슬롯, SPS=정기편, HARQ=복행, RACH=공용 주파수 호출, TA=멀수록 일찍 출발, MAC 헤더=화물 태그 묶음) | SVG 12개, 퀴즈 7문항. DRX Active Time 조건 4개 추가, inactivity timer는 새 전송에만 재시작, PHR은 pathloss "변화" 기준 |
 | 7 신기능 개요 | `study/radio/ch07-overview.html` | ✅ 완료 (2026-12-17) | **지하철 회사**(LTE=새 급행, 신기능=열차를 세우지 않는 개량 공사, CSFB=완행의 전화 부스, RN=셔틀로 잇는 임시 역, ABS=큰 역이 방송을 쉬는 1분) | SVG 절마다 2개, 퀴즈 7문항, 💡 4개. 책 쪽 p.151~158(PDF +12). 책과 다른 점: Rel-10 완료일(책 2010 → 포털 2011-06), 4초는 primary만, counting은 connected만, LTE relay 제한은 Rel-19에도 그대로 |
-| **다음: 8 VoLTE** · 9 HeNB · 10 PWS · 11 MBMS · 12 CA · 13 Relay · 14 MDT · 15 eICIC | | 예정 | | p.159 / 185 / 205 / 217 / 241 / 264 / 277 / 293 |
+| 8 VoLTE | `study/radio/ch08-volte.html` | ✅ 완료 (2026-12-17) | **새 캠퍼스와 옛 캠퍼스**(LTE=강의실 없는 새 캠퍼스, 전화=수업, CSFB=셔틀, IMS=온라인 강의 시스템, SGs=두 교무실의 내선, SPS=시간표, TTI bundling=네 번 말하기) | SVG 절마다 2개 이상, 퀴즈 7문항, 💡 4개. 신호 순서 그림 3개(SRVCC, CSFB 발신, e1xCSFB). 책과 다른 점: redirection의 SI는 "최대 6개"가 아니라 UTRAN 16 / GERAN 32, combined "LAU"는 TA/LA Update, TDD에서 TTI bundling은 설정 0·1·6만이고 SPS와 동시 불가. GSMA IR.92와 One Voice 원문은 보지 않음 |
+| **다음: 9 HeNB** · 10 PWS · 11 MBMS · 12 CA · 13 Relay · 14 MDT · 15 eICIC | | 예정 | | p.185 / 205 / 217 / 241 / 264 / 277 / 293 |
 
 공통 기능 완료: `index.html`(장 카드 + 참고 자료 표), `assets/style.css`, `assets/theme.js`(다크 모드).
 
@@ -37,7 +38,8 @@
 - 6장 MAC: 36.321 ✅ (v10.10.0 + v19.3.0), 38.321 ✅, 25.321 ✅, 36.213 ✅ (v10.13.0)
 - 1장에서 쓴 UE Category: 36.306 ✅ (v10.15.0, 3장 DRB 개수 확인에도 씀)
 - 7장: 36.300 ✅ (v10.12.0 + v19.2.0), 37.320 ✅, 22.168·22.268·22.368 ✅, 22.011 ✅, 23.272·23.216 ✅, TR 36.913 ✅ (`tr_` 파일도 theme.js가 ETSI 링크로 바꿈)
-- 8장 이후: 그 장의 Reference 목록을 보고 결정
+- 8장: 23.272·23.216 ✅, 23.221·23.203·26.114 ✅ (Rel-10), 24.301·36.331·36.321·36.300 ✅ (Rel-10), 5G 쪽 23.501·23.502 ✅ (v19.9.0)
+- 9장 이후: 그 장의 Reference 목록을 보고 결정
 
 ## 3. 폴더 구조
 
@@ -239,7 +241,7 @@ bash _work/mobile.sh radio/ch03-rrc.html light 7000   # 390px 폭 화면을 2배
 
 | 트랙 | 폴더 | 메인 책 | 색 | 상태 |
 |---|---|---|---|---|
-| 📡 무선 프로토콜 | `study/radio/` | Radio Protocols for LTE and LTE-Advanced | 파랑 | 1–7장 완료, 다음 8장 |
+| 📡 무선 프로토콜 | `study/radio/` | Radio Protocols for LTE and LTE-Advanced | 파랑 | 1–8장 완료, 다음 9장 |
 | 🔐 LTE Security | `study/security/` | LTE Security 2nd ed. (참고 D와 같은 책) | 청록 | **16장 모두 완료** (2026-12-17, 20절) |
 | 🌙 Idle Mode | `study/idle/` | TS 36.304 원문 (14절) | 보라 | **10단원 완료** |
 | 🛰️ NTN | `study/ntn/` | TS 38.300 §16.14 + TR 38.821/38.811 (15절) | 자주 | 목차만 있음 |

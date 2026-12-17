@@ -6,6 +6,7 @@ import { SRC } from './patent/sources.mjs';
 import { A } from './patent/ideas-1-3.mjs';
 import { B } from './patent/ideas-4-6.mjs';
 import { D } from './patent/ideas-7.mjs';
+import { E } from './patent/ideas-8.mjs';
 const root = import.meta.dirname.replace(/\\/g, '/') + '/../study/radio/';
 const BEG = '<!-- ==== patent ideas (add-patent-ideas.mjs) ==== -->', END = '<!-- ==== /patent ideas ==== -->';
 const no = '①②③④⑤';
@@ -72,7 +73,7 @@ function block(d, i, pick) {
 </div>`;
 }
 
-for (const [page, { pick, list }] of Object.entries({ ...A, ...B, ...D })) {
+for (const [page, { pick, list }] of Object.entries({ ...A, ...B, ...D, ...E })) {
   const f = root + page + '.html'; let h = readFileSync(f, 'utf8'); const crlf = h.includes('\r\n'); if (crlf) h = h.replace(/\r\n/g, '\n');
   const ch = +page.match(/ch(\d+)/)[1];
   for (const d of list) if (!h.includes(`id="${d.s[0]}"`)) throw Error(page + ' 앵커 없음 ' + d.s[0]);
