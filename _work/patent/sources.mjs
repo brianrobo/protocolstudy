@@ -29,6 +29,13 @@ export const SRC = {
   rfail: ['RAN2#135bis 재설정 실패 TP', R('135bis', '[POST135bis][024][6G CP] TP on Reconfig Failure (Lenovo)')],
   delta: ['RAN2#135 delta signalling 토론', R('135', '[POST135][013][6G RRC] 6G RRC delta signalling (Ericsson)')],
   sa3:   ['SA3 TR 33.801-01 초안', 'https://www.3gpp.org/ftp/Email_Discussions/SA3/SA3%23130/6G%20TR%2033.801-01/draft_S3-264483-r1%20TR%2033801-01-070-rm.pdf'],
+  caf:   ['RAN2#135bis CA 토론', R('135bis', '[POST135bis][027][6G CP] CA (Mediatek)')],
+  pcell: ['RAN2#136 PCell 실패 처리 토론', R('136', '[Post136][024][CA] Pcell failure handling (MediaTek)')],
+  emer:  ['RAN2#134 위성 NB-IoT 긴급 전화 토론', R('134', '[POST134][301][R20 IoT NTN] Acceptable cell for emergency call (vivo)')],
+  ailog: ['RAN2#136 AI 기록 관리 draft CR', R('136', '[Post136][222][AI PHY-MOB] draft CR for supporting per-use case logged data handling (Huawei, Nokia)')],
+  sonmdt: ['RAN2#136 SON/MDT RRC CR', R('136', '[Post136][601][SONMDT] Running RRC CR for SONMDT (Ericsson)')],
+  aiot:  ['RAN2#136 Ambient IoT 절전 토론', R('136', '[Post136][412][AIoT] Power saving before access occasion (LG)')],
+  aiotpg: ['RAN2#136 Ambient IoT paging LS 초안', R('136', '[Post136][413][AIoT] LS to SA2 and RAN3 on dedicated paging (Huawei)')],
   h13:   ['3GPP Highlights 13호 (2026-12)', 'https://www.3gpp.org/ftp/Information/Highlights/3GPP_Highlights_Issue_13_WEB_Single.pdf'],
   aMrss: ['논문: DSS의 교훈과 MRSS (2026)', A('2604.26853')],
   aNtn:  ['논문: NR-NTN 프로토콜 과제 (2026)', A('2601.14883')],
@@ -49,5 +56,6 @@ const F = {
   rrc: ['5G/ts_138331v190400p', 'TS 38.331'], st2: ['5G/ts_138300v190400p', 'TS 38.300'], idle: ['5G/ts_138304v190300p', 'TS 38.304'],
   mac: ['5G/ts_138321v190400p', 'TS 38.321'], rlc: ['5G/ts_138322v190300p', 'TS 38.322'], pdcp: ['5G/ts_138323v190100p', 'TS 38.323'],
   sec: ['5G/ts_133501v190700p', 'TS 33.501'], lcap: ['4G/ts_136306v101500p', 'TS 36.306'], lmac: ['4G/ts_136321v101000p', 'TS 36.321'], lrlc: ['4G/ts_136322v100000p', 'TS 36.322'],
+  lst2: ['4G/ts_136300v101200p', 'TS 36.300'], lidle19: ['4G/ts_136304v190300p', 'TS 36.304 v19'], mdt: ['4G/ts_137320v100400p', 'TS 37.320'],
 };
 export const spec = (k, sec, p) => `<a href="../../specs/${F[k][0]}.pdf#page=${p}">${F[k][1]} ${sec} (PDF p.${p})</a>`;

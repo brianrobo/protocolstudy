@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ch.7 신기능 개요 — LTE 학습 노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav class="toc">
+  <a class="home" href="index.html">← 무선 프로토콜 목차</a>
+  <ol>
+    <li><a href="#intro">7.0 Release로 보는 신기능</a></li>
+    <li><a href="#s7-1">7.1 VoLTE</a></li>
+    <li><a href="#s7-2">7.2 Home eNB</a></li>
+    <li><a href="#s7-3">7.3 PWS (재난 문자)</a></li>
+    <li><a href="#s7-4">7.4 MBMS</a></li>
+    <li><a href="#s7-5">7.5 Carrier Aggregation</a></li>
+    <li><a href="#s7-6">7.6 Relay</a></li>
+    <li><a href="#s7-7">7.7 MDT</a></li>
+    <li><a href="#s7-8">7.8 eICIC</a></li>
+    <li><a href="#s7-9">7.9 MTC</a></li>
+    <li><a href="#gen">＋ 그 기능들은 지금</a></li>
+    <li><a href="#summary">핵심 정리 · 셀프 퀴즈</a></li>
+    <li><a href="#patent">💡 특허 도메인</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="chapter-head">
+  <div class="kicker">CHAPTER 7 · 책 p.151–158</div>
+  <h1>신기능 개요 — 달리는 노선을 고치는 아홉 가지 공사</h1>
+  <p>1~6장은 LTE의 기본 골격이었습니다. 7장부터는 그 위에 <b>나중에 얹은 기능</b>을 봅니다. 이 장은 2부의 안내판이라 절마다 짧습니다. 그래서 여기서는 절차보다 <b>"무엇이 불편해서 이 기능이 생겼나"</b>에 집중합니다. 비유는 하나로 통일합니다. 바로 열차를 세우지 않고 노선을 고치는 <b>지하철 회사</b>입니다.</p>
+  <div class="legend">
+    <span class="l-book">📖 책 내용</span>
+    <span class="l-why">🤔 왜 이렇게 만들었을까</span>
+    <span class="l-trade">⚖️ 무엇이 모자라서 무엇을 내줬나</span>
+    <span class="l-analogy">🚇 일상 비유</span>
+    <span class="l-ref">📚 다른 책</span>
+    <span class="l-spec">📜 3GPP spec 확인</span>
+    <span class="l-idea">💡 특허 도메인</span>
+  </div>
+</header>
+
+<div class="block spec" style="margin-top:0"><span class="tag">📜 이 장에서 쓰는 spec</span>
+<table>
+  <tr><th>Spec</th><th>내용</th><th>쓰인 절</th></tr>
+  <tr><td><a href="../../specs/4G/ts_136300v101200p.pdf">TS 36.300 v10.12.0</a></td><td>E-UTRAN 전체 그림 (Stage 2)</td><td>7.2~7.6, 7.8</td></tr>
+  <tr><td><a href="../../specs/4G/tr_136913v100000p.pdf">TR 36.913 v10.0.0</a></td><td>LTE-Advanced의 요구사항</td><td>7.0</td></tr>
+  <tr><td><a href="../../specs/4G/ts_123272v111000p.pdf">TS 23.272 v11.10.0</a><br><a href="../../specs/4G/ts_123216v111100p.pdf">TS 23.216 v11.11.0</a></td><td>CSFB / SRVCC</td><td>7.1</td></tr>
+  <tr><td><a href="../../specs/4G/ts_122168v080300p.pdf">TS 22.168 v8.3.0</a><br><a href="../../specs/4G/ts_122268v100400p.pdf">TS 22.268 v10.4.0</a></td><td>ETWS / PWS 요구사항</td><td>7.3</td></tr>
+  <tr><td><a href="../../specs/4G/ts_137320v100400p.pdf">TS 37.320 v10.4.0</a></td><td>MDT 전체 그림</td><td>7.7</td></tr>
+  <tr><td><a href="../../specs/4G/ts_122368v100500p.pdf">TS 22.368 v10.5.0</a><br><a href="../../specs/all_generations/ts_122011v100400p.pdf">TS 22.011 v10.4.0</a></td><td>MTC 요구사항 / 접속 제한</td><td>7.9</td></tr>
+  <tr><td><a href="../../specs/4G/ts_136331v102200p.pdf">TS 36.331 v10.22.0</a></td><td>RRC: 이름과 숫자 확인</td><td>7.4, 7.5, 7.7~7.9</td></tr>
+  <tr><td><a href="../../specs/4G/ts_136300v190200p.pdf">TS 36.300 v19.2.0</a><br><a href="../../specs/5G/ts_138300v190400p.pdf">TS 38.300 v19.4.0</a></td><td>최신 LTE / 5G</td><td>그 기능은 지금</td></tr>
+</table>
+</div>
+
+<!-- ============================ 7.0 ============================ -->
+<h2 id="intro"><span class="num">7.0</span>기본 위에 하나씩 얹기 — Release로 보는 신기능</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=163">p.151</a></span>
+<p>LTE의 첫 규격은 <b>Release 8</b>입니다. 처음에는 기본 기능을 끝내는 데 힘을 모았고, 그 뒤 2009년 말까지 Release 8과 9에 개선 기능을 보탰습니다. 그래도 ITU가 정한 <b>4G의 요구사항</b>은 채우지 못했습니다. 그래서 Release 10에 기능을 더 넣었고, 이것이 <b>LTE-Advanced</b>입니다. 책의 정의는 두 가지입니다. LTE와 <b>하위 호환</b>되고, ITU의 4G 성능 요구를 <b>만족</b>합니다.</p>
+<p>7장은 2부(8~15장)의 안내판입니다. 아홉 가지 기능을 짧게 소개하고, 자세한 절차는 각 장에 맡깁니다.</p>
+<table>
+  <tr><th>Release</th><th>기능</th><th>한 줄로</th><th>자세한 장</th></tr>
+  <tr><td rowspan="2">8</td><td><a href="#s7-1">VoLTE</a></td><td>회선망이 없는 LTE에서 전화하기</td><td>8장</td></tr>
+  <tr><td><a href="#s7-2">Home eNB</a></td><td>집에 놓는 작은 기지국</td><td>9장</td></tr>
+  <tr><td rowspan="2">9</td><td><a href="#s7-3">PWS</a></td><td>재난 문자를 모두에게 빨리</td><td>10장</td></tr>
+  <tr><td><a href="#s7-4">MBMS</a></td><td>같은 방송을 한 번에</td><td>11장</td></tr>
+  <tr><td rowspan="5">10</td><td><a href="#s7-5">Carrier Aggregation</a></td><td>주파수 조각을 묶어 넓게</td><td>12장</td></tr>
+  <tr><td><a href="#s7-6">Relay</a></td><td>선 없이 잇는 기지국</td><td>13장</td></tr>
+  <tr><td><a href="#s7-7">MDT</a></td><td>측정 차 대신 가입자 단말로</td><td>14장</td></tr>
+  <tr><td><a href="#s7-8">eICIC</a></td><td>큰 cell이 잠깐 조용히</td><td>15장</td></tr>
+  <tr><td><a href="#s7-9">MTC</a></td><td>수많은 기계의 동시 접속 막기</td><td>(따로 없음)</td></tr>
+</table>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 한 번에 다 만들지 않고 나눠 내놓는 이유</span>
+<p class="q">Q. 처음부터 100 MHz와 relay까지 넣은 완성품을 내면 될 텐데, 왜 Release 8은 "모자란 채로" 나왔을까?</p>
+<p>규격이 닫히지 않으면 아무도 칩과 기지국을 만들 수 없습니다. 욕심껏 다 넣으면 완성이 늦고, 늦는 동안 시장은 기다려 주지 않습니다. 7.4절이 좋은 예입니다. MBMS는 원래 Release 8에 들어갈 예정이었는데, <b>일정이 빠듯해 Release 9로 밀렸습니다</b>. 기능 하나 때문에 전체를 늦추지 않은 것입니다.</p>
+<p>나눠 내려면 조건이 하나 있습니다. <b>먼저 팔린 단말이 나중 망에서도 돌아가야 합니다.</b> 그래서 7장의 기능은 거의 모두 "옛 단말은 모르고 지나가도 되게" 만들어졌습니다. CA를 하는 망에서도 옛 단말은 carrier 하나를 그냥 쓰고(7.5절), relay는 옛 단말에게 eNB로 보이며(7.6절), eICIC에서 조용한 subframe에도 옛 단말이 꼭 들어야 하는 신호는 남깁니다(7.8절).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 200" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">한 층씩 얹기: 먼저 팔린 단말도 맨 아래 층을 계속 쓴다</text>
+<rect x="20" y="120" width="220" height="44" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="130" y="138" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">Release 8 기본</text><text x="130" y="155" text-anchor="middle" font-size="12.5" fill="#23272e">20 MHz · IP 전용</text>
+<rect x="262" y="120" width="220" height="44" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="372" y="146.5" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">Release 8 기본</text>
+<rect x="504" y="120" width="220" height="44" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="614" y="146.5" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">Release 8 기본</text>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.25;0.35;1"/><rect x="262" y="74" width="220" height="42" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="372" y="91" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2e8b57">+ Release 9</text><text x="372" y="108" text-anchor="middle" font-size="12.5" fill="#23272e">PWS · MBMS</text><rect x="504" y="74" width="220" height="42" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="614" y="91" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2e8b57">+ Release 9</text><text x="614" y="108" text-anchor="middle" font-size="12.5" fill="#23272e">PWS · MBMS</text></g>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.55;0.65;1"/><rect x="504" y="36" width="220" height="34" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="614" y="57.5" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c27a12">+ Release 10: CA · Relay …</text></g>
+<circle cx="130" cy="184" r="7" fill="#c0392b"><animate attributeName="cx" dur="9s" repeatCount="indefinite" values="130;130;372;372;614;614" keyTimes="0;0.2;0.35;0.5;0.65;1"/></circle>
+<text x="20" y="188" font-size="11.5" fill="#c0392b">Rel-8 단말</text>
+</svg>
+<figcaption>움직이는 그림: 빨간 점은 먼저 팔린 Release 8 단말입니다. 망이 한 층씩 올라가도 맨 아래 층이 그대로 있어서 계속 쓸 수 있습니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>하위 호환을 포기하면 무엇을 더 잘 만들 수 있을까요? 5G NR은 LTE 단말과의 호환을 어떻게 처리했을까요?</li>
+  <li>아홉 기능 가운데 "없으면 LTE가 안 팔리는 것"과 "있으면 더 좋은 것"을 나눠 보면 어떻게 될까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: MBMS가 일정 때문에 Release 9로 밀린 것, LTE-Advanced가 하위 호환이라는 것은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=166">p.154</a>와 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=163">p.151</a>에 있습니다. "규격을 닫아야 만들 수 있다"는 설명과 기능마다의 호환 방식을 한데 묶은 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🚇 일상 비유 — "다니는 열차를 세우지 않고 노선을 고치는 지하철 회사"</span>
+<p>이 장의 비유는 하나입니다. LTE는 새로 개통한 <b>급행 지하철</b>이고, 신기능은 <b>열차를 세우지 않고 하는 개량 공사</b>입니다. 개통일에는 철로와 열차만 있었습니다(Release 8). 그다음 비상 방송과 안내 방송을 달고(Release 9), 선로를 늘리고 작은 역을 붙입니다(Release 10). 어제 산 승차권(옛 단말)은 오늘도 개찰구를 지나야 합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 232" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="24" font-weight="700" font-size="12.5" fill="#23272e">급행 노선의 개량 공사 아홉 가지</text>
+<line x1="40" y1="120" x2="724" y2="120" stroke="#2f6fb3" stroke-width="7"/>
+<circle cx="60" cy="120" r="9" fill="#fff" stroke="#2f6fb3" stroke-width="4"/>
+<text x="60" y="152" text-anchor="middle" font-size="11" fill="#5f6670">7.1</text>
+<text x="60" y="168" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">전화</text>
+<text x="60" y="185" text-anchor="middle" font-size="11" fill="#23272e">옛 노선 환승</text>
+<circle cx="140" cy="120" r="9" fill="#fff" stroke="#2f6fb3" stroke-width="4"/>
+<text x="140" y="64" text-anchor="middle" font-size="11" fill="#5f6670">7.2</text>
+<text x="140" y="80" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">HeNB</text>
+<text x="140" y="97" text-anchor="middle" font-size="11" fill="#23272e">단지 전용 문</text>
+<circle cx="220" cy="120" r="9" fill="#fff" stroke="#2e8b57" stroke-width="4"/>
+<text x="220" y="152" text-anchor="middle" font-size="11" fill="#5f6670">7.3</text>
+<text x="220" y="168" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2e8b57">PWS</text>
+<text x="220" y="185" text-anchor="middle" font-size="11" fill="#23272e">비상 방송</text>
+<circle cx="300" cy="120" r="9" fill="#fff" stroke="#2e8b57" stroke-width="4"/>
+<text x="300" y="64" text-anchor="middle" font-size="11" fill="#5f6670">7.4</text>
+<text x="300" y="80" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2e8b57">MBMS</text>
+<text x="300" y="97" text-anchor="middle" font-size="11" fill="#23272e">전 역 동시 방송</text>
+<circle cx="380" cy="120" r="9" fill="#fff" stroke="#c27a12" stroke-width="4"/>
+<text x="380" y="152" text-anchor="middle" font-size="11" fill="#5f6670">7.5</text>
+<text x="380" y="168" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c27a12">CA</text>
+<text x="380" y="185" text-anchor="middle" font-size="11" fill="#23272e">선로 묶기</text>
+<circle cx="460" cy="120" r="9" fill="#fff" stroke="#c27a12" stroke-width="4"/>
+<text x="460" y="64" text-anchor="middle" font-size="11" fill="#5f6670">7.6</text>
+<text x="460" y="80" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c27a12">Relay</text>
+<text x="460" y="97" text-anchor="middle" font-size="11" fill="#23272e">셔틀 역</text>
+<circle cx="540" cy="120" r="9" fill="#fff" stroke="#c27a12" stroke-width="4"/>
+<text x="540" y="152" text-anchor="middle" font-size="11" fill="#5f6670">7.7</text>
+<text x="540" y="168" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c27a12">MDT</text>
+<text x="540" y="185" text-anchor="middle" font-size="11" fill="#23272e">승객이 잰 기록</text>
+<circle cx="620" cy="120" r="9" fill="#fff" stroke="#c27a12" stroke-width="4"/>
+<text x="620" y="64" text-anchor="middle" font-size="11" fill="#5f6670">7.8</text>
+<text x="620" y="80" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c27a12">eICIC</text>
+<text x="620" y="97" text-anchor="middle" font-size="11" fill="#23272e">큰 역의 침묵</text>
+<circle cx="700" cy="120" r="9" fill="#fff" stroke="#c27a12" stroke-width="4"/>
+<text x="700" y="152" text-anchor="middle" font-size="11" fill="#5f6670">7.9</text>
+<text x="700" y="168" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c27a12">MTC</text>
+<text x="700" y="185" text-anchor="middle" font-size="11" fill="#23272e">로봇 승객</text>
+<text x="20" y="218" font-size="11.5" fill="#5f6670">파랑 = Release 8 · 초록 = Release 9 · 주황 = Release 10</text>
+</svg>
+<figcaption>아홉 역이 7장의 아홉 절입니다. 색은 책이 적은 Release입니다.</figcaption>
+</figure>
+</div>
+<div class="block ref"><span class="tag">📚 다른 책과 노트에서 함께 보기</span>
+<ul>
+  <li><b>참고 B</b> <i>4G-LTE Design</i>: 8.2 Carrier Aggregation(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=546">p.516</a>). Release마다 기능이 어떻게 이어졌는지 3G의 HSPA+와 나란히 보여 줍니다.</li>
+  <li><a href="ch01-introduction.html#s1-1">1장 1.1절</a>: 3GPP가 규격을 Release로 나누는 방식</li>
+</ul>
+</div>
+<div class="block spec"><span class="tag">📜 Spec 확인 — TR 36.913 §7.1 (LTE-Advanced의 요구사항)</span>
+<blockquote class="spec-quote">The system should target a downlink peak data rate of 1 Gbps and an uplink peak data rate of 500 Mbps.
+<span class="cite">— TR 36.913 v10.0.0 §7.1 Peak Data Rate · <a href="../../specs/4G/tr_136913v100000p.pdf#page=9">PDF p.9</a></span></blockquote>
+<p><span class="check ok">일치</span> LTE-Advanced의 목표는 ITU의 IMT-Advanced에서 왔습니다. 같은 절은 그 요구를 "빠르게 움직일 때 100 Mbit/s, 천천히 움직일 때 1 Gbit/s"라고 인용합니다.</p>
+<p><span class="check diff">책의 날짜가 1년 어긋남</span> 책은 Release 10이 <b>2010년 2분기</b>에 끝났다고 적었습니다(p.151). 그런데 <a href="https://portal.3gpp.org/Releases.aspx" target="_blank" rel="noopener">3GPP 포털의 Release 목록</a>에는 Release 9의 끝이 2010-03-25, <b>Release 10의 끝이 2011-06-08</b>입니다. 분기는 맞고 해가 2011년이어야 하므로 책의 오기로 보입니다.</p>
+<p><span class="check diff">"Release 9 = PWS"의 속사정</span> 책의 목록은 PWS를 Release 9로 적지만, 7.3절 본문대로 그 첫 시스템인 ETWS는 <b>Release 8</b>에 먼저 들어왔습니다. Release 9에서 여러 경보를 아우르는 이름(PWS)과 CMAS가 생겼습니다.</p>
+</div>
+
+<!-- ============================ 7.1 ============================ -->
+<h2 id="s7-1"><span class="num">7.1</span>Voice over LTE (VoLTE) — 전화가 안 되는 새 망</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=163">p.151–152</a></span>
+<p>음성은 오랫동안 통신사의 가장 중요한 수입이었고, 스마트폰 시대에도 손님이 당연히 기대하는 서비스입니다. 그런데 LTE에는 <b>회선망(CS)이 없습니다</b>. 모든 것이 IP packet입니다. 그래서 전화도 IP로 해야 합니다.</p>
+<ul>
+  <li><b>IMS VoIP</b> — 최종 답입니다. 3GPP가 정한 IMS 위에서 전화를 IP로 나릅니다.</li>
+  <li><b>CSFB (Circuit-Switched FallBack)</b> — 임시 답입니다. 전화가 시작될 때 단말을 UMTS, GSM, CDMA2000 같은 <b>옛 망으로 내려보내</b> 그곳의 회선으로 통화합니다.</li>
+  <li><b>SRVCC (Single Radio Voice Call Continuity)</b> — 또 하나의 임시 답입니다. LTE에서 IMS로 시작한 통화를 <b>통화 중에</b> 옛 망의 회선 통화로 바꿉니다.</li>
+</ul>
+<p>IMS를 깔고 퍼뜨리는 데 시간이 오래 걸리므로, 그동안의 빈틈을 CSFB와 SRVCC가 메웁니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 전화부터 걱정했으면서 회선망을 뺀 이유</span>
+<p class="q">Q. 전화가 그렇게 중요하면 LTE에도 회선 교환을 조금 남겨 두면 됐을 텐데, 왜 아예 빼고 임시방편을 둘이나 만들었을까?</p>
+<p>회선망을 남기면 망이 <b>두 벌</b>이 됩니다. 교환기, 신호, 무선 자원 관리가 모두 두 가지 방식을 알아야 합니다. LTE는 그 짐을 버리고 IP 하나로 통일했습니다. 대신 전화를 IP로 나르는 큰 시스템(IMS)이 따로 필요해졌습니다.</p>
+<p>문제는 <b>시간 차이</b>입니다. 무선망은 먼저 켜지는데 IMS는 늦게 옵니다. 그렇다고 무선망 개통을 늦출 수는 없습니다. 마침 옆에는 이미 잘 돌아가는 2G/3G 회선망이 있습니다. CSFB는 "전화할 때만 그쪽에 다녀오자"는 답입니다.</p>
+<p>SRVCC는 다른 빈틈을 막습니다. IMS가 있어도 LTE가 처음부터 전국에 깔리지는 않습니다. 통화하며 걸어 나가면 LTE가 끊깁니다. 둘은 이름이 비슷하지만 <b>때가 다릅니다</b>. CSFB는 통화 <b>전</b>에, SRVCC는 통화 <b>중</b>에 옮깁니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 236" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">세 가지 길: 어디서 전화하고 언제 옮기나</text>
+<text x="20" y="62" font-weight="700" font-size="12.5" fill="#2e8b57">IMS VoIP</text>
+<text x="20" y="124" font-weight="700" font-size="12.5" fill="#c27a12">CSFB</text>
+<text x="20" y="186" font-weight="700" font-size="12.5" fill="#7a4bb5">SRVCC</text>
+<rect x="120" y="40" width="620" height="17" rx="3" fill="#eef4fb" stroke="#2f6fb3"/>
+<text x="126" y="53" font-size="11" fill="#2f6fb3">LTE</text>
+<rect x="120" y="59" width="620" height="17" rx="3" fill="#f4f6f9" stroke="#9aa3ad"/>
+<text x="126" y="72" font-size="11" fill="#5f6670">2G/3G</text>
+<rect x="120" y="102" width="620" height="17" rx="3" fill="#eef4fb" stroke="#2f6fb3"/>
+<text x="126" y="115" font-size="11" fill="#2f6fb3">LTE</text>
+<rect x="120" y="121" width="620" height="17" rx="3" fill="#f4f6f9" stroke="#9aa3ad"/>
+<text x="126" y="134" font-size="11" fill="#5f6670">2G/3G</text>
+<rect x="120" y="164" width="620" height="17" rx="3" fill="#eef4fb" stroke="#2f6fb3"/>
+<text x="126" y="177" font-size="11" fill="#2f6fb3">LTE</text>
+<rect x="120" y="183" width="620" height="17" rx="3" fill="#f4f6f9" stroke="#9aa3ad"/>
+<text x="126" y="196" font-size="11" fill="#5f6670">2G/3G</text>
+<rect x="300" y="43" width="430" height="11" rx="3" fill="#2e8b57" opacity="0.45"></rect>
+<rect x="360" y="124" width="370" height="11" rx="3" fill="#c27a12" opacity="0.45"></rect>
+<rect x="300" y="167" width="210" height="11" rx="3" fill="#7a4bb5" opacity="0.45"></rect>
+<rect x="510" y="186" width="220" height="11" rx="3" fill="#7a4bb5" opacity="0.45"></rect>
+<line x1="300" y1="32" x2="300" y2="208" stroke="#5f6670" stroke-dasharray="4 4"/>
+<text x="300" y="222" text-anchor="middle" font-size="11.5" fill="#5f6670">전화 시작</text>
+<text x="510" y="222" text-anchor="middle" font-size="11.5" fill="#5f6670">LTE가 끝나는 곳</text>
+<circle cx="180" cy="48" r="6" fill="#2e8b57"><animate attributeName="cx" dur="9s" repeatCount="indefinite" values="180;300;730;730" keyTimes="0;0.25;0.9;1"/></circle>
+<circle cx="180" cy="110" r="6" fill="#c27a12"><animate attributeName="cx" dur="9s" repeatCount="indefinite" values="180;300;360;730;730" keyTimes="0;0.25;0.36;0.9;1"/><animate attributeName="cy" dur="9s" repeatCount="indefinite" values="110;110;130;130;130" keyTimes="0;0.25;0.36;0.9;1"/></circle>
+<circle cx="180" cy="172" r="6" fill="#7a4bb5"><animate attributeName="cx" dur="9s" repeatCount="indefinite" values="180;300;510;510;730;730" keyTimes="0;0.25;0.6;0.62;0.9;1"/><animate attributeName="cy" dur="9s" repeatCount="indefinite" values="172;172;172;192;192;192" keyTimes="0;0.25;0.6;0.62;0.9;1"/></circle>
+</svg>
+<figcaption>움직이는 그림: 색 막대가 통화 중인 구간입니다. CSFB는 전화를 시작하자마자 내려가느라 통화가 늦게 이어지고, SRVCC는 통화하던 채로 다리를 건넙니다. 간격은 예시입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>CSFB로 통화하는 동안 내려받던 파일은 어떻게 될까요?</li>
+  <li>2G/3G를 끈 나라에서는 CSFB도 SRVCC도 쓸 수 없습니다. 그때 전화가 되려면 무엇이 모두 갖춰져야 할까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: IMS의 보급이 오래 걸려 임시 답이 필요했다는 것은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=164">p.152</a>에 있습니다. CSFB가 전화할 때 옮기고 SRVCC가 통화 중에 옮긴다는 것은 책과 <a href="../security/ch12-volte.html#s12-1-2">보안 노트 12.1.2–3절</a>에 있습니다. "망이 두 벌이 되는 짐"이라는 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 새로 짓는 대신 옆집 전화기를 빌린다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>시간</b>. IMS가 다 깔릴 때까지 LTE 개통을 미룰 수 없습니다</div>
+  <div class="spare"><b>남는 것</b>이미 깔려 있는 <b>2G/3G 회선망</b></div>
+  <div class="tech"><b>맞바꾼 방법</b>CSFB는 전화만 옛 망에 맡깁니다. SRVCC는 통화를 IMS에 묶어 두고 실제 길만 바꿉니다. <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-8">🧭 6.8절 Indirection</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>CSFB는 <b>망을 옮기는 시간</b>만큼 통화 연결이 늦습니다. 옛 망을 끌 수도 없게 됩니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>LTE 개통까지 기다릴 시간</span><div class="g"><i style="--from:90%;--to:15%"></i></div></div>
+  <div class="paid"><span>전화 한 통이 연결되는 시간</span><div class="g"><i style="--from:25%;--to:60%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: IMS를 기다릴 때 → CSFB로 먼저 열 때. 길이는 예시입니다.</p>
+<p>빌려 쓰는 동안 새 bottleneck은 <b>옛 망의 수명</b>이 됩니다. 2G/3G 주파수를 LTE로 돌리고 싶어도 전화 때문에 남겨야 합니다. 그래서 CSFB는 어디까지나 다리이고, 건너고 나면 걷어야 할 다리입니다.</p>
+<p class="basis"><b>근거</b>: IMS의 통화를 "IMS에 묶어 둔다(anchored)"는 것은 TS 23.216 §4.2.2, 겹치는 coverage가 필요하다는 것은 TS 23.272 §4.1에 있습니다(아래 📜). indirection으로 읽은 것과 옛 망의 수명이 bottleneck이 된다는 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🚇 일상 비유 — "전화 부스가 없는 새 급행"</span>
+<p>새 급행(LTE)은 빠르지만 <b>전화 부스가 없습니다</b>. 회사는 기차 안에 인터넷 전화(IMS VoIP)를 달 계획이지만 공사가 깁니다. 그래서 당분간은 전화가 오면 다음 역에서 <b>옛 완행으로 갈아타</b> 그곳의 부스를 씁니다(CSFB). 인터넷 전화를 단 뒤에도 급행은 시내까지만 다닙니다. 통화하는 채로 종점에 닿으면, 역무원이 통화를 끊지 않고 <b>완행의 부스로 넘겨 줍니다</b>(SRVCC).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 166" font-family="Malgun Gothic, sans-serif" font-size="13">
+<line x1="40" y1="54" x2="480" y2="54" stroke="#2f6fb3" stroke-width="7"/>
+<line x1="40" y1="124" x2="724" y2="124" stroke="#9aa3ad" stroke-width="7"/>
+<text x="40" y="36" font-weight="700" font-size="12.5" fill="#2f6fb3">급행 (LTE)</text>
+<text x="40" y="150" font-weight="700" font-size="12.5" fill="#5f6670">완행 (2G/3G) — 부스 있음</text>
+<line x1="190" y1="60" x2="190" y2="116" stroke="#c27a12" stroke-width="2"/><polygon points="190,116 193.9,107.9 186.1,107.9" fill="#c27a12"/>
+<text x="200" y="92" font-weight="700" font-size="12.5" fill="#c27a12">CSFB: 전화가 오면 갈아탐</text>
+<line x1="470" y1="60" x2="470" y2="116" stroke="#7a4bb5" stroke-width="2"/><polygon points="470,116 473.9,107.9 466.1,107.9" fill="#7a4bb5"/>
+<text x="480" y="92" font-weight="700" font-size="12.5" fill="#7a4bb5">SRVCC: 통화 중에 넘겨 줌</text>
+<text x="480" y="38" text-anchor="middle" font-size="11.5" fill="#5f6670">급행의 종점</text>
+</svg>
+<figcaption>같은 "갈아타기"지만 CSFB는 전화를 하러 가는 것이고, SRVCC는 하던 통화를 들고 가는 것입니다.</figcaption>
+</figure>
+</div>
+<div class="block ref"><span class="tag">📚 다른 책과 노트에서 함께 보기</span>
+<ul>
+  <li><b>참고 A</b> <i>LTE Signaling</i>: 2.14 CS Fallback End-to-End(<a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=230">p.212</a>). CSFB 한 통의 신호를 S1과 3G 쪽까지 실제 순서대로 따라갑니다.</li>
+  <li><b>참고 B</b> <i>4G-LTE Design</i>: 4.2 CSFB for LTE Voice Calls(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=234">p.204</a>). 단말이 voice centric인지 data centric인지에 따라 망을 어떻게 고르는지까지 다룹니다.</li>
+  <li><b>참고 B</b> <i>4G-LTE Design</i>: 7.2 Voice Options for LTE(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=481">p.451</a>). 라디오 두 개를 켜 두는 dual-radio 방식과 비교합니다.</li>
+  <li><b>참고 D</b> <i>LTE Security</i>: 12.1 Methods for Providing Voice over LTE(<a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=227">p.215</a>). 세 방법을 보안의 눈으로 나눕니다.</li>
+  <li><a class="xlink to-security" href="../security/ch12-volte.html#s12-1">🔐 보안 노트 12.1절</a> 세 가지 길, <a class="xlink to-security" href="../security/ch12-volte.html#s12-2-3">🔐 12.2.3절</a> 통화 중에 열쇠 갈아 끼우기</li>
+</ul>
+</div>
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 23.272 §4.1 (CSFB) · TS 23.216 §4.2.2 (SRVCC)</span>
+<blockquote class="spec-quote">This function is only available in case E-UTRAN coverage is overlapped by either GERAN coverage or UTRAN coverage.
+<span class="cite">— TS 23.272 v11.10.0 §4.1 General Considerations · <a href="../../specs/4G/ts_123272v111000p.pdf#page=12">PDF p.12</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> CSFB는 아무 데서나 되는 것이 아닙니다. <b>그 자리에 2G나 3G가 겹쳐 있어야</b> 합니다. 다만 같은 절은 SMS는 예외라고 적습니다. 문자는 SGs 인터페이스로 오가서 단말이 옛 망으로 내려가지 않습니다.</p>
+<blockquote class="spec-quote">For facilitating session transfer (SRVCC) of the voice component to the CS domain, the IMS multimedia telephony sessions needs to be anchored in the IMS.
+<span class="cite">— TS 23.216 v11.11.0 §4.2.2 E-UTRAN to 3GPP UTRAN/GERAN SRVCC · <a href="../../specs/4G/ts_123216v111100p.pdf#page=13">PDF p.13</a></span></blockquote>
+<p><span class="check diff">오해하기 쉬운 부분</span> 책은 CSFB와 SRVCC를 나란히 "임시 답"으로 소개합니다. 그러나 SRVCC는 <b>IMS가 이미 있어야</b> 합니다. 통화가 IMS에 묶여 있어야 다리를 옮길 수 있기 때문입니다. IMS가 없는 망에서 쓸 수 있는 것은 CSFB뿐입니다.</p>
+<p><span class="check new">5G에서는</span> 5G도 같은 길을 걸었습니다. TS 38.300 §16.2.0(<a href="../../specs/5G/ts_138300v190400p.pdf#page=171">PDF p.171</a>)은 망이 음성을 NR에서 직접 받치거나 <b>"through EPC System fallback"</b>으로, 즉 LTE로 내려가서 받칠 수 있다고 적습니다.</p>
+</div>
+
+<!-- ============================ 7.2 ============================ -->
+<h2 id="s7-2"><span class="num">7.2</span>Home eNB (HeNB) — 집에 놓는 기지국</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=164">p.152–153 (Fig 7.1)</a></span>
+<p>eNB에는 두 종류가 있습니다. <b>Macro eNB</b>는 통신사가 넓은 지역에 세우고 모든 가입자가 씁니다. <b>Home eNB(HeNB)</b>는 반경 수십 m의 작은 곳을 낮은 출력으로 맡고, 집이나 사무실의 인터넷 회선으로 연결됩니다.</p>
+<p>HeNB는 아무나 쓰지 못하게 할 수 있습니다. 쓸 수 있는 사람의 묶음을 <b>CSG(Closed Subscriber Group)</b>, 그 cell을 CSG cell이라 합니다. 기능은 조금씩 늘었습니다.</p>
+<ul>
+  <li><b>Release 8</b>: 꼭 필요한 것만. RRC_IDLE에서의 이동만 됩니다.</li>
+  <li><b>Release 9</b>: RRC_CONNECTED 이동도 됩니다. 연결을 끊지 않고 macro에서 HeNB로 옮깁니다. 또 <b>회원이 아닌 사람</b>도 받을 수 있게 되었습니다. macro의 빈 곳을 메우거나 짐을 덜어 주기 위해서입니다.</li>
+</ul>
+<p>계획 없이 많이 놓이면 서로 간섭하고 측정에도 부담이 된다는 문제가 남습니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 기지국에 회원제를 둔 이유</span>
+<p class="q">Q. 기지국이 하나라도 늘면 모두에게 좋은데, 왜 "우리 집 사람만" 쓰는 기지국을 규격으로 만들었을까?</p>
+<p>HeNB의 회선료와 전기료를 내는 사람은 <b>집주인</b>입니다. 지나가는 사람이 내 인터넷 회선을 나눠 쓰면 설치할 이유가 줄어듭니다. 회원제는 무선 기술이 아니라 <b>설치하게 만드는 장치</b>입니다.</p>
+<p>그 대신 새 문제가 생깁니다. 비회원이 HeNB 바로 옆에 서면, 가장 센 신호가 "못 쓰는 cell"이 됩니다. 그 사람에게 그곳은 간섭만 있는 구멍입니다. Release 9의 <b>hybrid cell</b>은 가운데 길입니다. 누구나 받되 회원을 먼저 챙깁니다. 간섭 자체를 줄이는 일은 7.8절 eICIC가 맡습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 214" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">같은 자리, 문 여는 방식 세 가지</text>
+<circle cx="130" cy="108" r="58" fill="none" stroke="#c0392b" stroke-width="2.5" stroke-dasharray="6 4"/>
+<rect x="104" y="92" width="52" height="32" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="130" y="112.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">HeNB</text>
+<text x="130" y="188" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c0392b">closed (CSG)</text>
+<text x="130" y="205" text-anchor="middle" font-size="11.5" fill="#5f6670">회원만</text>
+<circle cx="12" cy="84" r="6" fill="#2f6fb3"><animate attributeName="cx" dur="7s" repeatCount="indefinite" values="12;90;90" keyTimes="0;0.4;1"/><animate attributeName="cy" dur="7s" repeatCount="indefinite" values="84;104;104" keyTimes="0;0.4;1"/></circle>
+<circle cx="12" cy="140" r="6" fill="#5f6670"><animate attributeName="cx" dur="7s" repeatCount="indefinite" values="12;64;12;12" keyTimes="0;0.4;0.7;1"/><animate attributeName="cy" dur="7s" repeatCount="indefinite" values="140;126;140;140" keyTimes="0;0.4;0.7;1"/></circle>
+<circle cx="380" cy="108" r="58" fill="none" stroke="#c27a12" stroke-width="2.5" stroke-dasharray="6 4"/>
+<rect x="354" y="92" width="52" height="32" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="380" y="112.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c27a12">HeNB</text>
+<text x="380" y="188" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c27a12">hybrid (Rel-9)</text>
+<text x="380" y="205" text-anchor="middle" font-size="11.5" fill="#5f6670">모두, 회원 먼저</text>
+<circle cx="262" cy="84" r="6" fill="#2f6fb3"><animate attributeName="cx" dur="7s" repeatCount="indefinite" values="262;340;340" keyTimes="0;0.4;1"/><animate attributeName="cy" dur="7s" repeatCount="indefinite" values="84;104;104" keyTimes="0;0.4;1"/></circle>
+<circle cx="262" cy="140" r="6" fill="#5f6670"><animate attributeName="cx" dur="7s" repeatCount="indefinite" values="262;340;340" keyTimes="0;0.4;1"/><animate attributeName="cy" dur="7s" repeatCount="indefinite" values="140;122;122" keyTimes="0;0.4;1"/></circle>
+<circle cx="630" cy="108" r="58" fill="none" stroke="#2e8b57" stroke-width="2.5" stroke-dasharray="6 4"/>
+<rect x="604" y="92" width="52" height="32" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="630" y="112.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">HeNB</text>
+<text x="630" y="188" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2e8b57">open</text>
+<text x="630" y="205" text-anchor="middle" font-size="11.5" fill="#5f6670">모두 같게</text>
+<circle cx="512" cy="84" r="6" fill="#2f6fb3"><animate attributeName="cx" dur="7s" repeatCount="indefinite" values="512;590;590" keyTimes="0;0.4;1"/><animate attributeName="cy" dur="7s" repeatCount="indefinite" values="84;104;104" keyTimes="0;0.4;1"/></circle>
+<circle cx="512" cy="140" r="6" fill="#5f6670"><animate attributeName="cx" dur="7s" repeatCount="indefinite" values="512;590;590" keyTimes="0;0.4;1"/><animate attributeName="cy" dur="7s" repeatCount="indefinite" values="140;122;122" keyTimes="0;0.4;1"/></circle>
+<text x="540" y="22" font-size="11.5" fill="#5f6670">파란 점 = 회원, 회색 점 = 비회원</text>
+</svg>
+<figcaption>움직이는 그림: 파란 회원은 세 곳 모두 들어갑니다. 회색 비회원은 closed에서 문 앞에서 되돌아갑니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>비회원이 긴급 전화를 걸어야 한다면 CSG cell은 문을 열어야 할까요?</li>
+  <li>집주인이 이사하면서 HeNB를 다른 도시로 들고 가면 통신사는 무엇을 걱정해야 할까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: CSG, Release별 기능, 비회원을 받는 까닭은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=164">p.152</a>–153에, 비회원이 coverage hole을 겪는다는 것은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=168">p.156</a>–157에 있습니다. closed, hybrid, open 세 방식은 참고 B <a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=337">p.307</a>의 정리입니다. "설치하게 만드는 장치"라는 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 통신사의 땅 대신 손님의 거실을</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>실내 coverage</b>와 기지국을 세울 자리, 그리고 그곳까지 이을 회선</div>
+  <div class="spare"><b>남는 것</b>집에 이미 있는 <b>인터넷 회선</b>과 전기</div>
+  <div class="tech"><b>맞바꾼 방법</b>기지국을 집 안으로 옮기고, 수많은 HeNB를 중간의 HeNB GW로 묶어 코어에 잇습니다. <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-7">🧭 6.7절 Hierarchy</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>통신사가 <b>위치를 계획하지 못합니다</b>. 새 bottleneck은 간섭, 그리고 "어느 HeNB인지 헷갈리는 일"(아래 📜)입니다. 남의 집에 놓인 장비의 보안도 숙제가 됩니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>실내에서 모자란 신호</span><div class="g"><i style="--from:85%;--to:20%"></i></div></div>
+  <div class="spare"><span>집 인터넷 회선이 맡는 양</span><div class="g"><i style="--from:10%;--to:65%"></i></div></div>
+  <div class="paid"><span>계획 없이 생기는 간섭</span><div class="g"><i style="--from:10%;--to:55%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: macro만 있을 때 → HeNB를 놓은 뒤. 길이는 예시입니다.</p>
+<p>HeNB GW는 코어에서 보면 eNB로 보이고, HeNB에서 보면 MME로 보입니다. 그래서 작은 기지국이 많이 늘어도 MME가 직접 상대할 연결은 GW 수만큼만 늘어납니다.</p>
+<p class="basis"><b>근거</b>: HeNB GW가 "S1-MME의 concentrator"이고 양쪽에 각각 eNB와 MME로 보인다는 것은 TS 36.300 §4.6.1(<a href="../../specs/4G/ts_136300v101200p.pdf#page=25">PDF p.25</a>)에 있습니다. hierarchy로 읽은 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🚇 일상 비유 — "아파트 단지 안의 전용 출입문"</span>
+<p>아파트 단지가 돈을 내고 지하철로 바로 통하는 <b>작은 출입문</b>(HeNB)을 만들었습니다. 입주민은 자기가 드나들 수 있는 문의 <b>목록</b>(CSG whitelist)을 들고 다닙니다. 처음에는 걸어올 때만 쓸 수 있었습니다(Release 8, idle). 나중에는 열차 안에서 바로 이 문으로 내릴 수 있게 되었습니다(Release 9, connected). 문을 모두에게 열어 두되 입주민을 앞줄에 세우는 단지도 있습니다(hybrid).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 160" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="30" y="30" width="190" height="100" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="125" y="76" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">본역 (Macro)</text><text x="125" y="93" text-anchor="middle" font-size="12.5" fill="#23272e">누구나</text>
+<rect x="540" y="30" width="190" height="100" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="635" y="76" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c27a12">단지 전용 문 (HeNB)</text><text x="635" y="93" text-anchor="middle" font-size="12.5" fill="#23272e">목록에 있는 사람</text>
+<line x1="226" y1="62" x2="532" y2="62" stroke="#2e8b57" stroke-width="2"/><polygon points="532,62 523.9,58.1 523.9,65.9" fill="#2e8b57"/>
+<text x="380" y="54" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2e8b57">입주민: 바로 통과</text>
+<line x1="226" y1="100" x2="440" y2="100" stroke="#c0392b" stroke-width="2" stroke-dasharray="5 4"/><polygon points="440,100 431.9,96.1 431.9,103.9" fill="#c0392b"/>
+<text x="380" y="122" text-anchor="middle" font-size="12.5" fill="#c0392b">외부인: 문 앞에서 돌아감 (closed)</text>
+</svg>
+<figcaption>목록은 승객(단말)이 들고 있고, 열차 안에서 옮길 때는 망이 한 번 더 확인합니다.</figcaption>
+</figure>
+</div>
+<div class="block ref"><span class="tag">📚 다른 책과 노트에서 함께 보기</span>
+<ul>
+  <li><b>참고 B</b> <i>4G-LTE Design</i>: 5.6.2 Home eNB(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=335">p.305</a>). HeNB GW와 closed, hybrid, open 세 방식을 정리합니다.</li>
+  <li><b>참고 D</b> <i>LTE Security</i>: 13.6.1 UE Access Control to HeNBs(<a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=287">p.275</a>). 명부를 누가 들고 누가 확인하는지 다룹니다.</li>
+  <li><a class="xlink to-idle" href="../idle/u08-ta-registration-csg.html#s6">🌙 Idle 노트 8.6절</a> CSG는 어디에 방송되나, <a class="xlink to-security" href="../security/ch13-henb.html#s13-6-1">🔐 보안 노트 13.6.1절</a> 회원 명부, <a class="xlink to-security" href="../security/ch13-henb.html#s13-1-2">🔐 13.1.2절</a> 남의 집 기지국의 위협</li>
+</ul>
+</div>
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.300 §3.1, §10.5.1.2</span>
+<blockquote class="spec-quote">Hybrid cell: A cell broadcasting a CSG indicator set to false and a specific CSG identity.
+<span class="cite">— TS 36.300 v10.12.0 §3.1 Definitions · <a href="../../specs/4G/ts_136300v101200p.pdf#page=16">PDF p.16</a></span></blockquote>
+<p><span class="check ok">일치</span> 책의 "Release 9부터 비회원도 받는 CSG cell"이 spec의 <b>hybrid cell</b>입니다. 이름표(CSG identity)는 있지만 "닫힘" 표시(CSG indicator)는 false입니다.</p>
+<blockquote class="spec-quote">This leads to a condition referred to as PSC/PCI confusion, wherein the source eNB is unable to determine the correct target cell for handover from the PSC/PCI included in the measurement reports from the UE.
+<span class="cite">— TS 36.300 v10.12.0 §10.5.1.2 RRC_CONNECTED · <a href="../../specs/4G/ts_136300v101200p.pdf#page=90">PDF p.90</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> HeNB로 가는 handover가 보통 handover와 다른 점은 세 가지입니다. ① 단말이 "우리 집 근처입니다"라고 알릴 수 있습니다(<b>proximity indication</b>). ② macro 하나 안에 같은 PCI를 쓰는 HeNB가 여럿일 수 있어, 단말이 <b>전체 cell ID</b>를 읽어 알려 줍니다. ③ 단말이 회원이라고 말한 것을 <b>망이 다시 확인</b>합니다.</p>
+<p><span class="check new">5G에서는</span> CSG와 비슷한 자리를 <b>CAG(Closed Access Group)</b>가 잇습니다. CAG cell은 CAG 이름표를 하나 이상 방송하는 PLMN cell입니다(TS 38.300 §3.2 정의, <a href="../../specs/5G/ts_138300v190400p.pdf#page=24">PDF p.24</a>).</p>
+</div>
+
+<!-- ============================ 7.3 ============================ -->
+<h2 id="s7-3"><span class="num">7.3</span>Public Warning System (PWS) — 4초 안에 모두에게</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=165">p.153</a></span>
+<p>지진과 쓰나미가 잦은 일본은 긴급 정보를 최대한 빨리 퍼뜨리라고 이동통신망에 요구했습니다. 그래서 Release 8에 <b>ETWS(Earthquake and Tsunami Warning System)</b>가 들어왔습니다. 경보가 <b>4초 안에</b> 단말에 닿습니다.</p>
+<table>
+  <tr><th>나라</th><th>시스템</th><th>무엇을 알리나</th><th>들어온 때</th></tr>
+  <tr><td>일본</td><td>ETWS</td><td>지진, 쓰나미</td><td>Release 8</td></tr>
+  <tr><td>미국</td><td>CMAS</td><td>아동 유괴, 테러 위협, 심한 날씨</td><td>Release 9</td></tr>
+  <tr><td>한국</td><td>KPAS</td><td>비슷한 재난 경보</td><td>Release 10</td></tr>
+</table>
+<p>나라마다 요구가 생길 때마다 기능을 하나씩 만들 수는 없습니다. 그래서 어느 나라든 맞춰 쓸 수 있는 <b>공통 틀</b>을 Release 9부터 두었고, 그 이름이 <b>PWS</b>입니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 문자 메시지로 보내지 않는 이유</span>
+<p class="q">Q. 재난 문자라면 가입자에게 SMS를 보내면 될 텐데, 왜 방송(System Information)으로 보낼까?</p>
+<p>SMS는 <b>한 사람에게 한 통</b>입니다. 한 동네에 10만 명이 있으면 10만 번 부르고 10만 통을 보냅니다. 하필 재난 때는 모두가 전화를 걸어 망이 가장 붐빕니다. 방송은 듣는 사람이 한 명이든 만 명이든 cell에서 드는 비용이 같습니다.</p>
+<p>그래도 4초는 짧습니다. 긴 안내문을 4초 안에 모두 보내기는 어렵습니다. 그래서 ETWS는 경보를 <b>둘로 쪼갰습니다</b>. 먼저 아주 짧은 알림(primary)을 보내고, 자세한 내용(secondary)은 뒤에 보냅니다. 몸을 숙이는 데는 첫 번째만 있으면 됩니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 200" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">경보 하나를 cell 안의 단말에 전하기</text>
+<text x="20" y="52" font-weight="700" font-size="12.5" fill="#c0392b">SMS처럼 한 명씩</text>
+<text x="20" y="121" font-weight="700" font-size="12.5" fill="#2e8b57">방송 (PWS)</text>
+<rect x="150" y="38" width="28" height="20" rx="3" fill="#c0392b" opacity="1"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.050;0.070;1"/></rect>
+<rect x="186" y="38" width="28" height="20" rx="3" fill="#c0392b" opacity="1"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.105;0.125;1"/></rect>
+<rect x="222" y="38" width="28" height="20" rx="3" fill="#c0392b" opacity="1"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.160;0.180;1"/></rect>
+<rect x="258" y="38" width="28" height="20" rx="3" fill="#c0392b" opacity="1"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.215;0.235;1"/></rect>
+<rect x="294" y="38" width="28" height="20" rx="3" fill="#c0392b" opacity="1"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.270;0.290;1"/></rect>
+<rect x="330" y="38" width="28" height="20" rx="3" fill="#c0392b" opacity="1"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.325;0.345;1"/></rect>
+<rect x="366" y="38" width="28" height="20" rx="3" fill="#c0392b" opacity="1"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.380;0.400;1"/></rect>
+<rect x="402" y="38" width="28" height="20" rx="3" fill="#c0392b" opacity="1"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.435;0.455;1"/></rect>
+<rect x="438" y="38" width="28" height="20" rx="3" fill="#c0392b" opacity="1"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.490;0.510;1"/></rect>
+<rect x="474" y="38" width="28" height="20" rx="3" fill="#c0392b" opacity="1"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.545;0.565;1"/></rect>
+<rect x="510" y="38" width="28" height="20" rx="3" fill="#c0392b" opacity="1"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.600;0.620;1"/></rect>
+<rect x="546" y="38" width="28" height="20" rx="3" fill="#c0392b" opacity="1"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.655;0.675;1"/></rect>
+<rect x="582" y="38" width="28" height="20" rx="3" fill="#c0392b" opacity="1"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.710;0.730;1"/></rect>
+<rect x="618" y="38" width="28" height="20" rx="3" fill="#c0392b" opacity="1"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.765;0.785;1"/></rect>
+<rect x="654" y="38" width="28" height="20" rx="3" fill="#c0392b" opacity="1"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.820;0.840;1"/></rect>
+<rect x="690" y="38" width="28" height="20" rx="3" fill="#c0392b" opacity="1"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.875;0.895;1"/></rect>
+<text x="430" y="78" text-anchor="middle" font-size="11.5" fill="#5f6670">10만 명이면 10만 번. 재난 때는 줄이 더 길어집니다</text>
+<rect x="150" y="106" width="46" height="22" rx="3" fill="#2e8b57" opacity="1"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;1;1" keyTimes="0;0.06;1"/></rect>
+<rect x="260" y="106" width="200" height="22" rx="3" fill="#2f6fb3" opacity="1"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.2;0.26;1"/></rect>
+<text x="130" y="148" font-weight="700" font-size="11.5" fill="#2e8b57">짧은 알림</text>
+<text x="290" y="148" font-weight="700" font-size="11.5" fill="#2f6fb3">자세한 안내: 뒤이어</text>
+<line x1="240" y1="92" x2="240" y2="160" stroke="#5f6670" stroke-dasharray="4 4"/>
+<text x="240" y="174" text-anchor="middle" font-weight="700" font-size="12.5" fill="#5f6670">4초</text>
+<line x1="150" y1="186" x2="736" y2="186" stroke="#9aa3ad" stroke-width="2"/><polygon points="736,186 727.9,182.1 727.9,189.9" fill="#9aa3ad"/>
+</svg>
+<figcaption>움직이는 그림: 위는 단말마다 한 칸씩 차례로 채워지고, 아래는 초록 칸 하나로 cell 전체에 첫 알림이 끝납니다. 칸의 간격은 예시입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>방송은 "받았다"는 답이 없습니다. 못 들은 사람을 위해 무엇을 할 수 있을까요?</li>
+  <li>누군가 가짜 기지국으로 가짜 지진 경보를 방송하면 어떻게 될까요? 4초 안에 진짜인지 확인할 수 있을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 4초와 나라별 요구, 공통 틀을 만든 까닭은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=165">p.153</a>에 있습니다. 확인 응답 없는 방송이라는 것은 TS 22.268 §4.2(<a href="../../specs/4G/ts_122268v100400p.pdf#page=7">PDF p.7</a>), primary와 secondary는 TS 36.300 §23.3.1(<a href="../../specs/4G/ts_136300v101200p.pdf#page=185">PDF p.185</a>)에 있습니다. SMS와의 비용 비교는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 빠르게 하려고 짧게</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>시간</b>. 4초 안에, 망이 붐벼도 닿아야 합니다</div>
+  <div class="spare"><b>남는 것</b>cell 안의 모두에게 한 번에 닿는 <b>방송</b></div>
+  <div class="tech"><b>맞바꾼 방법</b>내용을 둘로 나눠 급한 것만 먼저 방송합니다. <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-2">🧭 6.2절 자원과 제약</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>첫 알림에는 <b>내용이 거의 없고</b>, 누가 받았는지도 모릅니다. 새 bottleneck은 "이 경보가 진짜인가"를 확인할 시간입니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>첫 경보까지 걸리는 시간</span><div class="g"><i style="--from:90%;--to:12%"></i></div></div>
+  <div class="paid"><span>첫 경보에서 빠진 내용</span><div class="g"><i style="--from:5%;--to:80%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 안내문 전체를 한 명씩 보낼 때 → 짧은 알림을 먼저 방송할 때. 길이는 예시입니다.</p>
+<p>PWS의 보안 이야기는 <a class="xlink to-security" href="../security/ch16-future.html#s16-1-7">🔐 보안 노트 16.1.7절</a>에 이어집니다. 서명을 붙이면 길어지고 확인에도 시간이 듭니다. 빠름과 믿음이 같은 4초를 두고 다툽니다.</p>
+<p class="basis"><b>근거</b>: "within 4 seconds … even under congestion situation"은 TS 22.168 §5.3(<a href="../../specs/4G/ts_122168v080300p.pdf#page=10">PDF p.10</a>)에 있습니다. 경보가 믿을 만한 곳에서 와야 한다는 요구는 TS 22.268 §4.8(<a href="../../specs/4G/ts_122268v100400p.pdf#page=9">PDF p.9</a>)에 있습니다. 맞바꿈으로 읽은 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🚇 일상 비유 — "벨 먼저, 설명은 나중에"</span>
+<p>지하철의 비상 방송과 같습니다. 먼저 <b>"삐—"</b> 벨이 해당 구간의 모든 역에 울립니다(primary, 4초 안). 승객은 자세한 이유를 몰라도 손잡이를 잡습니다. 그다음 <b>"○○ 부근에서 지진이 발생했습니다. 다음 역에서…"</b>가 나옵니다(secondary). 승객 하나하나에게 전화를 돌리지 않습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 140" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="24" y="40" width="120" height="60" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="84" y="66" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c0392b">경보 기관</text><text x="84" y="83" text-anchor="middle" font-size="12.5" fill="#23272e">경보 발령</text>
+<line x1="150" y1="70" x2="196" y2="70" stroke="#5f6670" stroke-width="2"/><polygon points="196,70 187.9,66.1 187.9,73.9" fill="#5f6670"/>
+<rect x="202" y="40" width="130" height="60" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="267" y="66" text-anchor="middle" font-weight="700" font-size="12.5" fill="#5f6670">방송실</text><text x="267" y="83" text-anchor="middle" font-size="12.5" fill="#23272e">CBC → MME</text>
+<line x1="338" y1="70" x2="384" y2="70" stroke="#5f6670" stroke-width="2"/><polygon points="384,70 375.9,66.1 375.9,73.9" fill="#5f6670"/>
+<rect x="390" y="40" width="130" height="60" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="455" y="66" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">각 역 (eNB)</text><text x="455" y="83" text-anchor="middle" font-size="12.5" fill="#23272e">SIB로 방송</text>
+<line x1="526" y1="56" x2="580" y2="44" stroke="#2e8b57" stroke-width="2"/><polygon points="580,44 571.2,41.9 572.9,49.6" fill="#2e8b57"/>
+<line x1="526" y1="84" x2="580" y2="98" stroke="#2f6fb3" stroke-width="2"/><polygon points="580,98 573.1,92.2 571.2,99.8" fill="#2f6fb3"/>
+<text x="588" y="48" font-weight="700" font-size="12.5" fill="#2e8b57">🔔 짧은 벨 (SIB10)</text>
+<text x="588" y="104" font-weight="700" font-size="12.5" fill="#2f6fb3">📢 자세히 (SIB11)</text>
+</svg>
+<figcaption>경보는 방송실(CBC)에서 MME를 거쳐 각 역(eNB)으로 가고, 역마다 System Information으로 방송합니다.</figcaption>
+</figure>
+</div>
+<div class="block ref"><span class="tag">📚 다른 책과 노트에서 함께 보기</span>
+<ul>
+  <li><b>참고 A</b> <i>LTE Signaling</i>: SBc 인터페이스(<a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=35">p.17</a>). CBC와 MME 사이에서 경보가 들어오는 길을 설명합니다.</li>
+  <li><b>참고 D</b> <i>LTE Security</i>: 16.1.7 Public Warning System(<a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=325">p.313</a>). 가짜 경보의 위험과, Release 11까지 PWS 보안이 규격 밖이었다는 점을 짚습니다.</li>
+  <li><a href="ch03-rrc.html#s3-2">3장 3.2절</a> System Information, <a class="xlink to-idle" href="../idle/u09-broadcast-paging.html#s1">🌙 Idle 노트 9.1절</a> System Information 수신과 변경 알림</li>
+</ul>
+</div>
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 22.168 §5.3 · TS 36.300 §23.3</span>
+<blockquote class="spec-quote">Primary Notification shall be delivered within 4 seconds to the UE in the Notification Area where the Warning Notification is expected to be distributed even under congestion situation.
+<span class="cite">— TS 22.168 v8.3.0 §5.3 Duration of delivery time · <a href="../../specs/4G/ts_122168v080300p.pdf#page=10">PDF p.10</a></span></blockquote>
+<p><span class="check diff">책보다 정확한 설명</span> 4초는 ETWS의 <b>모든 정보가 아니라 primary notification</b>에만 걸린 요구입니다. 자세한 secondary에는 시간 숫자가 없습니다. 재는 시작점도 지진이 난 때가 아니라 <b>통신사가 경보를 받은 때</b>입니다.</p>
+<blockquote class="spec-quote">The Korean Public Alert System (KPAS) uses the same AS mechanisms as CMAS.
+<span class="cite">— TS 36.300 v10.12.0 §23.3.3 Korean Public Alert System · <a href="../../specs/4G/ts_136300v101200p.pdf#page=186">PDF p.186</a></span></blockquote>
+<p><span class="check ok">일치</span> "공통 틀 하나로 나라마다 맞춘다"는 책의 설명 그대로입니다. 무선 구간에서 KPAS는 CMAS와 같은 길(SIB12)을 씁니다. ETWS는 SIB10(primary)과 SIB11(secondary)입니다.</p>
+<p><span class="check new">더 알기</span> KPAS는 경보를 둘로 나눕니다. class 0은 끌 수 없고 class 1은 사용자가 끌 수 있습니다(TS 22.268 §7.2, <a href="../../specs/4G/ts_122268v100400p.pdf#page=13">PDF p.13</a>). 5G도 같은 틀을 이어받아 KPAS와 EU-Alert가 CMAS의 절차를 씁니다(TS 38.300 §16.4, <a href="../../specs/5G/ts_138300v190400p.pdf#page=179">PDF p.179</a>).</p>
+</div>
+
+<!-- ============================ 7.4 ============================ -->
+<h2 id="s7-4"><span class="num">7.4</span>MBMS — 같은 순간에 같은 방송을</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=165">p.153–154 (Fig 7.2)</a></span>
+<p>멀티미디어 단말이 늘자 통신사들은 이동 TV 같은 <b>방송 서비스</b>를 새 사업으로 보았습니다. 그래서 <b>MBMS(Multimedia Broadcast/Multicast Service)</b>가 3G의 Release 6에 처음 들어왔고, LTE에는 Release 9에 들어왔습니다.</p>
+<ul>
+  <li><b>MBSFN</b> — 여러 cell이 <b>똑같은 data를 동시에</b> 보냅니다.</li>
+  <li><b>MCH</b> — MBMS의 data와 제어 정보를 나르는 transport channel입니다.</li>
+  <li><b>망의 구성 (Fig 7.2)</b> — 콘텐츠 제공자, BM-SC, MBMS GW, MME, MCE, eNB가 등장하고, 여러 eNB가 한 MBSFN area에서 맞춰 보냅니다.</li>
+  <li><b>Counting (Release 10)</b> — 듣고 싶은 단말이 몇인지 셉니다. 무선 자원을 아끼기 위해서입니다.</li>
+  <li><b>Release 11</b> — cell을 옮겨도 방송이 이어지게 하는 작업이 진행 중이었습니다.</li>
+</ul>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 옆 cell의 신호가 도움이 되는 이유</span>
+<p class="q">Q. 보통은 이웃 cell의 신호가 간섭인데, 왜 MBMS에서는 여러 cell이 일부러 같은 주파수로 같이 쏠까?</p>
+<p>간섭이 나쁜 까닭은 <b>내용이 다르기</b> 때문입니다. 내용도 같고 시각도 같으면, 단말에는 하나의 신호가 여러 길로 반사되어 온 것과 똑같이 보입니다. OFDM은 원래 그런 반사파를 cyclic prefix 안에서 받아내도록 만들어졌습니다. 그러니 이웃의 신호까지 <b>힘을 보태는 편</b>이 됩니다. 신호가 가장 약한 cell 경계에서 이 효과가 가장 고맙습니다.</p>
+<p>대신 조건이 까다롭습니다. 모든 eNB가 <b>같은 순간에, 같은 bit를, 같은 방식으로</b> 보내야 합니다. 그래서 MCE가 설정을 미리 정해 주고, SYNC protocol이 eNB가 보낼 radio frame을 알아내도록 정보를 붙여 줍니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 214" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">cell 경계의 단말이 받는 세기</text>
+<text x="20" y="48" font-weight="700" font-size="12.5" fill="#c0392b">서로 다른 내용 (보통의 cell)</text>
+<text x="400" y="48" font-weight="700" font-size="12.5" fill="#2e8b57">같은 내용을 동시에 (MBSFN)</text>
+<rect x="24" y="62" width="80" height="30" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="64" y="81.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">eNB 1</text>
+<rect x="264" y="62" width="80" height="30" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="304" y="81.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">eNB 2</text>
+<circle cx="112" cy="84" r="5" fill="#2f6fb3"><animate attributeName="cx" dur="4s" repeatCount="indefinite" values="112;168;168" keyTimes="0;0.6;1"/><animate attributeName="cy" dur="4s" repeatCount="indefinite" values="84;124;124" keyTimes="0;0.6;1"/></circle>
+<circle cx="256" cy="84" r="5" fill="#c0392b"><animate attributeName="cx" dur="4s" repeatCount="indefinite" values="256;200;200" keyTimes="0;0.6;1"/><animate attributeName="cy" dur="4s" repeatCount="indefinite" values="84;124;124" keyTimes="0;0.6;1"/></circle>
+<text x="184" y="150" text-anchor="middle" font-size="18" fill="#23272e">📱</text>
+<rect x="404" y="62" width="80" height="30" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="444" y="81.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">eNB 1</text>
+<rect x="644" y="62" width="80" height="30" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="684" y="81.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">eNB 2</text>
+<circle cx="492" cy="84" r="5" fill="#2f6fb3"><animate attributeName="cx" dur="4s" repeatCount="indefinite" values="492;548;548" keyTimes="0;0.6;1"/><animate attributeName="cy" dur="4s" repeatCount="indefinite" values="84;124;124" keyTimes="0;0.6;1"/></circle>
+<circle cx="636" cy="84" r="5" fill="#2f6fb3"><animate attributeName="cx" dur="4s" repeatCount="indefinite" values="636;580;580" keyTimes="0;0.6;1"/><animate attributeName="cy" dur="4s" repeatCount="indefinite" values="84;124;124" keyTimes="0;0.6;1"/></circle>
+<text x="564" y="150" text-anchor="middle" font-size="18" fill="#23272e">📱</text>
+<text x="24" y="180" font-size="11.5" fill="#23272e">원하는 신호</text>
+<rect x="110" y="170" width="90" height="12" rx="3" fill="#2f6fb3" opacity="1"></rect>
+<text x="24" y="200" font-size="11.5" fill="#23272e">간섭</text>
+<rect x="110" y="190" width="90" height="12" rx="3" fill="#c0392b" opacity="1"></rect>
+<text x="404" y="180" font-size="11.5" fill="#23272e">원하는 신호</text>
+<rect x="490" y="170" width="180" height="12" rx="3" fill="#2f6fb3"><animate attributeName="width" dur="4s" repeatCount="indefinite" values="90;180;180" keyTimes="0;0.6;1"/></rect>
+<text x="404" y="200" font-size="11.5" fill="#23272e">간섭</text>
+<text x="490" y="200" font-size="11.5" fill="#2e8b57">0에 가까움</text>
+</svg>
+<figcaption>움직이는 그림: 왼쪽은 이웃의 빨간 신호가 방해가 되고, 오른쪽은 이웃의 파란 신호가 더해집니다. 막대 길이는 예시입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>두 eNB의 신호가 cyclic prefix보다 더 어긋나 도착하면 무슨 일이 생길까요?</li>
+  <li>방송은 듣는 사람마다 전파 상태가 다른데, 속도(MCS)는 누구에게 맞춰야 할까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: MBSFN이 여러 cell의 동시 전송이라는 것, counting의 목적은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=166">p.154</a>에 있습니다. MCE와 SYNC protocol의 일은 TS 36.300 §15.3.3(<a href="../../specs/4G/ts_136300v101200p.pdf#page=109">PDF p.109</a>)에 있습니다. 반사파와 cyclic prefix로 푼 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 한 명씩 맞추기를 포기하고 한 번에</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>무선 자원</b>. 만 명이 같은 경기를 보면 만 번 보내야 합니다</div>
+  <div class="spare"><b>남는 것</b>내용이 <b>모두 같다</b>는 점</div>
+  <div class="tech"><b>맞바꾼 방법</b>전송 하나를 모두가 나눠 듣습니다. <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-4">🧭 6.4절 Statistical Multiplexing</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>단말마다의 <b>HARQ와 속도 조절</b>을 쓸 수 없고, 구역 전체의 시각을 맞춰야 합니다. 새 bottleneck은 "정말 듣는 사람이 있나"이고, 그래서 counting이 생겼습니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>시청자 100명에게 드는 전송</span><div class="g"><i style="--from:95%;--to:6%"></i></div></div>
+  <div class="paid"><span>혼자 들어도 드는 전송</span><div class="g"><i style="--from:4%;--to:45%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 한 명씩 보낼 때 → MBSFN. 길이는 예시입니다.</p>
+<p>듣는 사람이 많을수록 이득이고 적을수록 손해입니다. 한 명뿐이면 그 사람에게 맞춘 unicast가 낫습니다. 손익이 갈리는 점을 찾으려면 몇 명인지 알아야 합니다.</p>
+<p class="basis"><b>근거</b>: MCH에 HARQ 반복이 없다는 것은 TS 36.300 §15.3.3(<a href="../../specs/4G/ts_136300v101200p.pdf#page=108">PDF p.108</a>)에 있습니다. counting의 목적은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=166">p.154</a>에 있습니다. 손익을 나눈 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🚇 일상 비유 — "모든 역의 스피커를 똑같이"</span>
+<p>역마다 다른 음악을 틀면 역과 역 사이에서는 <b>뒤섞여</b> 들립니다. 모든 역이 <b>같은 방송을 같은 순간에</b> 틀면 두 스피커의 소리가 합쳐져 오히려 또렷합니다(MBSFN). 다만 한 역이 반 박자만 늦어도 웅웅거립니다. 그래서 본부가 <b>큐 시트</b>(SYNC)를 나눠 주고, 방송실장(MCE)이 설정을 정합니다. 가끔은 "지금 듣고 계신 분?" 하고 손을 들게 합니다(counting).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 150" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="24" y="16" width="150" height="36" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="99" y="38.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#7a4bb5">본부: 큐 시트 (SYNC)</text>
+<line x1="180" y1="34" x2="276" y2="72" stroke="#7a4bb5" stroke-width="2"/><polygon points="276,72 269.9,65.4 267.0,72.7" fill="#7a4bb5"/>
+<line x1="180" y1="34" x2="466" y2="72" stroke="#7a4bb5" stroke-width="2"/><polygon points="466,72 458.5,67.1 457.5,74.8" fill="#7a4bb5"/>
+<line x1="180" y1="34" x2="656" y2="78" stroke="#7a4bb5" stroke-width="2"/><polygon points="656,78 648.3,73.4 647.6,81.2" fill="#7a4bb5"/>
+<line x1="200" y1="112" x2="724" y2="112" stroke="#2f6fb3" stroke-width="6"/>
+<text x="300" y="96" text-anchor="middle" font-size="22" fill="#23272e">🔊</text>
+<text x="300" y="136" text-anchor="middle" font-size="11.5" fill="#23272e">가 역</text>
+<text x="490" y="96" text-anchor="middle" font-size="22" fill="#23272e">🔊</text>
+<text x="490" y="136" text-anchor="middle" font-size="11.5" fill="#23272e">나 역</text>
+<text x="680" y="96" text-anchor="middle" font-size="22" fill="#23272e">🔊</text>
+<text x="680" y="136" text-anchor="middle" font-size="11.5" fill="#23272e">다 역</text>
+<text x="395" y="100" text-anchor="middle" font-size="18" fill="#23272e">🙂</text>
+<text x="585" y="100" text-anchor="middle" font-size="18" fill="#23272e">🙂</text>
+<text x="520" y="24" font-weight="700" font-size="12.5" fill="#2e8b57">역 사이에서도 또렷하게</text>
+</svg>
+<figcaption>같은 방송을 같은 순간에 틀면 역과 역 사이(cell 경계)가 가장 덕을 봅니다.</figcaption>
+</figure>
+</div>
+<div class="block ref"><span class="tag">📚 다른 책과 노트에서 함께 보기</span>
+<ul>
+  <li><a class="xlink to-idle" href="../idle/u09-broadcast-paging.html#s2">🌙 Idle 노트 9.2절</a> MBMS 수신: idle 단말도 방송을 들을 수 있습니다.</li>
+  <li><a href="ch06-mac.html#s6-3">6장 6.3절</a> 채널과 매핑: MBMS의 채널이 지도의 어디에 있나</li>
+  <li>참고 A, B, C에는 MBMS를 따로 다룬 절이 없습니다. 채널과 reference signal을 설명할 때 이름만 나옵니다.</li>
+</ul>
+</div>
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.300 §15.3.3 · TS 36.331 §5.8.4</span>
+<blockquote class="spec-quote">A single transmission is used for MCH (i.e. neither blind HARQ repetitions nor RLC quick repeat);
+<span class="cite">— TS 36.300 v10.12.0 §15.3.3 Multi-cell transmission · <a href="../../specs/4G/ts_136300v101200p.pdf#page=108">PDF p.108</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> MCH는 <b>한 번 보내고 끝</b>입니다. HARQ 반복도 RLC 반복도 없습니다. 또 MBSFN area는 O&amp;M이 바꾸지 않는 한 <b>고정된 구역</b>이라 상황에 따라 저절로 바뀌지 않습니다(같은 절).</p>
+<blockquote class="spec-quote">The MBMS Counting procedure is used by the E-UTRAN to count the number of RRC_CONNECTED mode UEs which are receiving via an MRB or interested to receive via an MRB the specified MBMS services.
+<span class="cite">— TS 36.331 v10.22.0 §5.8.4.1 General · <a href="../../specs/4G/ts_136331v102200p.pdf#page=107">PDF p.107</a></span></blockquote>
+<p><span class="check diff">책 문장만 보면 오해하기 쉬운 부분</span> 책은 counting이 "받고 싶은 단말의 수"를 찾는다고 적습니다. 실제로는 <b>RRC_CONNECTED인 단말만</b> 셉니다. idle로 조용히 듣는 사람은 빠지므로, 센 수는 실제 시청자보다 적을 수 있습니다.</p>
+<p><span class="check new">5G에서는</span> NR의 MBS는 broadcast와 multicast를 나눕니다. RRC_CONNECTED의 multicast에는 <b>HARQ feedback과 재전송</b>을 쓸 수 있습니다(TS 38.300 §16.10.1, <a href="../../specs/5G/ts_138300v190400p.pdf#page=197">PDF p.197</a>). MCH가 포기한 것을 되찾은 셈입니다.</p>
+</div>
+
+<!-- ============================ 7.5 ============================ -->
+<h2 id="s7-5"><span class="num">7.5</span>Carrier Aggregation (CA) — 조각난 주파수를 묶기</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=166">p.154–155 (Fig 7.3)</a></span>
+<p>ITU의 속도 요구를 채우려면 넓은 대역이 필요합니다. 3GPP는 LTE-Advanced의 목표를 <b>100 MHz</b>로 잡았습니다. Release 8의 최대인 20 MHz의 다섯 배입니다. 그런데 낮은 주파수는 이미 빽빽해서 100 MHz를 <b>한 덩어리로</b> 얻기 어렵습니다. 그래서 여러 carrier를 한꺼번에 쓰는 CA를 만들었습니다.</p>
+<ul>
+  <li><b>PCell</b> (하나): RRC 연결, bearer, 이동성, 보안처럼 단말을 다스리는 기본 제어를 맡습니다.</li>
+  <li><b>SCell</b> (최대 넷): 추가 무선 자원입니다. traffic 양에 따라 붙이고 뗍니다.</li>
+  <li>Release 10의 uplink carrier들은 <b>같은 band</b> 안에 있어야 했습니다. Release 11은 이 제한을 풀었고, 그래서 uplink의 <b>시각 맞추기도 여러 개</b>가 필요해졌습니다.</li>
+</ul>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 100 MHz짜리 carrier를 새로 만들지 않은 이유</span>
+<p class="q">Q. 20 MHz carrier 다섯 개를 묶느니 100 MHz carrier 하나를 새로 정의하면 깔끔할 텐데, 왜 묶었을까?</p>
+<p>첫째, <b>주파수가 조각나 있습니다.</b> 통신사가 가진 것은 여기 10 MHz, 저기 20 MHz입니다. 넓은 carrier 하나를 정의해도 그것을 놓을 자리가 없습니다.</p>
+<p>둘째, <b>옛 단말 때문입니다.</b> 100 MHz carrier를 새로 만들면 20 MHz까지만 아는 Release 8 단말은 쓸 수 없습니다. 20 MHz씩 나눠 두면, 새 단말은 다섯 개를 묶어 쓰고 옛 단말은 그중 하나를 씁니다.</p>
+<p>그럼 왜 하나를 PCell로 특별하게 대접할까요? 연결 하나에 <b>대표가 여럿이면 헷갈립니다</b>. 보안 입력은 어느 cell 기준인지, 어느 cell이 끊겼을 때 연결이 끊긴 것인지 정해야 합니다. 대표를 하나로 못 박으면 RRC와 NAS는 예전처럼 cell 하나만 보면 됩니다. 묶는 일은 MAC 아래에서만 일어납니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 224" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">가진 주파수는 조각나 있다</text>
+<rect x="30" y="44" width="90" height="34" rx="3" fill="#c27a12" opacity="1"></rect>
+<text x="75" y="65" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">10 MHz</text>
+<text x="75" y="94" text-anchor="middle" font-size="11.5" fill="#5f6670">800 MHz대</text>
+<rect x="270" y="44" width="150" height="34" rx="3" fill="#2f6fb3" opacity="1"></rect>
+<text x="345" y="65" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">20 MHz</text>
+<text x="345" y="94" text-anchor="middle" font-size="11.5" fill="#5f6670">1.8 GHz대</text>
+<rect x="560" y="44" width="150" height="34" rx="3" fill="#2e8b57" opacity="1"></rect>
+<text x="635" y="65" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">20 MHz</text>
+<text x="635" y="94" text-anchor="middle" font-size="11.5" fill="#5f6670">2.6 GHz대</text>
+<text x="158" y="66" font-size="12" fill="#9aa3ad">남의 것</text>
+<text x="464" y="66" font-size="12" fill="#9aa3ad">남의 것</text>
+<rect x="30" y="150" width="150" height="46" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="105" y="169" text-anchor="middle" font-weight="700" font-size="12.5" fill="#5f6670">Rel-8 단말</text><text x="105" y="186" text-anchor="middle" font-size="12.5" fill="#23272e">하나만</text>
+<rect x="560" y="150" width="150" height="46" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="635" y="169" text-anchor="middle" font-weight="700" font-size="12.5" fill="#7a4bb5">Rel-10 단말</text><text x="635" y="186" text-anchor="middle" font-size="12.5" fill="#23272e">셋을 묶음</text>
+<circle cx="345" cy="84" r="6" fill="#2f6fb3"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="345;105;105" keyTimes="0;0.5;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="84;146;146" keyTimes="0;0.5;1"/></circle>
+<circle cx="75" cy="84" r="6" fill="#c27a12"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="75;635;635" keyTimes="0;0.5;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="84;146;146" keyTimes="0;0.5;1"/></circle>
+<circle cx="345" cy="84" r="6" fill="#2f6fb3"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="345;635;635" keyTimes="0;0.5;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="84;146;146" keyTimes="0;0.5;1"/></circle>
+<circle cx="635" cy="84" r="6" fill="#2e8b57"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="635;635;635" keyTimes="0;0.5;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="84;146;146" keyTimes="0;0.5;1"/></circle>
+<text x="370" y="180" text-anchor="middle" font-weight="700" font-size="12.5" fill="#23272e">합쳐서 50 MHz, 옛 단말은 20 MHz</text>
+</svg>
+<figcaption>움직이는 그림: 점은 각 carrier에서 오는 data입니다. 새 단말은 세 곳에서 한꺼번에 받고, 옛 단말은 하나에서만 받습니다. 주파수와 폭은 예시입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>carrier마다 coverage가 다르면 어느 것을 PCell로 삼는 것이 좋을까요?</li>
+  <li>SCell 넷을 늘 켜 두면 배터리는 어떻게 될까요? 켜고 끄는 판단은 누가 하는 것이 좋을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 100 MHz 목표, 연속 대역을 얻기 어렵다는 점, PCell과 SCell의 역할은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=166">p.154</a>–155에 있습니다. Rel-8/9 단말이 carrier 하나만 쓴다는 것은 TS 36.300 §5.5에 있습니다. "대표가 하나여야 하는 까닭"은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 넓은 땅 대신 여러 조각을, 대가는 단말이</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>연속된 주파수</b>. 100 MHz를 한 덩어리로 얻기 어렵습니다</div>
+  <div class="spare"><b>남는 것</b>여기저기 흩어진 조각, 그리고 빨라진 <b>단말의 계산 능력</b></div>
+  <div class="tech"><b>맞바꾼 방법</b>여러 carrier를 한 바구니로 보고 그때그때 빈 쪽에 싣습니다. <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-4">🧭 6.4절 Statistical Multiplexing</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>단말이 여러 carrier를 <b>동시에 받는 회로와 전력</b>을 씁니다. SCell을 붙이고 떼는 신호도 늘어납니다. uplink가 여러 band로 나뉘면 시각도 따로 맞춰야 합니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>한 단말이 쓸 수 있는 폭 (20 → 100 MHz)</span><div class="g"><i style="--from:20%;--to:100%"></i></div></div>
+  <div class="paid"><span>단말의 수신 회로와 전력</span><div class="g"><i style="--from:20%;--to:75%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: Release 8 → Release 10. 첫 줄은 책의 값이고, 둘째 줄의 길이는 예시입니다.</p>
+<p>묶으면 최고 속도만 느는 것이 아닙니다. carrier마다 줄을 따로 세우던 것을 한 줄로 합치면, 한쪽이 놀고 다른 쪽이 붐비는 일이 줄어듭니다. 은행 창구 다섯 개에 줄을 하나만 세우는 것과 같습니다.</p>
+<p class="basis"><b>근거</b>: 20 MHz와 100 MHz는 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=166">p.154</a>, 여러 carrier를 함께 schedule하면 trunking efficiency가 좋아진다는 것은 참고 B <a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=547">p.517</a>에 있습니다. 단말 쪽 비용은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🚇 일상 비유 — "선로 여러 개에 짐을 나눠 싣는 화물"</span>
+<p>열차를 다섯 배 길게 만들면 승강장에 안 들어갑니다. 그래서 회사는 열차는 그대로 두고 <b>선로 여러 개를 동시에</b> 씁니다(CA). 큰 짐을 다섯 열차에 나눠 싣고 도착해서 합칩니다. 승차권 확인과 안내는 <b>본선</b>(PCell)에서만 합니다. 나머지 <b>보조선</b>(SCell)은 짐이 많은 날에만 엽니다. 열차 한 대만 타는 손님(옛 단말)은 달라진 것을 모릅니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 176" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="20" y="60" width="110" height="56" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="75" y="84" text-anchor="middle" font-weight="700" font-size="12.5" fill="#7a4bb5">큰 짐</text><text x="75" y="101" text-anchor="middle" font-size="12.5" fill="#23272e">traffic</text>
+<line x1="136" y1="88" x2="196" y2="40" stroke="#5f6670" stroke-width="2"/><polygon points="196,40 187.2,42.0 192.1,48.1" fill="#5f6670"/>
+<line x1="204" y1="40" x2="560" y2="40" stroke="#2f6fb3" stroke-width="7"/>
+<text x="210" y="28" font-weight="700" font-size="12.5" fill="#2f6fb3">본선 PCell</text>
+<text x="360" y="28" font-size="11.5" fill="#23272e">승차권 확인도 여기서</text>
+<line x1="568" y1="40" x2="622" y2="88" stroke="#5f6670" stroke-width="2"/><polygon points="622,88 618.5,79.7 613.3,85.5" fill="#5f6670"/>
+<line x1="136" y1="88" x2="196" y2="92" stroke="#5f6670" stroke-width="2"/><polygon points="196,92 188.2,87.6 187.7,95.4" fill="#5f6670"/>
+<line x1="204" y1="92" x2="560" y2="92" stroke="#c27a12" stroke-width="7"/>
+<text x="210" y="80" font-weight="700" font-size="12.5" fill="#c27a12">보조선 SCell 1</text>
+<text x="360" y="80" font-size="11.5" fill="#23272e">짐만</text>
+<line x1="568" y1="92" x2="622" y2="88" stroke="#5f6670" stroke-width="2"/><polygon points="622,88 613.6,84.7 614.2,92.5" fill="#5f6670"/>
+<line x1="136" y1="88" x2="196" y2="144" stroke="#5f6670" stroke-width="2" stroke-dasharray="5 4"/><polygon points="196,144 192.7,135.6 187.4,141.3" fill="#5f6670"/>
+<line x1="204" y1="144" x2="560" y2="144" stroke="#9aa3ad" stroke-width="7" stroke-dasharray="10 8"/>
+<text x="210" y="132" font-weight="700" font-size="12.5" fill="#5f6670">보조선 SCell 2</text>
+<text x="360" y="132" font-size="11.5" fill="#23272e">한가하면 닫음</text>
+<line x1="568" y1="144" x2="622" y2="88" stroke="#5f6670" stroke-width="2" stroke-dasharray="5 4"/><polygon points="622,88 613.6,91.1 619.2,96.6" fill="#5f6670"/>
+<rect x="628" y="60" width="110" height="56" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="683" y="84" text-anchor="middle" font-weight="700" font-size="12.5" fill="#7a4bb5">합치기</text><text x="683" y="101" text-anchor="middle" font-size="12.5" fill="#23272e">단말의 MAC</text>
+</svg>
+<figcaption>대표 노릇은 본선 하나가 맡고, 보조선은 짐만 나릅니다.</figcaption>
+</figure>
+</div>
+<div class="block ref"><span class="tag">📚 다른 책과 노트에서 함께 보기</span>
+<ul>
+  <li><b>참고 A</b> <i>LTE Signaling</i>: 1.10.2 Carrier Aggregation(<a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=113">p.95</a>). Release 8 단말과 LTE-Advanced 단말이 같은 carrier를 함께 쓰는 그림이 있습니다.</li>
+  <li><b>참고 B</b> <i>4G-LTE Design</i>: 8.2 Carrier Aggregation(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=546">p.516</a>). 3G의 DC-HSDPA에서 이어진 흐름과, 속도 말고도 얻는 이득을 설명합니다.</li>
+  <li><b>참고 C</b> <i>Mobile Network Engineering</i>: 12.1 Carrier Aggregation(<a href="../../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=316">p.296</a>). intra-band, inter-band, 연속, 비연속의 조합을 표로 정리합니다.</li>
+  <li><a href="ch06-mac.html#s6-10">6장 6.10절</a> Time Alignment: band가 다르면 왜 시각도 따로 맞춰야 하나</li>
+</ul>
+</div>
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.300 §5.5, §7.5, §J.1</span>
+<blockquote class="spec-quote">When CA is configured, the UE only has one RRC connection with the network.
+<span class="cite">— TS 36.300 v10.12.0 §7.5 Carrier Aggregation · <a href="../../specs/4G/ts_136300v101200p.pdf#page=58">PDF p.58</a></span></blockquote>
+<p><span class="check ok">일치</span> SCell은 최대 넷입니다. TS 36.331의 상수 <code>maxSCell-r10</code>이 4입니다(<a href="../../specs/4G/ts_136331v102200p.pdf#page=253">PDF p.253</a>).</p>
+<blockquote class="spec-quote">In Rel-10, for the uplink, the focus is laid on the support of intra-band carrier aggregations
+<span class="cite">— TS 36.300 v10.12.0 §J.1 Deployment Scenarios · <a href="../../specs/4G/ts_136300v101200p.pdf#page=198">PDF p.198</a></span></blockquote>
+<p><span class="check ok">일치</span> "Release 10의 uplink는 같은 band"라는 책의 설명과 맞습니다. 같은 절은 downlink는 모든 배치를 지원한다고 적습니다. 즉 band 제한은 <b>uplink에만</b> 걸려 있습니다.</p>
+<p><span class="check diff">책에 빠진 디테일</span> 책은 cell을 "downlink와 uplink carrier의 묶음"이라 부릅니다. 그러나 SCell은 <b>downlink만</b> 쓸 수 있습니다. uplink만 쓰는 SCell은 없습니다. 또 PCell을 바꾸려면 <b>handover</b>를 해야 합니다. key가 바뀌고 RACH도 합니다(§7.5, <a href="../../specs/4G/ts_136300v101200p.pdf#page=58">PDF p.58</a>). 이 무거움이 지금 6G에서 다시 논의되는 곳입니다. 아래 💡 ①에서 이어집니다.</p>
+<p><span class="check new">최신판에서는</span> LTE의 SCell 한도는 Release 13에서 31로 늘었고(<code>maxSCell-r13</code>, <a href="../../specs/4G/ts_136331v190400p.pdf#page=934">PDF p.934</a>), NR도 serving cell을 32개까지 정의합니다(<code>maxNrofServingCells</code>, <a href="../../specs/5G/ts_138331v190400p.pdf#page=1657">PDF p.1657</a>).</p>
+</div>
+
+<!-- ============================ 7.6 ============================ -->
+<h2 id="s7-6"><span class="num">7.6</span>Relay — 선이 없는 기지국</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=167">p.155–156 (Fig 7.4)</a></span>
+<p><b>RN(Relay Node)</b>은 eNB와 단말 사이에 서서 data를 이어 주는 장비입니다. 단말에게는 <b>eNB처럼</b> 보입니다. RN을 돌보는 진짜 eNB를 <b>Donor eNB(DeNB)</b>, 둘 사이의 무선 구간을 <b>Un</b>이라 합니다.</p>
+<ul>
+  <li>RN이 어느 계층까지 처리할지 오래 토론했고, <b>모든 무선 계층</b>을 갖추기로 했습니다. 즉 IP packet 수준에서 이어 줍니다.</li>
+  <li>RN과 DeNB 사이의 주파수는 단말과 RN 사이와 <b>같아도, 달라도</b> 됩니다.</li>
+  <li>유선 회선이 필요 없어 싸고 옮기기 쉽습니다. 행사장처럼 잠깐 붐비는 곳, 선을 못 까는 곳에 좋습니다.</li>
+  <li>Release 10은 <b>움직이지 않는 1-hop</b> RN만 다룹니다. 책은 이 제한이 앞으로 풀릴 것이라고 적었습니다.</li>
+</ul>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 증폭기 대신 똑똑한 중계기를 만든 이유</span>
+<p class="q">Q. 신호를 그대로 키워 주는 repeater가 훨씬 싸고 간단한데, 왜 기지국 기능을 통째로 넣은 relay를 만들었을까?</p>
+<p>repeater는 <b>잡음도 함께 키웁니다</b>. 들어온 것을 그대로 내보내니, 약한 신호에 섞인 잡음과 간섭까지 커집니다. RN은 신호를 풀어서 <b>bit로 되돌린 뒤 새로 만들어</b> 보냅니다. 잡음은 거기서 끝납니다.</p>
+<p>또 무선 상태는 두 구간이 다릅니다. DeNB와 RN 사이는 안테나를 잘 세워 늘 좋고, RN과 단말 사이는 들쭉날쭉합니다. 모든 계층을 갖추면 <b>구간마다 따로</b> 속도를 정하고, 잃은 것도 그 구간에서만 다시 보낼 수 있습니다. 게다가 단말은 이것이 RN인지 모릅니다. 옛 단말도 그냥 씁니다.</p>
+<p>대가도 있습니다. 같은 주파수를 쓰면 RN은 자기가 쏘는 소리 때문에 DeNB의 말을 듣지 못합니다. 그래서 <b>말할 때와 들을 때를 나눠야</b> 합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 216" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">약한 신호가 중계기를 지나면</text>
+<text x="20" y="62" font-weight="700" font-size="12.5" fill="#c0392b">repeater</text>
+<text x="20" y="156" font-weight="700" font-size="12.5" fill="#2e8b57">relay (RN)</text>
+<rect x="110" y="34" width="80" height="40" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="150" y="58.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">DeNB</text>
+<rect x="350" y="34" width="90" height="40" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="395" y="50" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">그대로</text><text x="395" y="67" text-anchor="middle" font-size="11.5" fill="#23272e">키움</text>
+<text x="640" y="60" text-anchor="middle" font-size="20" fill="#23272e">📱</text>
+<line x1="196" y1="54" x2="344" y2="54" stroke="#9aa3ad" stroke-width="2"/><polygon points="344,54 335.9,50.1 335.9,57.9" fill="#9aa3ad"/>
+<line x1="446" y1="54" x2="616" y2="54" stroke="#9aa3ad" stroke-width="2"/><polygon points="616,54 607.9,50.1 607.9,57.9" fill="#9aa3ad"/>
+<rect x="110" y="128" width="80" height="40" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="150" y="152.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">DeNB</text>
+<rect x="350" y="128" width="90" height="40" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="395" y="144" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">풀었다가</text><text x="395" y="161" text-anchor="middle" font-size="11.5" fill="#23272e">새로</text>
+<text x="640" y="154" text-anchor="middle" font-size="20" fill="#23272e">📱</text>
+<line x1="196" y1="148" x2="344" y2="148" stroke="#9aa3ad" stroke-width="2"/><polygon points="344,148 335.9,144.1 335.9,151.9" fill="#9aa3ad"/>
+<line x1="446" y1="148" x2="616" y2="148" stroke="#9aa3ad" stroke-width="2"/><polygon points="616,148 607.9,144.1 607.9,151.9" fill="#9aa3ad"/>
+<circle cx="200" cy="54" r="6" fill="#2f6fb3"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="200;340;340" keyTimes="0;0.4;1"/></circle>
+<circle cx="450" cy="54" r="10" fill="#2f6fb3"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="450;450;610;610" keyTimes="0;0.45;0.9;1"/></circle>
+<circle cx="462" cy="46" r="7" fill="#c0392b"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="462;462;622;622" keyTimes="0;0.45;0.9;1"/></circle>
+<text x="450" y="90" font-size="11.5" fill="#c0392b">잡음(빨강)도 함께 커짐</text>
+<circle cx="200" cy="148" r="6" fill="#2f6fb3"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="200;340;340" keyTimes="0;0.4;1"/></circle>
+<circle cx="450" cy="148" r="10" fill="#2f6fb3"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="450;450;610;610" keyTimes="0;0.45;0.9;1"/></circle>
+<text x="450" y="184" font-size="11.5" fill="#2e8b57">깨끗한 신호가 다시 출발</text>
+<text x="110" y="206" font-size="11.5" fill="#5f6670">구간 1: 늘 좋은 상태</text>
+<text x="450" y="206" font-size="11.5" fill="#5f6670">구간 2: 들쭉날쭉</text>
+</svg>
+<figcaption>움직이는 그림: repeater는 잡음까지 키우고, RN은 풀었다가 새로 만들어 보냅니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>RN이 packet을 풀었다가 다시 만들면 지연은 얼마나 늘까요? 두 번 이어 붙이면(2-hop)?</li>
+  <li>RN은 DeNB 쪽에서 보면 단말이고, 단말 쪽에서 보면 eNB입니다. 문제가 생기면 어느 쪽으로 취급해야 할까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 모든 계층을 갖추고 IP packet 수준에서 이어 준다는 것은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=167">p.155</a>에, repeater와의 차이(복조와 복호를 하고 새 신호를 보냄)는 참고 C <a href="../../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=329">p.309</a>에 있습니다. RN이 보낼 때와 받을 때를 나누려고 MBSFN subframe을 쓴다는 것은 참고 C <a href="../../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=334">p.314</a>에 있습니다. "잡음이 거기서 끝난다"는 비교와 구간별 재전송의 이득은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 땅 파는 돈을 전파로 낸다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>유선 회선(backhaul)</b>. 파고 묻는 데 돈과 시간이 듭니다</div>
+  <div class="spare"><b>남는 것</b>DeNB의 <b>무선 자원</b>, 그리고 좋은 자리에 세운 안테나</div>
+  <div class="tech"><b>맞바꾼 방법</b>선으로 갈 data를 같은 LTE 전파로 나릅니다. <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-2">🧭 6.2절 자원과 제약</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>같은 packet이 공중을 <b>두 번</b> 지나갑니다. 새 bottleneck은 DeNB의 Un 자원이고, 지연도 늘어납니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>새 기지국에 드는 회선 비용</span><div class="g"><i style="--from:90%;--to:10%"></i></div></div>
+  <div class="paid"><span>packet 하나가 쓰는 무선 구간 (1번 → 2번)</span><div class="g"><i style="--from:50%;--to:100%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: eNB를 세울 때 → RN을 세울 때. 첫 줄의 길이는 예시입니다.</p>
+<p>공중을 두 번 지나도 이득일 때가 있습니다. cell 끝의 단말은 신호가 약해 같은 data에 자원을 몇 배로 씁니다. 나쁜 구간 하나를 <b>좋은 구간 둘</b>로 바꾸면, 두 번 보내고도 덜 쓸 수 있습니다.</p>
+<p class="basis"><b>근거</b>: RN이 유선 없이 싸게 놓인다는 것은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=168">p.156</a>에, 주파수를 더 쓰지만 cell 끝 단말 때문에 전체 용량이 늘 수 있다는 것은 참고 A <a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=114">p.96</a>에 있습니다. 맞바꿈으로 읽은 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🚇 일상 비유 — "선로 없는 임시 역과 셔틀"</span>
+<p>축제장까지 선로를 깔 수는 없습니다. 회사는 <b>임시 역</b>(RN)을 세우고 <b>셔틀</b>(Un)로 본역(DeNB)과 잇습니다. 개찰구도 안내판도 있으니 손님 눈에는 그냥 역입니다. 축제가 끝나면 걷어서 다른 곳에 세웁니다. 다만 셔틀도 같은 도로를 달립니다. 손님을 나르는 동안 그 도로는 다른 차가 쓰지 못합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 150" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="24" y="40" width="130" height="60" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="89" y="66" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">본역 (DeNB)</text><text x="89" y="83" text-anchor="middle" font-size="12.5" fill="#23272e">선로와 연결</text>
+<rect x="330" y="40" width="150" height="60" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="405" y="66" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c27a12">임시 역 (RN)</text><text x="405" y="83" text-anchor="middle" font-size="12.5" fill="#23272e">개찰구·안내판 다 있음</text>
+<text x="680" y="78" text-anchor="middle" font-size="26" fill="#23272e">🧑‍🤝‍🧑</text>
+<line x1="160" y1="60" x2="324" y2="60" stroke="#c27a12" stroke-width="2" stroke-dasharray="5 4"/><polygon points="324,60 315.9,56.1 315.9,63.9" fill="#c27a12"/>
+<text x="242" y="50" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c27a12">셔틀 (Un)</text>
+<line x1="486" y1="60" x2="640" y2="60" stroke="#2f6fb3" stroke-width="2"/><polygon points="640,60 631.9,56.1 631.9,63.9" fill="#2f6fb3"/>
+<text x="563" y="50" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">보통 역처럼 (Uu)</text>
+<text x="24" y="132" font-size="11.5" fill="#5f6670">본역에게는 "셔틀을 타고 오는 손님"처럼, 손님에게는 "역"처럼 보입니다.</text>
+</svg>
+<figcaption>RN은 얼굴이 둘입니다. 한쪽에는 eNB, 다른 쪽에는 단말입니다.</figcaption>
+</figure>
+</div>
+<div class="block ref"><span class="tag">📚 다른 책과 노트에서 함께 보기</span>
+<ul>
+  <li><b>참고 A</b> <i>LTE Signaling</i>: 1.10.3 Heterogeneous Networks(<a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=113">p.95</a>). relay를 pico, femto와 함께 HetNet의 한 조각으로 설명합니다.</li>
+  <li><b>참고 B</b> <i>4G-LTE Design</i>: 5.6.3 Relaying(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=337">p.307</a>). DeNB가 S1과 X2의 proxy가 되는 구조를 그립니다.</li>
+  <li><b>참고 C</b> <i>Mobile Network Engineering</i>: 12.4 Relay Nodes(<a href="../../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=329">p.309</a>). 무선 구간을 어떻게 나눠 쓰는지 가장 자세합니다.</li>
+  <li><b>참고 D</b> <i>LTE Security</i>: 14.1.1 Basic Relay Node Architecture(<a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=293">p.281</a>). 장비를 산꼭대기에 두고 어떻게 믿을지 다룹니다.</li>
+  <li><a class="xlink to-security" href="../security/ch14-relay.html#s14-1-1">🔐 보안 노트 14.1.1절</a> 얼굴이 둘인 장비, <a class="xlink to-security" href="../security/ch14-relay.html#s14-2-1-un">🔐 14.2.1절</a> Un에만 있는 데이터 무결성</li>
+</ul>
+</div>
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.300 §4.7.1</span>
+<blockquote class="spec-quote">In addition to the eNB functionality, the RN also supports a subset of the UE functionality, e.g. physical layer, layer-2, RRC, and NAS functionality, in order to wirelessly connect to the DeNB.
+<span class="cite">— TS 36.300 v10.12.0 §4.7.1 General · <a href="../../specs/4G/ts_136300v101200p.pdf#page=31">PDF p.31</a></span></blockquote>
+<p><span class="check ok">일치</span> 단말 쪽에서는 eNB, DeNB 쪽에서는 단말이라는 두 얼굴이 원문에 그대로 있습니다.</p>
+<blockquote class="spec-quote">NOTE: Inter-cell handover of the RN is not supported. … NOTE: An RN may not use another RN as its DeNB.
+<span class="cite">— TS 36.300 v10.12.0 §4.7.1 General (NOTE) · <a href="../../specs/4G/ts_136300v101200p.pdf#page=31">PDF p.31</a></span></blockquote>
+<p><span class="check ok">일치</span> 책의 "움직이지 않는 1-hop"이 이 두 NOTE입니다. handover를 못 하니 움직일 수 없고, RN에 RN을 붙일 수 없으니 1-hop입니다.</p>
+<p><span class="check diff">책의 예상과 다르게</span> 책은 이 제한이 "앞으로의 Release에서 풀릴 것"이라고 적었습니다. 그러나 <b>Release 19의 TS 36.300에도 두 NOTE가 그대로 있습니다</b>(v19.2.0, <a href="../../specs/4G/ts_136300v190200p.pdf#page=48">PDF p.48</a>). LTE relay에서는 풀리지 않은 것입니다. multi-hop은 5G의 <b>IAB</b>(TS 38.300 §4.7.1, <a href="../../specs/5G/ts_138300v190400p.pdf#page=35">PDF p.35</a>)에서, 움직이는 중계 기지국은 그 뒤 <b>mobile IAB</b>(§4.7.5, <a href="../../specs/5G/ts_138300v190400p.pdf#page=40">PDF p.40</a>)에서 들어왔습니다.</p>
+</div>
+
+<!-- ============================ 7.7 ============================ -->
+<h2 id="s7-7"><span class="num">7.7</span>Minimization of Drive Test (MDT) — 측정 차를 줄이기</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=168">p.156</a></span>
+<p>통신사는 새 장비를 놓으면 계획대로 되는지 확인하고 설정을 고쳐야 합니다. 그러려면 실제로 재 봐야 합니다. 지금까지는 무거운 장비를 실은 <b>차가 구석구석을 돌았습니다</b>(drive test). 돈이 많이 들고, 건물 안은 잴 수 없습니다.</p>
+<p><b>MDT</b>는 어차피 돌아다니는 <b>가입자의 단말</b>이 재게 합니다. 무엇을 재고 어떻게 알릴지를 규격으로 정했습니다.</p>
+<ul>
+  <li><b>Release 10</b>: coverage 최적화. 신호가 안 닿는 구멍을 찾습니다.</li>
+  <li><b>Release 11</b>: 약속한 QoS가 나오는지 확인하는 작업이 진행 중이었습니다.</li>
+</ul>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 측정을 바로 보고하지 않고 적어 두는 이유</span>
+<p class="q">Q. 단말이 잰 값을 그때그때 기지국에 보내면 간단할 텐데, 왜 적어 두었다가 나중에 내게 했을까?</p>
+<p>알고 싶은 곳은 <b>신호가 약한 곳</b>입니다. 바로 그런 곳에서는 보고를 보낼 수 없습니다. 게다가 대부분의 단말은 대부분의 시간에 idle입니다. 값을 하나 보내려고 매번 연결을 맺으면 신호와 배터리가 낭비됩니다.</p>
+<p>그래서 MDT는 두 가지로 나뉩니다. 연결 중에는 하던 측정 보고에 위치를 붙여 바로 보냅니다(<b>Immediate MDT</b>). idle일 때는 <b>적어 두었다가</b> 다음에 연결될 때 "적어 둔 것이 있습니다"라고 알리고 한꺼번에 냅니다(<b>Logged MDT</b>).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 206" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">Logged MDT: 걷는 동안 적고, 연결되면 한꺼번에</text>
+<path d="M40 120 C 160 60, 260 150, 380 110 S 560 70, 700 110" fill="none" stroke="#9aa3ad" stroke-width="3" stroke-dasharray="6 5"/>
+<ellipse cx="330" cy="122" rx="90" ry="34" fill="#c0392b" opacity="0.14"/>
+<text x="330" y="172" text-anchor="middle" font-size="11.5" fill="#c0392b">신호가 약한 곳 (여기서는 보낼 수 없음)</text>
+<rect x="95" y="91" width="10" height="10" fill="#2f6fb3"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.10;0.13;1"/></rect>
+<rect x="175" y="94" width="10" height="10" fill="#2f6fb3"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.20;0.23;1"/></rect>
+<rect x="255" y="117" width="10" height="10" fill="#c0392b"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.30;0.33;1"/></rect>
+<rect x="325" y="116" width="10" height="10" fill="#c0392b"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.40;0.43;1"/></rect>
+<rect x="395" y="99" width="10" height="10" fill="#2f6fb3"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.50;0.53;1"/></rect>
+<rect x="475" y="86" width="10" height="10" fill="#2f6fb3"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.60;0.63;1"/></rect>
+<circle cx="40" cy="120" r="8" fill="#7a4bb5"><animate attributeName="cx" dur="9s" repeatCount="indefinite" values="40;100;180;260;330;400;480;620;620" keyTimes="0;0.12;0.22;0.32;0.42;0.52;0.62;0.78;1"/><animate attributeName="cy" dur="9s" repeatCount="indefinite" values="120;96;99;122;121;104;91;90;90" keyTimes="0;0.12;0.22;0.32;0.42;0.52;0.62;0.78;1"/></circle>
+<rect x="640" y="30" width="90" height="40" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="685" y="54.5" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2e8b57">eNB</text>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.1;0.1;1;1" keyTimes="0;0.78;0.84;1"/><line x1="622" y1="82" x2="656" y2="74" stroke="#2e8b57" stroke-width="2"/><polygon points="656,74 647.2,72.0 649.0,79.7" fill="#2e8b57"/><text x="476" y="56" font-weight="700" font-size="12.5" fill="#2e8b57">연결됨: 여섯 개를 한 번에</text></g>
+<text x="20" y="198" font-size="11.5" fill="#5f6670">네모 = 적어 둔 측정값</text>
+</svg>
+<figcaption>움직이는 그림: 보라 점이 단말입니다. 지나간 자리마다 네모(측정값)를 남기고, 연결되면 한꺼번에 보냅니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>가입자의 위치가 붙은 기록을 모으려면 무엇을 먼저 물어봐야 할까요?</li>
+  <li>모두가 다니는 큰길의 값만 쌓이고 정작 구멍은 비어 있다면 어떻게 알 수 있을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: drive test의 비용과 실내를 못 잰다는 점은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=168">p.156</a>에 있습니다. 두 방식과 "측정과 보고의 시점을 떼어 놓아 배터리와 신호 부담을 줄인다"는 원칙은 TS 37.320 §4.1에 있습니다(아래 📜). "약한 곳에서는 보낼 수 없다"는 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 차와 사람 대신 손님의 배터리를</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>돈과 사람</b>. 차로는 건물 안도 못 갑니다</div>
+  <div class="spare"><b>남는 것</b>이미 구석구석 다니는 <b>수많은 단말</b></div>
+  <div class="tech"><b>맞바꾼 방법</b>값을 모아 두었다가 한꺼번에 보냅니다. <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-5">🧭 6.5절 Batching</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>가입자의 <b>배터리와 memory</b>를 쓰고, 위치 정보라는 <b>사생활</b>을 다루게 됩니다. 값의 품질도 단말마다 다릅니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>drive test의 비용</span><div class="g"><i style="--from:90%;--to:25%"></i></div></div>
+  <div class="paid"><span>가입자 단말이 떠안는 일</span><div class="g"><i style="--from:3%;--to:25%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: drive test → MDT. 길이는 예시입니다.</p>
+<p>이름이 "Minimization"인 까닭도 여기에 있습니다. 차를 <b>없애지는</b> 못합니다. 가입자가 없는 곳의 값은 여전히 비어 있기 때문입니다. 손님의 몫이 작아야 하므로 MDT는 되도록 <b>이미 하고 있던 측정</b>을 씁니다.</p>
+<p class="basis"><b>근거</b>: 측정 기록이 선택 기능이고 이미 있는 측정에 기대야 한다는 것은 TS 37.320 §4.1(<a href="../../specs/4G/ts_137320v100400p.pdf#page=8">PDF p.8</a>)에 있습니다. batching으로 읽은 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🚇 일상 비유 — "검사원 대신 승객의 메모"</span>
+<p>예전에는 검사원이 <b>검측차</b>를 타고 전 구간을 돌며 소음과 흔들림을 쟀습니다. 이제는 동의한 승객의 휴대폰이 구간마다 <b>메모</b>를 남깁니다. 터널 안에서는 전화가 안 되니 적어만 두고, 역에 닿으면 <b>한꺼번에 제출</b>합니다(Logged MDT). 역무원과 통화 중인 승객은 바로 말해 줍니다(Immediate MDT).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 130" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="24" y="30" width="170" height="70" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="109" y="61" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c0392b">🚗 검측차</text><text x="109" y="78" text-anchor="middle" font-size="12.5" fill="#23272e">비싸고 실내는 못 감</text>
+<line x1="204" y1="65" x2="270" y2="65" stroke="#5f6670" stroke-width="2"/><polygon points="270,65 261.9,61.1 261.9,68.9" fill="#5f6670"/>
+<rect x="280" y="30" width="210" height="70" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="385" y="61" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">📱 승객의 메모</text><text x="385" y="78" text-anchor="middle" font-size="12.5" fill="#23272e">적었다가 역에서 제출</text>
+<line x1="500" y1="65" x2="566" y2="65" stroke="#5f6670" stroke-width="2"/><polygon points="566,65 557.9,61.1 557.9,68.9" fill="#5f6670"/>
+<rect x="576" y="30" width="160" height="70" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="656" y="61" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2e8b57">🗺️ 구멍 지도</text><text x="656" y="78" text-anchor="middle" font-size="12.5" fill="#23272e">고칠 곳이 보임</text>
+</svg>
+<figcaption>검측차를 없애는 것이 아니라 도는 횟수를 줄입니다.</figcaption>
+</figure>
+</div>
+<div class="block ref"><span class="tag">📚 다른 책과 노트에서 함께 보기</span>
+<ul>
+  <li><b>참고 A</b> <i>LTE Signaling</i>: 4.6.1 The Minimize Drive Test Feature Set(<a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=351">p.333</a>). 단말의 기록에 GPS 좌표가 붙으면 지도 위에 어떻게 그려지는지 보여 줍니다.</li>
+  <li><a class="xlink to-idle" href="../idle/u09-broadcast-paging.html#s6">🌙 Idle 노트 9.6절</a> Logged measurements: 언제 적고 언제 멈추나</li>
+  <li><a href="ch03-rrc.html#s3-9">3장 3.9절</a> Measurement: Immediate MDT가 빌려 쓰는 측정 보고</li>
+</ul>
+</div>
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 37.320 §4.1, §5.1.1 · TS 36.306 §4.3.13.1</span>
+<blockquote class="spec-quote">The time interval for measurement collection and reporting is decoupled in order to limit the impact on the UE battery consumption and network signalling load.
+<span class="cite">— TS 37.320 v10.4.0 §4.1 General · <a href="../../specs/4G/ts_137320v100400p.pdf#page=7">PDF p.7</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> 책은 MDT를 한 덩어리로 소개하지만 spec에는 <b>Logged MDT와 Immediate MDT</b> 둘이 있습니다. Release 10에서 Logged MDT는 <b>idle에서만</b> 됩니다(§3.1 정의, <a href="../../specs/4G/ts_137320v100400p.pdf#page=7">PDF p.7</a>).</p>
+<p><span class="check diff">숫자로 보면</span> 기록을 지원하는 단말은 <b>64 kB 이상</b>의 memory를 둬야 합니다(TS 36.306, <a href="../../specs/4G/ts_136306v101500p.pdf#page=20">PDF p.20</a>). 적는 간격은 1.28초에서 61.44초, 적는 기간은 10분에서 120분 사이에서 고릅니다(TS 36.331, <a href="../../specs/4G/ts_136331v102200p.pdf#page=234">PDF p.234</a>). 5.12초 간격으로 120분이면 7200 ÷ 5.12 ≈ <b>1406개</b>이니, 64 kB라면 하나에 46 byte쯤 쓸 수 있습니다. 나눗셈은 이 노트의 계산입니다.</p>
+<p><span class="check new">더 알기</span> memory가 차거나 기간이 끝나면 적기를 멈추고, 그 뒤 <b>48시간</b> 동안 보관합니다(TS 37.320 §5.1.1.2). 이 64 kB가 지금 AI 학습용 기록까지 나눠 쓰는 자리가 되었습니다. 아래 💡 ③에서 이어집니다.</p>
+</div>
+
+<!-- ============================ 7.8 ============================ -->
+<h2 id="s7-8"><span class="num">7.8</span>eICIC — 큰 cell이 잠깐 조용히</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=168">p.156–157 (Fig 7.5)</a></span>
+<p><b>HetNet</b>은 넓은 macro cell 안에 작은 pico나 femto cell이 겹쳐 있는 망입니다. 모두 같은 주파수를 쓰면 간섭이 심합니다.</p>
+<ul>
+  <li><b>pico의 단말</b>: 옆의 큰 macro가 너무 시끄러워 연결이 끊기기도 합니다.</li>
+  <li><b>macro의 단말</b>: 회원이 아니라서 바로 옆의 femto(CSG cell)에 못 들어가고, 그 신호를 간섭으로만 받습니다. 그 사람에게 그곳은 <b>coverage hole</b>입니다.</li>
+</ul>
+<p>주파수를 따로 주면 풀리지만 주파수는 비쌉니다. 그래서 Release 10은 두 가지 <b>eICIC</b>를 넣었습니다.</p>
+<ul>
+  <li><b>CA-based ICIC</b>: 간섭이 심한 carrier의 배정표(PDCCH)를 간섭이 적은 carrier에서 대신 보냅니다(cross-carrier scheduling).</li>
+  <li><b>Time domain ICIC</b>: 간섭을 일으키는 cell(aggressor)이 정해진 subframe에서 조용히 합니다. 그 subframe을 <b>ABS(Almost Blank Subframe)</b>라 하고, 그때 피해를 보던 cell(victim)이 자기 단말에게 보냅니다.</li>
+</ul>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — "거의" 비운 subframe인 이유</span>
+<p class="q">Q. 조용히 할 거면 완전히 꺼 버리면 될 텐데, 왜 이름부터 "Almost" Blank일까?</p>
+<p>macro에는 <b>옛 단말</b>이 붙어 있습니다. 이들은 매 subframe에서 기준 신호(CRS)를 재고, 정해진 때에 동기 신호와 System Information을 듣습니다. 완전히 꺼 버리면 옛 단말은 "기지국이 사라졌다"고 여깁니다. 그래서 꼭 필요한 것만 남기고 나머지를 비웁니다.</p>
+<p>왜 Release 8의 ICIC로는 모자랐을까요? 주파수로 나누는 방법은 data(PDSCH)에는 통합니다. 그러나 <b>PDCCH는 carrier 전체에 흩뿌려져</b> 있어서 주파수로 피할 수 없습니다. 배정표를 못 읽으면 data도 없습니다. 그래서 <b>시간</b>으로 나누거나(ABS), 배정표를 <b>다른 carrier</b>로 옮깁니다(CA).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 222" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">macro가 쉬는 칸에 pico가 cell 끝의 단말에게 보낸다</text>
+<text x="20" y="66" font-weight="700" font-size="12.5" fill="#c0392b">macro</text>
+<text x="20" y="82" font-size="11" fill="#5f6670">(aggressor)</text>
+<text x="20" y="136" font-weight="700" font-size="12.5" fill="#2f6fb3">pico</text>
+<text x="20" y="152" font-size="11" fill="#5f6670">(victim)</text>
+<rect x="120" y="50" width="54" height="36" rx="3" fill="#c0392b" opacity="0.75"></rect><rect x="120" y="122" width="54" height="36" rx="4" fill="#2f6fb3" opacity="0.55"/><text x="147" y="145" text-anchor="middle" font-size="12" fill="#fff">가까운</text>
+<rect x="180" y="50" width="54" height="36" rx="4" fill="#fff" stroke="#c0392b" stroke-dasharray="4 3"/><rect x="188" y="50" width="4" height="36" fill="#c0392b"/><rect x="214" y="50" width="4" height="36" fill="#c0392b"/><rect x="180" y="122" width="54" height="36" rx="4" fill="#2e8b57"/><text x="207" y="145" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">끝</text>
+<rect x="240" y="50" width="54" height="36" rx="3" fill="#c0392b" opacity="0.75"></rect><rect x="240" y="122" width="54" height="36" rx="4" fill="#2f6fb3" opacity="0.55"/><text x="267" y="145" text-anchor="middle" font-size="12" fill="#fff">가까운</text>
+<rect x="300" y="50" width="54" height="36" rx="4" fill="#fff" stroke="#c0392b" stroke-dasharray="4 3"/><rect x="308" y="50" width="4" height="36" fill="#c0392b"/><rect x="334" y="50" width="4" height="36" fill="#c0392b"/><rect x="300" y="122" width="54" height="36" rx="4" fill="#2e8b57"/><text x="327" y="145" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">끝</text>
+<rect x="360" y="50" width="54" height="36" rx="3" fill="#c0392b" opacity="0.75"></rect><rect x="360" y="122" width="54" height="36" rx="4" fill="#2f6fb3" opacity="0.55"/><text x="387" y="145" text-anchor="middle" font-size="12" fill="#fff">가까운</text>
+<rect x="420" y="50" width="54" height="36" rx="3" fill="#c0392b" opacity="0.75"></rect><rect x="420" y="122" width="54" height="36" rx="4" fill="#2f6fb3" opacity="0.55"/><text x="447" y="145" text-anchor="middle" font-size="12" fill="#fff">가까운</text>
+<rect x="480" y="50" width="54" height="36" rx="4" fill="#fff" stroke="#c0392b" stroke-dasharray="4 3"/><rect x="488" y="50" width="4" height="36" fill="#c0392b"/><rect x="514" y="50" width="4" height="36" fill="#c0392b"/><rect x="480" y="122" width="54" height="36" rx="4" fill="#2e8b57"/><text x="507" y="145" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">끝</text>
+<rect x="540" y="50" width="54" height="36" rx="3" fill="#c0392b" opacity="0.75"></rect><rect x="540" y="122" width="54" height="36" rx="4" fill="#2f6fb3" opacity="0.55"/><text x="567" y="145" text-anchor="middle" font-size="12" fill="#fff">가까운</text>
+<rect x="600" y="50" width="54" height="36" rx="4" fill="#fff" stroke="#c0392b" stroke-dasharray="4 3"/><rect x="608" y="50" width="4" height="36" fill="#c0392b"/><rect x="634" y="50" width="4" height="36" fill="#c0392b"/><rect x="600" y="122" width="54" height="36" rx="4" fill="#2e8b57"/><text x="627" y="145" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">끝</text>
+<rect x="660" y="50" width="54" height="36" rx="3" fill="#c0392b" opacity="0.75"></rect><rect x="660" y="122" width="54" height="36" rx="4" fill="#2f6fb3" opacity="0.55"/><text x="687" y="145" text-anchor="middle" font-size="12" fill="#fff">가까운</text>
+<rect x="117" y="44" width="60" height="122" fill="none" stroke="#23272e" stroke-width="2" rx="6"><animate attributeName="x" dur="10s" repeatCount="indefinite" calcMode="discrete" values="117;177;237;297;357;417;477;537;597;657"/></rect>
+<text x="120" y="186" font-size="11.5" fill="#c0392b">점선 칸 = ABS. 가는 빨간 줄은 그래도 남겨 두는 CRS</text>
+<text x="120" y="206" font-size="11.5" fill="#2e8b57">초록 칸 = 이때만 pico가 cell 끝의 단말에게 보냄</text>
+</svg>
+<figcaption>움직이는 그림: 검은 테두리가 지금 subframe입니다. ABS의 위치와 비율은 예시입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>ABS를 늘리면 pico는 좋아지고 macro는 나빠집니다. 알맞은 비율은 무엇을 보고 정해야 할까요?</li>
+  <li>femto 주인이 낸 전기료로 돌아가는 HeNB에게 "조용히 해 달라"고 누가, 어떻게 말할 수 있을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 두 eICIC와 ABS는 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=169">p.157</a>에 있습니다. 하위 호환을 위해 필요한 신호를 남긴다는 것은 TS 36.300 §16.1.5에 있습니다(아래 📜). PDCCH가 carrier 전체에 흩뿌려져 주파수로 피하기 어렵다는 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — macro의 시간을 떼어 주고 pico를 살린다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>깨끗한 subframe</b>. cell 끝의 단말은 배정표조차 못 읽습니다</div>
+  <div class="spare"><b>남는 것</b>힘센 macro의 <b>시간</b></div>
+  <div class="tech"><b>맞바꾼 방법</b>가장 막힌 곳(victim의 끝 단말)을 위해 macro가 몇 칸을 쉽니다. <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-3">🧭 6.3절 Bottleneck</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>macro의 용량이 <b>쉬는 만큼 줄고</b>, cell끼리 시각을 맞추고 무늬를 주고받아야 합니다. 단말도 "어느 칸에서 재라"는 지시를 따로 받아야 합니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>pico 끝 단말이 쓸 수 있는 칸 (10칸 중)</span><div class="g"><i style="--from:0%;--to:40%"></i></div></div>
+  <div class="paid"><span>macro가 쉬는 칸 (10칸 중)</span><div class="g"><i style="--from:0%;--to:40%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: eICIC 전 → 후. 위 그림의 예(10칸 중 4칸)를 옮긴 것입니다.</p>
+<p>macro가 잃는 한 칸을 그 안의 <b>pico 여러 개가 동시에</b> 얻습니다. 그래서 작은 cell이 많을수록 이득입니다. 작은 cell이 하나도 없으면 macro만 손해입니다.</p>
+<p class="basis"><b>근거</b>: 무늬를 backhaul 신호나 OAM으로 맞춘다는 것, 측정 제한을 단말에 알린다는 것은 TS 36.300 §16.1.5(<a href="../../specs/4G/ts_136300v101200p.pdf#page=122">PDF p.122</a>)에 있습니다. 이득과 손해를 나눈 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🚇 일상 비유 — "큰 역이 안내 방송을 멈추는 1분"</span>
+<p>큰 환승역의 스피커는 우렁찹니다. 바로 옆 작은 역의 안내는 <b>묻혀서</b> 들리지 않습니다. 두 역은 약속합니다. 정해진 몇 분 동안은 큰 역이 <b>안내 방송을 쉬고</b>(ABS), 그때 작은 역이 멀리 선 손님에게 말합니다. 큰 역도 완전히 조용해지지는 않습니다. <b>시계 종소리</b>(CRS, 동기 신호)는 계속 울립니다. 그래야 손님들이 역이 문을 닫았다고 생각하지 않습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 146" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="24" y="24" width="170" height="86" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="109" y="63" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c0392b">큰 역 (macro)</text><text x="109" y="80" text-anchor="middle" font-size="12.5" fill="#23272e">📢 쉼 · 🔔 종은 계속</text>
+<rect x="480" y="44" width="110" height="50" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="535" y="73.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">작은 역 (pico)</text>
+<line x1="474" y1="69" x2="380" y2="69" stroke="#2e8b57" stroke-width="2"/><polygon points="380,69 388.1,72.9 388.1,65.1" fill="#2e8b57"/>
+<text x="350" y="76" text-anchor="middle" font-size="22" fill="#23272e">🙂</text>
+<text x="428" y="58" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">이제 들린다</text>
+<line x1="200" y1="69" x2="320" y2="69" stroke="#9aa3ad" stroke-width="2" stroke-dasharray="5 4"/><polygon points="320,69 311.9,65.1 311.9,72.9" fill="#9aa3ad"/>
+<text x="260" y="58" text-anchor="middle" font-size="11.5" fill="#5f6670">조용한 1분</text>
+<text x="604" y="74" font-size="11.5" fill="#2f6fb3">다른 작은 역도 함께</text>
+<text x="310" y="134" text-anchor="middle" font-size="11.5" fill="#5f6670">큰 역과 작은 역의 경계에 선 손님</text>
+</svg>
+<figcaption>큰 역이 한 번 쉬면 둘레의 작은 역이 모두 덕을 봅니다.</figcaption>
+</figure>
+</div>
+<div class="block ref"><span class="tag">📚 다른 책과 노트에서 함께 보기</span>
+<ul>
+  <li><b>참고 A</b> <i>LTE Signaling</i>: 1.10.4 Inter-Cell Interference Coordination(<a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=115">p.97</a>). macro가 쉬는 subframe에 pico가 범위를 넓히는 그림이 있습니다.</li>
+  <li><b>참고 B</b> <i>4G-LTE Design</i>: 8.4 HetNet and Small Cells(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=553">p.523</a>). macro, micro, femto가 섞인 망의 배치를 다룹니다.</li>
+  <li><b>참고 B</b> <i>4G-LTE Design</i>: 8.5 Inter-Cell Interference Coordination (ICIC)(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=559">p.529</a>). 주파수로 나누는 ICIC부터 설명합니다.</li>
+  <li><a href="ch06-mac.html#s6-4-1">6장 6.4.1절</a> 동적 스케줄링: PDCCH를 못 읽으면 왜 아무것도 못 하나</li>
+  <li><a class="xlink to-idle" href="../idle/u07-reservation-access.html#s3">🌙 Idle 노트 7.3절</a> 가장 센 cell을 못 쓸 때</li>
+</ul>
+</div>
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.300 §16.1.5, §11.1</span>
+<blockquote class="spec-quote">Almost blank subframes are subframes with reduced transmit power (including no transmission) on some physical channels and/or reduced activity. The eNB ensures backwards compatibility towards UEs by transmitting necessary control channels and physical signals as well as System Information.
+<span class="cite">— TS 36.300 v10.12.0 §16.1.5 Inter-cell Interference Coordination · <a href="../../specs/4G/ts_136300v101200p.pdf#page=122">PDF p.122</a></span></blockquote>
+<p><span class="check diff">책보다 정확한 설명</span> 책은 ABS에서 aggressor가 "PDCCH를 쓰지 않는다"고만 적습니다. 원문은 더 넓고 더 느슨합니다. <b>끄지 않고 출력만 줄여도</b> 되고, PDCCH만의 이야기도 아닙니다. 반대로 <b>꼭 필요한 제어 채널</b>과 신호는 ABS에서도 보냅니다.</p>
+<blockquote class="spec-quote">Cross-carrier scheduling does not apply to PCell i.e. PCell is always scheduled via its PDCCH;
+<span class="cite">— TS 36.300 v10.12.0 §11.1 Basic Scheduler Operation · <a href="../../specs/4G/ts_136300v101200p.pdf#page=93">PDF p.93</a></span></blockquote>
+<p><span class="check diff">책에 빠진 조건</span> CA-based ICIC에는 제약이 있습니다. <b>PCell의 배정표는 다른 carrier로 옮길 수 없습니다.</b> 그러니 간섭이 심한 carrier는 SCell이어야 하고, 조용한 carrier가 그 단말의 PCell이어야 합니다(뒤 문장은 이 노트의 풀이입니다).</p>
+<p><span class="check new">더 알기</span> 조용한 칸과 시끄러운 칸의 측정값을 평균 내면 아무 뜻이 없습니다. 그래서 eNB는 "이 칸에서만 재라"는 무늬를 단말에 줍니다. FDD의 무늬는 <b>40 bit</b>, 즉 40 subframe짜리입니다(<code>MeasSubframePattern-r10</code>, <a href="../../specs/4G/ts_136331v102200p.pdf#page=234">PDF p.234</a>).</p>
+</div>
+
+<!-- ============================ 7.9 ============================ -->
+<h2 id="s7-9"><span class="num">7.9</span>Machine Type Communication (MTC) — 로봇 승객이 몰려온다</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=169">p.157–158</a></span>
+<p>기계끼리 주고받는 통신(M2M)이 사람끼리의 통신보다 많아질 것으로 보고, 3GPP는 Release 10에서 <b>MTC</b>라는 이름으로 연구를 시작했습니다. 범위는 세 가지로 좁혔습니다.</p>
+<table>
+  <tr><th>쓰임</th><th>예</th></tr>
+  <tr><td>Smart metering</td><td>전기 사용량을 재서 전력 회사에 보고</td></tr>
+  <tr><td>Road security</td><td>사고가 나면 위치 같은 핵심 정보를 자동으로 알림</td></tr>
+  <tr><td>Consumer electronics</td><td>기기가 스스로 접속해 서비스를 제공</td></tr>
+</table>
+<p>무선 프로토콜에 가장 큰 숙제는 <b>과부하</b>입니다. 수많은 기계가 거의 동시에 RRC 연결을 맺으려 할 수 있기 때문입니다. Release 10은 몰린 접속을 <b>흩는</b> 방법을, Release 11은 기계만 <b>골라 막는</b> 방법을 다룹니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 적게 보내는 기계가 망을 무너뜨리는 이유</span>
+<p class="q">Q. 계량기 하나가 보내는 것은 몇 byte뿐인데, 왜 3GPP는 data 양이 아니라 "접속"을 걱정했을까?</p>
+<p>data가 작아도 <b>접속 절차는 작아지지 않습니다.</b> 몇 byte를 보내려 해도 random access, RRC 연결, 보안, 해제를 모두 거칩니다. 사람의 접속은 제각각 흩어지지만, 기계는 <b>똑같은 프로그램</b>이라 똑같은 시각에 움직입니다. "매시 정각에 보고"라고 적혀 있으면 정말로 모두가 정각에 옵니다. 정전이 끝나 전기가 들어오는 순간도 마찬가지입니다.</p>
+<p>그래서 해법의 실마리도 같은 곳에 있습니다. 계량기는 <b>30분 늦어도 괜찮습니다.</b> 사람과 달리 기다려 줄 수 있으니, 붐빌 때 기계를 먼저 뒤로 물리면 됩니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 214" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">접속을 시도하는 수 (시간에 따라)</text>
+<text x="20" y="44" font-weight="700" font-size="12.5" fill="#c0392b">모두 정각에</text>
+<text x="400" y="44" font-weight="700" font-size="12.5" fill="#2e8b57">기계를 흩었을 때</text>
+<line x1="30" y1="180" x2="340" y2="180" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="30" y1="112" x2="340" y2="112" stroke="#5f6670" stroke-dasharray="5 4"/>
+<text x="34" y="106" font-size="11" fill="#5f6670">망이 받을 수 있는 수</text>
+<rect x="40" y="172" width="22" height="8" rx="2" fill="#2f6fb3"><animate attributeName="height" dur="6s" repeatCount="indefinite" values="0;8;8" keyTimes="0;0.5;1"/><animate attributeName="y" dur="6s" repeatCount="indefinite" values="180;172;172" keyTimes="0;0.5;1"/></rect>
+<rect x="70" y="170" width="22" height="10" rx="2" fill="#2f6fb3"><animate attributeName="height" dur="6s" repeatCount="indefinite" values="0;10;10" keyTimes="0;0.5;1"/><animate attributeName="y" dur="6s" repeatCount="indefinite" values="180;170;170" keyTimes="0;0.5;1"/></rect>
+<rect x="100" y="172" width="22" height="8" rx="2" fill="#2f6fb3"><animate attributeName="height" dur="6s" repeatCount="indefinite" values="0;8;8" keyTimes="0;0.5;1"/><animate attributeName="y" dur="6s" repeatCount="indefinite" values="180;172;172" keyTimes="0;0.5;1"/></rect>
+<rect x="130" y="168" width="22" height="12" rx="2" fill="#2f6fb3"><animate attributeName="height" dur="6s" repeatCount="indefinite" values="0;12;12" keyTimes="0;0.5;1"/><animate attributeName="y" dur="6s" repeatCount="indefinite" values="180;168;168" keyTimes="0;0.5;1"/></rect>
+<rect x="160" y="56" width="22" height="124" rx="2" fill="#c0392b"><animate attributeName="height" dur="6s" repeatCount="indefinite" values="0;124;124" keyTimes="0;0.5;1"/><animate attributeName="y" dur="6s" repeatCount="indefinite" values="180;56;56" keyTimes="0;0.5;1"/></rect>
+<rect x="190" y="160" width="22" height="20" rx="2" fill="#2f6fb3"><animate attributeName="height" dur="6s" repeatCount="indefinite" values="0;20;20" keyTimes="0;0.5;1"/><animate attributeName="y" dur="6s" repeatCount="indefinite" values="180;160;160" keyTimes="0;0.5;1"/></rect>
+<rect x="220" y="170" width="22" height="10" rx="2" fill="#2f6fb3"><animate attributeName="height" dur="6s" repeatCount="indefinite" values="0;10;10" keyTimes="0;0.5;1"/><animate attributeName="y" dur="6s" repeatCount="indefinite" values="180;170;170" keyTimes="0;0.5;1"/></rect>
+<rect x="250" y="172" width="22" height="8" rx="2" fill="#2f6fb3"><animate attributeName="height" dur="6s" repeatCount="indefinite" values="0;8;8" keyTimes="0;0.5;1"/><animate attributeName="y" dur="6s" repeatCount="indefinite" values="180;172;172" keyTimes="0;0.5;1"/></rect>
+<rect x="280" y="170" width="22" height="10" rx="2" fill="#2f6fb3"><animate attributeName="height" dur="6s" repeatCount="indefinite" values="0;10;10" keyTimes="0;0.5;1"/><animate attributeName="y" dur="6s" repeatCount="indefinite" values="180;170;170" keyTimes="0;0.5;1"/></rect>
+<rect x="310" y="172" width="22" height="8" rx="2" fill="#2f6fb3"><animate attributeName="height" dur="6s" repeatCount="indefinite" values="0;8;8" keyTimes="0;0.5;1"/><animate attributeName="y" dur="6s" repeatCount="indefinite" values="180;172;172" keyTimes="0;0.5;1"/></rect>
+<line x1="410" y1="180" x2="720" y2="180" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="410" y1="112" x2="720" y2="112" stroke="#5f6670" stroke-dasharray="5 4"/>
+<text x="414" y="106" font-size="11" fill="#5f6670">망이 받을 수 있는 수</text>
+<rect x="420" y="150" width="22" height="30" rx="2" fill="#2f6fb3"><animate attributeName="height" dur="6s" repeatCount="indefinite" values="0;30;30" keyTimes="0;0.5;1"/><animate attributeName="y" dur="6s" repeatCount="indefinite" values="180;150;150" keyTimes="0;0.5;1"/></rect>
+<rect x="450" y="136" width="22" height="44" rx="2" fill="#2f6fb3"><animate attributeName="height" dur="6s" repeatCount="indefinite" values="0;44;44" keyTimes="0;0.5;1"/><animate attributeName="y" dur="6s" repeatCount="indefinite" values="180;136;136" keyTimes="0;0.5;1"/></rect>
+<rect x="480" y="130" width="22" height="50" rx="2" fill="#2f6fb3"><animate attributeName="height" dur="6s" repeatCount="indefinite" values="0;50;50" keyTimes="0;0.5;1"/><animate attributeName="y" dur="6s" repeatCount="indefinite" values="180;130;130" keyTimes="0;0.5;1"/></rect>
+<rect x="510" y="134" width="22" height="46" rx="2" fill="#2f6fb3"><animate attributeName="height" dur="6s" repeatCount="indefinite" values="0;46;46" keyTimes="0;0.5;1"/><animate attributeName="y" dur="6s" repeatCount="indefinite" values="180;134;134" keyTimes="0;0.5;1"/></rect>
+<rect x="540" y="128" width="22" height="52" rx="2" fill="#2f6fb3"><animate attributeName="height" dur="6s" repeatCount="indefinite" values="0;52;52" keyTimes="0;0.5;1"/><animate attributeName="y" dur="6s" repeatCount="indefinite" values="180;128;128" keyTimes="0;0.5;1"/></rect>
+<rect x="570" y="136" width="22" height="44" rx="2" fill="#2f6fb3"><animate attributeName="height" dur="6s" repeatCount="indefinite" values="0;44;44" keyTimes="0;0.5;1"/><animate attributeName="y" dur="6s" repeatCount="indefinite" values="180;136;136" keyTimes="0;0.5;1"/></rect>
+<rect x="600" y="130" width="22" height="50" rx="2" fill="#2f6fb3"><animate attributeName="height" dur="6s" repeatCount="indefinite" values="0;50;50" keyTimes="0;0.5;1"/><animate attributeName="y" dur="6s" repeatCount="indefinite" values="180;130;130" keyTimes="0;0.5;1"/></rect>
+<rect x="630" y="138" width="22" height="42" rx="2" fill="#2f6fb3"><animate attributeName="height" dur="6s" repeatCount="indefinite" values="0;42;42" keyTimes="0;0.5;1"/><animate attributeName="y" dur="6s" repeatCount="indefinite" values="180;138;138" keyTimes="0;0.5;1"/></rect>
+<rect x="660" y="144" width="22" height="36" rx="2" fill="#2f6fb3"><animate attributeName="height" dur="6s" repeatCount="indefinite" values="0;36;36" keyTimes="0;0.5;1"/><animate attributeName="y" dur="6s" repeatCount="indefinite" values="180;144;144" keyTimes="0;0.5;1"/></rect>
+<rect x="690" y="150" width="22" height="30" rx="2" fill="#2f6fb3"><animate attributeName="height" dur="6s" repeatCount="indefinite" values="0;30;30" keyTimes="0;0.5;1"/><animate attributeName="y" dur="6s" repeatCount="indefinite" values="180;150;150" keyTimes="0;0.5;1"/></rect>
+<text x="192" y="202" text-anchor="middle" font-size="11.5" fill="#5f6670">정각</text>
+<text x="420" y="202" font-size="11.5" fill="#2e8b57">조금 늦어도 되는 기계를 뒤로</text>
+</svg>
+<figcaption>움직이는 그림: 왼쪽은 정각에 한계를 넘고, 오른쪽은 흩어져서 한계 아래에 머뭅니다. 막대 높이는 예시입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>기계들이 실패한 뒤 똑같은 시간을 기다렸다가 다시 시도하면 무슨 일이 생길까요?</li>
+  <li>화재 경보기도 기계입니다. "기계는 늦어도 된다"가 틀리는 경우를 망은 어떻게 알 수 있을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 동시 접속이 가장 큰 숙제라는 것은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=170">p.158</a>에 있습니다. 정시에 맞춰 보내는 앱과 정전 뒤에 한꺼번에 살아나는 계량기의 예는 TS 22.368 Annex A에 있습니다. "접속 절차는 작아지지 않는다"는 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 기계의 참을성으로 망의 여유를 산다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>짧은 순간의 <b>접속 처리 능력</b> (random access, RRC, 코어의 신호)</div>
+  <div class="spare"><b>남는 것</b>급하지 않은 기계의 <b>시간</b></div>
+  <div class="tech"><b>맞바꾼 방법</b>붐빌 때 기계를 뒤로 물려 시각을 흩습니다. <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-9">🧭 6.9절 Randomization</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>기계의 <b>지연</b>이 늘고, 어느 단말이 "기다려도 되는가"를 미리 정해 줘야 합니다. 잘못 정하면 급한 기계까지 막힙니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>정각에 몰리는 접속</span><div class="g"><i style="--from:95%;--to:40%"></i></div></div>
+  <div class="paid"><span>기계가 기다리는 시간</span><div class="g"><i style="--from:3%;--to:60%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 막지 않을 때 → 흩을 때. 길이는 예시입니다.</p>
+<p>흩는 것과 막는 것은 다릅니다. Release 10의 긴 대기 시간은 <b>이미 들어온</b> 접속을 돌려보냅니다. Release 11의 EAB는 <b>들어오기 전에</b> 방송으로 막습니다. 앞의 것은 random access 자원을 이미 쓴 뒤라서, 정말 붐빌 때는 뒤의 것이 필요합니다.</p>
+<p class="basis"><b>근거</b>: extendedWaitTime이 RRC Connection Reject와 Release에 실린다는 것은 TS 36.331(<a href="../../specs/4G/ts_136331v102200p.pdf#page=134">PDF p.134</a>)에, EAB가 방송으로 알려진다는 것은 TS 22.011 §4.3.4(<a href="../../specs/all_generations/ts_122011v100400p.pdf#page=19">PDF p.19</a>)에 있습니다. 둘의 차이를 견준 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🚇 일상 비유 — "정각에 몰리는 택배 로봇"</span>
+<p>택배 회사가 로봇 만 대를 지하철에 태웁니다. 로봇마다 짐은 편지 한 통뿐입니다. 문제는 모두 <b>정각에 개찰구로</b> 온다는 것입니다. 편지는 가벼워도 개찰구를 지나는 시간은 사람과 같습니다. 역은 두 가지로 대응합니다. 개찰구까지 온 로봇에게 <b>"30분 뒤에 오세요"</b>라는 표를 주거나(extendedWaitTime), 아예 입구 전광판에 <b>"지금은 로봇 출입 금지"</b>를 띄웁니다(EAB). 출근하는 사람은 그대로 지나갑니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 150" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="90" y="62" text-anchor="middle" font-size="22" fill="#23272e">🤖🤖🤖</text>
+<text x="90" y="92" text-anchor="middle" font-size="22" fill="#23272e">🤖🤖🤖</text>
+<rect x="200" y="34" width="150" height="66" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="275" y="63" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c0392b">입구 전광판 (EAB)</text><text x="275" y="80" text-anchor="middle" font-size="12.5" fill="#23272e">로봇은 나중에</text>
+<line x1="146" y1="66" x2="194" y2="66" stroke="#c0392b" stroke-width="2"/><polygon points="194,66 185.9,62.1 185.9,69.9" fill="#c0392b"/>
+<rect x="440" y="34" width="150" height="66" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="515" y="63" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c27a12">개찰구 (RRC)</text><text x="515" y="80" text-anchor="middle" font-size="12.5" fill="#23272e">30분 뒤에 오세요</text>
+<line x1="356" y1="66" x2="434" y2="66" stroke="#c27a12" stroke-width="2" stroke-dasharray="5 4"/><polygon points="434,66 425.9,62.1 425.9,69.9" fill="#c27a12"/>
+<text x="396" y="56" text-anchor="middle" font-size="11" fill="#5f6670">통과하면</text>
+<line x1="596" y1="66" x2="660" y2="66" stroke="#2e8b57" stroke-width="2"/><polygon points="660,66 651.9,62.1 651.9,69.9" fill="#2e8b57"/>
+<text x="700" y="74" text-anchor="middle" font-size="26" fill="#23272e">🚇</text>
+<text x="200" y="128" font-size="11.5" fill="#c0392b">Release 11: 들어오기 전에</text>
+<text x="440" y="128" font-size="11.5" fill="#c27a12">Release 10: 들어온 뒤에</text>
+</svg>
+<figcaption>앞에서 막을수록 개찰구가 덜 붐빕니다.</figcaption>
+</figure>
+</div>
+<div class="block ref"><span class="tag">📚 다른 책과 노트에서 함께 보기</span>
+<ul>
+  <li><b>참고 C</b> <i>Mobile Network Engineering</i>: 13장의 5G use case(<a href="../../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=339">p.319</a>). 기계 통신이 5G에서 massive와 critical 둘로 갈라진 모습을 설명합니다.</li>
+  <li><b>참고 D</b> <i>LTE Security</i>: 15.2.1 3GPP System Improvements for MTC(<a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=313">p.301</a>). 3GPP가 쓰임에서 요구사항을 뽑아 간 순서를 따라갑니다.</li>
+  <li><a class="xlink to-security" href="../security/ch15-mtc.html#s15-0">🔐 보안 노트 15.0절</a> 사람이 없는 단말, <a href="ch06-mac.html#s6-9">6장 6.9절</a> Random Access, <a class="xlink to-idle" href="../idle/u07-reservation-access.html#s4">🌙 Idle 노트 7.4절</a> Access control</li>
+</ul>
+</div>
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 22.368 §7.1.1 · TS 22.011 §4.3.4 · TS 36.331</span>
+<blockquote class="spec-quote">The network shall provide a mechanism to reduce peaks in the data and signalling traffic resulting from very large numbers of MTC Devices (almost) simultaneously attempting data and/or signalling interactions.
+<span class="cite">— TS 22.368 v10.5.0 §7.1.1 General · <a href="../../specs/4G/ts_122368v100500p.pdf#page=9">PDF p.9</a></span></blockquote>
+<p><span class="check ok">일치</span> 책이 말한 "가장 큰 숙제는 과부하"가 MTC 공통 요구사항의 <b>첫 줄</b>입니다.</p>
+<p><span class="check diff">책에 빠진 디테일</span> Release 10의 "흩는 방법"은 이렇게 생겼습니다. 단말이 연결 이유를 <code>delayTolerantAccess</code>(늦어도 됨)라고 적습니다. 망은 거절하거나 해제하면서 <code>extendedWaitTime</code>을 1~1800초, 즉 <b>최대 30분</b>까지 줍니다(TS 36.331, <a href="../../specs/4G/ts_136331v102200p.pdf#page=138">PDF p.138</a>과 <a href="../../specs/4G/ts_136331v102200p.pdf#page=134">PDF p.134</a>).</p>
+<blockquote class="spec-quote">NOTE: In this Release of the specification, EAB is not supported in UTRAN and E-UTRAN.
+<span class="cite">— TS 22.011 v10.4.0 §4.3.4 Extended Access Barring · <a href="../../specs/all_generations/ts_122011v100400p.pdf#page=19">PDF p.19</a></span></blockquote>
+<p><span class="check ok">일치</span> 책의 "기계를 골라 막는 일은 Release 11에서 진행 중"과 맞습니다. EAB라는 이름은 Release 10 요구사항에 이미 있지만 LTE에서는 아직 쓸 수 없었고, <b>Release 11</b>에서 SIB14로 들어왔습니다.</p>
+<p><span class="check new">더 알기</span> SIB14의 <code>eab-BarringBitmap</code>은 10 bit입니다. 단말은 자기 access class(0~9)에 해당하는 bit를 봅니다(<a href="../../specs/4G/ts_136331v190400p.pdf#page=527">PDF p.527</a>). 절반만 막았다가 번갈아 열면 접속을 둘로 흩을 수 있습니다(마지막 문장은 이 노트의 풀이). 5G에서는 기능을 줄인 값싼 단말 RedCap(TS 38.300 §16.13, <a href="../../specs/5G/ts_138300v190400p.pdf#page=233">PDF p.233</a>)과, 전파로 에너지를 모아 쓰는 Ambient IoT(§16.23, <a href="../../specs/5G/ts_138300v190400p.pdf#page=263">PDF p.263</a>)로 이어집니다.</p>
+</div>
+
+<!-- ============================ ＋ ============================ -->
+<h2 id="gen"><span class="num">＋</span>그 기능들은 지금 — 2012년의 예고편을 다시 보기</h2>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — 아홉 기능의 4G → 5G</span>
+<table>
+  <tr><th>기능</th><th>4G에서 풀려던 불편</th><th>5G (TS 38.300 v19)</th></tr>
+  <tr><td><b>VoLTE</b></td><td>회선망이 없음</td><td>NR 위의 IMS 음성, 안 되면 <b>LTE로 내려가기</b>(EPS fallback) · <a href="../../specs/5G/ts_138300v190400p.pdf#page=171">PDF p.171</a></td></tr>
+  <tr><td><b>HeNB / CSG</b></td><td>실내 coverage, 회원제</td><td><b>CAG</b>(Closed Access Group) · <a href="../../specs/5G/ts_138300v190400p.pdf#page=24">PDF p.24</a></td></tr>
+  <tr><td><b>PWS</b></td><td>모두에게 빨리</td><td>ETWS와 CMAS의 틀을 이어받음. KPAS, EU-Alert 포함 · <a href="../../specs/5G/ts_138300v190400p.pdf#page=179">PDF p.179</a></td></tr>
+  <tr><td><b>MBMS</b></td><td>같은 방송을 한 번에</td><td><b>MBS</b>. 연결된 단말에는 HARQ도 가능 · <a href="../../specs/5G/ts_138300v190400p.pdf#page=197">PDF p.197</a></td></tr>
+  <tr><td><b>CA</b></td><td>조각난 주파수</td><td>serving cell을 32개까지 정의 · <a href="../../specs/5G/ts_138331v190400p.pdf#page=1657">PDF p.1657</a></td></tr>
+  <tr><td><b>Relay</b></td><td>선 없는 기지국</td><td><b>IAB</b>: multi-hop 가능, 움직이는 mobile IAB · <a href="../../specs/5G/ts_138300v190400p.pdf#page=35">PDF p.35</a></td></tr>
+  <tr><td><b>MDT</b></td><td>측정 차의 비용</td><td>logged measurement를 이어받고, 기록은 AI 학습용까지 넓어짐 · <a href="../../specs/5G/ts_138331v190400p.pdf#page=319">PDF p.319</a></td></tr>
+  <tr><td><b>eICIC</b></td><td>macro와 pico의 간섭</td><td>TS 38.300 본문에는 "almost blank"라는 말이 나오지 않음. 대신 쓰는 방법은 15장에서 확인</td></tr>
+  <tr><td><b>MTC</b></td><td>기계의 동시 접속</td><td>RedCap · <a href="../../specs/5G/ts_138300v190400p.pdf#page=233">PDF p.233</a>, Ambient IoT · <a href="../../specs/5G/ts_138300v190400p.pdf#page=263">PDF p.263</a></td></tr>
+</table>
+<blockquote class="spec-quote">Backhauling can occur via a single or via multiple hops.
+<span class="cite">— TS 38.300 v19.4.0 §4.7.1 General (IAB) · <a href="../../specs/5G/ts_138300v190400p.pdf#page=35">PDF p.35</a></span></blockquote>
+<p>이름은 많이 바뀌었지만 <b>풀려던 불편은 거의 그대로</b>입니다. 그래서 2부의 장을 공부할 때는 절차를 외우기보다 "이 불편을 5G는 어떻게 다시 풀었나"를 함께 보면 오래 남습니다.</p>
+</div>
+
+<!-- ============================ ✔ ============================ -->
+<h2 id="summary"><span class="num">✔</span>핵심 정리 · 셀프 퀴즈</h2>
+
+<div class="key">
+  <b class="t">7장을 한 문단으로</b>
+  Release 8은 기본을 먼저 끝냈고, 빠진 것은 뒤에 얹었습니다. 회선망이 없으니 전화는 <b>IMS VoIP</b>로 하되 당분간 <b>CSFB</b>(통화 전에 옮김)와 <b>SRVCC</b>(통화 중에 옮김)로 버팁니다. 실내는 <b>HeNB</b>와 회원제 <b>CSG</b>가, 재난 문자는 방송으로 보내는 <b>PWS</b>가, 이동 TV는 여러 cell이 같은 순간에 쏘는 <b>MBMS</b>가 맡습니다. Release 10은 4G의 요구를 채우려고 주파수 조각을 묶고(<b>CA</b>: PCell 1 + SCell 최대 4), 선 없는 기지국을 세우고(<b>Relay</b>), 가입자의 단말로 재고(<b>MDT</b>), macro를 잠깐 쉬게 하고(<b>eICIC</b>의 ABS), 기계의 접속을 흩습니다(<b>MTC</b>). 모두 <b>먼저 팔린 단말이 계속 돌아가야 한다</b>는 조건 아래에서 만들었습니다.
+</div>
+
+<details class="quiz"><summary>Q1. IMS가 없는 통신사가 LTE를 열었다. CSFB와 SRVCC 가운데 무엇을 쓸 수 있나? 어떤 조건이 더 필요한가?</summary>
+<b>CSFB</b>만 쓸 수 있습니다. SRVCC는 통화가 IMS에 묶여 있어야 합니다(TS 23.216 §4.2.2). CSFB에도 조건이 있습니다. 그 자리에 2G나 3G coverage가 <b>겹쳐</b> 있어야 합니다(TS 23.272 §4.1).</details>
+<details class="quiz"><summary>Q2. 지진 경보가 4초 안에 와야 한다는 요구는 ETWS의 어느 부분에 걸리나? 언제부터 재나?</summary>
+<b>primary notification</b>에만 걸립니다. 자세한 내용인 secondary에는 시간 숫자가 없습니다. 통신사가 경보를 <b>받은 때부터</b> 잽니다(TS 22.168 §5.3).</details>
+<details class="quiz"><summary>Q3. MBMS counting 결과가 0명이었다. 그 방송을 듣는 사람이 정말 없다고 해도 되나?</summary>
+<b>안 됩니다.</b> counting은 RRC_CONNECTED인 단말만 셉니다(TS 36.331 §5.8.4.1). idle로 듣는 단말은 빠져 있습니다.</details>
+<details class="quiz"><summary>Q4. PCell을 바꾸는 일과 SCell을 바꾸는 일은 어떻게 다른가?</summary>
+SCell은 RRC 재구성으로 붙이고 뗍니다. PCell은 <b>handover</b>로만 바꿀 수 있고, key가 바뀌고 RACH도 합니다(TS 36.300 §7.5). 대표가 하나라서 대표를 바꾸는 값이 큽니다.</details>
+<details class="quiz"><summary>Q5. RN(relay)을 지하철 안에 달아 승객과 함께 움직이게 할 수 있나? 5G라면?</summary>
+LTE에서는 <b>안 됩니다</b>. "Inter-cell handover of the RN is not supported"라서 DeNB를 옮겨 탈 수 없고, Release 19에도 그대로입니다(TS 36.300 §4.7.1). 5G에는 <b>mobile IAB</b>가 있습니다(TS 38.300 §4.7.5).</details>
+<details class="quiz"><summary>Q6. ABS 동안 macro는 정말 아무것도 보내지 않나?</summary>
+<b>아닙니다.</b> 옛 단말을 위해 꼭 필요한 제어 채널과 물리 신호, System Information은 보냅니다. 나머지도 끄지 않고 출력만 줄여도 됩니다(TS 36.300 §16.1.5). 그래서 이름에 "Almost"가 붙었습니다.</details>
+<details class="quiz"><summary>Q7. Logged MDT를 5.12초 간격, 120분으로 설정했다. 기록은 몇 개이고, 64 kB라면 하나에 몇 byte까지 쓸 수 있나?</summary>
+120분 = 7200초이고 7200 ÷ 5.12 ≈ <b>1406개</b>입니다. 64 kB를 65,536 byte로 보면 하나에 약 <b>46 byte</b>입니다. 이웃 cell과 위치까지 적으면 빠듯해집니다.</details>
+
+<!-- ==== patent ideas (add-patent-ideas.mjs) ==== -->
+<h2 id="patent"><span class="num">💡</span>특허로 파고들 만한 도메인</h2>
+<p>이 장에서 배운 것이 지금 어디서 다시 설계되고 있는지, 4곳을 골랐습니다. 2026년 12월 17일에 3GPP 회의 문서와 논문을 읽고 정리했습니다. 제목을 누르면 펼쳐집니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 256" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="68" y="28" text-anchor="middle" font-size="12" fill="#5f6670">배운 절</text>
+  <text x="470" y="28" text-anchor="middle" font-size="12" fill="#5f6670">지금 열려 있는 문제</text>
+  <rect x="20" y="46" width="96" height="32" rx="8" fill="#ffffff" stroke="#2f6fb3"/><text x="68" y="67" text-anchor="middle" font-weight="700" fill="#2f6fb3">7.5절</text>
+  <line x1="116" y1="62" x2="196" y2="62" stroke="#2f6fb3" stroke-width="2" stroke-dasharray="4 4"/>
+  <circle cx="116" cy="62" r="5" fill="#2f6fb3"><animate attributeName="cx" dur="3s" begin="0.0s" repeatCount="indefinite" values="116;196;196" keyTimes="0;0.6;1"/></circle>
+  <rect x="200" y="46" width="540" height="32" rx="8" fill="#f7f7f4" stroke="#2f6fb3"/><text x="214" y="67" fill="#23272e">① PCell이 죽어도 연결은 살리기 — 대표 cell 바꾸기</text>
+  <rect x="20" y="92" width="96" height="32" rx="8" fill="#ffffff" stroke="#2e8b57"/><text x="68" y="113" text-anchor="middle" font-weight="700" fill="#2e8b57">7.3절</text>
+  <line x1="116" y1="108" x2="196" y2="108" stroke="#2e8b57" stroke-width="2" stroke-dasharray="4 4"/>
+  <circle cx="116" cy="108" r="5" fill="#2e8b57"><animate attributeName="cx" dur="3s" begin="0.5s" repeatCount="indefinite" values="116;196;196" keyTimes="0;0.6;1"/></circle>
+  <rect x="200" y="92" width="540" height="32" rx="8" fill="#f7f7f4" stroke="#2e8b57"/><text x="214" y="113" fill="#23272e">② 위성으로 거는 긴급 전화 — 들어가도 되는 cell 고르기</text>
+  <rect x="20" y="138" width="96" height="32" rx="8" fill="#ffffff" stroke="#c27a12"/><text x="68" y="159" text-anchor="middle" font-weight="700" fill="#c27a12">7.7절</text>
+  <line x1="116" y1="154" x2="196" y2="154" stroke="#c27a12" stroke-width="2" stroke-dasharray="4 4"/>
+  <circle cx="116" cy="154" r="5" fill="#c27a12"><animate attributeName="cx" dur="3s" begin="1.0s" repeatCount="indefinite" values="116;196;196" keyTimes="0;0.6;1"/></circle>
+  <rect x="200" y="138" width="540" height="32" rx="8" fill="#f7f7f4" stroke="#c27a12"/><text x="214" y="159" fill="#23272e">③ 단말의 기록장 나눠 쓰기 — MDT에서 AI 학습용까지</text>
+  <rect x="20" y="184" width="96" height="32" rx="8" fill="#ffffff" stroke="#7a4bb5"/><text x="68" y="205" text-anchor="middle" font-weight="700" fill="#7a4bb5">7.9절</text>
+  <line x1="116" y1="200" x2="196" y2="200" stroke="#7a4bb5" stroke-width="2" stroke-dasharray="4 4"/>
+  <circle cx="116" cy="200" r="5" fill="#7a4bb5"><animate attributeName="cx" dur="3s" begin="1.5s" repeatCount="indefinite" values="116;196;196" keyTimes="0;0.6;1"/></circle>
+  <rect x="200" y="184" width="540" height="32" rx="8" fill="#f7f7f4" stroke="#7a4bb5"/><text x="214" y="205" fill="#23272e">④ 전지 없는 기기의 차례 — 듣느라 에너지를 못 모으는 문제</text>
+</svg>
+<figcaption>7장에서 배운 것이 어느 문제로 이어지는지</figcaption>
+</figure>
+<div class="block idea warn" id="patent-rule"><span class="tag">💡 시작하기 전에 — 내 아이디어는 여기에 적지 않습니다</span>
+<p><b>출원하기 전에 공개하면 특허를 못 받을 수 있습니다.</b> 이 페이지는 인터넷에 공개되어 있습니다. 그래서 여기에는 이미 공개된 사실과 질문만 있고, 해결책은 일부러 쓰지 않았습니다. 떠오른 답은 공개되지 않는 곳에 날짜와 함께 적어 두세요. 공개한 뒤에도 일정 기간 봐주는 제도가 있는 나라가 있지만(한국은 12개월), 예외가 매우 좁은 곳도 있어 기대지 않는 편이 안전합니다.</p>
+<p><b>회사에 다닌다면 직무발명인지 먼저 확인하세요.</b> 하는 일과 관련된 발명은 회사에 먼저 알려야 할 수 있습니다. 자세한 것은 회사의 특허 담당자나 변리사에게 물어보는 것이 맞습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 190" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <line x1="40" y1="92" x2="730" y2="92" stroke="#9aa1ab" stroke-width="2"/>
+  <rect x="40" y="76" width="300" height="32" rx="8" fill="#fdf3e3" stroke="#c27a12"/>
+  <text x="190" y="97" text-anchor="middle" font-weight="700" fill="#9a5b06">RAN2의 6G 연구 (Rel-20)</text>
+  <rect x="350" y="76" width="290" height="32" rx="8" fill="#eef4fb" stroke="#2f6fb3"/>
+  <text x="495" y="97" text-anchor="middle" font-weight="700" fill="#2f6fb3">6G 규격 작성 (Rel-21)</text>
+  <text x="40" y="130" font-size="12" fill="#5f6670">2025 4분기</text>
+  <text x="340" y="130" text-anchor="middle" font-size="12" fill="#5f6670">2027-06 연구 끝</text>
+  <text x="640" y="130" text-anchor="middle" font-size="12" fill="#5f6670">2028-12 Stage-3 동결</text>
+  <line x1="246" y1="46" x2="246" y2="112" stroke="#c0392b" stroke-width="2" stroke-dasharray="5 4"/>
+  <text x="246" y="38" text-anchor="middle" font-weight="700" fill="#c0392b">지금 (2026-12)</text>
+  <circle cx="40" cy="66" r="5" fill="#c0392b"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="40;246;246" keyTimes="0;0.6;1"/></circle>
+  <text x="380" y="168" text-anchor="middle" font-size="12.5" fill="#23272e">질문은 정해졌는데 답은 안 정해진 때입니다. FFS(For Further Study)라고 적힌 곳이 그 자리입니다</text>
+</svg>
+<figcaption>막대의 시작과 끝은 3GPP Highlights 13호(2026-12)의 일정입니다.</figcaption>
+</figure>
+<p><b>한 도메인을 파는 다섯 걸음</b></p>
+<ol class="dig">
+  <li><b>지금 방식을 그립니다.</b> 신호가 오가는 순서를 그림 한 장으로 그립니다.</li>
+  <li><b>막히는 순간을 한 문장으로 적습니다.</b> "언제, 누가, 무엇을 몰라서, 얼마나 손해인가"가 들어가야 합니다.</li>
+  <li><b>회의 문서의 FFS를 봅니다.</b> 이미 합의된 것과 제출된 제안은 선행기술입니다. 남은 빈칸만 봅니다.</li>
+  <li><b>선행 특허를 찾습니다.</b> <a href="https://patents.google.com/" target="_blank" rel="noopener">Google Patents</a>와 <a href="https://www.kipris.or.kr/" target="_blank" rel="noopener">KIPRIS</a>에서 검색어와 분류 번호를 함께 씁니다. 가장 가까운 세 건과의 차이를 표로 만듭니다.</li>
+  <li><b>차이를 숫자로 보입니다.</b> 작은 계산이나 simulation으로 좋아지는 조건과 나빠지는 조건을 모두 적습니다.</li>
+</ol>
+<p class="basis"><b>근거</b>: 일정은 <a href="https://www.3gpp.org/ftp/Information/Highlights/3GPP_Highlights_Issue_13_WEB_Single.pdf" target="_blank" rel="noopener">3GPP Highlights 13호 (2026-12)</a>. 회의 문서는 대부분 초안이라 다음 회의에서 바뀔 수 있습니다. 어느 도메인을 고를지, "먼저 추천" 표시, "알아볼 수 있나"의 높고 낮음은 <b>이 노트의 판단</b>입니다. 선행 특허가 있는지는 조사하지 않았습니다. 분류 번호도 검색의 출발점일 뿐입니다.</p>
+</div>
+
+<div class="block idea" id="idea-1"><span class="tag">💡 ① PCell이 죽어도 연결은 살리기 — 대표 cell 바꾸기 <span class="pick">먼저 추천</span></span>
+<div class="swap three">
+  <div class="spare"><b>지금까지의 방식</b>CA만 쓰는 단말은 PCell에 RLF가 나면 늘 RRC 재설정을 합니다</div>
+  <div class="lack"><b>막히는 곳</b>SCell이 멀쩡해도 모두 버리고 다시 시작합니다</div>
+  <div class="tech"><b>열린 질문</b>어떤 cell이면 "아직 쓸 만하다"고 할까?</div>
+</div>
+<p><b>지금 무엇을 하고 있나.</b> RAN2는 5G에서 <b>PCell의 RLF가 늘 재설정을 부르는 것</b>을 단점으로 꼽았습니다. 6G에서는 쓸 만한 cell(operating cell)이 하나라도 있으면 재설정을 서두르지 않고, <b>남은 cell로 실패를 알리는</b> 방향입니다. handover 없이 대표 역할만 바꾸는 것도 다룹니다. 언제 알릴지(T310이 시작될 때인지 끝난 뒤인지), random access가 실패했을 때도 같은지, 새 PCell의 System Information을 어떻게 줄지는 토론 중입니다.</p>
+<p><b>더 파고들 질문</b></p>
+<ul class="think"><li>남은 cell에 uplink가 없다면 실패를 어떻게 알릴까?</li><li>단말이 바꿨다고 믿는 대표와 망이 믿는 대표가 어긋나면 어떻게 될까?</li><li>key를 바꾸지 않고 대표만 바꾸면 보안 입력에서 무엇을 다시 봐야 할까?</li></ul>
+<p><b>깊이 파는 순서</b></p>
+<ol class="dig">
+  <li>이 장의 <a href="#s7-5">7.5절</a>을 다시 읽습니다.</li>
+  <li>spec을 읽습니다: <a href="../../specs/4G/ts_136300v101200p.pdf#page=58">TS 36.300 §7.5 Carrier Aggregation (PDF p.58)</a>, <a href="../../specs/5G/ts_138331v190400p.pdf#page=209">TS 38.331 §5.3.10.3 RLF 판정 (PDF p.209)</a>, <a href="../../specs/5G/ts_138331v190400p.pdf#page=190">TS 38.331 §5.3.7.2 재설정 시작 조건 (PDF p.190)</a></li>
+  <li>손으로 해 봅니다: PCell 하나와 SCell 둘인 단말에서 PCell만 끊겼을 때의 신호 순서를 5G 방식으로 그리고, data가 멈춘 구간을 표시합니다.</li>
+  <li>선행 특허를 찾습니다. 검색어 <code>PCell failure, carrier aggregation, RRC re-establishment, fast PCell switch</code>, 분류 <code>H04W 76/19, H04W 36/00</code></li>
+</ol>
+<p><b>남이 썼을 때 알아볼 수 있나:</b> 높음. 실패 보고와 대표 변경이 공중의 신호로 보입니다.</p>
+<p class="basis"><b>근거</b>: <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23135bis%5D/%5BPOST135bis%5D%5B027%5D%5B6G%20CP%5D%20CA%20%28Mediatek%29" target="_blank" rel="noopener">RAN2#135bis CA 토론</a> · <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23136%5D/%5BPost136%5D%5B024%5D%5BCA%5D%20Pcell%20failure%20handling%20%28MediaTek%29" target="_blank" rel="noopener">RAN2#136 PCell 실패 처리 토론</a></p>
+</div>
+
+<div class="block idea" id="idea-2"><span class="tag">💡 ② 위성으로 거는 긴급 전화 — 들어가도 되는 cell 고르기</span>
+<div class="swap three">
+  <div class="spare"><b>지금까지의 방식</b>NB-IoT에는 긴급 전화만 되는 cell(acceptable cell) 상태가 없었습니다</div>
+  <div class="lack"><b>막히는 곳</b>위성만 보이는 곳에서 긴급 전화와 재난 문자의 조건이 서로 다릅니다</div>
+  <div class="tech"><b>열린 질문</b>긴급 전화와 경보 수신을 한 상태로 묶을 수 있을까?</div>
+</div>
+<p><b>지금 무엇을 하고 있나.</b> Release 20에서 위성 NB-IoT의 <b>IMS 긴급 전화</b>를 준비하며, acceptable cell을 NB-IoT에도 들여오는 문구를 다듬고 있습니다. 재난 문자는 Release 19에서 이미 따로 다뤘습니다. 그래서 <b>긴급 전화만 되는 단말과 둘 다 되는 단말</b>이 어느 상태에 있어야 하는지가 갈립니다. 긴급 전화가 되는지를 통신사별로 알리는 방법은 SA2의 결정을 기다립니다.</p>
+<p><b>더 파고들 질문</b></p>
+<ul class="think"><li>위성 cell이 몇 분 뒤 지나가 버린다면 긴급 전화에 맞는 cell일까?</li><li>긴급 전화 중에 더 좋은 지상 cell이 나타나면 언제 옮겨야 할까?</li><li>경보는 받지만 전화는 안 되는 단말에게 무엇을 알려 줘야 할까?</li></ul>
+<p><b>깊이 파는 순서</b></p>
+<ol class="dig">
+  <li>이 장의 <a href="#s7-3">7.3절</a>을 다시 읽습니다.</li>
+  <li>spec을 읽습니다: <a href="../../specs/4G/ts_136304v190300p.pdf#page=45">TS 36.304 v19 §5.2.8a NB-IoT의 Any Cell Selection (PDF p.45)</a>, <a href="../../specs/4G/ts_136304v190300p.pdf#page=18">TS 36.304 v19 §4.3 cell의 종류와 서비스 (PDF p.18)</a>, <a href="../../specs/5G/ts_138300v190400p.pdf#page=178">TS 38.300 §16.4 PWS (PDF p.178)</a></li>
+  <li>손으로 해 봅니다: 단말의 능력(긴급 전화, 경보)과 cell의 종류를 표로 만들고, 칸마다 들어갈 idle 상태를 36.304로 채웁니다.</li>
+  <li>선행 특허를 찾습니다. 검색어 <code>NB-IoT NTN, emergency call, acceptable cell, any cell selection</code>, 분류 <code>H04W 4/90, H04W 48/20</code></li>
+</ol>
+<p><b>남이 썼을 때 알아볼 수 있나:</b> 보통. 방송 표시는 보이지만 cell을 고르는 과정은 단말 안에 있습니다.</p>
+<p class="basis"><b>근거</b>: <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23134%5D/%5BPOST134%5D%5B301%5D%5BR20%20IoT%20NTN%5D%20Acceptable%20cell%20for%20emergency%20call%20%28vivo%29" target="_blank" rel="noopener">RAN2#134 위성 NB-IoT 긴급 전화 토론</a></p>
+</div>
+
+<div class="block idea" id="idea-3"><span class="tag">💡 ③ 단말의 기록장 나눠 쓰기 — MDT에서 AI 학습용까지</span>
+<div class="swap three">
+  <div class="spare"><b>지금까지의 방식</b>idle에서 재서 적고, 연결되면 한꺼번에 냅니다</div>
+  <div class="lack"><b>막히는 곳</b>AI용 기록이 늘어도 memory는 64 kB 한 칸입니다</div>
+  <div class="tech"><b>열린 질문</b>누구의 기록을 먼저 지울까?</div>
+</div>
+<p><b>지금 무엇을 하고 있나.</b> RAN2는 망의 AI 학습에 쓸 측정 기록을 <b>64 kB 안에서</b> 모든 쓰임새가 나눠 쓰게 했고, 동시에 설정하는 쓰임새를 <b>둘까지</b>로 묶었습니다. 쓰임새마다 기록을 따로 다루는 초안이 나와 있습니다. 하지만 handover 때 무엇을 남길지는 쓰임새마다 표시하지 않고 <b>전체에 하나의 표시</b>를 씁니다.</p>
+<p><b>더 파고들 질문</b></p>
+<ul class="think"><li>한 쓰임새가 memory를 다 쓰면 다른 쓰임새는 어떻게 보호할까?</li><li>비슷비슷한 값이 쌓일 때 무엇을 버려야 학습에 덜 해로울까?</li><li>cell이 바뀐 뒤에도 쓸모 있는 기록과 쓸모없는 기록을 어떻게 가를까?</li></ul>
+<p><b>깊이 파는 순서</b></p>
+<ol class="dig">
+  <li>이 장의 <a href="#s7-7">7.7절</a>을 다시 읽습니다.</li>
+  <li>spec을 읽습니다: <a href="../../specs/5G/ts_138331v190400p.pdf#page=319">TS 38.331 §5.5a Logged measurements (PDF p.319)</a>, <a href="../../specs/5G/ts_138331v190400p.pdf#page=321">TS 38.331 §5.5a.3 기록 절차 (PDF p.321)</a>, <a href="../../specs/4G/ts_137320v100400p.pdf#page=10">TS 37.320 §5.1.1.2 측정 수집 (PDF p.10)</a></li>
+  <li>손으로 해 봅니다: 7.7절의 계산을 바꿔, 쓰임새 둘이 64 kB를 나눌 때 각각 몇 분 만에 차는지 표로 만듭니다.</li>
+  <li>선행 특허를 찾습니다. 검색어 <code>logged measurement, network-side data collection, AS layer memory, AI/ML training data</code>, 분류 <code>H04W 24/10, H04W 24/02</code></li>
+</ol>
+<p><b>남이 썼을 때 알아볼 수 있나:</b> 보통. 설정과 보고는 보이지만 단말이 무엇을 지웠는지는 안 보입니다.</p>
+<p class="basis"><b>근거</b>: <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23136%5D/%5BPost136%5D%5B222%5D%5BAI%20PHY-MOB%5D%20draft%20CR%20for%20supporting%20per-use%20case%20logged%20data%20handling%20%28Huawei%2C%20Nokia%29" target="_blank" rel="noopener">RAN2#136 AI 기록 관리 draft CR</a> · <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23136%5D/%5BPost136%5D%5B601%5D%5BSONMDT%5D%20Running%20RRC%20CR%20for%20SONMDT%20%28Ericsson%29" target="_blank" rel="noopener">RAN2#136 SON/MDT RRC CR</a></p>
+</div>
+
+<div class="block idea" id="idea-4"><span class="tag">💡 ④ 전지 없는 기기의 차례 — 듣느라 에너지를 못 모으는 문제</span>
+<div class="swap three">
+  <div class="spare"><b>지금까지의 방식</b>자기 차례가 올 때까지 계속 듣습니다</div>
+  <div class="lack"><b>막히는 곳</b>듣는 동안은 에너지를 모으지 못합니다</div>
+  <div class="tech"><b>열린 질문</b>얼마나 자고 일어나야 차례를 놓치지 않을까?</div>
+</div>
+<p><b>지금 무엇을 하고 있나.</b> Ambient IoT 기기는 paging을 받은 뒤 random access 차례를 고르고, 그때까지 <b>reader의 신호를 계속 들어야</b> 합니다. 그만큼 에너지를 모을 시간이 줄어듭니다. Release 20의 RAN2는 기기가 <b>언제 다시 들으면 되는지 계산할</b> 도움 정보를 토론하고 있습니다. 간격을 정확히 줄지 최솟값만 줄지도 쟁점입니다. 주기적으로만 paging을 듣는 방법은 합의되어 SA2와 RAN3에 알리는 중입니다.</p>
+<p><b>더 파고들 질문</b></p>
+<ul class="think"><li>시계가 부정확한 기기는 얼마나 일찍 깨어나야 할까?</li><li>충전이 덜 되어 차례를 놓친 기기를 reader는 충돌과 어떻게 구별할까?</li><li>앞 차례가 비었을 때 일찍 넘어가면 잠든 기기는 어떻게 될까?</li></ul>
+<p><b>깊이 파는 순서</b></p>
+<ol class="dig">
+  <li>이 장의 <a href="#s7-9">7.9절</a>을 다시 읽습니다.</li>
+  <li>spec을 읽습니다: <a href="../../specs/5G/ts_138300v190400p.pdf#page=263">TS 38.300 §16.23 Ambient IoT (PDF p.263)</a></li>
+  <li>손으로 해 봅니다: 기기 100대, 차례 32개일 때 평균 몇 차례를 기다리는지 세고, 계속 들을 때와 잘 때의 에너지를 비교합니다.</li>
+  <li>선행 특허를 찾습니다. 검색어 <code>ambient IoT, access occasion, energy harvesting, paging monitoring</code>, 분류 <code>H04W 52/02, H04W 74/08</code></li>
+</ol>
+<p><b>남이 썼을 때 알아볼 수 있나:</b> 높음. reader가 보내는 도움 정보와 기기의 응답 시점이 보입니다.</p>
+<p class="basis"><b>근거</b>: <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23136%5D/%5BPost136%5D%5B412%5D%5BAIoT%5D%20Power%20saving%20before%20access%20occasion%20%28LG%29" target="_blank" rel="noopener">RAN2#136 Ambient IoT 절전 토론</a> · <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23136%5D/%5BPost136%5D%5B413%5D%5BAIoT%5D%20LS%20to%20SA2%20and%20RAN3%20on%20dedicated%20paging%20%28Huawei%29" target="_blank" rel="noopener">RAN2#136 Ambient IoT paging LS 초안</a></p>
+</div>
+<!-- ==== /patent ideas ==== -->
+
+<div class="pager">
+  <a href="ch06-mac.html">← Chapter 6 MAC</a>
+  <span class="src">다음: Chapter 8 Voice over LTE (예정)</span>
+</div>
+</main>
+</div>
+</body>
+</html>

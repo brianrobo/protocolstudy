@@ -163,11 +163,11 @@
     var links = document.querySelectorAll('a[href^="../"]');
     for (var i = 0; i < links.length; i++) {
       var a = links[i], href = a.getAttribute('href');
-      var m = href.match(/\/ts_(\d{6}(?:\d{2})?)v(\d{2})(\d{2})(\d{2})p\.pdf(#.*)?$/);
+      var m = href.match(/\/(t[sr])_(\d{6}(?:\d{2})?)v(\d{2})(\d{2})(\d{2})p\.pdf(#.*)?$/);
       if (m) {
-        var n = parseInt(m[1].substring(0, 6), 10), lo = Math.floor(n / 100) * 100;
-        a.href = 'https://www.etsi.org/deliver/etsi_ts/' + lo + '_' + (lo + 99) + '/' + m[1] + '/' +
-                 m[2] + '.' + m[3] + '.' + m[4] + '_60/ts_' + m[1] + 'v' + m[2] + m[3] + m[4] + 'p.pdf' + (m[5] || '');
+        var n = parseInt(m[2].substring(0, 6), 10), lo = Math.floor(n / 100) * 100;
+        a.href = 'https://www.etsi.org/deliver/etsi_' + m[1] + '/' + lo + '_' + (lo + 99) + '/' + m[2] + '/' +
+                 m[3] + '.' + m[4] + '.' + m[5] + '_60/' + m[1] + '_' + m[2] + 'v' + m[3] + m[4] + m[5] + 'p.pdf' + (m[6] || '');
         a.target = '_blank'; a.rel = 'noopener';
       } else if (/\.pdf(#.*)?$/i.test(href)) {
         a.removeAttribute('href');
