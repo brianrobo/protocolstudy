@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ch.11 Routing — 네트워크 공학 학습 노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav class="toc">
+  <a class="home" href="index.html">← 네트워크 공학 목차</a>
+  <ol>
+    <li><a href="#s11-1">11.1 Routing이란</a></li>
+    <li><a href="#s11-2">11.2 전화망의 routing</a></li>
+    <li><a href="#s11-3">11.3 Distance vector</a></li>
+    <li><a href="#s11-4">11.4 Link state ① 지도 돌리기</a></li>
+    <li><a href="#s11-5">11.5 Link state ② 최단 경로</a></li>
+    <li><a href="#s11-6">11.6 Link cost 고르기</a></li>
+    <li><a href="#s11-7">11.7 Hierarchical routing</a></li>
+    <li><a href="#s11-8">11.8 Internet의 routing protocol</a></li>
+    <li><a href="#s11-9">11.9 Broadcast LAN 안에서</a></li>
+    <li><a href="#s11-10">11.10 Multicast ① group과 LAN</a></li>
+    <li><a href="#s11-11">11.11 Multicast ② 넓은 망</a></li>
+    <li><a href="#s11-12">11.12 Policy routing</a></li>
+    <li><a href="#s11-13">11.13 Mobile routing</a></li>
+    <li><a href="#map">＋ 방식 한눈에 비교</a></li>
+    <li><a href="#summary">핵심 정리 · 셀프 퀴즈</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="chapter-head">
+  <div class="kicker">CHAPTER 11 · 슬라이드 101장</div>
+  <h1>Routing — 동네만 보고 전국 길을 정하는 법</h1>
+  <p>router는 자기 이웃만 봅니다. 그런데도 packet은 지구 반대편까지 갑니다. 11장은 이 일이 어떻게 되는지를 봅니다. 앞쪽은 길을 찾는 두 방법(<b>distance vector</b>와 <b>link state</b>), 가운데는 망이 커질 때의 처방(<b>hierarchy</b>), 뒤쪽은 특별한 경우(<b>multicast, policy, mobile</b>)입니다. 이 장의 비유는 <b>도로와 이정표</b>입니다.</p>
+  <div class="legend">
+    <span class="l-book">📖 슬라이드 내용</span>
+    <span class="l-why">🤔 왜 이렇게 만들었을까</span>
+    <span class="l-trade">⚖️ 무엇이 모자라서 무엇을 내줬나</span>
+    <span class="l-analogy">🚦 일상 비유</span>
+    <span class="l-video">🎬 강의로 보기</span>
+    <span class="l-ref">📚 LTE에서는 이렇게 쓰였다</span>
+  </div>
+</header>
+
+<div class="block spec"><span class="tag">📜 이 장에서 쓰는 자료</span>
+<table>
+  <tr><th>자료</th><th>내용</th><th>역할</th></tr>
+  <tr><td><a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf">Keshav 슬라이드 11장</a></td><td>Routing, 101장</td><td>이 장의 <b>교재</b>입니다. "슬라이드 N"은 이 PDF의 N쪽입니다.</td></tr>
+  <tr><td><a href="https://gaia.cs.umass.edu/kurose_ross/videos/5/" target="_blank" rel="noopener">Kurose 강의 5장</a></td><td>Network Layer: Control Plane. 5.2 Routing Algorithms, 5.3 OSPF, 5.4 BGP</td><td>🎬 블록의 첫째 자료입니다. 영상과 강의 슬라이드가 저자 사이트에 공개돼 있습니다. 이 노트는 <b>강의 슬라이드를 읽고</b> 적었습니다.</td></tr>
+  <tr><td><a href="https://www.youtube.com/playlist?list=PL6535748F59DCA484" target="_blank" rel="noopener">MIT 6.033 (2005년 봄)</a></td><td>Computer System Engineering. 11강 Network Layer, Routing</td><td>🎬 블록의 둘째 자료입니다. MIT OpenCourseWare가 공개한 강의입니다(CC BY-NC-SA).</td></tr>
+  <tr><td><a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf" target="_blank" rel="noopener">Saltzer · Kaashoek 교재 7장</a></td><td>Principles of Computer System Design, Part II. 7.4절 The Network Layer</td><td>6.033의 읽을거리입니다(CC BY-NC-SA). MIT 쪽 설명은 <b>이 교재를 읽고</b> 적었습니다.</td></tr>
+  <tr><td><a href="ch06-system-design.html">🧭 6장 System Design</a></td><td>맞바꿈의 기법들</td><td>⚖️ 블록이 기대는 곳입니다. 이 장에서는 hierarchy, hysteresis, indirection, soft state가 나옵니다.</td></tr>
+</table>
+<p class="src">Keshav 책의 본문은 폴더에 없습니다. 슬라이드는 1997년 것이라 "지금의 Internet"은 그때 기준입니다(예: core router의 network 8만 개). <b>강의 영상은 보지 못했습니다.</b> 자막을 받을 길이 없었습니다. 그래서 🎬 블록의 설명은 강의 슬라이드와 교재에 적힌 것만 옮겼고, 영상에서 실제로 그렇게 말하는지는 확인하지 못했습니다. 영상과 강의 자료는 이 사이트에 올리지 않고 원본으로 잇기만 합니다.</p>
+</div>
+
+<!-- ============================ 11.1 ============================ -->
+<h2 id="s11-1"><span class="num">11.1</span>Routing이란 — 동네만 보고 전국 길을 정하기</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=2">슬라이드 2–6</a></span>
+<p><b>Routing</b>은 출발지에서 망 안의 <b>모든 목적지</b>까지 길을 찾는 일입니다. 슬라이드는 책상에서 남극까지 연결한다고 상상해 보라고 합니다. 어느 길로 갈까, 더 짧은 길은 없을까, 가는 길의 link 하나가 끊기면, 내가 움직이는 무선 link 위에 있다면?</p>
+<p><b>기본.</b> routing protocol은 router와 switch controller 안에 <b>routing table</b>을 만들어 줍니다. 어려운 점은 한 문장입니다. "노드는 <b>전체 모양(global topology)</b>에 달린 결정을 <b>자기 자리에서(local)</b> 내려야 한다."</p>
+<p><b>핵심 문제.</b> 그러려면 router마다 전체 상태를 어느 정도 알아야 합니다. 그런데 전체 상태는 본래 <b>크고, 계속 변하고, 모으기 어렵습니다</b>. 그래서 routing protocol은 필요한 정보를 <b>똑똑하게 요약</b>해야 합니다.</p>
+<table>
+  <tr><th>요구 (슬라이드 5)</th><th>뜻</th></tr>
+  <tr><td>table을 작게</td><td>찾기 빠르고, 주고받을 것도 적어집니다</td></tr>
+  <tr><td>제어 메시지를 적게, 드물게</td><td>길 찾는 일이 길을 막으면 안 됩니다</td></tr>
+  <tr><td>튼튼하게</td><td><b>black hole</b>(들어가면 사라짐), <b>loop</b>(빙빙 돎), <b>oscillation</b>(이리저리 흔들림)을 피합니다</td></tr>
+  <tr><td>가장 좋은 길</td><td>optimal path를 씁니다</td></tr>
+</table>
+<table>
+  <tr><th>고를 것 (슬라이드 6)</th><th>한쪽</th><th>다른 쪽</th></tr>
+  <tr><td>누가 정하나</td><td><b>centralized</b>: 단순하지만 고장과 혼잡에 약함</td><td><b>distributed</b></td></tr>
+  <tr><td>길을 어디에 적나</td><td><b>source-based</b>: packet header에 길 전체</td><td><b>hop-by-hop</b>: 다음 한 걸음만. 중간은 loose source route</td></tr>
+  <tr><td>같은 목적지는 늘 같은 길인가</td><td><b>stochastic</b>: 짐을 흩어 흔들림을 피하지만 순서가 뒤바뀜</td><td><b>deterministic</b></td></tr>
+  <tr><td>길의 수</td><td><b>single path</b></td><td><b>multiple path</b>: 주 경로와 대체 경로</td></tr>
+  <tr><td>지금 상태를 보나</td><td><b>state-dependent</b>: 지연 같은 현재 상태에 따라</td><td><b>state-independent</b></td></tr>
+</table>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 지도 전체를 주지 않고 표 한 장만 주는 이유</span>
+<p class="q">Q. 모든 router에게 전체 지도를 실시간으로 주면 가장 좋은 길을 늘 찾을 텐데, 왜 "요약"을 주라고 할까?</p>
+<p>전체 상태는 크고, 변하고, 모으기 어렵다고 슬라이드가 적었습니다. 이 셋은 서로를 키웁니다. 망이 크면 바뀌는 곳도 많고, 바뀔 때마다 모두에게 알리면 그 소식이 link를 채웁니다. 소식이 닿기 전에 또 바뀌면 router마다 <b>서로 다른 낡은 지도</b>를 들게 됩니다.</p>
+<p>그래서 router가 실제로 쓰는 것은 지도가 아니라 <b>"목적지 → 다음 한 걸음"</b>이 적힌 표입니다. 표는 작고, 찾기 빠르고, 바뀐 줄만 고치면 됩니다. 이 장의 나머지는 모두 "그 표를 어떻게 만들고, 얼마나 줄여서 알릴까"의 여러 답입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 236" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">packet은 표 한 줄만 보고 한 걸음씩 간다</text>
+<circle cx="80" cy="90" r="22" fill="#eef4fb" stroke="#2f6fb3" stroke-width="2"/>
+<text x="80" y="95" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">A</text>
+<line x1="102" y1="90" x2="228" y2="90" stroke="#9aa3ad" stroke-width="2"/>
+<rect x="28" y="136" width="104" height="44" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="80" y="154" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c27a12">D로 가려면</text><text x="80" y="171" text-anchor="middle" font-size="11.5" fill="#23272e">→ B</text>
+<circle cx="250" cy="90" r="22" fill="#eef4fb" stroke="#2f6fb3" stroke-width="2"/>
+<text x="250" y="95" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">B</text>
+<line x1="272" y1="90" x2="398" y2="90" stroke="#9aa3ad" stroke-width="2"/>
+<rect x="198" y="136" width="104" height="44" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="250" y="154" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c27a12">D로 가려면</text><text x="250" y="171" text-anchor="middle" font-size="11.5" fill="#23272e">→ C</text>
+<circle cx="420" cy="90" r="22" fill="#eef4fb" stroke="#2f6fb3" stroke-width="2"/>
+<text x="420" y="95" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">C</text>
+<line x1="442" y1="90" x2="568" y2="90" stroke="#9aa3ad" stroke-width="2"/>
+<rect x="368" y="136" width="104" height="44" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="420" y="154" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c27a12">D로 가려면</text><text x="420" y="171" text-anchor="middle" font-size="11.5" fill="#23272e">→ D</text>
+<circle cx="590" cy="90" r="22" fill="#eef4fb" stroke="#2f6fb3" stroke-width="2"/>
+<text x="590" y="95" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">D</text>
+
+<rect x="538" y="136" width="104" height="44" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="590" y="154" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">D</text><text x="590" y="171" text-anchor="middle" font-size="11.5" fill="#23272e">도착</text>
+<circle cx="690" cy="90" r="16" fill="#fde8e4" stroke="#c0392b"/>
+<text x="690" y="94" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c0392b">?</text>
+<line x1="612" y1="90" x2="674" y2="90" stroke="#9aa3ad" stroke-dasharray="4 4"/>
+<text x="690" y="126" text-anchor="middle" font-size="11" fill="#5f6670">저 너머는 몰라도 됨</text>
+<circle cx="80" cy="60" r="7" fill="#c0392b"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="80;250;420;590;590" keyTimes="0;0.3;0.6;0.9;1"/><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="60;60;60;60;60" keyTimes="0;0.3;0.6;0.9;1"/></circle>
+<text x="380" y="214" text-anchor="middle" font-size="11.5" fill="#5f6670">각 router는 "다음은 누구"만 답합니다. 전체 길은 아무도 들고 있지 않습니다</text>
+</svg>
+<figcaption>움직이는 그림: 빨간 점이 packet입니다. 지나는 router마다 표의 한 줄만 읽습니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>표의 한 줄이 틀린 router가 하나 있으면 packet에게 어떤 일이 생길 수 있을까요? (black hole과 loop)</li>
+  <li>모든 router가 같은 순간에 표를 고치지 못한다면 그 사이에는 무엇이 위험할까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: "local choice depending on global topology"와 전체 상태의 세 성질은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=3">슬라이드 3</a>, <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=4">슬라이드 4</a>에 있습니다. 표가 지도보다 낫다는 설명은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🚦 일상 비유 — 교차로의 이정표</span>
+<p>이 장의 비유는 <b>도로와 이정표</b>입니다. 운전자(packet)는 전국 지도를 들고 있지 않습니다. 교차로(router)마다 <b>"부산 → 왼쪽"</b>이라고 적힌 이정표(routing table)가 있고, 그것만 보고 한 구간씩 갑니다. 이정표를 누가, 무엇을 보고, 얼마나 자주 고쳐 쓰는지가 routing protocol입니다. 이정표가 서로 어긋나면 차는 같은 로터리를 계속 돕니다(loop).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 170" font-family="Malgun Gothic, sans-serif" font-size="13">
+<line x1="40" y1="110" x2="720" y2="110" stroke="#9aa3ad" stroke-width="10"/>
+<line x1="380" y1="30" x2="380" y2="110" stroke="#9aa3ad" stroke-width="10"/>
+<rect x="300" y="24" width="66" height="40" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="333" y="40" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c27a12">대전</text><text x="333" y="57" text-anchor="middle" font-size="11.5" fill="#23272e">↑</text>
+<rect x="394" y="60" width="80" height="40" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="434" y="76" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">부산</text><text x="434" y="93" text-anchor="middle" font-size="11.5" fill="#23272e">→</text>
+<rect x="60" y="126" width="150" height="34" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="135" y="147.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#5f6670">지도는 없음. 표지만 봄</text>
+<circle cx="60" cy="110" r="8" fill="#2f6fb3"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="60;380;380;700" keyTimes="0;0.45;0.55;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="110;110;110;110" keyTimes="0;0.45;0.55;1"/></circle>
+<text x="560" y="146" text-anchor="middle" font-size="11.5" fill="#5f6670">교차로마다 한 번씩만 물어봅니다</text>
+</svg>
+<figcaption>움직이는 그림: 파란 차가 교차로에서 이정표를 보고 방향을 정합니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — 같은 문제를 세 사람이 여는 방법</span>
+<ul class="lec">
+  <li><span class="who">Kurose 5.1</span><b>Introduction to the Network-layer control plane</b> · <a href="https://youtu.be/Aeb80Q_mJp4" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/5/" target="_blank" rel="noopener">슬라이드</a><br>router마다 표를 만드는 방식(per-router control)과 중앙에서 만들어 내려주는 방식(SDN)을 나란히 놓고 시작합니다.</li>
+  <li><span class="who">Kurose 5.2</span><b>Routing Algorithms</b> · <a href="https://youtu.be/bdh2kfgxVuw" target="_blank" rel="noopener">영상 1</a> · <a href="https://youtu.be/jJU2AVX6gpU" target="_blank" rel="noopener">영상 2</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/5/" target="_blank" rel="noopener">슬라이드</a><br>망을 <b>그래프</b>(노드와 비용이 붙은 link)로 바꿔 놓고 "가장 싼 길 찾기"로 문제를 정의합니다.</li>
+  <li><span class="who">MIT 6.033 11강</span><b>Network Layer, Routing</b> · <a href="https://youtu.be/kIErDkOepts" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=80">교재 7.4.2절</a><br>표를 손으로 만들 수 없는 네 가지 이유에서 출발합니다. 계산량이 노드 수에 따라 폭발하고, link가 더해지고 빠지고, 고장 나고 고쳐지고, 혼잡을 피하고 싶다는 것입니다.</li>
+</ul>
+<p><b>세 설명의 차이.</b> Keshav는 "크고, 변하고, 모으기 어렵다"는 <b>정보의 성질</b>로 문제를 세웁니다. Kurose는 <b>그래프 문제</b>로 세우고, 분류 기준 둘(전체를 아는가, 얼마나 빨리 바뀌는가)을 줍니다. MIT 교재는 앞의 두 이유만 있으면 <b>static routing</b>으로 충분하고, 뒤의 두 이유 때문에 <b>adaptive routing</b>이 필요하다고 가릅니다.</p>
+<p class="basis"><b>근거</b>: Kurose 쪽은 강의 슬라이드 5.1, 5.2를 읽고 적었습니다. MIT 쪽은 그 강의의 읽을거리인 교재 7.4.2절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=80">교재 p.7–48</a>–49)을 읽고 적었습니다. <b>영상 자체는 보지 못했습니다.</b></p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>LTE에서 "단말에게 가는 길"은 <b>S-GW</b>에 매여 있습니다. 단말이 eNB를 옮겨도 packet은 늘 S-GW를 거칩니다(mobility anchor). <a class="xlink to-radio" href="../radio/ch01-introduction.html#s1-5">📡 무선 1.5절</a></li>
+  <li>사용자 데이터는 eNB와 S-GW 사이를 <b>GTP-U 터널</b>로 지납니다. 중간 router들은 단말의 주소를 몰라도 됩니다. 이 장 11.11절의 tunnel과 같은 생각입니다. <a class="xlink to-radio" href="../radio/ch01-introduction.html#s1-5">📡 무선 1.5절</a></li>
+</ul>
+</div>
+
+<!-- ============================ 11.2 ============================ -->
+<h2 id="s11-2"><span class="num">11.2</span>Telephone Network의 Routing — 단순함의 값</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=8">슬라이드 8–15</a></span>
+<p><b>모양.</b> 전화망은 <b>3단계 계층</b>이고 맨 위 core는 <b>서로 모두 이어져(fully connected)</b> 있습니다. AT&amp;T의 core switch는 135개, 회선은 500만 개 가까이입니다. 지역 회사(LEC)는 여러 core에 이어질 수 있습니다.</p>
+<p><b>길 찾는 규칙.</b></p>
+<ol>
+  <li>두 끝이 같은 교환국(CO) 안이면 바로 잇습니다.</li>
+  <li>같은 LEC의 다른 CO이면 CO 사이의 <b>한 걸음(one-hop)</b> 길을 씁니다.</li>
+  <li>그 밖에는 core로 보냅니다.</li>
+</ol>
+<p>결정다운 결정은 core의 <b>toll switch</b>에서만 일어납니다. 목적지 toll switch까지 one-hop으로 갈까, two-hop으로 갈까. 문제의 알맹이는 "one-hop이 꽉 찼을 때 <b>어느 two-hop</b>을 쓸까"입니다.</p>
+<p><b>이렇게 단순해도 되는 까닭 (슬라이드 10).</b> 부하가 안정적이라 하루의 통화량을 미리 알 수 있고, switch가 극히 믿을 만하며(멈추는 시간이 1년에 몇 분 미만), core를 한 조직이 관리하고, 망이 아주 촘촘하게 이어져 있습니다.</p>
+<p><b>단순함의 값 (슬라이드 11).</b> 그 대신 <b>모든 부품이 믿을 만해야</b> 하고 core가 논리적으로 fully connected여야 합니다. 더 똑똑한 routing으로 더 싸게 만들 수 있을까? 슬라이드의 답은 "그렇다, 그것이 ATM의 동기 가운데 하나"입니다. 하지만 비용의 80%는 가입자 선(local loop)에 있어 core routing을 바꿔도 줄지 않고, 많은 software가 지금의 모양을 가정하고 있어 바꾸기 비쌉니다.</p>
+<table>
+  <tr><th>방식</th><th>하는 일</th><th>한계</th></tr>
+  <tr><td><b>DNHR</b> (Dynamic nonhierarchical routing)</td><td>하루를 10개쯤의 시간대로 나눕니다. 시간대마다 toll switch에 주 경로(one-hop)와 대체 경로 목록을 줍니다. 넘치면 대체 경로로, 모두 바쁘면 통화를 버립니다(crankback)</td><td>실제 통화량이 예측과 다르면 잘 안 됩니다</td></tr>
+  <tr><td><b>TSMR</b> (Trunk status map routing)</td><td>DNHR은 통화량을 1주에 한 번 잽니다. TSMR은 한 시간쯤마다, "의미 있게" 변했을 때만 고칩니다</td><td></td></tr>
+  <tr><td><b>RTNR</b> (Real-time network routing)</td><td>중앙 제어가 없습니다. toll switch마다 <b>한가한 link 목록</b>을 듭니다. 출발지와 목적지 목록의 <b>교집합</b>이 한가한 two-hop 길입니다</td><td></td></tr>
+</table>
+<p>RTNR의 예: A의 목록이 C, D, E이고 B의 목록이 D, F, G이면 교집합은 D입니다. AD와 BD가 모두 한가하니 A–D–B가 좋은 대체 경로입니다. 슬라이드는 "하루 2억 5천만 통화 시도 가운데 core에서 막히는 것은 두어 통"이라고 적습니다.</p>
+<p><b>Metastability (슬라이드 13).</b> 잠깐의 폭주가 망을 "부하가 낮은데도 막히는 확률이 높은" 상태에 가둘 수 있습니다. <b>trunk reservation</b>으로 없앱니다. 넘쳐 온 통화가 남의 직행 경로를 다 차지하지 못하게 하는 것입니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 돌아가는 통화가 망을 가두는 이유</span>
+<p class="q">Q. 직행이 꽉 차면 돌아가게 해 주는 것은 친절한 일인데, 왜 그것이 망 전체를 막히게 할 수 있을까?</p>
+<p>직행 통화는 회선 <b>하나</b>를 씁니다. two-hop으로 돌아가는 통화는 <b>둘</b>을 씁니다. 그런데 그 두 회선은 <b>다른 쌍의 직행 경로</b>입니다. 돌아가는 통화가 남의 직행을 차지하면 그 쌍의 통화도 직행을 못 잡고 돌아갑니다. 그 통화가 또 다른 쌍의 직행을 차지합니다.</p>
+<p>이렇게 되면 같은 수의 통화를 나르는 데 회선이 두 배 들어, 걸려 오는 통화량이 평소로 돌아와도 망은 계속 꽉 차 있습니다. 슬라이드가 말한 "낮은 부하에서도 높은 blocking"입니다. trunk reservation은 회선 몇 개를 <b>직행 전용</b>으로 남겨 이 연쇄의 고리를 끊습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">직행 1칸, 우회 2칸</text>
+<circle cx="150" cy="70" r="20" fill="#eef4fb" stroke="#2f6fb3" stroke-width="2"/><text x="150" y="75" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">A</text>
+<circle cx="330" cy="70" r="20" fill="#eef4fb" stroke="#2f6fb3" stroke-width="2"/><text x="330" y="75" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">B</text>
+<circle cx="240" cy="200" r="20" fill="#eef4fb" stroke="#2f6fb3" stroke-width="2"/><text x="240" y="205" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">C</text>
+<line x1="170" y1="70" x2="310" y2="70" stroke="#c0392b" stroke-width="6"/>
+<text x="240" y="58" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">A–B 직행: 꽉 참</text>
+<line x1="160" y1="88" x2="228" y2="184" stroke="#9aa3ad" stroke-width="6"/>
+<line x1="320" y1="88" x2="252" y2="184" stroke="#9aa3ad" stroke-width="6"/>
+<circle cx="150" cy="70" r="7" fill="#c27a12"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="150;240;330;330" keyTimes="0;0.45;0.9;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="70;200;70;70" keyTimes="0;0.45;0.9;1"/></circle>
+<text x="430" y="60" font-weight="700" font-size="12" fill="#c27a12">① A→B가 C로 돌아감</text>
+<text x="430" y="86" font-size="12" fill="#23272e">② A–C, C–B 직행을 한 칸씩 차지</text>
+<text x="430" y="112" font-size="12" fill="#23272e">③ A→C 통화가 직행을 못 잡음</text>
+<text x="430" y="138" font-size="12" fill="#23272e">④ 그 통화도 B로 돌아감</text>
+<text x="430" y="164" font-weight="700" font-size="12" fill="#c0392b">⑤ 모두가 2칸씩 쓰는 상태에 갇힘</text>
+<rect x="424" y="186" width="310" height="44" rx="8" fill="#edf7f1" stroke="#2e8b57"/>
+<text x="436" y="206" font-weight="700" font-size="12" fill="#2e8b57">trunk reservation:</text>
+<text x="436" y="222" font-size="11.5" fill="#23272e">직행용으로 몇 칸은 우회 통화에 내주지 않음</text>
+</svg>
+<figcaption>움직이는 그림: 주황 점이 돌아가는 통화입니다. 회선 두 개를 지나갑니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>Internet의 packet은 회선을 예약하지 않습니다. 그래도 "돌아가는 길이 자원을 더 쓴다"는 문제는 남을까요?</li>
+  <li>직행용으로 남겨 둔 칸이 비어 있는데 우회 통화를 거절하면 아깝습니다. 몇 칸을 남길지는 무엇으로 정해야 할까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: metastable state와 trunk reservation은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=13">슬라이드 13</a>에 있습니다. 회선을 한 칸과 두 칸 쓴다는 연쇄의 설명은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 부품을 믿을 만하게 만들고 머리를 덜 쓴다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>복잡한 길 찾기를 감당할 <b>계산 능력</b>. 단순한 routing은 "역사적 필요"였습니다</div>
+  <div class="spare"><b>남는 것</b><b>믿을 만한 switch</b>와 서로 모두 이어진 core, 그리고 미리 알 수 있는 통화량</div>
+  <div class="tech"><b>맞바꾼 방법</b>망을 3단계로 쌓고 core를 fully connected로 만들어, 고를 것을 "one-hop이냐 two-hop이냐" 하나로 줄입니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-7">🧭 6.7절 Hierarchy</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b><b>모든 부품이 믿을 만해야</b> 하고 core의 link 수가 switch 수의 제곱으로 늡니다. 모양을 가정한 software 때문에 바꾸기도 어렵습니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>길을 정하는 데 드는 계산</span><div class="g"><i style="--from:80%;--to:10%"></i></div></div>
+  <div class="spare"><span>부품에 요구하는 신뢰도</span><div class="g"><i style="--from:30%;--to:95%"></i></div></div>
+  <div class="paid"><span>core에 까는 link의 수</span><div class="g"><i style="--from:25%;--to:90%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 똑똑한 routing을 쓸 때 → 전화망의 방식. 길이는 예시입니다.</p>
+<p>슬라이드는 "이 가정들을 Internet에서는 쓸 수 없다"고 못박습니다. 다음 절부터는 link와 router가 믿을 수 없고, 대체 경로가 드물고, traffic이 빨리 바뀌는 세상의 방법입니다.</p>
+<p class="basis"><b>근거</b>: 전화망의 특징과 "can't do this in the Internet"은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=10">슬라이드 10</a>에, 단순함의 값은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=11">슬라이드 11</a>에 있습니다. 135개가 서로 모두 이어지면 link가 135 × 134 ÷ 2 = 9,045개라는 것과 맞바꿈의 해석은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🚦 일상 비유 — 고속도로 요금소끼리 묻기</span>
+<p>큰 도시끼리는 <b>직통 고속도로</b>가 모두 깔려 있습니다. 서울에서 부산 직통이 막히면 다른 도시 하나를 거쳐 갑니다. 어느 도시를 거칠까? 서울 요금소는 <b>지금 한가한 직통 목록</b>(대전, 대구, 광주)을 들고 있고, 부산 요금소도 자기 목록(대구, 울산, 창원)을 들고 있습니다. 두 목록에 함께 있는 <b>대구</b>가 답입니다(RTNR). 본부에 물을 필요가 없습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 176" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="40" y="50" width="120" height="60" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="100" y="76" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">서울</text><text x="100" y="93" text-anchor="middle" font-size="11.5" fill="#23272e">대전 대구 광주</text>
+<rect x="600" y="50" width="120" height="60" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="660" y="76" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">부산</text><text x="660" y="93" text-anchor="middle" font-size="11.5" fill="#23272e">대구 울산 창원</text>
+<line x1="160" y1="80" x2="600" y2="80" stroke="#c0392b" stroke-width="5" stroke-dasharray="8 6"/>
+<text x="380" y="70" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">직통: 막힘</text>
+<rect x="320" y="116" width="120" height="40" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="380" y="140.5" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2e8b57">대구</text>
+<path d="M100 110 Q200 150 320 138" fill="none" stroke="#2e8b57" stroke-width="3"/>
+<path d="M440 138 Q560 150 660 110" fill="none" stroke="#2e8b57" stroke-width="3"/>
+<circle cx="100" cy="112" r="7" fill="#2e8b57"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="100;380;660;660" keyTimes="0;0.45;0.9;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="112;140;112;112" keyTimes="0;0.45;0.9;1"/></circle>
+<g><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0;1;1;0" keyTimes="0;0.1;0.9;1"/><text x="380" y="28" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2e8b57">두 목록에 모두 있는 이름 = 대구</text></g>
+</svg>
+<figcaption>움직이는 그림: 두 요금소가 목록을 맞춰 보면 한가한 우회로가 나옵니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — 이 절은 강의에 없습니다</span>
+<ul class="lec">
+  <li><span class="who">Kurose 1.3</span><b>The Network Core</b> · <a href="https://youtu.be/f1nUcCdQJ8Y" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/1/" target="_blank" rel="noopener">슬라이드</a><br>회선을 예약하는 망과 packet을 나르는 망의 차이를 먼저 보고 싶을 때 봅니다. routing 규칙 자체는 나오지 않습니다.</li>
+
+</ul>
+
+<p class="basis"><b>근거</b>: Kurose 강의 목록(1~6장)과 MIT 6.033 2005 봄 수업 일정을 확인했습니다. 전화망의 routing(DNHR, TSMR, RTNR)을 다루는 강의는 없었습니다. Kurose 1.3절은 circuit switching을 packet switching과 비교하는 데까지만 갑니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>LTE는 회선망을 버렸지만 전화는 남았습니다. 전화할 때만 2G/3G의 회선망으로 내려가는 <b>CS Fallback</b>이 그 흔적입니다. <a class="xlink to-radio" href="../radio/ch08-volte.html#s8-3">📡 무선 8.3절</a></li>
+  <li>core를 계층으로 쌓아 MME가 상대할 대수를 줄이는 생각은 HeNB GW에서 다시 나옵니다. <a class="xlink to-radio" href="../radio/ch09-henb.html#s9-1-3">📡 무선 9.1.3절</a></li>
+</ul>
+</div>
+
+<!-- ============================ 11.3 ============================ -->
+<h2 id="s11-3"><span class="num">11.3</span>Distance Vector — 이웃에게 들은 거리로 표 만들기</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=17">슬라이드 17–22</a></span>
+<p><b>환경이 다릅니다.</b> link와 router는 믿을 수 없고, 대체 경로는 드물고, traffic은 빨리 바뀝니다. 여기서 쓰는 알고리즘이 둘입니다. <b>distance vector</b>와 <b>link state</b>입니다. 둘 다 router가 아는 것은 <b>이웃의 주소</b>와 <b>이웃까지의 비용</b>뿐이라고 가정하고, 둘 다 이웃하고만 이야기해서 전체 routing 정보를 알아냅니다.</p>
+<p><b>Distance vector의 생각 (슬라이드 18).</b></p>
+<ol>
+  <li>노드는 이웃들에게 "내가 아는 <b>모든 노드까지의 거리</b>"를 알립니다. 이 목록이 distance vector입니다.</li>
+  <li>이웃들의 distance vector를 받습니다.</li>
+  <li>목적지마다 가장 좋은 길과 <b>next hop</b>을 고쳐 씁니다.</li>
+</ol>
+<p>분산되어 있고, traffic 변화와 link 고장에 적응하고, 관리 주체가 여럿인 망에 어울립니다.</p>
+<p><b>왜 되나 (슬라이드 20).</b> 노드는 이웃까지의 <b>참 비용</b>을 압니다. 처음 vector를 보낼 때 이 참값이 이웃에게 퍼집니다. 그 뒤로 한 번 보낼 때마다 참값이 <b>한 hop씩</b> 더 퍼집니다. 결국 망의 모든 routing table에 들어갑니다. 증명은 Bellman과 Ford(1957)입니다.</p>
+<p><b>문제: count to infinity (슬라이드 21).</b> link가 끊기면 두 노드가 서로를 믿고 거리를 하나씩 올리며 끝없이 셉니다.</p>
+<table>
+  <tr><th>대책 (슬라이드 22)</th><th>방법</th><th>한계</th></tr>
+  <tr><td><b>Path vector</b></td><td>거리와 함께 <b>거쳐 가는 길 전체</b>를 실어 보냅니다</td><td></td></tr>
+  <tr><td><b>Split horizon</b></td><td>X로 가는 next hop이 이웃이면, 그 이웃에게는 X까지의 비용을 말하지 않습니다</td><td>셋이 얽힌 count to infinity는 못 막습니다</td></tr>
+  <tr><td><b>Triggered update</b></td><td>timer가 아니라 <b>바뀐 즉시</b> 알립니다</td><td>무한대까지 세는 것이 빨라질 뿐입니다</td></tr>
+  <tr><td>더 복잡한 것</td><td>source tracing, DUAL</td><td></td></tr>
+</table>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 나쁜 소식이 느리게 퍼지는 이유</span>
+<p class="q">Q. 새 link가 생긴 소식은 금방 퍼지는데, link가 끊긴 소식은 왜 "무한대까지 세기"가 될까?</p>
+<p>distance vector는 <b>숫자만</b> 전합니다. "C까지 2"라는 말에는 <b>누구를 거쳐서</b> 2인지가 없습니다. 좋은 소식은 숫자가 작아지는 것이라 받는 쪽이 바로 믿어도 탈이 없습니다. 나쁜 소식은 다릅니다.</p>
+<p>A–B–C가 한 줄로 이어져 있고 B–C가 끊겼다고 합시다. B는 C를 잃었지만, A가 예전에 말한 "C까지 2"가 남아 있습니다. B는 그것이 <b>자기를 거친 길</b>이라는 것을 모릅니다. 그래서 "A를 거치면 3"이라고 고칩니다. A는 B의 3을 듣고 4로, B는 다시 5로 고칩니다. 둘은 <b>서로의 메아리</b>를 믿고 있습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 244" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">B–C가 끊긴 뒤, A와 B가 믿는 "C까지의 거리"</text>
+<circle cx="120" cy="78" r="22" fill="#eef4fb" stroke="#2f6fb3" stroke-width="2"/><text x="120" y="83" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">A</text>
+<circle cx="330" cy="78" r="22" fill="#eef4fb" stroke="#2f6fb3" stroke-width="2"/><text x="330" y="83" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">B</text>
+<circle cx="540" cy="78" r="22" fill="#eef4fb" stroke="#2f6fb3" stroke-width="2"/><text x="540" y="83" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">C</text>
+<line x1="142" y1="78" x2="308" y2="78" stroke="#9aa3ad" stroke-width="3"/>
+<line x1="352" y1="78" x2="518" y2="78" stroke="#c0392b" stroke-width="3" stroke-dasharray="6 6"/>
+<text x="435" y="66" text-anchor="middle" font-weight="700" font-size="12" fill="#c0392b">끊김</text>
+<g><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0;0.01;0.19;0.2"/><text x="120" y="136" text-anchor="middle" font-weight="700" font-size="12.5" fill="#23272e">C까지 2</text><text x="330" y="136" text-anchor="middle" font-weight="700" font-size="12.5" fill="#23272e">C까지 1</text><text x="225" y="170" text-anchor="middle" font-size="12" fill="#5f6670">끊기기 전</text></g>
+<g><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.19;0.21000000000000002;0.39;0.4"/><text x="120" y="136" text-anchor="middle" font-weight="700" font-size="12.5" fill="#23272e">C까지 2</text><text x="330" y="136" text-anchor="middle" font-weight="700" font-size="12.5" fill="#23272e">C까지 3</text><text x="225" y="170" text-anchor="middle" font-size="12" fill="#c0392b">B: "A를 거치면 3"</text></g>
+<g><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.39;0.41000000000000003;0.5900000000000001;0.6000000000000001"/><text x="120" y="136" text-anchor="middle" font-weight="700" font-size="12.5" fill="#23272e">C까지 4</text><text x="330" y="136" text-anchor="middle" font-weight="700" font-size="12.5" fill="#23272e">C까지 3</text><text x="225" y="170" text-anchor="middle" font-size="12" fill="#c0392b">A: "B를 거치면 4"</text></g>
+<g><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.59;0.61;0.79;0.8"/><text x="120" y="136" text-anchor="middle" font-weight="700" font-size="12.5" fill="#23272e">C까지 4</text><text x="330" y="136" text-anchor="middle" font-weight="700" font-size="12.5" fill="#23272e">C까지 5</text><text x="225" y="170" text-anchor="middle" font-size="12" fill="#c0392b">B: "A를 거치면 5"</text></g>
+<g><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.79;0.81;0.99;1"/><text x="120" y="136" text-anchor="middle" font-weight="700" font-size="12.5" fill="#23272e">C까지 6</text><text x="330" y="136" text-anchor="middle" font-weight="700" font-size="12.5" fill="#23272e">C까지 5</text><text x="225" y="170" text-anchor="middle" font-size="12" fill="#c0392b">A: "B를 거치면 6"</text></g>
+<circle cx="120" cy="104" r="6" fill="#c0392b"><animate attributeName="cx" dur="10s" repeatCount="indefinite" values="120;330;120;330;120" keyTimes="0;0.25;0.5;0.75;1"/><animate attributeName="cy" dur="10s" repeatCount="indefinite" values="104;104;104;104;104" keyTimes="0;0.25;0.5;0.75;1"/></circle>
+<text x="380" y="216" text-anchor="middle" font-size="11.5" fill="#5f6670">… 16(RIP의 무한대)이 될 때까지 서로의 말을 믿고 셉니다</text>
+</svg>
+<figcaption>움직이는 그림: 숫자가 2, 3, 4, 5, 6으로 올라갑니다. 그동안 C로 가는 packet은 A와 B 사이를 오갑니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>split horizon을 쓰면 A는 B에게 "C까지 2"를 말하지 않습니다. 이 예는 풀립니다. 세 노드가 삼각형으로 얽히면 왜 다시 생길까요?</li>
+  <li>무한대를 16으로 작게 잡으면 세는 시간이 짧아집니다. 그 대신 무엇을 잃을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: count to infinity와 대책은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=21">슬라이드 21</a>, <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=22">슬라이드 22</a>에, 무한대 = 16은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=53">슬라이드 53</a>에 있습니다. A–B–C의 숫자 예는 Kurose 강의 슬라이드 5.2의 예("bad news travels slow")와 같은 구조로 <b>이 노트가 만든 것</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 숫자만 전해 싸게, 그 대신 메아리를 믿는다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>router의 <b>메모리</b>와 link의 <b>대역</b>. 전체 지도를 주고받을 수 없습니다</div>
+  <div class="spare"><b>남는 것</b>시간. 여러 번 주고받으며 <b>천천히 맞춰 가도</b> 됩니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>길 전체를 "거리 하나"로 요약해 이웃에게만 전합니다. 상세한 정보는 감춥니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-7">🧭 6.7절 Hierarchy</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>감춘 정보 때문에 <b>loop</b>가 생기고, 나쁜 소식이 느리게 퍼집니다. 고치려고 길 전체를 다시 싣는 것이 path vector입니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>주고받는 정보의 양</span><div class="g"><i style="--from:90%;--to:20%"></i></div></div>
+  <div class="spare"><span>맞춰지기까지 걸리는 시간</span><div class="g"><i style="--from:15%;--to:60%"></i></div></div>
+  <div class="paid"><span>loop가 생길 위험</span><div class="g"><i style="--from:5%;--to:55%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 전체 지도를 돌릴 때 → 거리만 전할 때. 길이는 예시입니다.</p>
+<p>슬라이드 24는 이 값을 한 줄로 적습니다. distance vector는 "정보를 감춰서 문제를 일으킨다".</p>
+<p class="basis"><b>근거</b>: "hides information, causing problems"는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=24">슬라이드 24</a>에 있습니다. 맞바꿈의 해석은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🚦 일상 비유 — 옆 교차로가 알려 준 거리</span>
+<p>교차로마다 이정표에 <b>"부산 120 km"</b>라고 적혀 있습니다. 이 숫자는 직접 잰 것이 아닙니다. 옆 교차로가 "나는 부산까지 100이야"라고 알려 주었고, 거기까지 20이니 120이라고 적은 것입니다. 어느 날 부산으로 가는 다리가 끊겼습니다. 다리 앞 교차로는 길을 잃었지만, 옆 교차로의 이정표에는 아직 "부산 120"이 있습니다. "그럼 저쪽으로 140이네." 그런데 그 120은 <b>원래 자기를 지나가는 길</b>이었습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 160" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="60" y="50" width="150" height="54" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="135" y="73" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">교차로 A</text><text x="135" y="90" text-anchor="middle" font-size="12.5" fill="#23272e">부산 120</text>
+<rect x="300" y="50" width="150" height="54" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="375" y="73" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">교차로 B</text><text x="375" y="90" text-anchor="middle" font-size="12.5" fill="#23272e">부산 100</text>
+<rect x="560" y="50" width="130" height="54" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="625" y="73" text-anchor="middle" font-weight="700" font-size="12.5" fill="#5f6670">부산</text><text x="625" y="90" text-anchor="middle" font-size="12.5" fill="#23272e"></text>
+<line x1="214" y1="77" x2="296" y2="77" stroke="#5f6670" stroke-width="2"/><polygon points="296,77 287.9,73.1 287.9,80.9" fill="#5f6670"/>
+<line x1="450" y1="77" x2="556" y2="77" stroke="#c0392b" stroke-width="3" stroke-dasharray="6 6"/>
+<text x="503" y="66" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">다리 끊김</text>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.3;0.4;0.9;1"/><text x="375" y="130" text-anchor="middle" font-weight="700" font-size="12" fill="#c0392b">B: "A가 120이라니, 그쪽으로 140"</text></g>
+<circle cx="375" cy="114" r="6" fill="#c27a12"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="375;135;375;135;375" keyTimes="0;0.25;0.5;0.75;1"/><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="114;114;114;114;114" keyTimes="0;0.25;0.5;0.75;1"/></circle>
+</svg>
+<figcaption>움직이는 그림: 주황 차가 A와 B 사이를 오갑니다. 두 이정표가 서로를 가리킵니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — Bellman-Ford 식에서 count to infinity까지</span>
+<ul class="lec">
+  <li><span class="who">Kurose 5.2</span><b>Routing Algorithms (distance vector 부분)</b> · <a href="https://youtu.be/jJU2AVX6gpU" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/5/" target="_blank" rel="noopener">슬라이드</a><br><b>Bellman-Ford 식</b> D<sub>x</sub>(y) = min<sub>v</sub>{ c<sub>x,v</sub> + D<sub>v</sub>(y) }에서 시작해, 노드 9개의 격자에서 정보가 한 hop씩 퍼지는 것을 단계별로 보여 줍니다. "good news travels fast, bad news travels slow"의 숫자 예가 있습니다.</li>
+  <li><span class="who">MIT 6.033 11강</span><b>Network Layer, Routing</b> · <a href="https://youtu.be/kIErDkOepts" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=83">교재 7.4.2절</a><br>거리 대신 <b>길 전체</b>를 주고받는 path vector exchange를 기본으로 설명합니다. 광고하기(advertising)와 고르기(path selection) 두 걸음을 되풀이합니다.</li>
+</ul>
+<p><b>Keshav와 다른 점.</b> Keshav는 distance vector를 먼저 놓고 path vector를 "대책"으로 소개합니다. MIT 교재는 거꾸로입니다. <b>path vector를 기본</b>으로 가르치고, distance vector는 "길이만 돌려서 훨씬 나쁜 것"이라고 한 줄로 언급합니다. 받은 길에 <b>자기 이름이 들어 있으면 버린다</b>는 규칙 하나로 loop를 막는다는 것이 핵심입니다. Kurose는 식과 숫자 예가 가장 자세합니다.</p>
+<p class="basis"><b>근거</b>: Kurose는 강의 슬라이드 5.2의 distance vector 부분을, MIT는 교재 7.4.2절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=83">교재 p.7–51</a>–54)을 읽고 적었습니다. 영상은 보지 못했고, 5.2절의 두 영상 가운데 어느 쪽에 distance vector가 나오는지는 슬라이드 순서로 짐작한 것입니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>LTE의 eNB는 routing protocol을 돌리지 않습니다. 대신 이웃 cell의 목록(이웃 관계)을 스스로 만드는 <b>ANR</b>이 있고, 단말에게 새 cell의 정체를 읽어 오게 합니다. "이웃에게 들어서 안다"는 점이 닮았습니다. <a class="xlink to-radio" href="../radio/ch09-henb.html#s9-5-2-5">📡 무선 9.5.2절 ⑤⑥</a></li>
+</ul>
+</div>
+
+<!-- ============================ 11.4 ============================ -->
+<h2 id="s11-4"><span class="num">11.4</span>Link State ① — 지도를 모두에게 돌리기</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=24">슬라이드 24–32</a></span>
+<p>distance vector에서 router는 목적지까지의 <b>비용만</b> 압니다. link state에서는 router가 <b>망의 모양 전체</b>를 알고 최단 경로를 <b>스스로</b> 계산합니다. 계산이 서로 독립이라는 점은 장점이지만, 슬라이드는 "덜 튼튼할 수 있다"고도 적습니다. 요소는 둘입니다. <b>모양을 퍼뜨리기</b>와 <b>최단 경로 계산</b>(다음 절).</p>
+<p><b>퍼뜨리기 (슬라이드 25).</b> router는 자기 이웃을 적은 <b>LSP(link state packet)</b>를 만듭니다. 이것을 <b>controlled flooding</b>으로 모든 곳에 보냅니다.</p>
+<ul>
+  <li>받은 LSP를 <b>LSP database</b>에 넣습니다.</li>
+  <li><b>새것이면</b> 들어온 곳을 뺀 모든 interface로 내보냅니다.</li>
+  <li>link가 E개인 망에서 많아야 2E번 복사됩니다.</li>
+</ul>
+<p><b>새것인지는 어떻게 아나 (슬라이드 26).</b> LSP header의 <b>sequence number</b>가 크면 새것입니다. 그러면 두 문제가 남습니다.</p>
+<ul>
+  <li>번호가 한 바퀴 돌면(wrap around) 작은 번호가 새것이 됩니다. 힌트는 "번호 공간을 크게".</li>
+  <li>router가 다시 켜졌을 때 몇 번부터 시작하나? 예전에 뿌린 LSP를 어떻게든 지워야 합니다. 해법은 <b>aging</b>과 <b>lollipop sequence space</b>입니다.</li>
+</ul>
+<table>
+  <tr><th>해법</th><th>방법</th><th>어려운 점</th></tr>
+  <tr><td><b>Aging</b> (슬라이드 27)</td><td>LSP에 유효 시간을 적습니다. 시간이 다 되면 router가 지우고, <b>지웠다는 것도 flood</b>합니다. 다시 켜진 router는 옛 LSP가 사라질 때까지 기다리면 됩니다</td><td>너무 짧으면 다 퍼지기도 전에 지워지고 자주 갱신해야 합니다. 너무 길면 다시 켠 router가 오래 놉니다</td></tr>
+  <tr><td><b>Lollipop</b> (슬라이드 28–29)</td><td>번호 공간을 <b>막대(음수)와 원(양수)</b>으로 만듭니다. 켜질 때는 막대의 끝 −N/2에서 시작합니다. 옛 LSP를 가진 이웃이 "더 새것이 있다"고 알려 주면 그 번호보다 하나 큰 값으로 뜁니다</td><td></td></tr>
+</table>
+<p><b>그 밖의 일.</b></p>
+<ul>
+  <li><b>partition에서 회복 (슬라이드 30)</b>: 망이 갈라지면 database가 어긋납니다. 다시 이어진 link의 두 router가 <b>database descriptor</b>를 주고받아 빠진 것과 낡은 것을 찾습니다.</li>
+  <li><b>router 고장 (슬라이드 31)</b>: <b>HELLO</b>로 알아챕니다. HELLO가 깨질 수도 있으니 aging은 어쨌든 합니다.</li>
+  <li><b>database 지키기 (슬라이드 32)</b>: database가 서로 같아야 loop가 없습니다. 나쁜 뜻으로 가짜 LSP를 넣을 수 있으므로 checksum, LSP 교환의 ack, password로 지킵니다.</li>
+</ul>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 다시 켜진 router가 번호 0에서 시작하면 안 되는 이유</span>
+<p class="q">Q. router가 꺼졌다 켜지면 번호를 0부터 다시 세면 될 텐데, 왜 막대사탕 모양의 번호 공간까지 만들었을까?</p>
+<p>꺼지기 전에 번호 <b>500</b>짜리 LSP를 뿌렸다고 합시다. 다시 켜져서 0번을 보내면, 이웃들은 "500이 더 새것"이라며 <b>방금 만든 참말을 버립니다</b>. 망은 옛 지도를 계속 씁니다. router가 501을 넘길 때까지입니다.</p>
+<p>lollipop은 켜질 때 쓰는 번호를 <b>따로</b> 둡니다. 막대 위의 번호는 "나는 방금 켜졌다. 내 예전 번호를 아는 사람?"이라는 물음입니다. 이웃이 500을 알려 주면 501로 뛰어 원 위로 올라갑니다. 슬라이드의 말로는 <b>"community memory"</b>, 곧 망이 내 기억을 대신 들고 있는 것입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 232" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">막대는 "켜지는 중", 원은 "평소"</text>
+<line x1="90" y1="120" x2="330" y2="120" stroke="#c27a12" stroke-width="4"/>
+<circle cx="400" cy="120" r="70" fill="none" stroke="#2f6fb3" stroke-width="4"/>
+<text x="90" y="146" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">−N/2</text>
+<text x="210" y="146" text-anchor="middle" font-size="11.5" fill="#c27a12">음수 (막대)</text>
+<text x="330" y="146" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">0</text>
+<text x="400" y="124" text-anchor="middle" font-size="11.5" fill="#2f6fb3">양수 (원)</text>
+<text x="400" y="40" text-anchor="middle" font-size="11" fill="#5f6670">계속 돎</text>
+<circle cx="446" cy="68" r="8" fill="#2e8b57"/>
+<text x="460" y="62" font-weight="700" font-size="12" fill="#2e8b57">501</text>
+<circle cx="90" cy="120" r="8" fill="#c0392b"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="90;90;140;446;446" keyTimes="0;0.2;0.45;0.6;1"/><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="120;120;120;68;68" keyTimes="0;0.2;0.45;0.6;1"/></circle>
+<rect x="540" y="40" width="200" height="50" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="640" y="61" text-anchor="middle" font-weight="700" font-size="11.5" fill="#5f6670">이웃</text><text x="640" y="78" text-anchor="middle" font-size="11.5" fill="#23272e">"네 예전 번호는 500"</text>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.3;0.4;0.9;1"/><line x1="540" y1="78" x2="160" y2="112" stroke="#2e8b57" stroke-width="2" stroke-dasharray="5 4"/><polygon points="160,112 168.4,115.2 167.7,107.4" fill="#2e8b57"/></g>
+<text x="540" y="130" font-size="12" fill="#23272e">① −N/2로 물어봄</text>
+<text x="540" y="154" font-size="12" fill="#23272e">② 이웃이 더 새 번호를 알려 줌</text>
+<text x="540" y="178" font-weight="700" font-size="12" fill="#2e8b57">③ 그보다 하나 큰 값으로 뜀</text>
+<text x="260" y="212" text-anchor="middle" font-size="11.5" fill="#5f6670">막대에서 원으로 올라가면 다시 내려오지 않습니다</text>
+</svg>
+<figcaption>움직이는 그림: 빨간 점이 다시 켜진 router의 번호입니다. 막대 끝에서 출발해 원 위의 501로 뜁니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>aging만 쓰면 다시 켠 router가 옛 LSP의 수명만큼 기다려야 합니다. 그 시간 동안 망은 그 router를 어떻게 보고 있을까요?</li>
+  <li>가짜 LSP에 아주 큰 sequence number를 적어 넣으면 무슨 일이 생길까요? (슬라이드 32가 database를 지키라는 까닭)</li>
+</ul>
+<p class="basis"><b>근거</b>: 번호 문제와 두 해법은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=26">슬라이드 26</a>–<a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=29">슬라이드 29</a>에 있습니다. "−N/2는 community memory의 응답을 끌어내는 trigger"라는 말은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=29">슬라이드 29</a>에 있습니다. 번호 500의 예는 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🚦 일상 비유 — 공사 안내문 돌리기</span>
+<p>교차로 관리인은 자기 앞 도로의 사정을 적은 <b>안내문</b>(LSP)을 만듭니다. "나는 B까지 20, C까지 35." 이것을 이웃 관리인에게 주고, 받은 사람은 <b>처음 보는 것일 때만</b> 복사해서 다른 이웃들에게 돌립니다. 안내문에는 <b>발행 번호</b>가 있어 옛것과 새것을 가립니다. 모든 관리인의 서랍에 같은 안내문 묶음이 쌓이면 저마다 같은 지도를 그릴 수 있습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 170" font-family="Malgun Gothic, sans-serif" font-size="13">
+<line x1="100" y1="60" x2="300" y2="40" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="100" y1="60" x2="300" y2="130" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="300" y1="40" x2="520" y2="60" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="300" y1="130" x2="520" y2="140" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="300" y1="40" x2="300" y2="130" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="520" y1="60" x2="520" y2="140" stroke="#9aa3ad" stroke-width="2"/>
+<circle cx="100" cy="60" r="18" fill="#eef4fb" stroke="#2f6fb3" stroke-width="2"/><text x="100" y="65" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">A</text>
+<circle cx="300" cy="40" r="18" fill="#eef4fb" stroke="#2f6fb3" stroke-width="2"/><text x="300" y="45" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">B</text>
+<circle cx="300" cy="130" r="18" fill="#eef4fb" stroke="#2f6fb3" stroke-width="2"/><text x="300" y="135" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">C</text>
+<circle cx="520" cy="60" r="18" fill="#eef4fb" stroke="#2f6fb3" stroke-width="2"/><text x="520" y="65" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">D</text>
+<circle cx="520" cy="140" r="18" fill="#eef4fb" stroke="#2f6fb3" stroke-width="2"/><text x="520" y="145" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">E</text>
+<circle cx="100" cy="60" r="6" fill="#c27a12"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="100;300;520;520" keyTimes="0;0.4;0.8;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="60;40;60;60" keyTimes="0;0.4;0.8;1"/></circle>
+<circle cx="100" cy="60" r="6" fill="#c27a12"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="100;300;520;520" keyTimes="0;0.4;0.8;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="60;130;140;140" keyTimes="0;0.4;0.8;1"/></circle>
+<text x="640" y="60" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c27a12">#7 A의 안내문</text>
+<text x="640" y="100" text-anchor="middle" font-size="11.5" fill="#5f6670">이미 본 #7은</text>
+<text x="640" y="118" text-anchor="middle" font-size="11.5" fill="#5f6670">다시 돌리지 않음</text>
+</svg>
+<figcaption>움직이는 그림: A의 안내문이 두 갈래로 퍼집니다. 두 번째로 받은 곳은 버립니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — 퍼뜨리기는 한 줄, 계산은 한 시간</span>
+<ul class="lec">
+  <li><span class="who">Kurose 5.2</span><b>Routing Algorithms (link state 부분)</b> · <a href="https://youtu.be/bdh2kfgxVuw" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/5/" target="_blank" rel="noopener">슬라이드</a><br>flooding은 "link state broadcast로 모든 노드가 같은 정보를 갖는다"는 한 줄로 가정하고 넘어갑니다. sequence number나 aging은 나오지 않습니다.</li>
+  <li><span class="who">Kurose 5.3</span><b>Intra-AS Routing in the Internet: OSPF</b> · <a href="https://youtu.be/iUQmn3nNjaI" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/5/" target="_blank" rel="noopener">슬라이드</a><br>OSPF가 LSA를 IP 위에 바로 실어 AS 전체에 flood하고, 모든 메시지를 인증한다는 것을 봅니다. Keshav 슬라이드 32의 "database 지키기"가 실제 protocol에서 어떻게 되었는지입니다.</li>
+
+</ul>
+<p><b>Keshav가 더 자세한 곳입니다.</b> "새 LSP인지 어떻게 아나", "다시 켜지면 몇 번부터인가", "망이 갈라졌다 붙으면"처럼 <b>퍼뜨리기를 실제로 만들 때의 문제</b>는 Kurose 강의 슬라이드에 없습니다. MIT 교재 7.4.2절은 link state를 다루지 않고 path vector만 다룹니다.</p>
+<p class="basis"><b>근거</b>: Kurose 강의 슬라이드 5.2와 5.3을 읽고 적었습니다. MIT 교재 7.4절에서 link state와 flooding이라는 말을 찾았지만 나오지 않았습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>LTE의 <b>system information</b>도 "바뀌었는지"를 번호로 알립니다. SIB1의 value tag가 바뀌면 단말이 다시 읽습니다. sequence number로 새것을 가리는 것과 같은 생각입니다. <a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-2">📡 무선 3.2절</a></li>
+  <li>정해진 시간이 지나면 저절로 지워지는 상태(aging)는 6장의 <b>soft state</b>입니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-10">🧭 6.10절</a></li>
+</ul>
+</div>
+
+<!-- ============================ 11.5 ============================ -->
+<h2 id="s11-5"><span class="num">11.5</span>Link State ② — 최단 경로 계산, 그리고 둘의 비교</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=33">슬라이드 33–35</a></span>
+<p><b>계산의 생각 (슬라이드 33).</b></p>
+<ol>
+  <li>최단 경로를 <b>이미 아는</b> 노드의 모임 P를 듭니다.</li>
+  <li>P의 노드에서 한 걸음 떨어진 노드를 모두 모읍니다. 이것이 T입니다.</li>
+  <li>T의 어떤 노드에 닿는 모든 방법을 보고 가장 짧은 것을 고릅니다.</li>
+  <li>그 노드를 P에 넣습니다. 되풀이합니다.</li>
+</ol>
+<p>슬라이드 34는 이 과정을 표로 따라가는 그림입니다.</p>
+<p><b>Link state와 distance vector (슬라이드 35).</b> 견주는 기준은 다섯입니다. <b>안정성</b>, <b>여러 metric을 쓸 수 있는가</b>, <b>바뀐 뒤 수렴하는 시간</b>, <b>통신 overhead</b>, <b>메모리 overhead</b>. 슬라이드의 결론은 "둘은 팽팽하고, 둘 다 널리 쓰인다"입니다.</p>
+</div>
+<p class="src"><b>이 노트의 풀이</b>: 슬라이드 33의 방법은 흔히 <b>Dijkstra 알고리즘</b>이라고 부르는 것입니다. 슬라이드에는 이 이름이 없고, Kurose 강의 슬라이드 5.2가 이 이름으로 설명합니다.</p><div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 가장 가까운 것부터 굳혀도 되는 이유</span>
+<p class="q">Q. T에서 가장 가까운 노드를 P에 넣으면 그 거리는 다시 바뀌지 않습니다. 더 좋은 길이 나중에 발견될 수는 없을까?</p>
+<p>없습니다. 지금 T에서 가장 가까운 노드를 X, 그 거리를 d라고 합시다. X로 가는 다른 길은 반드시 <b>P 밖의 다른 노드</b>를 먼저 지나야 합니다. 그런데 P 밖의 노드는 모두 d보다 멀거나 같습니다(X가 가장 가까우니까). 거기서 X까지 더 가야 하니 d보다 짧을 수 없습니다. 단, link 비용이 <b>음수가 아닐 때</b>만 성립합니다.</p>
+<p>그래서 한 번 굳힌 것은 다시 보지 않아도 되고, 노드 수만큼만 되풀이하면 끝납니다. distance vector가 "여러 번 주고받으며 맞춰 가는" 것과 달리, 지도만 같으면 <b>한 번의 계산으로</b> 답이 나옵니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">u에서 시작해 가까운 순서로 굳히기</text>
+<line x1="70" y1="130" x2="200" y2="200" stroke="#9aa3ad" stroke-width="2"/><text x="135" y="160" text-anchor="middle" font-weight="700" font-size="11.5" fill="#5f6670">1</text>
+<line x1="70" y1="130" x2="200" y2="60" stroke="#9aa3ad" stroke-width="2"/><text x="135" y="90" text-anchor="middle" font-weight="700" font-size="11.5" fill="#5f6670">2</text>
+<line x1="200" y1="200" x2="200" y2="60" stroke="#9aa3ad" stroke-width="2"/><text x="200" y="125" text-anchor="middle" font-weight="700" font-size="11.5" fill="#5f6670">2</text>
+<line x1="200" y1="200" x2="350" y2="200" stroke="#9aa3ad" stroke-width="2"/><text x="275" y="195" text-anchor="middle" font-weight="700" font-size="11.5" fill="#5f6670">1</text>
+<line x1="200" y1="60" x2="350" y2="60" stroke="#9aa3ad" stroke-width="2"/><text x="275" y="55" text-anchor="middle" font-weight="700" font-size="11.5" fill="#5f6670">3</text>
+<line x1="350" y1="200" x2="350" y2="60" stroke="#9aa3ad" stroke-width="2"/><text x="350" y="125" text-anchor="middle" font-weight="700" font-size="11.5" fill="#5f6670">1</text>
+<line x1="350" y1="60" x2="480" y2="130" stroke="#9aa3ad" stroke-width="2"/><text x="415" y="90" text-anchor="middle" font-weight="700" font-size="11.5" fill="#5f6670">5</text>
+<line x1="350" y1="200" x2="480" y2="130" stroke="#9aa3ad" stroke-width="2"/><text x="415" y="160" text-anchor="middle" font-weight="700" font-size="11.5" fill="#5f6670">2</text>
+<line x1="200" y1="200" x2="350" y2="60" stroke="#9aa3ad" stroke-width="2"/><text x="275" y="137" text-anchor="middle" font-weight="700" font-size="11.5" fill="#5f6670">3</text>
+<line x1="70" y1="130" x2="350" y2="60" stroke="#9aa3ad" stroke-width="2"/><text x="210" y="82" text-anchor="middle" font-weight="700" font-size="11.5" fill="#5f6670">5</text>
+<circle cx="70" cy="130" r="18" fill="#ffffff" stroke="#2f6fb3" stroke-width="2"><animate attributeName="fill" dur="9s" repeatCount="indefinite" values="#ffffff;#ffffff;#bfe3cd;#bfe3cd" keyTimes="0;0.000;0.043;1"/></circle><text x="70" y="135" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">u</text>
+<circle cx="200" cy="200" r="18" fill="#ffffff" stroke="#2f6fb3" stroke-width="2"><animate attributeName="fill" dur="9s" repeatCount="indefinite" values="#ffffff;#ffffff;#bfe3cd;#bfe3cd" keyTimes="0;0.143;0.186;1"/></circle><text x="200" y="205" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">x</text>
+<circle cx="350" cy="200" r="18" fill="#ffffff" stroke="#2f6fb3" stroke-width="2"><animate attributeName="fill" dur="9s" repeatCount="indefinite" values="#ffffff;#ffffff;#bfe3cd;#bfe3cd" keyTimes="0;0.286;0.329;1"/></circle><text x="350" y="205" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">y</text>
+<circle cx="200" cy="60" r="18" fill="#ffffff" stroke="#2f6fb3" stroke-width="2"><animate attributeName="fill" dur="9s" repeatCount="indefinite" values="#ffffff;#ffffff;#bfe3cd;#bfe3cd" keyTimes="0;0.429;0.471;1"/></circle><text x="200" y="65" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">v</text>
+<circle cx="350" cy="60" r="18" fill="#ffffff" stroke="#2f6fb3" stroke-width="2"><animate attributeName="fill" dur="9s" repeatCount="indefinite" values="#ffffff;#ffffff;#bfe3cd;#bfe3cd" keyTimes="0;0.571;0.614;1"/></circle><text x="350" y="65" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">w</text>
+<circle cx="480" cy="130" r="18" fill="#ffffff" stroke="#2f6fb3" stroke-width="2"><animate attributeName="fill" dur="9s" repeatCount="indefinite" values="#ffffff;#ffffff;#bfe3cd;#bfe3cd" keyTimes="0;0.714;0.757;1"/></circle><text x="480" y="135" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">z</text>
+<text x="560" y="60" font-weight="700" font-size="12" fill="#23272e">굳히는 순서</text>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.15;0.15;1;1" keyTimes="0;0.000;0.043;1"/><text x="560" y="84" font-weight="700" font-size="12" fill="#2e8b57">u : 0</text></g>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.15;0.15;1;1" keyTimes="0;0.143;0.186;1"/><text x="560" y="106" font-weight="700" font-size="12" fill="#2e8b57">x : 1</text></g>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.15;0.15;1;1" keyTimes="0;0.286;0.329;1"/><text x="560" y="128" font-weight="700" font-size="12" fill="#2e8b57">y : 2 (x를 거쳐)</text></g>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.15;0.15;1;1" keyTimes="0;0.429;0.471;1"/><text x="560" y="150" font-weight="700" font-size="12" fill="#2e8b57">v : 2</text></g>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.15;0.15;1;1" keyTimes="0;0.571;0.614;1"/><text x="560" y="172" font-weight="700" font-size="12" fill="#2e8b57">w : 3 (y를 거쳐)</text></g>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.15;0.15;1;1" keyTimes="0;0.714;0.757;1"/><text x="560" y="194" font-weight="700" font-size="12" fill="#2e8b57">z : 4 (y를 거쳐)</text></g>
+<text x="280" y="240" text-anchor="middle" font-size="11.5" fill="#5f6670">link 옆의 숫자가 비용입니다</text>
+</svg>
+<figcaption>움직이는 그림: 초록으로 바뀌는 순서가 P에 들어가는 순서입니다. 그래프와 숫자는 Kurose 강의 슬라이드 5.2의 예입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>link 비용이 음수일 수 있다면 위의 논리 어디가 깨질까요?</li>
+  <li>모든 router가 같은 지도로 같은 계산을 하는데, 한 router만 낡은 지도를 들고 있으면 어떤 일이 생길까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: P와 T로 푸는 방법은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=33">슬라이드 33</a>에 있습니다. 한 번 굳힌 값이 바뀌지 않는 까닭은 <b>이 노트의 풀이</b>입니다. 그래프와 결과(x 1, y 2, v 2, w 3, z 4)는 Kurose 강의 슬라이드 5.2의 예를 그대로 썼습니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 지도를 통째로 돌려 메아리를 없앤다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>일관성</b>. distance vector는 감춘 정보 때문에 loop와 느린 수렴을 겪습니다</div>
+  <div class="spare"><b>남는 것</b>router의 <b>메모리와 계산 능력</b>, 그리고 flooding에 쓸 대역</div>
+  <div class="tech"><b>맞바꾼 방법</b>요약하지 않고 원본(누가 누구와 얼마에 이어졌나)을 모두에게 줍니다. 계산은 저마다 따로 합니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-2">🧭 6.2절 자원과 제약</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>router마다 <b>지도 전체</b>를 저장하고 지켜야 합니다. database가 어긋나면 loop가 생기고, 가짜 LSP 하나가 모두의 지도를 망칩니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>서로의 메아리를 믿을 위험</span><div class="g"><i style="--from:60%;--to:5%"></i></div></div>
+  <div class="spare"><span>router가 저장하는 정보</span><div class="g"><i style="--from:15%;--to:85%"></i></div></div>
+  <div class="paid"><span>지도를 지키는 데 드는 일</span><div class="g"><i style="--from:10%;--to:60%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: distance vector → link state. 길이는 예시입니다.</p>
+<p>슬라이드의 평가는 "팽팽하다"입니다. 어느 한쪽이 이긴 것이 아니라 값을 치르는 곳이 다릅니다.</p>
+<p class="basis"><b>근거</b>: "Both are evenly matched"는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=35">슬라이드 35</a>에, database가 같아야 loop가 없다는 것과 가짜 LSP는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=32">슬라이드 32</a>에 있습니다. 맞바꿈의 해석은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🚦 일상 비유 — 같은 지도, 각자 계산</span>
+<p>모든 관리인의 서랍에 <b>같은 안내문 묶음</b>이 있습니다. 관리인은 그것으로 지도를 그리고, 자기 교차로에서 가까운 도시부터 하나씩 "여기는 확정"이라고 동그라미를 칩니다. 다 치고 나면 도시마다 <b>첫 방향</b>만 이정표에 옮겨 적습니다. 서로 물어보지 않아도 이정표가 맞아떨어집니다. 지도가 같기 때문입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 160" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="40" y="40" width="150" height="70" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="115" y="71" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c27a12">안내문 묶음</text><text x="115" y="88" text-anchor="middle" font-size="12.5" fill="#23272e">(모두 같음)</text>
+<line x1="194" y1="75" x2="266" y2="75" stroke="#5f6670" stroke-width="2"/><polygon points="266,75 257.9,71.1 257.9,78.9" fill="#5f6670"/>
+<rect x="270" y="40" width="170" height="70" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="355" y="71" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">지도 그리기</text><text x="355" y="88" text-anchor="middle" font-size="12" fill="#23272e">가까운 곳부터 확정</text>
+<line x1="444" y1="75" x2="516" y2="75" stroke="#5f6670" stroke-width="2"/><polygon points="516,75 507.9,71.1 507.9,78.9" fill="#5f6670"/>
+<rect x="520" y="40" width="200" height="70" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="620" y="71" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2e8b57">이정표</text><text x="620" y="88" text-anchor="middle" font-size="12.5" fill="#23272e">부산 → 왼쪽</text>
+<circle cx="115" cy="128" r="6" fill="#c0392b"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="115;355;620;620" keyTimes="0;0.4;0.8;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="128;128;128;128" keyTimes="0;0.4;0.8;1"/></circle>
+<text x="380" y="148" text-anchor="middle" font-size="11.5" fill="#5f6670">옆 교차로에 묻지 않고 혼자 계산합니다</text>
+</svg>
+<figcaption>움직이는 그림: 안내문에서 이정표까지 한 교차로 안에서 끝납니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — Dijkstra를 표로 따라가기</span>
+<ul class="lec">
+  <li><span class="who">Kurose 5.2</span><b>Routing Algorithms (link state 부분)</b> · <a href="https://youtu.be/bdh2kfgxVuw" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/5/" target="_blank" rel="noopener">슬라이드</a><br>Dijkstra 알고리즘을 노드 6개의 그래프에서 <b>한 칸씩</b> 채워 갑니다. 결과로 최소 비용 tree와 forwarding table이 나옵니다. 끝에 LS와 DV를 메시지 수, 수렴 속도, <b>고장이나 거짓말에 대한 튼튼함</b>으로 비교합니다.</li>
+  <li><span class="who">MIT 6.033 11강</span><b>Network Layer, Routing</b> · <a href="https://youtu.be/kIErDkOepts" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=86">교재 7.4.2절</a><br>알고리즘을 평가하는 <b>다섯 물음</b>을 줍니다. 수렴하는가, 얼마나 빨리, link가 없어질 때도 잘 되는가, 수렴 전에 traffic을 보내도 안전한가, 목적지를 몇 개까지 감당하는가.</li>
+</ul>
+<p><b>비교 기준이 서로 다릅니다.</b> Keshav는 다섯 기준의 <b>이름만</b> 주고 "팽팽하다"고 합니다. Kurose는 내용을 채웁니다. LS는 메시지가 O(n²)이고 <b>oscillation</b>이 있을 수 있으며, DV는 loop와 count to infinity가 있습니다. 튼튼함에서 LS는 "잘못된 router가 자기 link 비용만 틀리게 알리고 각자 자기 표만 계산"하지만, DV는 "틀린 거리가 남의 계산에 쓰여 망 전체로 번진다"고 합니다. MIT 교재는 수렴 전에 생기는 일시적 loop를 <b>hop limit</b>으로 막는다고 덧붙입니다.</p>
+<p class="basis"><b>근거</b>: Kurose는 강의 슬라이드 5.2의 Dijkstra 부분과 마지막 비교 슬라이드를, MIT는 교재 7.4.2절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=86">교재 p.7–54</a>)을 읽고 적었습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>"잘못된 정보 하나가 망 전체로 번진다"는 걱정은 HeNB에서도 나옵니다. 남의 집에 있는 기지국이 틀린 정보를 말할 수 있으므로 망이 따로 확인합니다. <a class="xlink to-security" href="../security/ch13-henb.html#s13-4-8">🔐 보안 13.4.8절</a></li>
+</ul>
+</div>
+
+<!-- ============================ 11.6 ============================ -->
+<h2 id="s11-6"><span class="num">11.6</span>Link Cost 고르기 — 막히는 길을 피하다가 생기는 흔들림</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=37">슬라이드 37–41</a></span>
+<p>최단 경로는 <b>link cost</b>로 정해집니다. cost는 고정(static)일 수도, 변할(dynamic) 수도 있습니다. 어느 쪽이든 <b>cost가 그 link의 traffic 양을 정합니다</b>. cost가 낮을수록 traffic이 몰립니다. 그래서 cost가 부하에 따라 변하면 <b>oscillation</b>이 생길 수 있습니다.</p>
+<p><b>Static metric (슬라이드 38).</b> 가장 단순한 것은 모든 link를 1로 두는 것, 곧 <b>min hop routing</b>입니다. 하지만 28.8 kbps modem link와 T3는 같지 않습니다. 그래서 용량에 비례한 가중치를 줍니다.</p>
+<p><b>Dynamic metric의 첫 시도 (슬라이드 39).</b> 초기 ARPAnet은 cost를 <b>router queue의 길이</b>에 비례하게 했습니다. link 용량과는 무관했습니다. 망이 붐비자 문제가 쏟아졌습니다.</p>
+<table>
+  <tr><th>첫 시도의 문제 (슬라이드 39)</th><th>고친 것 (슬라이드 40)</th></tr>
+  <tr><td>queue 길이를 <b>짧은 시간</b>으로 평균 → 잠깐의 spike가 큰 경로 변경을 부름</td><td>더 <b>긴 시간</b>으로 평균</td></tr>
+  <tr><td>값의 범위가 넓음 → cost가 높은 길은 아예 무시됨</td><td>범위를 <b>좁힘</b></td></tr>
+  <tr><td>queue 길이가 앞날의 부하를 알려 준다고 가정 → 실제는 <b>반대</b></td><td>cost가 link의 <b>본래 용량</b>에도 달리게 함</td></tr>
+  <tr><td>잇달아 알리는 cost에 제한이 없음 → oscillation</td><td>한 번에 바뀌는 폭을 <b>제한</b></td></tr>
+  <tr><td>모든 table을 <b>동시에</b> 계산 → 싼 link로 한꺼번에 몰림</td><td>계산 시각을 <b>엇갈리게</b> 하려고 함</td></tr>
+</table>
+<p>슬라이드 41은 이것을 그래프로 보입니다. 알린 cost와 그 결과로 생긴 부하의 관계에서 값이 안으로 감겨 들면 안정, 밖으로 돌면 흔들림입니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — "지금 한가한 길"이 곧 가장 막히는 길이 되는 이유</span>
+<p class="q">Q. 막히는 길의 cost를 올려서 피하게 하는 것은 상식적인데, 왜 queue 길이는 앞날의 부하와 "반대"가 될까?</p>
+<p>cost는 <b>측정값이면서 동시에 명령</b>이기 때문입니다. "저 link가 한가하다"고 알리는 순간 모두가 그리로 갑니다. 그러면 그 link는 한가하지 않게 됩니다. 원래 길은 비어서 다음번에는 그쪽이 "한가하다"고 알려집니다. 모두가 다시 돌아옵니다.</p>
+<p>이 흔들림을 키우는 조건이 슬라이드의 다섯 줄입니다. 빠르게 반응하고(짧은 평균), 크게 반응하고(넓은 범위), <b>모두가 같은 순간에</b> 반응하면 진폭이 커집니다. 고친 방법은 모두 반응을 <b>둔하게, 작게, 엇갈리게</b> 하는 것입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 240" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">두 길 사이를 오가는 traffic</text>
+<rect x="40" y="96" width="70" height="40" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="75" y="120.5" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">출발</text>
+<rect x="650" y="96" width="70" height="40" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="685" y="120.5" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">도착</text>
+<path d="M110 106 Q380 20 650 106" fill="none" stroke="#9aa3ad" stroke-width="3"/>
+<path d="M110 126 Q380 212 650 126" fill="none" stroke="#9aa3ad" stroke-width="3"/>
+<path d="M110 106 Q380 20 650 106" fill="none" stroke="#c0392b" stroke-width="14" opacity="0.75"><animate attributeName="stroke-width" dur="8s" repeatCount="indefinite" values="14;14;2;2;14" keyTimes="0;0.4;0.5;0.9;1"/></path>
+<path d="M110 126 Q380 212 650 126" fill="none" stroke="#c0392b" stroke-width="2" opacity="0.75"><animate attributeName="stroke-width" dur="8s" repeatCount="indefinite" values="2;2;14;14;2" keyTimes="0;0.4;0.5;0.9;1"/></path>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="1;1;0;0;1" keyTimes="0;0.4;0.5;0.9;1"/><text x="380" y="52" text-anchor="middle" font-weight="700" font-size="12" fill="#c0392b">윗길: 꽉 참 → cost 높음</text><text x="380" y="190" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">아랫길: 비어 있음 → cost 낮음 → "모두 이리로"</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.4;0.5;0.9;1"/><text x="380" y="52" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">윗길: 비어 있음 → cost 낮음 → "모두 이리로"</text><text x="380" y="190" text-anchor="middle" font-weight="700" font-size="12" fill="#c0392b">아랫길: 꽉 참 → cost 높음</text></g>
+<text x="380" y="226" text-anchor="middle" font-size="11.5" fill="#5f6670">모두가 같은 정보를 보고 같은 순간에 같은 결정을 내립니다</text>
+</svg>
+<figcaption>움직이는 그림: 빨간 띠의 굵기가 traffic입니다. 통째로 위아래를 오갑니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>내비게이션 앱이 모든 운전자에게 같은 "빠른 길"을 알려 주면 어떻게 될까요? 앱은 이 문제를 어떻게 피할 수 있을까요?</li>
+  <li>반응을 둔하게 하면 흔들림은 줄지만 진짜 고장에 늦게 반응합니다. 둘을 어떻게 가를 수 있을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: cost가 traffic을 정한다는 것과 다섯 문제, 고친 방법은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=37">슬라이드 37</a>, <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=39">슬라이드 39</a>, <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=40">슬라이드 40</a>에 있습니다. "측정값이면서 명령"이라는 설명은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 빠른 반응을 내주고 안정을 산다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>안정성</b>. 붐빌 때 경로가 통째로 흔들립니다</div>
+  <div class="spare"><b>남는 것</b>반응 속도. 몇 초 늦게 따라가도 됩니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>측정값을 오래 평균하고, 바뀌는 폭을 묶고, 계산 시각을 엇갈리게 해서 한꺼번에 뒤집히지 않게 합니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-11">🧭 6.11절 Hysteresis</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>부하에 <b>덜 맞춰진</b> 길을 씁니다. 진짜 혼잡을 늦게 피하고, 싼 link가 조금 덜 쓰입니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>경로가 뒤집히는 횟수</span><div class="g"><i style="--from:85%;--to:15%"></i></div></div>
+  <div class="spare"><span>부하 변화에 따라가는 속도</span><div class="g"><i style="--from:90%;--to:40%"></i></div></div>
+  <div class="paid"><span>덜 맞춰진 길로 가는 traffic</span><div class="g"><i style="--from:10%;--to:40%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 초기 ARPAnet metric → 고친 metric. 길이는 예시입니다.</p>
+<p>6장의 <b>hysteresis</b>와 <b>randomization</b>이 그대로 쓰였습니다. 바뀌는 폭을 묶는 것은 hysteresis, 계산 시각을 엇갈리게 하는 것은 동시에 움직이는 것을 흩는 일입니다.</p>
+<p class="basis"><b>근거</b>: 고친 다섯 가지는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=40">슬라이드 40</a>에 있습니다. hysteresis와 흩기는 <a class="xlink to-neteng" href="ch06-system-design.html#s6-11">🧭 6.11절</a>, <a class="xlink to-neteng" href="ch06-system-design.html#s6-9">🧭 6.9절</a>에서 다뤘습니다. 이 둘과 잇는 것은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🚦 일상 비유 — "지금 한가한 도로" 전광판</span>
+<p>도시 입구에 <b>전광판</b>이 있습니다. "강변도로 한가함." 이것을 본 차가 모두 강변도로로 갑니다. 5분 뒤 전광판이 바뀝니다. "강변도로 정체, 시내도로 한가함." 이번에는 모두 시내로 갑니다. 전광판은 정확했지만 <b>모두가 같은 것을 보고 같은 순간에 움직였기</b> 때문에 정체가 자리를 옮겨 다닐 뿐입니다. 전광판을 10분 평균으로 느리게 바꾸고, "한가함" 대신 "조금 나음" 정도로만 적으면 차가 나뉘어 갑니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 160" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="40" y="40" width="200" height="50" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="140" y="61" text-anchor="middle" font-weight="700" font-size="12.5" fill="#5f6670">전광판</text><text x="140" y="78" text-anchor="middle" font-size="12.5" fill="#23272e">강변도로 한가함</text>
+<rect x="300" y="52" width="30" height="18" rx="4" fill="#2f6fb3"><animate attributeName="y" dur="8s" repeatCount="indefinite" values="52;52;112;112;52" keyTimes="0;0.10;0.20;0.60;0.70"/></rect>
+<rect x="344" y="52" width="30" height="18" rx="4" fill="#2f6fb3"><animate attributeName="y" dur="8s" repeatCount="indefinite" values="52;52;112;112;52" keyTimes="0;0.13;0.23;0.63;0.73"/></rect>
+<rect x="388" y="52" width="30" height="18" rx="4" fill="#2f6fb3"><animate attributeName="y" dur="8s" repeatCount="indefinite" values="52;52;112;112;52" keyTimes="0;0.16;0.26;0.66;0.76"/></rect>
+<rect x="432" y="52" width="30" height="18" rx="4" fill="#2f6fb3"><animate attributeName="y" dur="8s" repeatCount="indefinite" values="52;52;112;112;52" keyTimes="0;0.19;0.29;0.69;0.79"/></rect>
+<rect x="476" y="52" width="30" height="18" rx="4" fill="#2f6fb3"><animate attributeName="y" dur="8s" repeatCount="indefinite" values="52;52;112;112;52" keyTimes="0;0.22;0.32;0.72;0.82"/></rect>
+<line x1="290" y1="80" x2="720" y2="80" stroke="#9aa3ad" stroke-dasharray="4 4"/>
+<text x="560" y="66" font-size="12" fill="#5f6670">시내도로</text>
+<text x="560" y="126" font-size="12" fill="#5f6670">강변도로</text>
+<text x="380" y="152" text-anchor="middle" font-size="11.5" fill="#5f6670">차 다섯 대가 함께 내려갔다가 함께 올라옵니다</text>
+</svg>
+<figcaption>움직이는 그림: 파란 차들이 전광판을 보고 한꺼번에 길을 바꿉니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — 부하에 따른 cost와 oscillation</span>
+<ul class="lec">
+  <li><span class="who">Kurose 5.2</span><b>Routing Algorithms (link state 부분의 끝)</b> · <a href="https://youtu.be/bdh2kfgxVuw" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/5/" target="_blank" rel="noopener">슬라이드</a><br>cost가 traffic 양에 달릴 때 생기는 <b>route oscillation</b>을 노드 4개의 고리로 보여 줍니다. 계산할 때마다 traffic이 시계 방향과 반시계 방향을 오갑니다.</li>
+  <li><span class="who">MIT 6.033 11강</span><b>Network Layer, Routing</b> · <a href="https://youtu.be/kIErDkOepts" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=85">교재 7.4.2절</a><br>"더 좋은 길"의 기준으로 hop 수, link의 data rate, 그리고 queue 길이를 재서 알리는 방법을 차례로 듭니다.</li>
+</ul>
+<p><b>Keshav가 더 깊습니다.</b> Kurose는 흔들림이 <b>있다</b>는 것을 한 장으로 보이고, MIT 교재는 metric의 종류를 한 문단으로 듭니다. ARPAnet이 실제로 겪은 다섯 문제와 고친 방법을 표로 맞대어 놓은 것은 Keshav 슬라이드뿐입니다.</p>
+<p class="basis"><b>근거</b>: Kurose는 강의 슬라이드 5.2의 "oscillations possible" 한 장을, MIT는 교재 7.4.2절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=85">교재 p.7–53</a>)을 읽고 적었습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>LTE의 cell 재선택도 같은 문제를 가집니다. 두 cell의 세기가 비슷하면 왔다 갔다 합니다. 그래서 순위에 <b>hysteresis</b>를 얹고 일정 시간 계속될 때만 옮깁니다. <a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-7">📡 무선 2.7절</a></li>
+  <li>연결 중의 측정 보고도 offset, hysteresis, time-to-trigger로 "잠깐 좋아진 것"을 걸러 냅니다. <a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-9">📡 무선 3.9절</a></li>
+</ul>
+</div>
+
+<!-- ============================ 11.7 ============================ -->
+<h2 id="s11-7"><span class="num">11.7</span>Hierarchical Routing — 모르는 것이 힘</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=43">슬라이드 43–50</a></span>
+<p><b>왜 필요한가.</b> 망이 크면 routing table도 큽니다. 최단 경로 계산이 오래 걸리고, DV와 LSP를 주고받는 데 대역이 낭비됩니다. 해법은 <b>hierarchical routing</b>입니다.</p>
+<ul>
+  <li>망을 <b>domain</b>들로 나눕니다.</li>
+  <li><b>gateway</b>가 domain을 잇습니다.</li>
+  <li>domain 안의 컴퓨터는 <b>바깥 컴퓨터를 모릅니다</b>.</li>
+  <li>gateway는 <b>다른 gateway만</b> 압니다.</li>
+</ul>
+<p><b>예의 특징 (슬라이드 44).</b> 단계마다 router가 몇 개뿐입니다. 하지만 엄격한 계층은 아닙니다. gateway는 여러 routing protocol에 참여합니다. 그리고 <b>묶이지 않는(non-aggregable) 주소</b>가 core의 table을 키웁니다.</p>
+<p><b>Internet의 계층 (슬라이드 45).</b> 주소가 세 단계입니다. network number, subnet number, host number. core는 <b>network까지만</b> 광고하고 subnet은 광고하지 않습니다(예: 135.104.*, 192.20.225.*). 그래도 1996년 core router에는 network가 약 <b>8만 개</b> 있었습니다.</p>
+<p><b>External record와 summary record (슬라이드 46).</b> domain에 gateway가 여럿이면 어느 gateway로 나갈지 알아야 합니다.</p>
+<table>
+  <tr><th>record</th><th>누구에게</th><th>무엇을</th></tr>
+  <tr><td><b>external</b></td><td>domain <b>안</b>의 노드에게</td><td>바깥 목적지로 가려면 어느 gateway가 가까운지</td></tr>
+  <tr><td><b>summary</b></td><td><b>backbone</b>에게</td><td>안쪽 노드로 가려면 어느 gateway로 들어와야 하는지</td></tr>
+</table>
+<p>두 record에는 gateway에서 그 노드까지의 <b>거리</b>가 들어 있습니다. 슬라이드는 이것이 "distance vector와 link state를 하나로 묶는다"고 적습니다.</p>
+<p><b>Interior와 exterior (슬라이드 47–50).</b> Internet의 routing은 세 단계입니다. 맨 위는 <b>autonomous system(AS)</b>을 잇는 backbone, 그다음은 AS 안, 맨 아래는 LAN 안입니다.</p>
+<ul>
+  <li><b>Exterior gateway protocol</b>: AS의 gateway 사이. <b>서로 믿지 않는</b> router끼리입니다. 누구를 믿고 어떤 길을 허락할지 알려 줘야 합니다. 뒷문(backdoor)으로 남의 traffic이 지나가는 것이 문제입니다.</li>
+  <li><b>Interior gateway protocol</b>: AS 안. 훨씬 쉽습니다. 보통 AS를 <b>area</b>로 나누고 area 사이에 external, summary record를 씁니다.</li>
+  <li><b>이을 때의 문제</b>: 방식(DV와 LS)과 cost metric이 서로 다를 수 있습니다. 바꿔 주고, cost는 공통분모로 맞추고, 필요하면 사람이 손봅니다.</li>
+</ul>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 덜 알려 주는데 왜 더 잘 될까</span>
+<p class="q">Q. 바깥 정보를 감추면 최단 경로를 못 찾을 수도 있는데, 왜 일부러 "모르게" 만들까?</p>
+<p>알아야 할 것의 수가 <b>곱</b>에서 <b>합</b>으로 줄기 때문입니다. domain이 100개이고 저마다 router가 100개라고 합시다. 계층이 없으면 router 하나가 목적지 <b>10,000개</b>를 알아야 합니다. 계층이 있으면 자기 domain의 100개와 다른 domain 99개, 합쳐 <b>199개</b>만 압니다. link 하나가 끊겨도 그 소식은 domain 안에서 멈춥니다.</p>
+<p>값은 <b>길이 조금 길어질 수 있다</b>는 것입니다. 바깥 domain은 한 점으로만 보이므로, 그 안의 어느 구석이 가까운지는 모릅니다. external record와 summary record는 이 손실을 줄이려고 gateway까지의 <b>거리만</b> 살짝 내보이는 장치입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">router 하나가 알아야 하는 목적지</text>
+<text x="20" y="52" font-weight="700" font-size="12" fill="#c0392b">계층 없음</text>
+<text x="400" y="52" font-weight="700" font-size="12" fill="#2e8b57">계층 있음</text>
+<circle cx="34" cy="76" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="56" cy="76" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="78" cy="76" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="100" cy="76" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="122" cy="76" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="144" cy="76" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="166" cy="76" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="188" cy="76" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="210" cy="76" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="232" cy="76" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="254" cy="76" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="276" cy="76" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="298" cy="76" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="320" cy="76" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="342" cy="76" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="34" cy="98" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="56" cy="98" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="78" cy="98" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="100" cy="98" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="122" cy="98" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="144" cy="98" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="166" cy="98" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="188" cy="98" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="210" cy="98" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="232" cy="98" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="254" cy="98" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="276" cy="98" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="298" cy="98" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="320" cy="98" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="342" cy="98" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="34" cy="120" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="56" cy="120" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="78" cy="120" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="100" cy="120" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="122" cy="120" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="144" cy="120" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="166" cy="120" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="188" cy="120" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="210" cy="120" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="232" cy="120" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="254" cy="120" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="276" cy="120" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="298" cy="120" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="320" cy="120" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="342" cy="120" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="34" cy="142" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="56" cy="142" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="78" cy="142" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="100" cy="142" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="122" cy="142" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="144" cy="142" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="166" cy="142" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="188" cy="142" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="210" cy="142" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="232" cy="142" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="254" cy="142" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="276" cy="142" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="298" cy="142" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="320" cy="142" r="6" fill="#c0392b" opacity="0.7"/>
+<circle cx="342" cy="142" r="6" fill="#c0392b" opacity="0.7"/>
+<text x="190" y="176" text-anchor="middle" font-weight="700" font-size="12" fill="#c0392b">모든 점을 하나씩: 100 × 100 = 10,000줄</text>
+<rect x="404" y="64" width="150" height="90" rx="10" fill="#edf7f1" stroke="#2e8b57"/>
+<circle cx="424" cy="86" r="6" fill="#2e8b57"/>
+<circle cx="446" cy="86" r="6" fill="#2e8b57"/>
+<circle cx="468" cy="86" r="6" fill="#2e8b57"/>
+<circle cx="490" cy="86" r="6" fill="#2e8b57"/>
+<circle cx="512" cy="86" r="6" fill="#2e8b57"/>
+<circle cx="534" cy="86" r="6" fill="#2e8b57"/>
+<circle cx="424" cy="108" r="6" fill="#2e8b57"/>
+<circle cx="446" cy="108" r="6" fill="#2e8b57"/>
+<circle cx="468" cy="108" r="6" fill="#2e8b57"/>
+<circle cx="490" cy="108" r="6" fill="#2e8b57"/>
+<circle cx="512" cy="108" r="6" fill="#2e8b57"/>
+<circle cx="534" cy="108" r="6" fill="#2e8b57"/>
+<text x="479" y="144" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">내 domain: 100줄</text>
+<rect x="580" y="80" width="44" height="44" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="602" y="107" text-anchor="middle" font-weight="700" font-size="12.5" fill="#5f6670">?</text>
+<rect x="634" y="80" width="44" height="44" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="656" y="107" text-anchor="middle" font-weight="700" font-size="12.5" fill="#5f6670">?</text>
+<rect x="688" y="80" width="44" height="44" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="710" y="107" text-anchor="middle" font-weight="700" font-size="12.5" fill="#5f6670">?</text>
+<text x="660" y="144" text-anchor="middle" font-weight="700" font-size="11.5" fill="#5f6670">남의 domain: 99줄</text>
+<text x="570" y="176" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">100 + 99 = 199줄</text>
+<circle cx="424" cy="86" r="7" fill="#2f6fb3"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="424;534;602;602" keyTimes="0;0.4;0.8;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="86;108;102;102" keyTimes="0;0.4;0.8;1"/></circle>
+<text x="380" y="216" text-anchor="middle" font-size="11.5" fill="#5f6670">바깥 domain은 상자 하나로만 보입니다. 안에서 어디로 갈지는 그쪽 gateway의 일입니다</text>
+<text x="380" y="236" text-anchor="middle" font-size="11" fill="#5f6670">숫자는 예시입니다</text>
+</svg>
+<figcaption>움직이는 그림: 파란 점이 packet입니다. 자기 domain 안에서는 자세히, 바깥은 상자 단위로 갑니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>회사 하나가 통신사 두 곳에 함께 이어져 있으면(multi-homing) 그 주소는 어느 묶음에 넣어야 할까요? (슬라이드 44의 non-aggregable)</li>
+  <li>계층 주소를 쓰면 노트북을 다른 도시로 들고 갔을 때 예전 주소를 그대로 쓸 수 없습니다. 왜일까요? (11.13절로 이어집니다)</li>
+</ul>
+<p class="basis"><b>근거</b>: domain과 gateway, "unaware of outside"는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=43">슬라이드 43</a>에, non-aggregable은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=44">슬라이드 44</a>에, 8만 개는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=45">슬라이드 45</a>에 있습니다. 100 × 100의 셈은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 최단 경로를 조금 내주고 표를 줄인다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>router의 <b>table 크기</b>와 routing 메시지가 쓰는 <b>대역</b></div>
+  <div class="spare"><b>남는 것</b>경로의 품질. 조금 돌아가도 닿기만 하면 됩니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>주소를 계층으로 나누고 domain 밖에는 묶음 하나만 광고합니다. 자세한 것은 그 domain의 gateway에게 맡깁니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-7">🧭 6.7절 Hierarchy</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b><b>최단이 아닌 길</b>을 쓸 수 있습니다. 주소가 위치에 묶여, 자리를 옮긴 호스트는 주소를 바꿔야 합니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>core router의 table 크기</span><div class="g"><i style="--from:95%;--to:20%"></i></div></div>
+  <div class="spare"><span>경로가 최단에 가까운 정도</span><div class="g"><i style="--from:100%;--to:80%"></i></div></div>
+  <div class="paid"><span>주소가 위치에 묶이는 정도</span><div class="g"><i style="--from:5%;--to:80%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 평평한 주소 → 계층 주소. 길이는 예시입니다.</p>
+<p>MIT 교재는 이 값을 두 가지로 적습니다. 하나는 길이 최단이 아닐 수 있다는 것, 다른 하나는 <b>들고 다니는 컴퓨터가 옛 주소를 쓸 수 없다</b>는 것입니다. 뒤의 문제가 11.13절의 mobile routing입니다.</p>
+<p class="basis"><b>근거</b>: 두 가지 값은 Saltzer·Kaashoek 교재 7.4.3절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=89">교재 p.7–57</a>–58)에 있습니다. table 크기와 대역이 모자란다는 것은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=43">슬라이드 43</a>에 있습니다. 맞바꿈으로 묶은 것은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🚦 일상 비유 — "경상도 방면"이라는 표지</span>
+<p>서울의 이정표에는 <b>"부산 해운대구 우동"</b>이 없습니다. <b>"부산 방면"</b>만 있습니다. 부산에 들어가면 "해운대", 해운대에 들어가면 "우동"이 나옵니다. 서울의 관리인은 부산 골목이 공사 중인지 몰라도 됩니다. 다만 부산으로 들어가는 나들목이 둘이면 어느 쪽이 우동에 가까운지는 서울에서 알 수 없습니다. 그래서 나들목이 <b>"나는 우동까지 12 km"</b>라고만 살짝 알려 줍니다(summary record).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 160" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="40" y="50" width="140" height="54" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="110" y="73" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">서울의 이정표</text><text x="110" y="90" text-anchor="middle" font-size="12" fill="#23272e">부산 방면 →</text>
+<line x1="184" y1="77" x2="256" y2="77" stroke="#5f6670" stroke-width="2"/><polygon points="256,77 247.9,73.1 247.9,80.9" fill="#5f6670"/>
+<rect x="260" y="50" width="150" height="54" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="335" y="73" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">부산의 이정표</text><text x="335" y="90" text-anchor="middle" font-size="12" fill="#23272e">해운대 →</text>
+<line x1="414" y1="77" x2="486" y2="77" stroke="#5f6670" stroke-width="2"/><polygon points="486,77 477.9,73.1 477.9,80.9" fill="#5f6670"/>
+<rect x="490" y="50" width="150" height="54" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="565" y="73" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">해운대의 이정표</text><text x="565" y="90" text-anchor="middle" font-size="12" fill="#23272e">우동 →</text>
+<circle cx="110" cy="124" r="7" fill="#c0392b"><animate attributeName="cx" dur="7s" repeatCount="indefinite" values="110;335;565;700" keyTimes="0;0.33;0.66;1"/><animate attributeName="cy" dur="7s" repeatCount="indefinite" values="124;124;124;124" keyTimes="0;0.33;0.66;1"/></circle>
+<text x="380" y="150" text-anchor="middle" font-size="11.5" fill="#5f6670">가까이 갈수록 표지가 자세해집니다</text>
+</svg>
+<figcaption>움직이는 그림: 빨간 차가 세 단계의 이정표를 차례로 지납니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — 규모와 자치, 두 가지 이유</span>
+<ul class="lec">
+  <li><span class="who">Kurose 5.3</span><b>Intra-AS Routing in the Internet: OSPF</b> · <a href="https://youtu.be/iUQmn3nNjaI" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/5/" target="_blank" rel="noopener">슬라이드</a><br>앞 절까지의 가정("모든 router가 같고 망이 평평하다")이 실제와 다르다며 시작합니다. 이유를 둘로 듭니다. <b>규모</b>(목적지가 수십억)와 <b>관리의 자치</b>(망마다 자기 routing을 정하고 싶다). AS, gateway router, intra-AS와 inter-AS를 정의합니다.</li>
+  <li><span class="who">MIT 6.033 11강</span><b>Network Layer, Routing</b> · <a href="https://youtu.be/kIErDkOepts" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=88">교재 7.4.3절</a><br>주소를 "region, station" 두 부분으로 나누는 예로 설명합니다. region 11의 router는 region 12에게 <b>경로 하나</b>만 광고합니다. forwarding table도 두 부분으로 나뉩니다.</li>
+</ul>
+<p><b>세 설명이 강조하는 곳.</b> Keshav는 gateway가 여럿일 때의 <b>external, summary record</b>를 설명합니다. 다른 두 자료에 없는 부분입니다. Kurose는 계층이 필요한 이유에 <b>"자치"</b>를 넣습니다. 기술이 아니라 조직의 이유입니다. MIT 교재는 계층 주소가 <b>주소 나눠 주기</b>도 쉽게 한다는 점(region 번호는 중앙에서, station 번호는 지역에서)과 그 부작용 두 가지를 함께 적습니다.</p>
+<p class="basis"><b>근거</b>: Kurose는 강의 슬라이드 5.3의 앞부분을, MIT는 교재 7.4.3절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=88">교재 p.7–56</a>–58)을 읽고 적었습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>LTE도 위치를 계층으로 봅니다. 망은 idle 단말이 <b>어느 cell</b>에 있는지 모르고 <b>어느 Tracking Area 목록</b> 안인지만 압니다. 자세한 것은 paging으로 그때 찾습니다. <a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-5">📡 무선 2.5절</a></li>
+  <li>계층을 쌓아 위쪽이 아는 것을 줄이는 기법 자체는 6장에서 다뤘습니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-7">🧭 6.7절 Hierarchy</a></li>
+</ul>
+</div>
+
+<!-- ============================ 11.8 ============================ -->
+<h2 id="s11-8"><span class="num">11.8</span>Internet의 Routing Protocol — RIP, OSPF, EGP, BGP, PNNI</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=52">슬라이드 52–57</a></span>
+<table>
+  <tr><th>protocol</th><th>자리</th><th>방식</th><th>슬라이드가 적은 특징</th></tr>
+  <tr><td><b>RIP</b></td><td>interior</td><td>distance vector</td><td>cost는 <b>hop 수</b>. 무한대 = <b>16</b>. distance vector를 <b>30초</b>마다 교환. split horizon. 작은 subnet에 쓸 만하고 설치가 쉬움</td></tr>
+  <tr><td><b>OSPF</b></td><td>interior</td><td>link state</td><td><b>area</b>로 AS 안을 계층화. 복잡함(LSP database를 지켜야 함). <b>designated router</b>로 상대할 끝점의 수를 줄임</td></tr>
+  <tr><td><b>EGP</b></td><td>exterior</td><td>distance vector</td><td>원조 exterior protocol. cost가 128(닿음) 아니면 255(안 닿음)뿐인 <b>reachability protocol</b>. 그래서 backbone에 loop가 없어야 함. 관리자가 peer를 고를 수 있고, cost를 128보다 작게 해 backdoor를 허용</td></tr>
+  <tr><td><b>BGP</b></td><td>exterior</td><td><b>path vector</b></td><td>distance vector에 <b>길 전체</b>와 <b>policy attribute</b>를 붙임. loop가 없음이 보장됨. tree가 아닌 backbone도 됨. <b>TCP</b>로 전달(믿을 만하지만 TCP의 flow control을 받음). policy 설정이 복잡함</td></tr>
+  <tr><td><b>PNNI</b></td><td>ATM</td><td>link state</td><td>계층이 <b>여러 단계</b>. 각 단계의 switch controller가 <b>peer group</b>을 이루고 <b>group leader</b>를 둠. leader는 윗단계 group의 구성원. leader가 group을 <b>요약</b>해 위에 알림. LSP에 link별 <b>QoS metric</b>을 붙일 수 있고, 이것으로 call setup packet의 <b>source route</b>를 계산</td></tr>
+</table>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — BGP가 숫자 대신 길을 통째로 싣는 이유</span>
+<p class="q">Q. AS 사이에서는 거리 하나만 알리면 훨씬 가벼울 텐데, BGP는 왜 지나온 AS의 목록 전체를 실을까?</p>
+<p>AS 사이에는 <b>공통의 cost가 없습니다</b>. 한 회사는 hop 수로, 다른 회사는 요금으로, 또 다른 회사는 계약으로 길을 고릅니다. 숫자를 더해 봐야 뜻이 없습니다. 그러면 distance vector의 "더 작은 숫자를 고른다"는 규칙이 loop를 막아 주지 못합니다.</p>
+<p>길 전체를 실으면 두 가지가 풀립니다. 받은 길에 <b>내 번호가 있으면 버린다</b>는 규칙 하나로 loop가 사라집니다. 숫자가 뜻하는 바를 맞출 필요가 없습니다. 그리고 "<b>저 회사를 지나는 길은 쓰지 않겠다</b>" 같은 policy를 길을 보고 정할 수 있습니다. EGP가 "닿는다, 안 닿는다"만 알려서 backbone이 tree 모양이어야 했던 제약도 사라집니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 252" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">길에 내 이름이 있으면 버린다</text>
+<ellipse cx="110" cy="110" rx="46" ry="24" fill="#eef4fb" stroke="#2f6fb3" stroke-width="2"/><text x="110" y="115" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">AS1</text>
+<ellipse cx="300" cy="60" rx="46" ry="24" fill="#eef4fb" stroke="#2f6fb3" stroke-width="2"/><text x="300" y="65" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">AS2</text>
+<ellipse cx="300" cy="160" rx="46" ry="24" fill="#eef4fb" stroke="#2f6fb3" stroke-width="2"/><text x="300" y="165" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">AS3</text>
+<ellipse cx="500" cy="110" rx="46" ry="24" fill="#eef4fb" stroke="#2f6fb3" stroke-width="2"/><text x="500" y="115" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">AS4</text>
+<line x1="152" y1="98" x2="256" y2="68" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="152" y1="122" x2="256" y2="152" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="344" y1="68" x2="456" y2="100" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="344" y1="152" x2="456" y2="120" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="300" y1="84" x2="300" y2="136" stroke="#9aa3ad" stroke-width="2"/>
+<rect x="566" y="96" width="60" height="28" rx="6" fill="#edf7f1" stroke="#2e8b57"/>
+<text x="596" y="115" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2e8b57">X</text>
+<line x1="546" y1="110" x2="566" y2="110" stroke="#9aa3ad" stroke-width="2"/>
+<circle cx="500" cy="110" r="6" fill="#2e8b57"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="500;300;110;110" keyTimes="0;0.4;0.8;1"/><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="110;60;110;110" keyTimes="0;0.4;0.8;1"/></circle>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;1;1;0;0" keyTimes="0;0.05;0.38;0.42;1"/><text x="410" y="60" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">"AS4, X"</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.42;0.46;0.95;1"/><text x="196" y="62" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">"AS2, AS4, X"</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.82;0.86;1"/><rect x="40" y="196" width="330" height="44" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="205" y="214" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">AS1이 AS3에게서 "AS3, AS2, AS1, …"을 받으면</text><text x="205" y="231" text-anchor="middle" font-size="11.5" fill="#23272e">내 이름이 있음 → 버림</text></g>
+<text x="410" y="222" font-size="12" fill="#5f6670">숫자를 비교할 필요가 없습니다</text>
+</svg>
+<figcaption>움직이는 그림: 초록 점이 광고입니다. AS를 하나 지날 때마다 그 AS의 이름이 앞에 붙습니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>BGP가 TCP 위에서 돈다는 것은 routing 정보가 "지금 routing이 되고 있는 길"로 전달된다는 뜻입니다. 길이 끊기면 그 소식은 어떻게 전해질까요?</li>
+  <li>policy를 사람이 손으로 적습니다. 한 회사가 실수로 "나는 모든 곳에 닿는다"고 광고하면 무슨 일이 생길까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: BGP의 특징(path vector, policy attribute, loop-free, TCP)과 EGP의 한계는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=55">슬라이드 55</a>, <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=56">슬라이드 56</a>에 있습니다. 공통 cost가 없어서라는 설명은 <b>이 노트의 풀이</b>입니다. 받은 길에 자기 이름이 있으면 버린다는 규칙은 Saltzer·Kaashoek 교재 7.4.2절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=85">교재 p.7–53</a>)에 있습니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🚦 일상 비유 — 회사마다 다른 배달 규칙</span>
+<p>택배 회사가 여럿입니다. 회사 <b>안</b>에서는 가장 빠른 길로 보냅니다(RIP, OSPF). 회사 <b>사이</b>에서는 다릅니다. "우리 화물은 A사 창고를 거치지 않는다"는 계약이 있습니다. 그래서 물건을 넘길 때 <b>"이 길은 B사, D사를 거쳐 부산에 갑니다"</b>라는 경유 목록을 함께 줍니다(BGP). 목록에 자기 회사 이름이 보이면 받지 않습니다. 돌고 있다는 뜻이기 때문입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 156" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="30" y="44" width="150" height="60" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="105" y="70" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">회사 안</text><text x="105" y="87" text-anchor="middle" font-size="12.5" fill="#23272e">가장 빠른 길</text>
+<rect x="230" y="44" width="150" height="60" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="305" y="70" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c27a12">회사 사이</text><text x="305" y="87" text-anchor="middle" font-size="12.5" fill="#23272e">계약에 맞는 길</text>
+<rect x="450" y="44" width="280" height="60" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="590" y="70" text-anchor="middle" font-weight="700" font-size="12.5" fill="#5f6670">넘길 때 붙이는 쪽지</text><text x="590" y="87" text-anchor="middle" font-size="12.5" fill="#23272e">"B사 → D사 → 부산"</text>
+<line x1="184" y1="74" x2="226" y2="74" stroke="#5f6670" stroke-width="2"/><polygon points="226,74 217.9,70.1 217.9,77.9" fill="#5f6670"/>
+<line x1="384" y1="74" x2="446" y2="74" stroke="#5f6670" stroke-width="2"/><polygon points="446,74 437.9,70.1 437.9,77.9" fill="#5f6670"/>
+<circle cx="105" cy="122" r="6" fill="#c0392b"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="105;305;590;590" keyTimes="0;0.4;0.8;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="122;122;122;122" keyTimes="0;0.4;0.8;1"/></circle>
+<text x="380" y="146" text-anchor="middle" font-size="11.5" fill="#5f6670">안에서는 속도, 사이에서는 약속이 먼저입니다</text>
+</svg>
+<figcaption>움직이는 그림: 빨간 점이 회사 안, 회사 사이, 쪽지 순서로 넘어갑니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — OSPF와 BGP를 지금의 눈으로</span>
+<ul class="lec">
+  <li><span class="who">Kurose 5.3</span><b>Intra-AS Routing in the Internet: OSPF</b> · <a href="https://youtu.be/iUQmn3nNjaI" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/5/" target="_blank" rel="noopener">슬라이드</a><br>RIP는 "이제 널리 쓰이지 않는다"고 하고, OSPF와 거의 같은 IS-IS, Cisco의 EIGRP를 함께 듭니다. OSPF의 <b>두 단계 계층</b>(area와 backbone), area border router의 요약을 그림으로 봅니다.</li>
+  <li><span class="who">Kurose 5.4</span><b>Routing Among the ISPs: BGP</b> · <a href="https://youtu.be/2rV4tJkP-CQ" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/5/" target="_blank" rel="noopener">슬라이드</a><br><b>eBGP와 iBGP</b>, 메시지 네 가지(OPEN, UPDATE, KEEPALIVE, NOTIFICATION), 속성 AS-PATH와 NEXT-HOP, 고객과 제공자 관계로 정하는 policy, 그리고 <b>hot potato routing</b>을 다룹니다.</li>
+  <li><span class="who">MIT 6.033 11강</span><b>Network Layer, Routing</b> · <a href="https://youtu.be/kIErDkOepts" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=86">교재 7.4.2절</a><br>교재가 가르친 path vector 알고리즘이 바로 BGP의 방식이라고 한 줄로 잇습니다.</li>
+</ul>
+<p><b>27년의 차이.</b> Keshav 슬라이드(1997)는 EGP와 ATM의 PNNI를 BGP와 나란히 놓습니다. Kurose 강의(2020)에는 EGP와 PNNI가 없고, 대신 BGP가 한 절을 통째로 차지합니다. Keshav가 한 줄로 적은 "policy가 복잡하다"가 Kurose에서는 <b>누구에게 무엇을 광고하지 않을 것인가</b>라는 구체적인 예가 됩니다. 한편 PNNI의 "leader가 group을 요약해 위로 올린다"는 구조는 Kurose에 없으므로 Keshav에서 봐야 합니다.</p>
+<p><b>hot potato routing</b>은 Keshav에 없는 개념입니다. AS 안의 router가 바깥 목적지로 가는 출구를 고를 때, 바깥에서 얼마나 먼지는 보지 않고 <b>자기 AS 안에서 가장 가까운 gateway</b>로 내보내는 것입니다.</p>
+<p class="basis"><b>근거</b>: Kurose는 강의 슬라이드 5.3, 5.4를, MIT는 교재 7.4.2절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=86">교재 p.7–54</a>)의 한 문장("The Border Gateway Protocol, which uses a path vector algorithm similar to the one described above")을 읽고 적었습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>routing 정보를 TCP에 실으면 TCP의 성질을 함께 받습니다. LTE는 제어 신호(S1-MME)에 TCP가 아니라 <b>SCTP</b>를 골랐습니다. 왜 그랬는지를 생각해 보는 물음이 1장에 있습니다. <a class="xlink to-radio" href="../radio/ch01-introduction.html#s1-5">📡 무선 1.5절</a></li>
+  <li>"서로 믿지 않는 사이"의 약속은 LTE에서 통신사 사이의 <b>로밍</b>으로 나타납니다. 어느 망을 쓸지는 단말이 아니라 가입 계약이 정합니다. <a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-4">📡 무선 2.4절</a></li>
+</ul>
+</div>
+
+<!-- ============================ 11.9 ============================ -->
+<h2 id="s11-9"><span class="num">11.9</span>Broadcast LAN 안에서의 Routing — 끝 단말이 푸는 문제</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=59">슬라이드 59–61</a></span>
+<p>지금까지는 router의 이야기였습니다. <b>끝 단말(endpoint)</b>에서는 무슨 일이 생길까요? point-to-point link라면 문제가 없습니다. 보낼 곳이 하나뿐입니다. <b>broadcast LAN</b>에서는 네 가지를 알아야 합니다.</p>
+<ol>
+  <li>이 packet의 목적지가 <b>같은 LAN 안</b>인가?</li>
+  <li>그렇다면 그 목적지의 <b>datalink 주소</b>는?</li>
+  <li>아니라면 LAN의 <b>어느 router</b>에게 줄까?</li>
+  <li>그 router의 datalink 주소는?</li>
+</ol>
+<p><b>Internet의 답 (슬라이드 60).</b></p>
+<ul>
+  <li>같은 LAN의 host는 <b>subnet 주소가 같습니다</b>. 그래서 1번은 주소만 보면 압니다.</li>
+  <li>datalink 주소는 <b>ARP</b>로 찾습니다. 요청을 <b>broadcast</b>하면 그 IP 주소의 주인이 답합니다.</li>
+  <li>router는 주기적으로 <b>router advertisement</b>를 보냅니다. 선호도(preference level)와 유효 시간(time to live)이 붙어 있습니다. host는 가장 선호되는 router를 고르고, 시간이 지난 기록은 지웁니다. <b>solicitation</b>을 보내 router가 바로 답하게 할 수도 있습니다.</li>
+</ul>
+<p><b>Redirection (슬라이드 61).</b> 가장 좋은 router는 어떻게 고르나? 일단 <b>아무 router</b>에게 보냅니다. 그 router의 next hop이 같은 LAN의 다른 router이면 host에게 <b>redirect</b> 메시지를 줍니다. host는 다음부터 그것을 씁니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 단말이 routing protocol을 돌리지 않는 이유</span>
+<p class="q">Q. host도 routing protocol에 참여하면 처음부터 가장 좋은 router를 알 텐데, 왜 "아무에게나 보내고 고쳐 받는" 방식을 썼을까?</p>
+<p>host는 수가 많고, 자주 켜지고 꺼지고, 성능이 제각각입니다. 이들이 모두 distance vector를 주고받으면 LAN은 routing 메시지로 찹니다. 게다가 host에게 필요한 것은 <b>전체 지도가 아니라 첫 한 걸음</b>뿐입니다.</p>
+<p>그래서 일을 나눴습니다. router는 이미 답을 알고 있으니, host가 <b>틀렸을 때만</b> 한마디 해 줍니다. 처음 한 번은 packet이 한 hop 돌아가지만, 그 뒤로는 바른 길입니다. 자주 일어나는 경우(이미 맞는 router를 쓰는 경우)에는 아무 비용이 없습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 292" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="20" font-weight="700" font-size="12.5" fill="#23272e">틀리면 그때 고쳐 준다</text>
+<line x1="60" y1="56" x2="60" y2="282" stroke="#9aa3ad" stroke-width="1.3" stroke-dasharray="3 4"/>
+<rect x="12" y="30" width="96" height="28" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="60" y="48.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">host</text>
+<line x1="273.33333333333337" y1="56" x2="273.33333333333337" y2="282" stroke="#9aa3ad" stroke-width="1.3" stroke-dasharray="3 4"/>
+<rect x="225.33333333333337" y="30" width="96" height="28" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="273.33333333333337" y="48.5" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">router R1</text>
+<line x1="486.6666666666667" y1="56" x2="486.6666666666667" y2="282" stroke="#9aa3ad" stroke-width="1.3" stroke-dasharray="3 4"/>
+<rect x="438.6666666666667" y="30" width="96" height="28" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="486.6666666666667" y="48.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">router R2</text>
+<line x1="700" y1="56" x2="700" y2="282" stroke="#9aa3ad" stroke-width="1.3" stroke-dasharray="3 4"/>
+<rect x="652" y="30" width="96" height="28" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="700" y="48.5" text-anchor="middle" font-weight="700" font-size="12" fill="#5f6670">바깥</text>
+<line x1="62" y1="90" x2="271.33333333333337" y2="90" stroke="#2f6fb3" stroke-width="2"/><polygon points="271.33333333333337,90 263.2,86.1 263.2,93.9" fill="#2f6fb3"/>
+<text x="166.66666666666669" y="84" text-anchor="middle" font-size="11.5" fill="#2f6fb3">① 일단 R1에게</text>
+<line x1="275.33333333333337" y1="124" x2="484.6666666666667" y2="124" stroke="#c27a12" stroke-width="2"/><polygon points="484.6666666666667,124 476.6,120.1 476.6,127.9" fill="#c27a12"/>
+<text x="380" y="118" text-anchor="middle" font-size="11.5" fill="#c27a12">② R1의 next hop은 R2</text>
+<line x1="488.6666666666667" y1="158" x2="698" y2="158" stroke="#2e8b57" stroke-width="2"/><polygon points="698,158 689.9,154.1 689.9,161.9" fill="#2e8b57"/>
+<text x="593.3333333333334" y="152" text-anchor="middle" font-size="11.5" fill="#2e8b57">③ 전달</text>
+<line x1="271.33333333333337" y1="192" x2="62" y2="192" stroke="#c0392b" stroke-width="2"/><polygon points="62,192 70.1,195.9 70.1,188.1" fill="#c0392b"/>
+<text x="166.66666666666669" y="186" text-anchor="middle" font-size="11.5" fill="#c0392b">④ redirect: "다음부터 R2로"</text>
+<line x1="62" y1="226" x2="484.6666666666667" y2="226" stroke="#2e8b57" stroke-width="2"/><polygon points="484.6666666666667,226 476.6,222.1 476.6,229.9" fill="#2e8b57"/>
+<text x="273.33333333333337" y="220" text-anchor="middle" font-size="11.5" fill="#2e8b57">⑤ 바로 R2에게</text>
+<line x1="488.6666666666667" y1="260" x2="698" y2="260" stroke="#2e8b57" stroke-width="2"/><polygon points="698,260 689.9,256.1 689.9,263.9" fill="#2e8b57"/>
+<text x="593.3333333333334" y="254" text-anchor="middle" font-size="11.5" fill="#2e8b57">⑥ 전달</text>
+<circle cx="60" cy="90" r="5" fill="#c0392b"><animate attributeName="cx" dur="8.399999999999999s" repeatCount="indefinite" values="60;273.33333333333337;273.33333333333337;486.6666666666667;486.6666666666667;700;273.33333333333337;60;60;486.6666666666667;486.6666666666667;700;700" keyTimes="0.000;0.120;0.167;0.287;0.333;0.453;0.500;0.620;0.667;0.787;0.833;0.953;1"/><animate attributeName="cy" dur="8.399999999999999s" repeatCount="indefinite" values="90;90;124;124;158;158;192;192;226;226;260;260;260" keyTimes="0.000;0.120;0.167;0.287;0.333;0.453;0.500;0.620;0.667;0.787;0.833;0.953;1"/></circle>
+</svg>
+<figcaption>움직이는 그림: 첫 packet만 R1을 거칩니다. redirect를 받은 뒤로는 R2로 바로 갑니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>나쁜 뜻을 가진 기기가 거짓 redirect를 보내면 host의 packet은 어디로 갈까요?</li>
+  <li>ARP 요청은 LAN의 모든 기기가 받습니다. LAN이 아주 커지면 무엇이 문제일까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 네 가지 물음과 답, redirect는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=59">슬라이드 59</a>–<a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=61">슬라이드 61</a>에 있습니다. host가 routing protocol에 참여하지 않는 까닭은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🚦 일상 비유 — 아파트 단지의 경비실</span>
+<p>같은 동에 사는 이웃에게는 직접 갑니다. 호수만 알면 됩니다. 몇 호인지 모르면 복도에서 <b>"김철수 씨 댁이 어디예요?"</b>라고 외칩니다(ARP). 본인이 "저요, 703호요" 하고 답합니다. 단지 밖으로 보낼 것은 <b>경비실</b>(router)에 맡깁니다. 정문 경비실에 맡겼더니 "그쪽은 후문이 가까워요. 다음부터는 후문 경비실로 가세요"라고 알려 줍니다(redirect).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 160" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="40" y="50" width="120" height="54" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="100" y="73" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">나</text><text x="100" y="90" text-anchor="middle" font-size="12.5" fill="#23272e">몇 호지?</text>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;1;1;0;0" keyTimes="0;0.05;0.35;0.4;1"/><text x="300" y="40" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">"김철수 씨 댁이 어디예요?" (모두에게)</text><line x1="164" y1="64" x2="440" y2="64" stroke="#c27a12" stroke-width="2" stroke-dasharray="5 4"/><polygon points="440,64 431.9,60.1 431.9,67.9" fill="#c27a12"/></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.4;0.45;0.9;1"/><text x="300" y="112" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">"저요, 703호요" (나에게만)</text><line x1="440" y1="92" x2="164" y2="92" stroke="#2e8b57" stroke-width="2"/><polygon points="164,92 172.1,95.9 172.1,88.1" fill="#2e8b57"/></g>
+<rect x="450" y="50" width="84" height="54" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="492" y="73" text-anchor="middle" font-weight="700" font-size="12" fill="#5f6670">701호</text><text x="492" y="90" text-anchor="middle" font-size="12" fill="#23272e"></text>
+<rect x="546" y="50" width="84" height="54" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="588" y="73" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">703호</text><text x="588" y="90" text-anchor="middle" font-size="12" fill="#23272e">김철수</text>
+<rect x="642" y="50" width="84" height="54" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="684" y="73" text-anchor="middle" font-weight="700" font-size="12" fill="#5f6670">705호</text><text x="684" y="90" text-anchor="middle" font-size="12" fill="#23272e"></text>
+<text x="380" y="148" text-anchor="middle" font-size="11.5" fill="#5f6670">묻는 것은 모두에게, 답은 한 사람만 합니다</text>
+</svg>
+<figcaption>움직이는 그림: 주황 화살표는 복도에 외치는 물음, 초록 화살표는 주인의 답입니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — 강의 영상은 없고, 읽을거리는 있습니다</span>
+<ul class="lec">
+  <li><span class="who">Kurose 6.1</span><b>Introduction to the Link Layer</b> · <a href="https://youtu.be/lMGWJZLTulY" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/6/" target="_blank" rel="noopener">슬라이드</a><br>link layer가 하는 일의 전체 그림입니다. ARP를 다루는 6.4절(Switched Local Area Networks)은 <b>영상이 없고</b> 슬라이드와 문제만 있습니다.</li>
+  <li><span class="who">Kurose 5.6</span><b>ICMP</b> · <a href="https://youtu.be/EHV0Q0R--Ns" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/5/" target="_blank" rel="noopener">슬라이드</a><br>ICMP 메시지의 종류를 표로 보입니다. 그 표에 <b>route advertisement</b>(type 9)와 <b>router discovery</b>(type 10)가 있습니다. 슬라이드 60의 router advertisement, solicitation이 실제로는 ICMP 메시지라는 뜻입니다. redirect는 그 표에 없습니다.</li>
+  <li><span class="who">MIT 6.033 10강</span><b>Layering and Link Layer</b> · <a href="https://youtu.be/r0o9DJmvYNg" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=132">교재 7.8절</a><br>교재의 사례 연구 "Mapping the Internet to the Ethernet"에 7.8.4절 The Address Resolution Protocol이 있습니다.</li>
+</ul>
+<p>이 절은 강의 영상으로 바로 이어지는 곳이 없습니다. ARP를 더 보려면 Kurose의 6.4절 슬라이드나 MIT 교재 7.8절을 읽는 편이 낫습니다.</p>
+<p class="basis"><b>근거</b>: Kurose의 6장 강의 목록에서 6.4절에 영상 링크가 없음을 확인했습니다. 5.6절은 강의 슬라이드의 ICMP 메시지 표를 읽고 적었습니다. MIT 교재는 차례에서 7.8.4절의 제목만 확인했고 본문은 읽지 않았습니다. 6.033 수업 일정에는 9번 recitation의 주제가 Ethernet이라고 적혀 있습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>"모두에게 묻고 본인만 답한다"는 LTE의 <b>paging</b>과 닮았습니다. 망이 여러 cell에 단말의 ID를 방송하면, 자기 ID를 본 단말만 연결을 시작합니다. <a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-3">📡 무선 3.3절</a></li>
+  <li>유효 시간이 붙은 광고를 받아 두었다가 시간이 지나면 지우는 것은 <b>soft state</b>입니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-10">🧭 6.10절</a></li>
+</ul>
+</div>
+
+<!-- ============================ 11.10 ============================ -->
+<h2 id="s11-10"><span class="num">11.10</span>Multicast ① — Group, 주소, 그리고 LAN 안에서</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=63">슬라이드 63–73</a></span>
+<p><b>Unicast</b>는 한 곳에서 한 곳으로 보냅니다. <b>Multicast</b>에서는 host가 <b>group</b>에 속하고, 구성원 누가 보내든 <b>모두가</b> 받습니다. 여럿이 하는 화상 회의, 원격 수업, 자원 찾기에 씁니다.</p>
+<p><b>Multicast group (슬라이드 64).</b> 보내는 쪽과 받는 쪽의 집합을 서로 잇되, <b>그들과는 독립</b>입니다. 누군가 보내기 시작하거나 받겠다고 하면 생깁니다. 아무도 없어도 됩니다. 보내는 쪽은 <b>받는 쪽이 누구인지 몰라도 됩니다</b>. group이 만남의 자리(rendezvous point)입니다.</p>
+<p><b>주소 (슬라이드 65).</b> Internet의 group은 <b>Class D 주소</b>를 하나 가집니다. host 주소처럼 생겼지만 host가 아닙니다. 보내는 쪽은 그 주소로 보내고, 세계 어디의 받는 쪽이든 그 주소의 packet을 달라고 합니다. 풀어야 할 문제는 넷입니다.</p>
+<ol>
+  <li>지금 어떤 group이 살아 있는가</li>
+  <li>group에 들어가고 싶다는 뜻을 어떻게 알리는가</li>
+  <li>group의 받는 쪽이 누구인지 어떻게 알아내는가</li>
+  <li>구성원에게 data를 어떻게 전달하는가</li>
+</ol>
+<p><b>Expanding ring search (슬라이드 66).</b> multicast로 자원을 찾는 방법입니다. router는 전달할 때 TTL을 줄입니다. 보내는 쪽이 TTL을 작게 잡으면 그 hop 수 안의 받는 쪽에만 닿습니다. 가까운 자원부터 찾게 됩니다. 바쁜 서버는 조용히 있으면 되므로 부하가 저절로 나뉩니다.</p>
+<p><b>Multicast의 종류 (슬라이드 67–68).</b> point-to-multipoint와 multipoint-to-multipoint가 있습니다. 앞의 것은 unicast 여러 번으로, 뒤의 것은 point-to-multipoint 여러 개로 흉내 낼 수 있습니다. <b>차이는 효율</b>입니다. 예에서 A가 B, G, H, I에게, B가 A, G, H, I에게 말하려 할 때, unicast로는 보내는 쪽마다 4개를 보내고 link AC, BC에는 같은 packet이 세 번 실립니다. multicast로는 보내는 쪽마다 1개입니다.</p>
+<p><b>Shortest path tree (슬라이드 69–70).</b> 이상은 link마다 packet이 <b>딱 한 번</b> 지나는 것입니다. 그러면 보내는 쪽을 뿌리로 한 tree가 됩니다. 가장 좋은 tree는 모든 받는 쪽까지 최단 경로인 <b>shortest-path tree</b>입니다. 넓은 망에서 어려운 까닭은 셋입니다. 보내는 쪽이 드나들어 tree를 계속 고쳐야 하고, tree의 잎이 흔히 broadcast LAN이라 그 성질을 살리고 싶고, 받는 쪽이 <b>보내는 쪽에게 알리지 않고</b> 드나들 수 있어야 합니다. 그렇지 않으면 규모가 커지지 못합니다.</p>
+<p><b>LAN 안의 multicast (슬라이드 71–72).</b> Ethernet은 목적지 주소의 multicast bit가 켜진 packet을 모두에게 뿌립니다. 문제는 둘입니다. Class D 주소에 맞는 MAC 주소는 무엇인가, 이 LAN에 그 group의 구성원이 있기는 한가.</p>
+<p>첫째의 답은 <b>정해진 변환 규칙</b>입니다. MAC 주소 앞을 <code>01-00-5E</code>로 두고 Class D 주소의 <b>아래 23 bit</b>를 그대로 옮깁니다. Class D 주소 여러 개가 같은 MAC 주소가 되지만, 규칙이 널리 알려져 있으므로 <b>변환 표가 필요 없습니다</b>.</p>
+<p><b>IGMP (슬라이드 73).</b> 둘째의 답입니다. router가 주기적으로 <b>query</b>를 broadcast하면 host가 관심 있는 group 목록으로 답합니다. 구성원이 없으면 router는 부모에게 말해 그 group의 tree에서 자기 가지를 쳐 냅니다. traffic을 줄이려고 host는 <b>무작위 시간을 기다렸다가</b> 답하고, 답을 <b>broadcast</b>하며, 다른 누가 이미 그 group에 관심을 보였으면 <b>답하지 않습니다</b>.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 받는 사람 명단 없이 보내기</span>
+<p class="q">Q. 보내는 쪽이 받는 사람의 명단을 갖고 하나씩 보내면 확실한데, 왜 "누가 받는지 모르는" 주소를 따로 만들었을까?</p>
+<p>명단을 보내는 쪽이 가지면 두 가지가 무너집니다. 받는 쪽이 드나들 때마다 <b>보내는 쪽에게 알려야</b> 합니다. 듣는 사람이 백만 명인 방송이라면 보내는 쪽은 가입과 탈퇴를 처리하다 끝납니다. 그리고 같은 packet이 같은 link를 <b>받는 사람 수만큼</b> 지나갑니다.</p>
+<p>group 주소는 그 사이에 <b>한 단계를 끼운 것</b>입니다. 보내는 쪽은 주소만 알고, 받는 쪽은 <b>자기 곁의 router</b>에게만 뜻을 알립니다. 누가 어디에 있는지는 망이 tree로 기억합니다. IGMP의 "남이 답했으면 나는 안 한다"가 가능한 것도 그래서입니다. router가 알고 싶은 것은 <b>누구</b>가 아니라 <b>있는가 없는가</b>입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">같은 내용을 네 곳에 보낼 때</text>
+<text x="20" y="50" font-weight="700" font-size="12" fill="#c0392b">unicast 네 번</text>
+<text x="400" y="50" font-weight="700" font-size="12" fill="#2e8b57">multicast 한 번</text>
+<line x1="60" y1="130" x2="170" y2="130" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="170" y1="130" x2="260" y2="90" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="170" y1="130" x2="260" y2="170" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="260" y1="90" x2="330" y2="68" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="260" y1="90" x2="330" y2="112" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="260" y1="170" x2="330" y2="148" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="260" y1="170" x2="330" y2="192" stroke="#9aa3ad" stroke-width="2"/>
+<circle cx="60" cy="130" r="17" fill="#fff" stroke="#2f6fb3" stroke-width="2.2"/><text x="60" y="135" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">A</text>
+<circle cx="170" cy="130" r="17" fill="#fff" stroke="#5f6670" stroke-width="2.2"/><text x="170" y="135" text-anchor="middle" font-weight="700" font-size="12.5" fill="#5f6670">C</text>
+<circle cx="260" cy="90" r="17" fill="#fff" stroke="#5f6670" stroke-width="2.2"/><text x="260" y="95" text-anchor="middle" font-weight="700" font-size="12.5" fill="#5f6670">D</text>
+<circle cx="260" cy="170" r="17" fill="#fff" stroke="#5f6670" stroke-width="2.2"/><text x="260" y="175" text-anchor="middle" font-weight="700" font-size="12.5" fill="#5f6670">E</text>
+<circle cx="330" cy="68" r="17" fill="#fff" stroke="#2e8b57" stroke-width="2.2"/><text x="330" y="73" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2e8b57">B</text>
+<circle cx="330" cy="112" r="17" fill="#fff" stroke="#2e8b57" stroke-width="2.2"/><text x="330" y="117" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2e8b57">G</text>
+<circle cx="330" cy="148" r="17" fill="#fff" stroke="#2e8b57" stroke-width="2.2"/><text x="330" y="153" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2e8b57">H</text>
+<circle cx="330" cy="192" r="17" fill="#fff" stroke="#2e8b57" stroke-width="2.2"/><text x="330" y="197" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2e8b57">I</text>
+<line x1="440" y1="130" x2="550" y2="130" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="550" y1="130" x2="640" y2="90" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="550" y1="130" x2="640" y2="170" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="640" y1="90" x2="710" y2="68" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="640" y1="90" x2="710" y2="112" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="640" y1="170" x2="710" y2="148" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="640" y1="170" x2="710" y2="192" stroke="#9aa3ad" stroke-width="2"/>
+<circle cx="440" cy="130" r="17" fill="#fff" stroke="#2f6fb3" stroke-width="2.2"/><text x="440" y="135" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">A</text>
+<circle cx="550" cy="130" r="17" fill="#fff" stroke="#5f6670" stroke-width="2.2"/><text x="550" y="135" text-anchor="middle" font-weight="700" font-size="12.5" fill="#5f6670">C</text>
+<circle cx="640" cy="90" r="17" fill="#fff" stroke="#5f6670" stroke-width="2.2"/><text x="640" y="95" text-anchor="middle" font-weight="700" font-size="12.5" fill="#5f6670">D</text>
+<circle cx="640" cy="170" r="17" fill="#fff" stroke="#5f6670" stroke-width="2.2"/><text x="640" y="175" text-anchor="middle" font-weight="700" font-size="12.5" fill="#5f6670">E</text>
+<circle cx="710" cy="68" r="17" fill="#fff" stroke="#2e8b57" stroke-width="2.2"/><text x="710" y="73" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2e8b57">B</text>
+<circle cx="710" cy="112" r="17" fill="#fff" stroke="#2e8b57" stroke-width="2.2"/><text x="710" y="117" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2e8b57">G</text>
+<circle cx="710" cy="148" r="17" fill="#fff" stroke="#2e8b57" stroke-width="2.2"/><text x="710" y="153" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2e8b57">H</text>
+<circle cx="710" cy="192" r="17" fill="#fff" stroke="#2e8b57" stroke-width="2.2"/><text x="710" y="197" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2e8b57">I</text>
+<circle cx="60" cy="130" r="5" fill="#c0392b"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="60;170;260;330;330" keyTimes="0;0.1;0.3;0.5;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="130;130;90;68;68" keyTimes="0;0.1;0.3;0.5;1"/></circle>
+<circle cx="60" cy="130" r="5" fill="#c0392b"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="60;170;260;330;330" keyTimes="0;0.2;0.4;0.6;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="130;130;90;112;112" keyTimes="0;0.2;0.4;0.6;1"/></circle>
+<circle cx="60" cy="130" r="5" fill="#c0392b"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="60;170;260;330;330" keyTimes="0;0.3;0.5;0.7;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="130;130;170;148;148" keyTimes="0;0.3;0.5;0.7;1"/></circle>
+<circle cx="60" cy="130" r="5" fill="#c0392b"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="60;170;260;330;330" keyTimes="0;0.4;0.6;0.8;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="130;130;170;192;192" keyTimes="0;0.4;0.6;0.8;1"/></circle>
+<circle cx="440" cy="130" r="5" fill="#2e8b57"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="440;550;640;710;710" keyTimes="0;0.2;0.45;0.7;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="130;130;90;68;68" keyTimes="0;0.2;0.45;0.7;1"/></circle>
+<circle cx="440" cy="130" r="5" fill="#2e8b57"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="440;550;640;710;710" keyTimes="0;0.2;0.45;0.7;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="130;130;90;112;112" keyTimes="0;0.2;0.45;0.7;1"/></circle>
+<circle cx="440" cy="130" r="5" fill="#2e8b57"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="440;550;640;710;710" keyTimes="0;0.2;0.45;0.7;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="130;130;170;148;148" keyTimes="0;0.2;0.45;0.7;1"/></circle>
+<circle cx="440" cy="130" r="5" fill="#2e8b57"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="440;550;640;710;710" keyTimes="0;0.2;0.45;0.7;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="130;130;170;192;192" keyTimes="0;0.2;0.45;0.7;1"/></circle>
+<text x="190" y="228" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">link A–C에 같은 packet이 네 번</text>
+<text x="570" y="228" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">link마다 한 번, 갈림길에서 나뉨</text>
+</svg>
+<figcaption>움직이는 그림: 왼쪽은 빨간 점 네 개가 차례로 같은 길을 지납니다. 오른쪽은 초록 점 하나가 갈림길에서 갈라집니다. 그림의 망은 이 노트의 예입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>IGMP에서 host가 답을 router에게만 보내지 않고 broadcast하는 까닭은 무엇일까요?</li>
+  <li>Class D 주소 여러 개가 같은 MAC 주소가 됩니다. 원하지 않는 group의 packet이 들어오면 어디에서 걸러야 할까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: group이 보내는 쪽, 받는 쪽과 독립이라는 것은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=64">슬라이드 64</a>에, 받는 쪽이 보내는 쪽에게 알리지 않아야 규모가 커진다는 것은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=70">슬라이드 70</a>에, IGMP의 억제는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=73">슬라이드 73</a>에 있습니다. "한 단계를 끼웠다"는 설명은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🚦 일상 비유 — 라디오 주파수</span>
+<p>방송국은 <b>청취자 명단</b>이 없습니다. 주파수 하나에 대고 말할 뿐입니다. 듣고 싶은 사람은 라디오를 그 주파수에 맞춥니다. 방송국에 알릴 필요가 없습니다. 마을 중계소는 "우리 마을에 이 방송을 듣는 사람이 <b>한 명이라도</b> 있나?"만 압니다. 중계소가 "듣는 분 계세요?" 하고 물으면, 한 사람이 "저요" 하는 순간 나머지는 입을 닫습니다. 한 명이면 중계할 까닭으로 충분합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 170" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="30" y="56" width="120" height="50" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="90" y="77" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c27a12">중계소</text><text x="90" y="94" text-anchor="middle" font-size="12.5" fill="#23272e">"듣는 분?"</text>
+<rect x="250" y="56" width="104" height="50" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="302" y="77" text-anchor="middle" font-weight="700" font-size="12" fill="#5f6670">집 1</text><text x="302" y="94" text-anchor="middle" font-size="12" fill="#23272e">(조용)</text>
+<rect x="372" y="56" width="104" height="50" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="424" y="77" text-anchor="middle" font-weight="700" font-size="12" fill="#5f6670">집 2</text><text x="424" y="94" text-anchor="middle" font-size="12" fill="#23272e">(조용)</text>
+<rect x="494" y="56" width="104" height="50" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="546" y="77" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">집 3</text><text x="546" y="94" text-anchor="middle" font-size="12" fill="#23272e">"저요"</text>
+<rect x="616" y="56" width="104" height="50" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="668" y="77" text-anchor="middle" font-weight="700" font-size="12" fill="#5f6670">집 4</text><text x="668" y="94" text-anchor="middle" font-size="12" fill="#23272e">(조용)</text>
+<rect x="262" y="118" width="62" height="8" rx="4" fill="#9aa3ad" opacity="0.45"/><rect x="262" y="118" width="0" height="8" rx="4" fill="#c27a12"><animate attributeName="width" dur="6s" repeatCount="indefinite" values="0;30;30;0" keyTimes="0;0.5;0.9;1"/></rect>
+<rect x="384" y="118" width="80" height="8" rx="4" fill="#9aa3ad" opacity="0.45"/><rect x="384" y="118" width="0" height="8" rx="4" fill="#c27a12"><animate attributeName="width" dur="6s" repeatCount="indefinite" values="0;30;30;0" keyTimes="0;0.5;0.9;1"/></rect>
+<rect x="506" y="118" width="30" height="8" rx="4" fill="#9aa3ad" opacity="0.45"/><rect x="506" y="118" width="0" height="8" rx="4" fill="#2e8b57"><animate attributeName="width" dur="6s" repeatCount="indefinite" values="0;30;30;0" keyTimes="0;0.5;0.9;1"/></rect>
+<rect x="628" y="118" width="70" height="8" rx="4" fill="#9aa3ad" opacity="0.45"/><rect x="628" y="118" width="0" height="8" rx="4" fill="#c27a12"><animate attributeName="width" dur="6s" repeatCount="indefinite" values="0;30;30;0" keyTimes="0;0.5;0.9;1"/></rect>
+<text x="490" y="146" text-anchor="middle" font-size="11.5" fill="#5f6670">저마다 다른 시간을 기다립니다. 가장 먼저 끝난 집 3만 답합니다</text>
+<g><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.5;0.55;0.9;1"/><line x1="500" y1="50" x2="154" y2="70" stroke="#2e8b57" stroke-width="2"/><polygon points="154,70 162.3,73.4 161.9,65.6" fill="#2e8b57"/></g>
+</svg>
+<figcaption>움직이는 그림: 막대가 기다리는 시간입니다. 집 3이 먼저 답하면 나머지는 답하지 않습니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기</span>
+<p>이 절에 맞는 강의 영상은 <b>없습니다</b>. Kurose의 강의 목록(1–6장)에는 multicast를 다루는 절이 없고, MIT 6.033의 network 강의(9–13강)와 교재 7장의 차례에도 multicast routing 절이 없습니다. 이 주제는 Keshav 슬라이드가 유일한 자료입니다.<br><span class="basis"><b>근거</b>: Kurose는 강의 목록 페이지의 절 제목을, MIT는 재생 목록의 강의 제목과 교재 7장의 차례를 확인했습니다.</span></p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>LTE의 방송 서비스 MBMS도 "받는 쪽을 하나씩 세지 않고 한 번에 뿌린다"는 생각입니다. 여러 cell이 같은 신호를 함께 보내는 MBSFN을 씁니다. <a class="xlink to-radio" href="../radio/ch07-overview.html#s7-4">📡 무선 7.4절</a></li>
+  <li>"무작위로 기다렸다가, 남이 했으면 나는 안 한다"는 6장의 randomization입니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-9">🧭 6.9절</a></li>
+</ul>
+</div>
+
+<!-- ============================ 11.11 ============================ -->
+<h2 id="s11-11"><span class="num">11.11</span>Multicast ② — 넓은 망에서 Tree 만들기</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=74">슬라이드 74–90</a></span>
+<p><b>문제 (슬라이드 74).</b> 끝점마다 router가 있고, router는 IGMP로 자기 LAN의 구성원을 안다고 합시다. 목표는 어느 보내는 쪽에서 온 packet이든 <b>구성원으로 가는 길 위의 router 모두</b>에게 나눠 주는 것입니다.</p>
+<table>
+  <tr><th>단계</th><th>방법</th><th>얻는 것과 남는 문제</th></tr>
+  <tr><td><b>flooding</b> (75)</td><td>처음 본 packet이면 들어온 곳을 뺀 모든 interface로 보냄</td><td>단순하고 언제나 됨. 중복이 생기고, 중복인지 알려면 <b>본 packet을 기억</b>해야 함</td></tr>
+  <tr><td><b>reverse path forwarding</b> (76)</td><td>S에서 온 packet이 <b>S로 가는 최단 경로의 interface</b>로 들어왔을 때만 나머지 모두로 보냄</td><td>지난 packet을 기억할 필요가 없음</td></tr>
+  <tr><td>더 영리하게 (77)</td><td>아래쪽 router가 source로 가는 최단 경로에 내가 없으면 그쪽으로 보내지 않음</td><td>아래쪽 router에게 최단 경로가 둘이면 헷갈릴 수 있음</td></tr>
+  <tr><td><b>pruning</b> (78)</td><td>필요 없는 router가 tree의 부모에게 "그만 보내라"고 함</td><td>group 단위로 하거나 (source, group) 단위로 함. <b>가려 받는 정도와 router의 memory를 맞바꿈</b></td></tr>
+  <tr><td><b>rejoin</b> (79)</td><td>prune 뒤에 받는 쪽이 생기면 join(group, source)을 위로 보냄. 또는 주기적으로 다시 flood</td><td></td></tr>
+</table>
+<p><b>Tunnel (슬라이드 80–82).</b> RPF는 source로 가는 최단 경로를 routing table에서 압니다. 그런데 <b>multicast를 모르는 router</b>가 섞여 있으면 통하지 않습니다. multicast를 아는 router끼리 <b>virtual link</b>를 놓습니다. A에서 F로 가는 길에 multicast를 모르는 D가 있다고 합시다. 목적지를 Class D로 두면 D가 버립니다. 목적지를 F로 두면 F가 group 주소를 알 수 없습니다. 그래서 겉 목적지는 F로 하고 group 주소는 <b>안에</b> 싣습니다. <b>IP 안에 IP</b>를 넣고 protocol type을 IP-in-IP로 적습니다.</p>
+<p><b>Multicast routing protocol (슬라이드 83–90).</b></p>
+<table>
+  <tr><th>protocol</th><th>방법</th><th>슬라이드가 적은 값</th></tr>
+  <tr><td><b>DVMRP</b></td><td>RIP와 매우 비슷(distance vector, hop 수). flood-and-prune으로 구성원을 알아내고 RPF로 전달. multicast를 아는 router만으로 최단 경로를 찾음</td><td>prune 기록을 source마다, group마다 가짐. 주기적으로 flood해야 함</td></tr>
+  <tr><td><b>MOSPF</b></td><td>OSPF의 확장. group 구성원 정보를 LSP에 실어 flood. router마다 tree를 스스로 계산</td><td>flood-and-prune이 필요 없음. 대신 복잡함. link마다 group마다 저장, (source, group)마다 tree 계산</td></tr>
+  <tr><td><b>Core-based tree</b></td><td><b>core router</b> 하나를 정함. host가 core에게 join을 보내면 길 위의 router가 그 interface를 표시</td><td>group에 속하지 않은 router는 관여하지 않음. group마다 기록 하나. 대신 모든 traffic이 <b>core를 지나 bottleneck</b>이 되고 길이 최선이 아님</td></tr>
+  <tr><td><b>PIM</b></td><td>tree가 빽빽한지 드문지에 따라 방법을 고름. dense mode = DVMRP, sparse mode ≈ CBT</td><td>sparse mode에서 받는 쪽이 core의 tree에서 <b>shortest-path tree로 갈아탈</b> 수 있음</td></tr>
+</table>
+<p><b>PIM의 core (슬라이드 89–90).</b> router가 unicast routing table을 보고 source로 가는 더 짧은 길을 찾으면, source에게 바로 join을 보내고 core 쪽으로 prune을 보냅니다. core는 더는 bottleneck이 아니고, core가 고장 나도 살아남습니다. 그래서 이름이 <b>rendezvous point</b>로 바뀌었습니다. rendezvous point는 주기적으로 "살아 있다"는 메시지를 아래로 보내고, 잎 router는 timer가 끝나면 다른 rendezvous point에 join합니다. 남은 물음은 dense와 sparse를 어떻게 고르는가, 가장 좋은 rendezvous point를 어떻게 정하는가입니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 거꾸로 가는 길로 중복을 거른다</span>
+<p class="q">Q. router가 이미 본 packet을 기억하지 않고도 중복을 버릴 수 있는 까닭은 무엇일까?</p>
+<p>router는 이미 <b>source로 가는 최단 경로</b>를 알고 있습니다. unicast routing table에 있습니다. 길이 대칭이라면 source에서 나에게 <b>오는</b> 최단 경로도 같은 interface입니다. 그러니 그 interface로 들어온 packet만이 "가장 먼저, 바른 길로 온 것"입니다. 다른 interface로 들어온 같은 packet은 돌아서 온 중복입니다.</p>
+<p>기억해야 할 것이 <b>packet마다</b>에서 <b>source마다</b>로 줄고, 그마저 이미 갖고 있는 표입니다. 새로 저장하는 것이 없습니다. 값은 이 판단이 unicast routing table이 옳다는 것에 기대고 있다는 점입니다. multicast를 모르는 router가 끼면 "최단 경로"가 실제로 multicast가 지나올 수 있는 길과 달라집니다. 그래서 tunnel과 DVMRP가 따로 필요해집니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 240" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">S로 가는 최단 경로의 interface로 들어온 것만 통과</text>
+<line x1="90" y1="120" x2="250" y2="70" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="90" y1="120" x2="250" y2="170" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="250" y1="70" x2="430" y2="120" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="250" y1="170" x2="430" y2="120" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="250" y1="70" x2="250" y2="170" stroke="#9aa3ad" stroke-width="2" stroke-dasharray="5 4"/>
+<line x1="430" y1="120" x2="600" y2="120" stroke="#9aa3ad" stroke-width="2"/>
+<circle cx="90" cy="120" r="17" fill="#fff" stroke="#2f6fb3" stroke-width="2.2"/><text x="90" y="125" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">S</text>
+<circle cx="250" cy="70" r="17" fill="#fff" stroke="#5f6670" stroke-width="2.2"/><text x="250" y="75" text-anchor="middle" font-weight="700" font-size="12.5" fill="#5f6670">A</text>
+<circle cx="250" cy="170" r="17" fill="#fff" stroke="#5f6670" stroke-width="2.2"/><text x="250" y="175" text-anchor="middle" font-weight="700" font-size="12.5" fill="#5f6670">B</text>
+<circle cx="430" cy="120" r="17" fill="#fff" stroke="#c27a12" stroke-width="2.2"/><text x="430" y="125" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c27a12">C</text>
+<circle cx="600" cy="120" r="17" fill="#fff" stroke="#2e8b57" stroke-width="2.2"/><text x="600" y="125" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2e8b57">D</text>
+<text x="300" y="62" font-weight="700" font-size="11.5" fill="#2e8b57">C에게 S로 가는 최단 경로 = A 쪽</text>
+<circle cx="90" cy="120" r="6" fill="#2e8b57"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="90;250;430;600;600" keyTimes="0;0.25;0.5;0.75;1"/><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="120;70;120;120;120" keyTimes="0;0.25;0.5;0.75;1"/></circle>
+<circle cx="90" cy="120" r="6" fill="#c0392b"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="90;250;430;430" keyTimes="0;0.3;0.62;1"/><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="120;170;120;120" keyTimes="0;0.3;0.62;1"/></circle>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.6;0.65;1"/><text x="430" y="166" text-anchor="middle" font-weight="700" font-size="12" fill="#c0392b">✕ B 쪽에서 온 것은 버림</text></g>
+<text x="380" y="222" text-anchor="middle" font-size="11.5" fill="#5f6670">C는 "이 packet을 전에 봤나?"를 묻지 않습니다. "어느 문으로 들어왔나?"만 봅니다</text>
+</svg>
+<figcaption>움직이는 그림: 초록 점은 최단 경로로 와서 통과합니다. 빨간 점은 돌아서 와 C에서 버려집니다. 그림의 망은 이 노트의 예입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>가는 길과 오는 길의 cost가 다르면(비대칭) 이 규칙은 어떻게 될까요?</li>
+  <li>flood-and-prune은 듣는 사람이 거의 없는 group에서도 먼저 온 망에 뿌립니다. 듣는 사람이 세계에 열 명뿐이라면 어떤 방법이 나을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: RPF의 규칙과 "지난 packet을 기억할 필요가 없다"는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=76">슬라이드 76</a>에, multicast를 모르는 router의 문제는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=80">슬라이드 80</a>에 있습니다. 길이 대칭이라는 가정과 "packet마다에서 source마다로"는 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 최단 경로와 분산을 내주고 router의 기억을 아낀다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>router의 <b>memory</b>와 주기적인 flood가 쓰는 <b>대역</b>. (source, group)마다 기록을 둬야 합니다</div>
+  <div class="spare"><b>남는 것</b>경로의 품질. 조금 돌아가도 됩니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>group마다 core router 하나를 두고 모두가 그리로 join합니다. router는 group마다 기록 하나만 가집니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-3">🧭 6.3절 Bottleneck</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>모든 traffic이 <b>core에 몰려</b> 새 bottleneck이 됩니다. 길이 최단이 아니고, core가 죽으면 group이 끊깁니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>router가 갖는 기록 (source × group)</span><div class="g"><i style="--from:90%;--to:25%"></i></div></div>
+  <div class="spare"><span>경로가 최단에 가까운 정도</span><div class="g"><i style="--from:100%;--to:65%"></i></div></div>
+  <div class="paid"><span>core에 몰리는 traffic</span><div class="g"><i style="--from:5%;--to:90%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: DVMRP → core-based tree. 길이는 예시입니다.</p>
+<p>이 장에서 bottleneck이 <b>자리를 옮기는</b> 모습이 가장 잘 보이는 곳입니다. DVMRP의 bottleneck(router memory, flood)을 풀자 core가 bottleneck이 됐고, PIM은 받는 쪽이 shortest-path tree로 갈아타게 해 그것을 다시 풉니다. 그 값으로 "언제 갈아타는가, 어느 mode인가"라는 새 물음이 남았습니다.</p>
+<p class="basis"><b>근거</b>: DVMRP식의 문제는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=86">슬라이드 86</a>에, core-based tree의 장단점은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=87">슬라이드 87</a>에, PIM이 core를 bottleneck에서 벗어나게 한다는 것은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=89">슬라이드 89</a>에 있습니다. bottleneck이 옮겨 간다고 묶은 것은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🚦 일상 비유 — 전단지 돌리기와 모임 장소</span>
+<p>동네에 전단지를 돌리는 방법이 둘입니다. 하나는 <b>모든 집에 일단 넣고</b>, "우리 집은 넣지 마세요"라고 한 집을 다음부터 빼는 것입니다(flood-and-prune). 관심 있는 집이 많은 동네에서는 빠릅니다. 다른 하나는 <b>마을 회관</b>을 정하고, 받고 싶은 집이 회관에 이름을 적는 것입니다(core-based tree). 관심 있는 집이 드문 동네에 맞습니다. 다만 전단지가 모두 회관을 거치므로 회관이 붐빕니다. 그래서 회관에서 서로를 알게 된 뒤에는 <b>직접 주고받습니다</b>(PIM). 회관은 처음 만나는 자리일 뿐입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 170" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="30" y="40" width="210" height="96" rx="8" fill="#fdf5e7" stroke="#c27a12"/>
+<text x="44" y="60" font-weight="700" font-size="12" fill="#c27a12">빽빽한 동네: 다 넣고 빼기</text>
+<rect x="48" y="72" width="24" height="18" rx="3" fill="#c27a12"></rect>
+<rect x="84" y="72" width="24" height="18" rx="3" fill="#c27a12"></rect>
+<rect x="120" y="72" width="24" height="18" rx="3" fill="#c27a12"></rect>
+<rect x="156" y="72" width="24" height="18" rx="3" fill="#9aa3ad"><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="1;1;0.25;0.25" keyTimes="0;0.4;0.5;1"/></rect>
+<rect x="192" y="72" width="24" height="18" rx="3" fill="#c27a12"></rect>
+<rect x="48" y="100" width="24" height="18" rx="3" fill="#c27a12"></rect>
+<rect x="84" y="100" width="24" height="18" rx="3" fill="#c27a12"></rect>
+<rect x="120" y="100" width="24" height="18" rx="3" fill="#c27a12"></rect>
+<rect x="156" y="100" width="24" height="18" rx="3" fill="#9aa3ad"><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="1;1;0.25;0.25" keyTimes="0;0.4;0.5;1"/></rect>
+<rect x="192" y="100" width="24" height="18" rx="3" fill="#c27a12"></rect>
+<rect x="290" y="40" width="210" height="96" rx="8" fill="#edf7f1" stroke="#2e8b57"/>
+<text x="304" y="60" font-weight="700" font-size="12" fill="#2e8b57">드문 동네: 회관에 이름 적기</text>
+<rect x="308" y="72" width="24" height="18" rx="3" fill="#9aa3ad" opacity="0.3"/>
+<rect x="344" y="72" width="24" height="18" rx="3" fill="#2e8b57" opacity="1"/>
+<rect x="380" y="72" width="24" height="18" rx="3" fill="#9aa3ad" opacity="0.3"/>
+<rect x="416" y="72" width="24" height="18" rx="3" fill="#9aa3ad" opacity="0.3"/>
+<rect x="452" y="72" width="24" height="18" rx="3" fill="#9aa3ad" opacity="0.3"/>
+<rect x="308" y="100" width="24" height="18" rx="3" fill="#9aa3ad" opacity="0.3"/>
+<rect x="344" y="100" width="24" height="18" rx="3" fill="#9aa3ad" opacity="0.3"/>
+<rect x="380" y="100" width="24" height="18" rx="3" fill="#2e8b57" opacity="1"/>
+<rect x="416" y="100" width="24" height="18" rx="3" fill="#9aa3ad" opacity="0.3"/>
+<rect x="452" y="100" width="24" height="18" rx="3" fill="#9aa3ad" opacity="0.3"/>
+<rect x="550" y="40" width="180" height="96" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="640" y="84" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">회관은 만나는 자리</text><text x="640" y="101" text-anchor="middle" font-size="12.5" fill="#23272e">그 뒤로는 직접</text>
+<circle cx="580" cy="120" r="5" fill="#2f6fb3"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="580;640;700;580" keyTimes="0;0.4;0.8;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="120;120;120;120" keyTimes="0;0.4;0.8;1"/></circle>
+<text x="380" y="160" text-anchor="middle" font-size="11.5" fill="#5f6670">어느 쪽이 나은지는 관심 있는 집이 얼마나 빽빽한가에 달렸습니다</text>
+</svg>
+<figcaption>움직이는 그림: 왼쪽은 싫다는 집이 흐려집니다(prune). 가운데는 원하는 집만 색이 있습니다(join).</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — 통째로 맞는 강의는 없고, 부품은 있습니다</span>
+<ul class="lec">
+  <li><span class="who">Kurose 4.3</span><b>The Internet Protocol</b> · <a href="https://youtu.be/sdIpLuIR1ZY" target="_blank" rel="noopener">영상 1</a> · <a href="https://youtu.be/H9DivCEFuUg" target="_blank" rel="noopener">영상 2</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/4/" target="_blank" rel="noopener">슬라이드</a><br>IPv4에서 IPv6로 넘어가는 방법으로 <b>tunneling</b>을 설명합니다. IPv6를 모르는 IPv4 router들을 지나려고 IPv6 datagram을 IPv4 datagram <b>안에</b> 싣습니다. 이 절에서 multicast를 모르는 router를 지나려고 IP 안에 IP를 넣는 것과 같은 수입니다.</li>
+
+</ul>
+<p>multicast routing 자체를 다루는 강의 영상은 <b>없습니다</b>. Kurose의 강의 목록(1–6장)과 MIT 교재 7장의 차례에 그런 절이 없습니다. DVMRP, MOSPF, core-based tree, PIM은 Keshav 슬라이드로 봐야 합니다.</p>
+<p class="basis"><b>근거</b>: Kurose는 강의 슬라이드 4.3의 "Transition from IPv4 to IPv6", "Tunneling and encapsulation" 네 장을 읽고 적었습니다. 4.3절의 영상 두 개 가운데 어느 쪽에 이 부분이 있는지는 확인하지 못했습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>tunnel은 LTE에서 날마다 쓰입니다. 사용자의 IP packet은 eNB 뒤에서 <b>GTP-U</b> tunnel에 싸여 갑니다. 중간 router는 겉 주소만 봅니다. <a class="xlink to-radio" href="../radio/ch01-introduction.html#s1-5-1">📡 무선 1.5.1절</a></li>
+  <li>집에 두는 기지국(HeNB)은 믿을 수 없는 인터넷을 가로질러야 해서 IPsec <b>tunnel mode</b>로 쌉니다. <a class="xlink to-security" href="../security/ch13-henb.html#s13-4-7">🔐 Security 13.4.7절</a></li>
+  <li>core router처럼 "모두가 거쳐 가는 한 점"이 bottleneck이 된다는 것은 6장의 주제입니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-3">🧭 6.3절 Bottleneck</a></li>
+</ul>
+</div>
+
+<!-- ============================ 11.12 ============================ -->
+<h2 id="s11-12"><span class="num">11.12</span>Policy Routing — "가장 좋은 길"이 하나가 아닐 때</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=92">슬라이드 92–96</a></span>
+<p>보통의 routing은 packet을 목적지로 가는 <b>"가장 좋은"</b> 길로 보냅니다. 무엇이 좋은지는 부하와 link 상태가 정합니다. <b>policy routing</b>에서는 길을 <b>policy directive</b>에 따라 고릅니다.</p>
+<ul>
+  <li>source와 destination 주소</li>
+  <li>지나가는 domain(transit domain)</li>
+  <li>quality of service</li>
+  <li>시각(time of day)</li>
+  <li>요금과 정산(charging and accounting)</li>
+</ul>
+<p>슬라이드는 "일반적인 문제는 <b>아직 풀리지 않았다</b>"고 적습니다. 옳게 동작하는 것과 정보를 감추는 것 사이의 미묘한 균형이라고 합니다.</p>
+<table>
+  <tr><th>방법</th><th>내용</th><th>문제</th></tr>
+  <tr><td><b>multiple metrics</b> (93–94)</td><td>link마다 cost를 여러 개 광고. router가 shortest path tree를 여러 개 만듦</td><td>모든 router가 <b>같은 규칙</b>으로 계산해야 함. 먼 router가 policy를 잘못 읽을 수 있음. source routing이 풀 수도 있지만 다른 문제를 낳음</td></tr>
+  <tr><td><b>provider selection</b> (95)</td><td>한 사업자가 길의 거의 전부를 맡는다고 보고, <b>사업자를 고르는 것</b>으로 policy를 고름</td><td>Internet에서는 사업자의 access point를 지나는 loose source route, 또는 host에 주소나 이름을 여러 개 줌</td></tr>
+  <tr><td><b>crankback</b> (96)</td><td>QoS를 보장하는 길을 찾을 때, 충분한 next hop이 없으면 router가 packet을 <b>되돌려 보냄</b></td><td>ATM(PNNI)에서는 call-setup packet에만 씀. Internet에서는 <b>packet마다</b> 해야 할 수도 있음. 될까?</td></tr>
+</table>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 옳게 고르려면 알아야 하고, 감추려면 알릴 수 없다</span>
+<p class="q">Q. 슬라이드는 왜 policy routing을 "정확함과 정보 감추기 사이의 균형"이라고 했을까?</p>
+<p>최단 경로는 모두가 <b>같은 것</b>을 원하므로 쉽습니다. 숫자 하나를 줄이면 됩니다. policy는 <b>저마다 다른 것</b>을 원합니다. A사는 "경쟁사를 지나지 않는 길"을, B사는 "밤에는 싼 길"을 원합니다.</p>
+<p>남의 policy에 맞는 길을 고르려면 그 policy를 <b>알아야</b> 합니다. 그런데 policy는 계약과 요금이라 <b>감추고 싶은 것</b>입니다. 다 알리면 길은 옳게 고르지만 사업 비밀이 새고 계산이 불어납니다. 감추면 먼 router가 잘못 짐작한 길로 보냅니다. BGP가 고른 타협이 11.8절에 나왔습니다. policy 자체는 말하지 않고, <b>무엇을 광고하고 무엇을 광고하지 않는가</b>로만 드러냅니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 230" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">같은 망, 서로 다른 "가장 좋은 길"</text>
+<line x1="90" y1="120" x2="270" y2="64" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="90" y1="120" x2="270" y2="176" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="270" y1="64" x2="470" y2="64" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="270" y1="176" x2="470" y2="176" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="470" y1="64" x2="650" y2="120" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="470" y1="176" x2="650" y2="120" stroke="#9aa3ad" stroke-width="2"/>
+<circle cx="90" cy="120" r="17" fill="#fff" stroke="#2f6fb3" stroke-width="2.2"/><text x="90" y="125" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">출</text>
+<circle cx="650" cy="120" r="17" fill="#fff" stroke="#2f6fb3" stroke-width="2.2"/><text x="650" y="125" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">도</text>
+<rect x="300" y="44" width="140" height="40" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="370" y="68.5" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">빠르지만 비쌈</text>
+<rect x="300" y="156" width="140" height="40" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="370" y="180.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">느리지만 쌈</text>
+<circle cx="90" cy="120" r="6" fill="#c27a12"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="90;270;470;650;650" keyTimes="0;0.2;0.4;0.6;1"/><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="120;64;64;120;120" keyTimes="0;0.2;0.4;0.6;1"/></circle>
+<circle cx="90" cy="120" r="6" fill="#2e8b57"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="90;270;470;650;650" keyTimes="0;0.3;0.6;0.9;1"/><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="120;176;176;120;120" keyTimes="0;0.3;0.6;0.9;1"/></circle>
+<text x="520" y="46" font-weight="700" font-size="11.5" fill="#c27a12">화상 회의</text>
+<text x="520" y="206" font-weight="700" font-size="11.5" fill="#2e8b57">밤사이 백업</text>
+<text x="380" y="222" text-anchor="middle" font-size="11.5" fill="#5f6670">cost가 하나였다면 두 packet은 같은 길로 갔을 것입니다</text>
+</svg>
+<figcaption>움직이는 그림: 주황 점은 빠른 길로, 초록 점은 싼 길로 갑니다. 그림은 이 노트의 예입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>슬라이드 94는 source routing이 "다른 문제를 낳는다(무엇을?)"고 묻습니다. 보내는 쪽이 길 전체를 정하려면 무엇을 알아야 할까요?</li>
+  <li>crankback을 packet마다 하면 되돌아가는 packet이 지나는 router는 무엇을 기억해야 할까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: policy directive의 목록과 "still open", "fine balance between correctness and information hiding"은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=92">슬라이드 92</a>에 있습니다. 균형을 풀어 쓴 것은 <b>이 노트의 풀이</b>입니다. BGP가 광고로 policy를 드러낸다는 것은 Kurose 강의 슬라이드 5.4에서 읽었습니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🚦 일상 비유 — 택배사 고르기</span>
+<p>물건을 보낼 때 길을 하나하나 정하지 않습니다. <b>택배사를 고릅니다</b>. "내일 아침까지"면 비싼 특송을, "싸게"면 일반 택배를 고릅니다. 고른 뒤로는 그 회사가 알아서 합니다(provider selection). 한편 냉장 화물은 냉장 창고가 있는 길로만 가야 합니다. 가다가 다음 창고에 냉장실이 없으면 <b>되돌아와</b> 다른 길을 찾습니다(crankback).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 150" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="40" y="40" width="130" height="56" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="105" y="64" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">보내는 사람</text><text x="105" y="81" text-anchor="middle" font-size="12" fill="#23272e">"내일 아침까지"</text>
+<line x1="174" y1="56" x2="296" y2="46" stroke="#c27a12" stroke-width="2"/><polygon points="296,46 287.6,42.8 288.2,50.6" fill="#c27a12"/>
+<line x1="174" y1="80" x2="296" y2="100" stroke="#5f6670" stroke-width="2" stroke-dasharray="5 4"/><polygon points="296,100 288.6,94.8 287.4,102.6" fill="#5f6670"/>
+<rect x="300" y="24" width="170" height="40" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="385" y="48.5" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">특송 회사 (빠름)</text>
+<rect x="300" y="84" width="170" height="40" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="385" y="108.5" text-anchor="middle" font-weight="700" font-size="12" fill="#5f6670">일반 택배 (쌈)</text>
+<line x1="474" y1="44" x2="596" y2="64" stroke="#c27a12" stroke-width="2"/><polygon points="596,64 588.6,58.8 587.4,66.6" fill="#c27a12"/>
+<rect x="600" y="40" width="130" height="56" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="665" y="72.5" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2e8b57">받는 사람</text>
+<circle cx="105" cy="108" r="5" fill="#c27a12"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="105;385;665;665" keyTimes="0;0.4;0.8;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="108;18;108;108" keyTimes="0;0.4;0.8;1"/></circle>
+<text x="380" y="144" text-anchor="middle" font-size="11.5" fill="#5f6670">길이 아니라 회사를 고르면 policy가 정해집니다</text>
+</svg>
+<figcaption>움직이는 그림: 주황 점이 고른 회사를 거쳐 갑니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — policy가 실제로 쓰이는 모습</span>
+<ul class="lec">
+  <li><span class="who">Kurose 5.4</span><b>Routing Among the ISPs: BGP</b> · <a href="https://youtu.be/2rV4tJkP-CQ" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/5/" target="_blank" rel="noopener">슬라이드</a><br>고객 망과 제공자 망의 그림으로 policy를 봅니다. 제공자 B는 자기 고객이 아닌 두 망 사이의 traffic을 날라 봐야 수입이 없으므로 그 길을 <b>광고하지 않습니다</b>. 두 제공자에 이어진 고객 망(dual-homed)은 제공자 사이의 길을 광고하지 않습니다.</li>
+
+</ul>
+<p><b>물음과 답의 사이.</b> Keshav 슬라이드는 policy routing을 "아직 열려 있는 문제"로 두고 세 가지 단순한 방법을 듭니다. Kurose 강의는 그 뒤 실제로 굳은 답을 보여 줍니다. 길을 계산해서 policy를 맞추는 것이 아니라 <b>광고를 걸러서</b> 맞춥니다. Kurose는 AS 안과 AS 사이의 routing이 다른 이유로 policy를 첫째에 놓고, AS 사이에서는 <b>policy가 성능보다 앞선다</b>고 적습니다.</p>
+<p>MIT 6.033의 교재 7장에는 policy routing 절이 없습니다.</p>
+<p class="basis"><b>근거</b>: Kurose는 강의 슬라이드 5.4의 "achieving policy via advertisements" 두 장과 "Why different Intra-, Inter-AS routing?" 한 장을 읽고 적었습니다. MIT는 교재 7장의 차례를 확인했습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>LTE 단말도 "가장 센 cell"이 아니라 <b>허락된 망</b>의 cell을 고릅니다. 어느 통신사 망을 쓸 수 있는지는 가입과 로밍 계약이 정합니다. <a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-4">📡 무선 2.4절</a></li>
+  <li>집 기지국(HeNB)은 등록된 가입자만 쓸 수 있게 막기도 합니다. 신호가 가장 세도 쓸 수 없는 cell이 생깁니다. <a class="xlink to-radio" href="../radio/ch09-henb.html#s9-1-3">📡 무선 9.1.3절</a></li>
+</ul>
+</div>
+
+<!-- ============================ 11.13 ============================ -->
+<h2 id="s11-13"><span class="num">11.13</span>Mobile Routing — 움직이는 상대 찾기</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=98">슬라이드 98–101</a></span>
+<p>움직이는 host를 어떻게 찾을까요? 문제는 둘로 나뉩니다.</p>
+<ul>
+  <li><b>location</b>: host가 어디에 있는가</li>
+  <li><b>routing</b>: 거기까지 packet을 어떻게 보내는가</li>
+</ul>
+<p><b>전화망 (슬라이드 99).</b> 휴대전화는 저마다 <b>global ID</b>를 가집니다. 전원을 켜면 그 ID를 <b>remote MTSO</b>에 알립니다. 이때 slotted ALOHA 올림 채널을 씁니다. remote MTSO는 <b>home MTSO</b>에 알립니다.</p>
+<ul>
+  <li><b>전화기로 오는 call</b>: remote MTSO로 넘겨지고, 거기서 가장 가까운 기지국으로 갑니다.</li>
+  <li><b>전화기에서 나가는 call</b>: 가장 가까운 기지국에서 home MTSO로 넘겨집니다.</li>
+  <li>부하가 늘면 MTSO를 더 둘 수 있습니다.</li>
+</ul>
+<p><b>Internet (슬라이드 100).</b> 이동 전화와 매우 비슷합니다. 다른 점은 둘입니다. <b>나가는 traffic은 home을 거치지 않습니다</b>. 그리고 data를 넘겨주는 데 <b>tunnel</b>을 써야 합니다. slotted ALOHA 대신 <b>registration packet</b>을 쓰고, 이것이 <b>home address agent</b>에게 전달됩니다. 옮겨 갔을 때는 home address agent가 알게 될 때까지 <b>옛 care-of agent가 새 care-of agent로</b> packet을 넘겨줍니다.</p>
+<p><b>문제 (슬라이드 101).</b> 하나는 보안입니다. mobile과 home address agent가 <b>공통의 비밀</b>을 나눠 갖고, care-of agent(COA)로 넘겨주기 전에 확인합니다. 다른 하나는 loop입니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 주소는 그대로 두고 한 단계를 끼운다</span>
+<p class="q">Q. host가 옮겨 가면 새 주소를 받아 상대에게 알려 주면 될 텐데, 왜 옛 주소로 온 packet을 집에서 넘겨주는 번거로운 길을 택했을까?</p>
+<p>11.7절에서 주소는 <b>위치</b>를 뜻하게 됐습니다. 그래야 표가 줄어듭니다. 그런데 상대방과 위쪽 protocol은 그 주소를 <b>"누구인가"</b>로 씁니다. 주소가 바뀌면 이어져 있던 연결이 끊기고, 나를 찾던 상대는 어디로 보낼지 모릅니다. 한 숫자가 두 가지 일을 하고 있어서 생긴 충돌입니다.</p>
+<p>mobile routing은 숫자를 <b>둘로 나눕니다</b>. home address는 "누구"로 남고, care-of address가 "어디"를 맡습니다. 둘을 잇는 표는 <b>한 곳</b>(home address agent)에만 둡니다. 세상의 나머지는 아무것도 바꾸지 않습니다. 값은 길이 <b>삼각형</b>으로 돌아간다는 것, 그리고 "나는 여기 있다"는 등록이 거짓이면 남의 packet을 가로챌 수 있다는 것입니다. 그래서 슬라이드의 문제 목록 첫 줄이 보안입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 226" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">들어오는 길은 집을 거치고, 나가는 길은 바로 간다</text>
+<rect x="40" y="46" width="120" height="44" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="100" y="72.5" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">상대방</text>
+<rect x="300" y="46" width="160" height="44" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="380" y="64" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c27a12">home address agent</text><text x="380" y="81" text-anchor="middle" font-size="11.5" fill="#23272e">"지금은 저쪽"</text>
+<rect x="590" y="46" width="140" height="44" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="660" y="72.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#5f6670">care-of agent</text>
+<rect x="590" y="140" width="140" height="44" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="660" y="158" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">mobile host</text><text x="660" y="175" text-anchor="middle" font-size="11.5" fill="#23272e">(방문 중)</text>
+<line x1="164" y1="68" x2="296" y2="68" stroke="#2f6fb3" stroke-width="2"/><polygon points="296,68 287.9,64.1 287.9,71.9" fill="#2f6fb3"/>
+<line x1="464" y1="68" x2="584" y2="68" stroke="#c27a12" stroke-width="12" opacity="0.3"/>
+<line x1="464" y1="68" x2="586" y2="68" stroke="#c27a12" stroke-width="2"/><polygon points="586,68 577.9,64.1 577.9,71.9" fill="#c27a12"/>
+<line x1="660" y1="92" x2="660" y2="138" stroke="#5f6670" stroke-width="2"/><polygon points="660,138 663.9,129.9 656.1,129.9" fill="#5f6670"/>
+<line x1="588" y1="162" x2="100" y2="162" stroke="#2e8b57" stroke-width="2" stroke-dasharray="6 5"/>
+<line x1="100" y1="162" x2="100" y2="94" stroke="#2e8b57" stroke-width="2" stroke-dasharray="5 4"/><polygon points="100,94 96.1,102.1 103.9,102.1" fill="#2e8b57"/>
+<text x="230" y="60" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">① home address로</text>
+<text x="525" y="54" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c27a12">② tunnel</text>
+<text x="340" y="154" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">③ 답은 home을 거치지 않고 바로</text>
+<circle cx="100" cy="68" r="6" fill="#c0392b"><animate attributeName="cx" dur="9s" repeatCount="indefinite" values="100;380;660;660;100;100" keyTimes="0;0.22;0.44;0.56;0.9;1"/><animate attributeName="cy" dur="9s" repeatCount="indefinite" values="68;68;68;162;162;68" keyTimes="0;0.22;0.44;0.56;0.9;1"/></circle>
+<text x="380" y="206" text-anchor="middle" font-size="11.5" fill="#5f6670">상대방은 mobile host가 옮겨 간 줄 모릅니다. 주소는 그대로입니다</text>
+</svg>
+<figcaption>움직이는 그림: 빨간 점이 ①②로 돌아 들어가고 ③으로 바로 나옵니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>전화망은 나가는 call도 home MTSO를 거치는데 Internet은 거치지 않습니다. 저마다 무엇을 얻고 무엇을 잃을까요?</li>
+  <li>옛 care-of agent가 새 care-of agent로 넘겨주고, 새 곳이 다시 옛 곳으로 넘겨주면 무슨 일이 생길까요? (슬라이드 101의 loop)</li>
+</ul>
+<p class="basis"><b>근거</b>: location과 routing의 구분은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=98">슬라이드 98</a>에, home address agent와 care-of agent, tunnel, "나가는 traffic은 home을 거치지 않는다"는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=100">슬라이드 100</a>에, 보안과 loop는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=101">슬라이드 101</a>에 있습니다. 주소가 "누구"와 "어디"를 함께 맡아서 생긴 충돌이라는 설명은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 곧은 길을 내주고 "어디서나 같은 번호"를 산다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>바뀌지 않는 주소</b>. 위치가 바뀌면 주소가 바뀌어 연결이 끊깁니다</div>
+  <div class="spare"><b>남는 것</b>경로의 길이와 home agent의 처리 능력</div>
+  <div class="tech"><b>맞바꾼 방법</b>주소와 위치 사이에 한 단계(home address agent)를 끼웁니다. 상대는 늘 같은 주소로 보내고, home이 지금 있는 곳으로 tunnel에 실어 넘깁니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-8">🧭 6.8절 Indirection</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>들어오는 packet이 <b>돌아서</b> 옵니다. home agent가 죽으면 닿지 않고, 거짓 등록을 막을 인증이 있어야 합니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>옮겨 가면 끊기는 연결</span><div class="g"><i style="--from:90%;--to:10%"></i></div></div>
+  <div class="spare"><span>경로가 곧은 정도</span><div class="g"><i style="--from:100%;--to:55%"></i></div></div>
+  <div class="paid"><span>home agent에 기대는 정도</span><div class="g"><i style="--from:5%;--to:85%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 고정 주소만 → home agent를 거침. 길이는 예시입니다.</p>
+<p>6장의 <b>indirection</b>이 이 장에서 가장 뚜렷하게 쓰인 곳입니다. "한 단계를 더 끼우면 풀린다"와 "끼운 그 한 점이 새 약점이 된다"가 함께 보입니다.</p>
+<p class="basis"><b>근거</b>: mobile IP의 구조와 문제는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=100">슬라이드 100</a>, <a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=101">슬라이드 101</a>에 있습니다. 계층 주소에서 host가 옮겨 가면 옛 주소를 쓸 수 없다는 것은 Saltzer·Kaashoek 교재 7.4.3절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=89">교재 p.7–57</a>)에 있습니다. indirection과 잇는 것은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🚦 일상 비유 — 이사 간 사람의 우편물</span>
+<p>이사를 가도 친구들은 <b>옛 주소</b>로 편지를 보냅니다. 옛 동네 우체국에 "<b>이사 갔으니 이리로 보내 주세요</b>"라고 신고해 두면, 우체국이 편지를 새 봉투에 넣어 새 주소로 보냅니다(tunnel). 친구들은 내가 이사 간 줄 몰라도 됩니다. 내가 보내는 답장은 옛 우체국을 거치지 않고 바로 갑니다. 걱정은 하나입니다. <b>남이 내 이름으로 신고</b>하면 내 편지가 모두 그 사람에게 갑니다. 그래서 우체국은 신분을 확인합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 160" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="30" y="50" width="110" height="50" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="85" y="71" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">친구</text><text x="85" y="88" text-anchor="middle" font-size="12" fill="#23272e">옛 주소로</text>
+<line x1="144" y1="75" x2="256" y2="75" stroke="#2f6fb3" stroke-width="2"/><polygon points="256,75 247.9,71.1 247.9,78.9" fill="#2f6fb3"/>
+<rect x="260" y="50" width="150" height="50" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="335" y="71" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">옛 동네 우체국</text><text x="335" y="88" text-anchor="middle" font-size="12" fill="#23272e">전송 신고 확인</text>
+<line x1="414" y1="75" x2="556" y2="75" stroke="#c27a12" stroke-width="2"/><polygon points="556,75 547.9,71.1 547.9,78.9" fill="#c27a12"/>
+<rect x="560" y="50" width="170" height="50" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="645" y="71" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">새 집</text><text x="645" y="88" text-anchor="middle" font-size="12" fill="#23272e">새 봉투째 받음</text>
+<rect x="150" y="110" width="26" height="16" rx="2" fill="#2f6fb3"><animate attributeName="x" dur="8s" repeatCount="indefinite" values="150;300;300;620;620" keyTimes="0;0.3;0.45;0.8;1"/></rect>
+<rect x="294" y="106" width="38" height="24" rx="3" fill="none" stroke="#c27a12" stroke-width="2.5"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.3;0.45;1"/><animate attributeName="x" dur="8s" repeatCount="indefinite" values="294;294;294;614;614" keyTimes="0;0.3;0.45;0.8;1"/></rect>
+<text x="380" y="152" text-anchor="middle" font-size="11.5" fill="#5f6670">파란 편지가 우체국에서 주황 봉투에 싸여 다시 떠납니다</text>
+</svg>
+<figcaption>움직이는 그림: 편지(파랑)가 우체국에서 새 봉투(주황 테두리)에 들어가 새 집으로 갑니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — 강의 영상은 없고, 교재에 한 문단이 있습니다</span>
+<ul class="lec">
+
+  <li><span class="who">MIT 6.033 11강</span><b>Network Layer, Routing</b> · <a href="https://youtu.be/kIErDkOepts" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=89">교재 7.4.3절</a><br>계층 주소의 부작용 첫째로 듭니다. 주소가 위치와 무관하던 때에는 들고 다니는 컴퓨터가 어디에 붙든 같은 주소를 쓸 수 있었지만, 계층 주소에서는 다른 region에 붙으면 옛 주소를 쓸 수 없다고 적습니다.</li>
+</ul>
+<p>Kurose의 강의 영상은 1–6장에만 있습니다. mobile IP와 이동 통신망의 mobility를 다루는 <b>7장(Wireless and Mobile Networks)은 영상이 없고</b> 슬라이드만 있습니다. 더 보려면 그 슬라이드를 읽는 편이 낫습니다.</p>
+<p>Keshav와 MIT 교재는 같은 문제를 반대쪽에서 봅니다. MIT 교재는 "계층 주소를 쓰면 mobility가 깨진다"는 <b>원인</b>을 적고, Keshav 슬라이드는 "그래서 home agent를 끼운다"는 <b>처방</b>을 적습니다. 둘을 이어 읽으면 11.7절과 이 절이 한 줄로 이어집니다.</p>
+<p class="basis"><b>근거</b>: MIT는 교재 7.4.3절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=89">교재 p.7–57</a>)을 읽고 적었습니다. 영상은 보지 못했고, 11강이 이 문단을 다루는지는 확인하지 못했습니다. Kurose는 강의 목록 페이지에서 7장에 영상이 없음을 확인했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>LTE는 location과 routing을 같은 식으로 나눕니다. <b>location</b>: idle 단말은 Tracking Area가 바뀔 때만 망에 알리고, 망은 올 것이 있을 때 그 목록 안에서 paging합니다. <a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-5">📡 무선 2.5절</a> · <a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-3">📡 무선 3.3절</a></li>
+  <li><b>routing</b>: 단말이 eNB를 옮기면 망이 S-GW에서 나가는 경로를 새 eNB로 바꿉니다(Path Switch Request). 단말의 IP 주소는 그대로입니다. <a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-8">📡 무선 3.8절</a></li>
+  <li>전원을 켠 단말이 처음 망에 말을 거는 통로는 지금도 경쟁 방식입니다. <a class="xlink to-neteng" href="ch07-multiple-access.html#s7-13">🧭 7.13절 slotted ALOHA</a> · <a class="xlink to-radio" href="../radio/ch06-mac.html#s6-9">📡 무선 6.9절 Random Access</a></li>
+  <li>"한 단계를 끼워 푼다"는 6장의 indirection입니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-8">🧭 6.8절</a></li>
+</ul>
+</div>
+
+<h2 id="map"><span class="num">＋</span>방식 한눈에 비교</h2>
+<p>이 장의 방식을 두 표로 모았습니다. 슬라이드에 적힌 칸에는 슬라이드 번호를 달았습니다. 번호가 없는 칸은 이 노트의 풀이입니다.</p>
+<table>
+  <tr><th>길 찾는 방법</th><th>router가 아는 것</th><th>이웃에게 주는 것</th><th>약점</th><th>쓰는 protocol</th></tr>
+  <tr><td><a href="#s11-3">Distance vector</a></td><td>목적지마다 거리와 next hop <span class="src">(18)</span></td><td>자기 distance vector 전체 <span class="src">(18)</span></td><td>count to infinity <span class="src">(21)</span></td><td>RIP <span class="src">(52)</span>, EGP <span class="src">(55)</span>, DVMRP <span class="src">(84)</span></td></tr>
+  <tr><td>Path vector</td><td>목적지마다 <b>길 전체</b> <span class="src">(22)</span></td><td>길과 policy attribute <span class="src">(56)</span></td><td>표가 커집니다. policy 설정이 복잡 <span class="src">(56)</span></td><td>BGP <span class="src">(56)</span></td></tr>
+  <tr><td><a href="#s11-4">Link state</a></td><td>망 전체의 지도 <span class="src">(24)</span></td><td>자기 link의 상태만, 모두에게 flood <span class="src">(25)</span></td><td>database를 맞게 지켜야 함(sequence number, aging) <span class="src">(26)</span></td><td>OSPF <span class="src">(53)</span>, PNNI <span class="src">(57)</span>, MOSPF <span class="src">(85)</span></td></tr>
+</table>
+<table>
+  <tr><th>특별한 경우</th><th>풀어야 할 것</th><th>핵심 생각</th><th>치르는 값</th></tr>
+  <tr><td><a href="#s11-7">큰 망</a></td><td>table과 routing 메시지가 너무 큼 <span class="src">(43)</span></td><td>domain으로 나누고 바깥은 묶어서만 앎 <span class="src">(43)</span></td><td>최단이 아닐 수 있고, 주소가 위치에 묶임</td></tr>
+  <tr><td><a href="#s11-6">부하에 맞추기</a></td><td>붐비는 link를 피하고 싶음 <span class="src">(39)</span></td><td>cost를 부하에 따라 바꿈</td><td>oscillation <span class="src">(37)</span>. 둔하게, 작게, 엇갈리게 고침 <span class="src">(40)</span></td></tr>
+  <tr><td><a href="#s11-10">Multicast</a></td><td>여럿에게 link마다 한 번만 <span class="src">(69)</span></td><td>group 주소, RPF <span class="src">(76)</span>, prune <span class="src">(78)</span> 또는 core <span class="src">(86)</span></td><td>router의 기록, 또는 core의 bottleneck <span class="src">(87)</span></td></tr>
+  <tr><td><a href="#s11-12">Policy</a></td><td>"가장 좋은"이 저마다 다름 <span class="src">(92)</span></td><td>여러 metric, 사업자 고르기, crankback <span class="src">(93–96)</span></td><td>정확함과 정보 감추기의 균형 <span class="src">(92)</span></td></tr>
+  <tr><td><a href="#s11-13">Mobile</a></td><td>주소는 그대로인데 위치가 바뀜 <span class="src">(98)</span></td><td>home agent가 tunnel로 넘겨줌 <span class="src">(100)</span></td><td>돌아가는 길, 보안, loop <span class="src">(101)</span></td></tr>
+</table>
+
+<h2 id="summary"><span class="num">✔</span>핵심 정리 · 셀프 퀴즈</h2>
+<div class="key">
+  <b class="t">11장을 한 문단으로</b>
+  routing은 <b>이웃만 보는 router들</b>이 모여 전체 길을 맞추는 일입니다. <b>distance vector</b>는 이웃에게 거리만 듣고(가볍지만 count to infinity), <b>link state</b>는 지도를 모두에게 돌려 저마다 계산합니다(일관되지만 database를 지켜야 함). 망이 커지면 <b>hierarchy</b>로 바깥을 묶어서만 압니다. 표가 줄어드는 대신 길이 최단이 아닐 수 있고 주소가 위치에 묶입니다. 그 뒤의 절들은 이 틀이 깨지는 곳을 메웁니다. cost를 부하에 맞추면 <b>흔들리고</b>, AS 사이에서는 숫자가 통하지 않아 <b>길 전체와 policy</b>를 싣고, 받는 쪽이 여럿이면 <b>tree</b>를 만들고, host가 움직이면 <b>home agent</b>를 끼웁니다.
+</div>
+
+<details class="quiz"><summary>Q1. distance vector에서 count to infinity가 생기는 까닭과 슬라이드가 든 해법은?</summary>
+이웃에게 들은 거리가 <b>사실은 나를 거쳐 가는 길</b>인지 알 수 없기 때문입니다. link가 끊기면 서로의 옛 정보를 믿고 거리를 하나씩 올립니다. 해법은 path vector, split horizon, triggered update, source tracing, DUAL입니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=21">슬라이드 21</a>–<a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=22">슬라이드 22</a>).</details>
+<details class="quiz"><summary>Q2. link state에서 LSP에 sequence number와 age를 함께 두는 까닭은?</summary>
+sequence number로 <b>새것과 옛것</b>을 가립니다. 그런데 router가 껐다 켜져 번호를 잊으면 새 LSP가 옛것으로 보입니다. 그래서 age를 두어 오래된 기록은 스스로 사라지게 합니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=26">슬라이드 26</a>–<a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=28">슬라이드 28</a>).</details>
+<details class="quiz"><summary>Q3. 초기 ARPAnet의 cost(queue 길이)가 oscillation을 부른 까닭 가운데 둘을 들면?</summary>
+짧은 시간 평균이라 spike에 크게 반응했고, 모든 table을 <b>동시에</b> 계산해 싼 link로 한꺼번에 몰렸습니다. 그 밖에 범위가 넓었고, queue 길이가 앞날의 부하를 알려 준다고 잘못 가정했고, 잇단 cost에 제한이 없었습니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=39">슬라이드 39</a>).</details>
+<details class="quiz"><summary>Q4. external record와 summary record는 누구에게 무엇을 알려 주나?</summary>
+external record는 domain <b>안</b>의 노드에게 바깥 목적지로 가는 gateway를, summary record는 <b>backbone</b>에게 안쪽 노드로 들어오는 gateway를 알려 줍니다. 둘 다 gateway에서 그 노드까지의 거리를 담습니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=46">슬라이드 46</a>).</details>
+<details class="quiz"><summary>Q5. BGP가 distance vector가 아니라 path vector인 까닭은?</summary>
+길 전체를 실으면 <b>loop가 없음이 보장</b>되고 policy attribute를 붙일 수 있습니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=56">슬라이드 56</a>). AS마다 cost의 뜻이 달라 숫자를 더해서는 고를 수 없기 때문이라는 설명은 이 노트의 풀이입니다.</details>
+<details class="quiz"><summary>Q6. reverse path forwarding은 중복 packet을 어떻게 기억 없이 버리나?</summary>
+source S에서 온 packet이 <b>S로 가는 최단 경로의 interface</b>로 들어왔을 때만 전달합니다. 다른 interface로 들어온 것은 버립니다. 지난 packet을 기억할 필요가 없습니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=76">슬라이드 76</a>).</details>
+<details class="quiz"><summary>Q7. core-based tree가 DVMRP보다 나은 점과 못한 점은? PIM은 무엇을 고쳤나?</summary>
+router가 group마다 기록 하나만 갖고, group 밖의 router는 관여하지 않습니다. 대신 모든 traffic이 core를 지나 <b>bottleneck</b>이 되고 길이 최선이 아닙니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=87">슬라이드 87</a>). PIM sparse mode는 받는 쪽이 shortest-path tree로 갈아탈 수 있게 해 core를 "만나는 자리"로만 씁니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=88">슬라이드 88</a>–<a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=90">슬라이드 90</a>).</details>
+<details class="quiz"><summary>Q8. mobile IP에서 들어오는 packet과 나가는 packet의 길은 어떻게 다른가?</summary>
+들어오는 packet은 home address agent를 거쳐 <b>tunnel</b>로 care-of agent에 갑니다. 나가는 packet은 home을 <b>거치지 않습니다</b>(<a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=100">슬라이드 100</a>). 그래서 등록이 진짜인지 확인할 공통의 비밀이 필요합니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/routing/routing.pdf#page=101">슬라이드 101</a>).</details>
+
+<div class="pager">
+  <a href="ch07-multiple-access.html">← 7장 Multiple Access</a>
+  <a href="index.html">12장 Error Control (예정) →</a>
+</div>
+</main>
+</div>
+</body>
+</html>

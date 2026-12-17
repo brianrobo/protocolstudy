@@ -247,7 +247,7 @@ bash _work/mobile.sh radio/ch03-rrc.html light 7000   # 390px 폭 화면을 2배
 | 🔐 LTE Security | `study/security/` | LTE Security 2nd ed. (참고 D와 같은 책) | 청록 | **16장 모두 완료** (2026-12-17, 20절) |
 | 🌙 Idle Mode | `study/idle/` | TS 36.304 원문 (14절) | 보라 | **10단원 완료** |
 | 🛰️ NTN | `study/ntn/` | TS 38.300 §16.14 + TR 38.821/38.811 (15절) | 자주 | 목차만 있음 |
-| 🧭 네트워크 공학 | `study/neteng/` | Keshav, An Engineering Approach to Computer Networking 슬라이드 (16장) | 갈색 | 6장, 7장 완료 (2 / 16) |
+| 🧭 네트워크 공학 | `study/neteng/` | Keshav, An Engineering Approach to Computer Networking 슬라이드 (16장) | 갈색 | 6장, 7장, 11장 완료 (3 / 16) |
 
 트랙 순서(사용자 지정): 무선 프로토콜 → Idle Mode → LTE Security → NTN → 네트워크 공학. 홈 카드와 맨 위 이동 줄 모두 이 순서입니다.
 
@@ -319,6 +319,17 @@ bash _work/mobile.sh radio/ch03-rrc.html light 7000   # 390px 폭 화면을 2배
 - 책 PDF가 생기면 "참고 E"로 등록하고 ① 블록에 쪽 번호를 보탭니다.
 - 진행(2026-12-16): **6장 System Design 완료** (`study/neteng/ch06-system-design.html`, 13절, 비유 = 식당). 절마다 📖 슬라이드 내용 → 🤔 왜(움직이는 그림) → 🍳 비유(그림) → 📚 "LTE에서는 이렇게 쓰였다"(다른 트랙 절로 링크, 링크한 페이지에 실제로 있는 사실만) 순서이고, 끝에 "기법 → LTE 지도" 표와 퀴즈가 있습니다. 세 구간으로 나눠 조각 파일(`_fragA/B/C.html`)을 병렬로 쓰게 한 뒤 뼈대에 합쳤습니다. 슬라이드의 오기(슬라이드 7, 12 등)는 그대로 인용하고 이 노트가 읽는 법을 따로 적었습니다. 다음 장은 사용자가 정합니다(목차 순서로는 7장 Multiple Access, 처음부터면 1장).
 - 진행(2026-12-17): **7장 Multiple Access 완료** (`study/neteng/ch07-multiple-access.html`, 13절, 비유 = 회의). 6장과 같은 틀이고, 끝에 "방식 한눈에 비교" 표가 있습니다. 그림만 있는 슬라이드는 텍스트가 비어 있으므로 `https://www.cs.cornell.edu/skeshav/book/slides/<장 폴더>/imgNNN.jpg`(NNN = 슬라이드 번호 세 자리)를 받아 봅니다. 받은 것은 `specs/keshav_slides/img/chNN/`에 둡니다. 다음은 8장 Switching.
+- 진행(2026-12-18): **11장 Routing 완료** (`study/neteng/ch11-routing.html`, 13절, 비유 = 도로와 이정표). 이 장부터 🎬 블록(아래 §17.1)과 ⚖️ 블록이 들어갑니다. 사용자가 정한 순서: 11장 → Part 2 나머지(8, 9, 10, 12, 13, 14, 15, 16) → Part 1(1–5). 6장, 7장에도 🎬 블록을 보탤 예정입니다. 장마다 끝나면 push합니다.
+
+### 17.1 🎬 "강의로 보기" 블록 (사용자 지시, 2026-12-18)
+
+- 사용자: 기존 방식에 더해 YouTube 강의 두 가지(Jim Kurose의 Computer Networking, MIT 6.033 Computer System Engineering 2005년 봄)에 관련 내용이 있는지 확인해 함께 넣습니다.
+- 절마다 `block video`(붉은색, `.legend .l-video`)를 📚 LTE 블록 앞에 둡니다. 맞는 강의의 영상 링크, 강의가 그 주제를 **Keshav와 어떻게 다르게 여는지** 한두 문단, 근거 줄. 맞는 강의가 없으면 `novideo()`로 "없다"고 적습니다(억지로 잇지 않음).
+- **영상은 보지 못합니다.** 자막을 받을 길이 없습니다(timedtext는 빈 응답이고, 다른 우회는 하지 않습니다). 그래서 근거는 읽은 것만 씁니다. Kurose는 **강의 슬라이드 PPTX의 글자**, MIT는 강의의 읽을거리인 **Saltzer·Kaashoek 교재 7장**. 근거 줄에 "영상은 보지 못했습니다"를 적고, 슬라이드나 교재에서 확인하지 못한 것은 쓰지 않습니다.
+- 자료와 권리: Kurose 영상은 All rights reserved라 링크만 겁니다. 강의 슬라이드는 출처를 밝히면 자유 사용입니다. MIT 6.033 영상(재생 목록 PL6535748F59DCA484)과 교재는 CC BY-NC-SA입니다. 받은 파일은 `specs/lectures/`(gitignore)에 두고 올리지 않습니다. 교재 쪽 번호 "7–N"은 PDF의 N+32쪽입니다.
+- Kurose는 1–6장만 영상이 있습니다(7장 wireless, 8장 security, 5.5 SDN, 5.7, 6.4–6.7은 없음). MIT 6.033에서 network는 9–13강(9 개요, 10 layering과 link, 11 network layer와 routing, 12 end-to-end, 13 congestion control)이고, 4강과 14강이 naming, 15강부터 reliability입니다.
+- **도구** (`_work/neteng/`): `nlib.mjs`(블록과 그림 함수. `setup({folder, emoji})`를 먼저 부름) · `kurose-get.mjs <장>`(강의 목록과 슬라이드 글자를 `specs/lectures/kurose/chN/`에 받음) · `ch11setup/a/b/c/build.mjs`(11장 원본. 페이지를 고칠 때는 이것을 고치고 `node _work/neteng/ch11build.mjs`) · `nshot.mjs <페이지> <폴더> [dark]`(SVG 글자 넘침과 겹침 검사, 그림마다 캡처, 휴대폰 화면) · `tile.ps1 <폴더>`(캡처를 8장씩 모음) · `_work/check-links.mjs <페이지>`(내부 링크와 anchor 확인).
+- 슬라이드 번호는 쓰기 전에 `pdftotext -f N -l N`으로 한 번 더 맞춰 봅니다(11장에서 표의 번호가 한 장씩 밀린 것을 이 방법으로 잡았습니다).
 
 ## 18. "무엇이 모자라서 무엇을 내줬나" 블록 (사용자 지시, 2026-12-17)
 

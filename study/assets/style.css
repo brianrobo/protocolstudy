@@ -9,6 +9,7 @@
   --analogy: #c27a12;   --analogy-bg: #fdf5e7;
   --ref: #2e8b57;       --ref-bg: #edf7f1;
   --spec: #7a4bb5;      --spec-bg: #f4effb;
+  --video: #b5373f;     --video-bg: #fbeeee;
   --key: #c0392b;
   --code-bg: #f1efe9;   --hover: #efece5;   --th-bg: #f3f1ec;   --quote-line: #c9b6e6;
   --ok: #1e7a45;        --ok-bg: #dff3e6;
@@ -30,6 +31,7 @@
   --analogy: #e3a54c;   --analogy-bg: #2a2318;
   --ref: #5fc48d;       --ref-bg: #172a20;
   --spec: #b48ff0;      --spec-bg: #241e31;
+  --video: #f08a8f;     --video-bg: #2e1c1d;
   --key: #ff7b6c;
   --code-bg: #2b2e36;   --hover: #2a2d35;   --th-bg: #272a32;   --quote-line: #5d4b80;
   --ok: #6fd49a;        --ok-bg: #1c3326;
@@ -116,6 +118,10 @@ h4 { font-size: 16px; margin: 20px 0 6px; }
 .legend .l-analogy { background: var(--analogy-bg); color: var(--analogy); }
 .legend .l-ref { background: var(--ref-bg); color: var(--ref); }
 .legend .l-spec { background: var(--spec-bg); color: var(--spec); }
+.block.video   { background: var(--video-bg);   border-color: var(--video); }   .block.video > .tag   { color: var(--video); }
+.legend .l-video { background: var(--video-bg); color: var(--video); }
+.block.video ul.lec { list-style: none; padding-left: 0; }  .block.video ul.lec li { margin: 6px 0; }
+.block.video .who { display: inline-block; font-weight: 700; font-size: 12.5px; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--video); color: var(--video); margin-right: 6px; }
 .block p:first-of-type { margin-top: 0; }
 .block p:last-child, .block ul:last-child { margin-bottom: 0; }
 
