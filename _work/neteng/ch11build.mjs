@@ -90,7 +90,7 @@ ${q('Q8. mobile IP에서 들어오는 packet과 나가는 packet의 길은 어�
 
 <div class="pager">
   <a href="ch10-naming-addressing.html">← 10장 Naming and Addressing</a>
-  <a href="index.html">12장 Error Control (예정) →</a>
+  <a href="ch12-error-control.html">12장 Error Control →</a>
 </div>
 </main>
 </div>
