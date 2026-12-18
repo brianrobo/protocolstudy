@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ch.8 Switching — 네트워크 공학 학습 노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav class="toc">
+  <a class="home" href="index.html">← 네트워크 공학 목차</a>
+  <ol>
+    <li><a href="#s8-1">8.1 Switching이란</a></li>
+    <li><a href="#s8-2">8.2 Multiplexor</a></li>
+    <li><a href="#s8-3">8.3 Circuit switch와 TSI</a></li>
+    <li><a href="#s8-4">8.4 Crossbar에서 TST까지</a></li>
+    <li><a href="#s8-5">8.5 어디로 보낼지 찾기</a></li>
+    <li><a href="#s8-6">8.6 Packet switch의 blocking</a></li>
+    <li><a href="#s8-7">8.7 세 세대</a></li>
+    <li><a href="#s8-8">8.8 Fabric ① Banyan</a></li>
+    <li><a href="#s8-9">8.9 Fabric ② 줄 세우기</a></li>
+    <li><a href="#s8-10">8.10 Buffering ① input</a></li>
+    <li><a href="#s8-11">8.11 Buffering ② output과 그 밖</a></li>
+    <li><a href="#s8-12">8.12 Multicast switch</a></li>
+    <li><a href="#map">＋ 방식 한눈에 비교</a></li>
+    <li><a href="#summary">핵심 정리 · 셀프 퀴즈</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="chapter-head">
+  <div class="kicker">CHAPTER 8 · 슬라이드 63장</div>
+  <h1>Switching — 들어온 것을 맞는 출구로 옮기는 법</h1>
+  <p>switch가 하는 일은 한 줄입니다. input port에 들어온 것을 맞는 output port로 옮기는 것. 8장은 그 상자의 <b>안쪽</b>을 봅니다. 앞쪽은 전화의 <b>circuit switch</b>(자리가 주소), 뒤쪽은 <b>packet switch</b>(header가 주소)입니다. 뒤쪽은 다시 셋으로 나뉩니다. 어디로 보낼지 <b>찾기</b>, 실제로 옮기는 <b>fabric</b>, 부딪힌 것을 두는 <b>buffer</b>. 이 장의 비유는 <b>택배 분류 센터</b>입니다.</p>
+  <div class="legend">
+    <span class="l-book">📖 슬라이드 내용</span>
+    <span class="l-why">🤔 왜 이렇게 만들었을까</span>
+    <span class="l-trade">⚖️ 무엇이 모자라서 무엇을 내줬나</span>
+    <span class="l-analogy">📦 일상 비유</span>
+    <span class="l-video">🎬 강의로 보기</span>
+    <span class="l-ref">📚 LTE에서는 이렇게 쓰였다</span>
+  </div>
+</header>
+
+<div class="block spec"><span class="tag">📜 이 장에서 쓰는 자료</span>
+<table>
+  <tr><th>자료</th><th>내용</th><th>역할</th></tr>
+  <tr><td><a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf">Keshav 슬라이드 8장</a></td><td>Switching, 63장</td><td>이 장의 <b>교재</b>입니다. "슬라이드 N"은 이 PDF의 N쪽입니다.</td></tr>
+  <tr><td><a href="https://gaia.cs.umass.edu/kurose_ross/videos/4/" target="_blank" rel="noopener">Kurose 강의 4장</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/1/" target="_blank" rel="noopener">1장</a></td><td>4.1 Network Layer Overview, 4.2 What's Inside a Router?, 1.3 The Network Core</td><td>🎬 블록의 첫째 자료입니다. 이 노트는 <b>강의 슬라이드를 읽고</b> 적었습니다. packet switch의 안쪽(8.5–8.11절)은 4.2절과 거의 겹칩니다.</td></tr>
+  <tr><td><a href="https://www.youtube.com/playlist?list=PL6535748F59DCA484" target="_blank" rel="noopener">MIT 6.033 (2005년 봄)</a></td><td>9강 Introduction to Networks</td><td>🎬 블록의 둘째 자료입니다(CC BY-NC-SA).</td></tr>
+  <tr><td><a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf" target="_blank" rel="noopener">Saltzer · Kaashoek 교재 7장</a></td><td>7.1절 Interesting Properties of Networks</td><td>6.033의 읽을거리입니다(CC BY-NC-SA). MIT 쪽 설명은 <b>이 교재를 읽고</b> 적었습니다. circuit과 packet의 대비, buffer의 크기를 다룹니다.</td></tr>
+  <tr><td><a href="ch06-system-design.html">🧭 6장 System Design</a></td><td>맞바꿈의 기법들</td><td>⚖️ 블록이 기대는 곳입니다. 이 장에서는 bottleneck, statistical multiplexing, common case가 되풀이해 나옵니다.</td></tr>
+</table>
+<p class="src">Keshav 책의 본문은 폴더에 없습니다. 슬라이드는 1997년 것이라 장비의 숫자(예: 144 Mbps, 1.2 Gbps)는 그때 기준입니다. <b>강의 영상은 보지 못했습니다.</b> 🎬 블록의 설명은 강의 슬라이드와 교재에 적힌 것만 옮겼고, 영상에서 실제로 그렇게 말하는지는 확인하지 못했습니다. 그림이 중심인 슬라이드(7, 15, 18, 19, 21, 27, 32, 34, 35, 42, 44, 48, 49, 53, 55, 57)는 원본 그림을 내려받아 보고 설명했습니다. 이 노트의 그림은 그것을 단순하게 다시 그렸거나 이 노트가 만든 예입니다.</p>
+</div>
+
+<!-- ============================ 8.1 ============================ -->
+<h2 id="s8-1"><span class="num">8.1</span>Switching이란 — 들어온 것을 맞는 출구로 옮기기</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=2">슬라이드 2–7</a></span>
+<p>traffic을 망의 한쪽에서 다른 쪽으로 어떻게 옮길까요? 끝 시스템을 switch에 잇고, switch끼리 잇습니다. switch의 <b>input port</b>에 들어온 data를 하나 또는 여러 <b>output port</b>로 옮겨야 합니다.</p>
+<p><b>종류 (슬라이드 3).</b> 전화 switch는 <b>sample</b>을, datagram router는 <b>datagram</b>을, ATM switch는 <b>cell</b>을 옮깁니다.</p>
+<p><b>분류 (슬라이드 4).</b> 두 축으로 나눕니다.</p>
+<ul>
+  <li><b>packet 대 circuit</b>: packet에는 header가 있고 sample에는 없습니다.</li>
+  <li><b>connectionless 대 connection-oriented</b>: connection-oriented switch는 <b>call setup</b>이 필요합니다. setup은 <b>control plane</b>에서 switch controller가 처리합니다. connectionless switch는 스스로 완결된 datagram을 다룹니다.</li>
+</ul>
+<table>
+  <tr><th></th><th>connectionless (router)</th><th>connection-oriented (switching system)</th></tr>
+  <tr><th>packet switch</th><td>Internet router</td><td>ATM switching system</td></tr>
+  <tr><th>circuit switch</th><td>(없음)</td><td>telephone switching system</td></tr>
+</table>
+<p><b>그 밖의 일 (슬라이드 5).</b> routing 알고리즘에 참여해 table을 만들고, output trunk를 둘러싼 다툼을 풀고(scheduling), 자원을 보장하려고 admission control을 합니다. 이것들은 뒤 장에서 다루고, 이 장은 <b>data를 옮기는 일</b>만 봅니다.</p>
+<p><b>요구 조건 (슬라이드 6).</b></p>
+<ul>
+  <li>switch의 <b>capacity</b>는 모든 data path가 동시에 움직일 때 정보를 옮길 수 있는 최대 속도입니다. 첫째 목표는 비용과 신뢰성의 제약 안에서 capacity를 가장 크게 하는 것입니다.</li>
+  <li>circuit switch는 input에서 output까지 길을 못 찾으면 call을 거절해야 합니다. 목표는 <b>call blocking</b>을 가장 작게.</li>
+  <li>packet switch는 output trunk를 기다리는 packet을 둘 buffer가 없으면 packet을 버려야 합니다. 목표는 <b>packet loss</b>를 가장 작게.</li>
+  <li><b>packet의 순서를 바꾸지 않습니다.</b></li>
+</ul>
+<p><b>일반적인 switch (슬라이드 7).</b> 그림은 네 부분을 왼쪽에서 오른쪽으로 놓습니다. <b>input buffer → port mapper → switch fabric → output buffer</b>. 이 장의 뒤쪽 절은 이 네 상자를 하나씩 봅니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 표의 빈칸: circuit이면서 connectionless인 switch는 왜 없나</span>
+<p class="q">Q. 2 × 2 표의 네 칸 가운데 하나가 비어 있습니다. 왜 그 조합은 만들 수 없을까?</p>
+<p>sample에는 <b>header가 없습니다</b>. 그러면 switch는 이 sample이 어디로 가는지 무엇으로 알까요? <b>언제 도착했는가</b>, 곧 frame 안의 자리로 압니다(8.2절). "세 번째 자리에 온 것은 5번 출구로"라는 약속이 <b>미리</b> 있어야 합니다. 그 약속을 맺는 일이 call setup입니다.</p>
+<p>그러니 header가 없으면 connection이 꼭 있어야 합니다. 거꾸로 connection 없이 보내려면 packet이 갈 곳을 스스로 들고 다녀야 합니다. 표의 빈칸은 "주소를 아무 데도 적지 않고 보낸다"는 뜻이라 성립하지 않습니다. 주소를 <b>packet에 적을 것인가, switch에 적어 둘 것인가</b>의 선택이 이 장 전체를 가릅니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 240" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">주소는 어디에 적혀 있나</text>
+<text x="20" y="52" font-weight="700" font-size="12" fill="#2f6fb3">circuit: 자리가 곧 주소</text>
+<rect x="40" y="62" width="38" height="26" rx="3" fill="#2f6fb3" opacity="0.85"></rect>
+<rect x="82" y="62" width="38" height="26" rx="3" fill="#c27a12" opacity="0.85"></rect>
+<rect x="124" y="62" width="38" height="26" rx="3" fill="#2e8b57" opacity="0.85"></rect>
+<rect x="166" y="62" width="38" height="26" rx="3" fill="#7a4bb5" opacity="0.85"></rect>
+<rect x="208" y="62" width="38" height="26" rx="3" fill="#2f6fb3" opacity="0.85"></rect>
+<rect x="250" y="62" width="38" height="26" rx="3" fill="#c27a12" opacity="0.85"></rect>
+<rect x="292" y="62" width="38" height="26" rx="3" fill="#2e8b57" opacity="0.85"></rect>
+<rect x="334" y="62" width="38" height="26" rx="3" fill="#7a4bb5" opacity="0.85"></rect>
+<text x="59" y="104" text-anchor="middle" font-size="10.5" fill="#5f6670">1번</text>
+<text x="101" y="104" text-anchor="middle" font-size="10.5" fill="#5f6670">2번</text>
+<text x="143" y="104" text-anchor="middle" font-size="10.5" fill="#5f6670">3번</text>
+<text x="185" y="104" text-anchor="middle" font-size="10.5" fill="#5f6670">4번</text>
+<rect x="420" y="56" width="300" height="44" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="570" y="74" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">switch가 기억: "3번 자리 → 출구 5"</text><text x="570" y="91" text-anchor="middle" font-size="11.5" fill="#23272e">(call setup 때 적어 둠)</text>
+<rect x="122" y="60" width="42" height="30" rx="4" fill="none" stroke="#c0392b" stroke-width="2.5"><animate attributeName="x" dur="6s" repeatCount="indefinite" values="122;122;290;290" keyTimes="0;0.4;0.6;1"/></rect>
+<text x="20" y="148" font-weight="700" font-size="12" fill="#c27a12">packet: 봉투에 주소</text>
+<rect x="40" y="158" width="16" height="26" rx="3" fill="#23272e"/><rect x="56" y="158" width="90" height="26" rx="3" fill="#c27a12" opacity="0.85"></rect>
+<rect x="150" y="158" width="16" height="26" rx="3" fill="#23272e"/><rect x="166" y="158" width="40" height="26" rx="3" fill="#2e8b57" opacity="0.85"></rect>
+<rect x="260" y="158" width="16" height="26" rx="3" fill="#23272e"/><rect x="276" y="158" width="130" height="26" rx="3" fill="#7a4bb5" opacity="0.85"></rect>
+<text x="48" y="198" text-anchor="middle" font-size="10.5" fill="#5f6670">header</text>
+<rect x="420" y="150" width="300" height="44" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="570" y="168" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c27a12">switch는 아무것도 기억하지 않음</text><text x="570" y="185" text-anchor="middle" font-size="11.5" fill="#23272e">header를 읽고 그때 정함</text>
+<text x="380" y="226" text-anchor="middle" font-size="11.5" fill="#5f6670">길이도 간격도 제각각이어도 됩니다. 그 대신 packet마다 주소를 읽어야 합니다</text>
+</svg>
+<figcaption>움직이는 그림: 빨간 테가 3번 자리를 가리킵니다. frame이 돌아올 때마다 같은 자리가 같은 통화입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>ATM은 packet(header 있음)이면서 connection-oriented입니다. header에 무엇을 적으면 header를 작게 하면서 switch의 lookup도 쉬워질까요? (8.5절)</li>
+  <li>"packet의 순서를 바꾸지 않는다"가 요구 조건에 들어 있습니다. 순서를 바꾸면 누가 값을 치르게 될까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 분류 표와 "packets have headers and samples don't"는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=4">슬라이드 4</a>에, sample의 목적지가 도착 시각(frame 안의 순서)으로 정해진다는 것은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=9">슬라이드 9</a>에 있습니다. 빈칸이 왜 비는지의 설명은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 보장을 내주고 link를 꽉 채운다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>link의 용량</b>. circuit은 말하지 않는 동안에도 자리를 잡고 있습니다</div>
+  <div class="spare"><b>남는 것</b>switch의 계산 능력과 memory. packet마다 주소를 읽고 잠깐 쌓아 둘 수 있습니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>data를 header 붙은 packet으로 만들어, 보낼 것이 있는 쪽만 link를 쓰게 합니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-4">🧭 6.4절 Statistical Multiplexing</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b><b>일정한 지연의 보장</b>이 사라집니다. 몰리면 queue에서 기다리고, buffer가 차면 버려집니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>쉬는 동안 비어 가는 자리</span><div class="g"><i style="--from:80%;--to:10%"></i></div></div>
+  <div class="spare"><span>packet마다 하는 처리</span><div class="g"><i style="--from:5%;--to:60%"></i></div></div>
+  <div class="paid"><span>지연의 들쭉날쭉함과 loss</span><div class="g"><i style="--from:0%;--to:45%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: circuit switching → packet switching. 길이는 예시입니다.</p>
+<p>circuit switch의 실패는 <b>call blocking</b>(시작할 때 거절), packet switch의 실패는 <b>packet loss</b>(가는 도중에 버림)입니다. 슬라이드 6의 두 목표가 다른 까닭이 여기 있습니다. 실패가 사라진 것이 아니라 <b>나타나는 때와 모습</b>이 바뀌었습니다.</p>
+<p class="basis"><b>근거</b>: 두 switch의 목표(call blocking, packet loss)는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=6">슬라이드 6</a>에 있습니다. 맞바꿈으로 읽은 것은 <b>이 노트의 풀이</b>이고, 쉬는 자리가 낭비된다는 것은 Saltzer·Kaashoek 교재 7.1.1절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=39">교재 p.7–7</a>)과 Kurose 강의 슬라이드 1.3에서 읽었습니다.</p>
+</div>
+<div class="block analogy"><span class="tag">📦 일상 비유 — 택배 분류 센터</span>
+<p>분류 센터에는 트럭이 들어오는 <b>하역장</b>(input port)과 나가는 <b>상차장</b>(output port)이 있습니다. 일은 하나입니다. 들어온 상자를 맞는 상차장으로 옮기는 것. 방법은 둘입니다. <b>정기 화물</b>은 "매일 3번 칸에 실려 오는 것은 부산행"이라고 미리 정해 둡니다. 상자에 주소가 없어도 됩니다. <b>일반 택배</b>는 상자마다 <b>송장</b>이 붙어 있고, 직원이 하나씩 읽어 보냅니다. 이 장은 이 센터의 안쪽을 봅니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 170" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="30" y="50" width="110" height="60" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="85" y="76" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">하역장</text><text x="85" y="93" text-anchor="middle" font-size="12.5" fill="#23272e">(input)</text>
+<rect x="190" y="50" width="120" height="60" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="250" y="76" text-anchor="middle" font-weight="700" font-size="12" fill="#5f6670">송장 읽기</text><text x="250" y="93" text-anchor="middle" font-size="12" fill="#23272e">(port mapper)</text>
+<rect x="360" y="50" width="150" height="60" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="435" y="76" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">컨베이어</text><text x="435" y="93" text-anchor="middle" font-size="12" fill="#23272e">(switch fabric)</text>
+<rect x="560" y="50" width="170" height="60" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="645" y="76" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">상차장 대기줄</text><text x="645" y="93" text-anchor="middle" font-size="12" fill="#23272e">(output buffer)</text>
+<line x1="142" y1="80" x2="188" y2="80" stroke="#5f6670" stroke-width="2"/><polygon points="188,80 179.9,76.1 179.9,83.9" fill="#5f6670"/>
+<line x1="312" y1="80" x2="358" y2="80" stroke="#5f6670" stroke-width="2"/><polygon points="358,80 349.9,76.1 349.9,83.9" fill="#5f6670"/>
+<line x1="512" y1="80" x2="558" y2="80" stroke="#5f6670" stroke-width="2"/><polygon points="558,80 549.9,76.1 549.9,83.9" fill="#5f6670"/>
+<circle cx="85" cy="126" r="6" fill="#c0392b"><animate attributeName="cx" dur="7s" repeatCount="indefinite" values="85;250;435;645;645" keyTimes="0;0.25;0.55;0.85;1"/><animate attributeName="cy" dur="7s" repeatCount="indefinite" values="126;126;126;126;126" keyTimes="0;0.25;0.55;0.85;1"/></circle>
+<text x="380" y="156" text-anchor="middle" font-size="11.5" fill="#5f6670">슬라이드 7의 네 상자와 같은 순서입니다</text>
+</svg>
+<figcaption>움직이는 그림: 빨간 상자가 하역장, 송장 읽기, 컨베이어, 상차장 순서로 지나갑니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — 같은 구분을 세 강의가 여는 방법</span>
+<ul class="lec">
+  <li><span class="who">Kurose 1.3</span><b>The Network Core</b> · <a href="https://youtu.be/f1nUcCdQJ8Y" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/1/" target="_blank" rel="noopener">슬라이드</a><br>packet switching(store-and-forward, queueing과 loss)을 먼저 보이고 circuit switching을 "대안"으로 놓습니다. 숫자 예가 하나 있습니다. 1 Gb/s link, 사용자마다 활동할 때 100 Mb/s이고 10%만 활동. circuit이면 <b>10명</b>, packet이면 <b>35명</b>을 받아도 11명 이상이 동시에 활동할 확률이 0.0004보다 작습니다.</li>
+  <li><span class="who">Kurose 4.1</span><b>Network Layer Overview</b> · <a href="https://youtu.be/olbr3WZwrdU" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/4/" target="_blank" rel="noopener">슬라이드</a><br><b>forwarding</b>(router 하나가 input에서 output으로 옮기는 일)과 <b>routing</b>(끝에서 끝까지 길을 정하는 일)을 가르고, 이것을 data plane과 control plane으로 부릅니다.</li>
+  <li><span class="who">MIT 6.033 9강</span><b>Introduction to Networks</b> · <a href="https://youtu.be/uKYAcK2JXo0" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=37">교재 7.1.1절</a><br>전화망의 <b>isochronous</b> multiplexing과 data 망의 <b>asynchronous</b> multiplexing으로 가릅니다. 45 Mb/s link에 64 kb/s 통화가 703개까지 들어가고 704번째는 "network busy"를 듣습니다. 이것을 <b>hard-edged</b>라고 부릅니다.</li>
+</ul>
+<p><b>세 설명의 차이.</b> Keshav는 switch라는 <b>장치</b>를 분류합니다(header가 있나, connection이 있나). Kurose는 <b>자원을 나누는 방식</b>으로 보고 숫자로 packet 쪽의 이득을 보입니다. MIT 교재는 <b>실패가 나타나는 모습</b>으로 봅니다. isochronous는 703번째까지 아무 저항이 없다가 704번째를 딱 잘라 거절하고, asynchronous는 붐빌수록 지연이 서서히 늘어납니다.</p>
+<p>Kurose 4.1의 forwarding과 routing의 구분은 Keshav 슬라이드 5와 같은 말입니다. 이 장은 forwarding만 다루고, routing은 11장이었습니다.</p>
+<p class="basis"><b>근거</b>: Kurose는 강의 슬라이드 1.3과 4.1을, MIT는 교재 7.1.1절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=37">교재 p.7–5</a>–8)을 읽고 적었습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>LTE에서 음성을 옮기는 방법도 이 두 가지 사이의 선택이었습니다. packet으로 싣는 IMS VoIP와, 전화할 때만 circuit 망으로 넘어가는 CS Fallback입니다. <a class="xlink to-radio" href="../radio/ch08-volte.html#s8-1">📡 무선 8.1절</a></li>
+  <li>switch의 control plane과 data plane을 가르는 것은 LTE 망 구조의 뼈대이기도 합니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-12">🧭 6.12절 Data와 Control의 분리</a></li>
+  <li>여럿이 link를 나눠 쓸 때 "모두가 동시에 쓰지는 않는다"에 기대는 것은 6장의 statistical multiplexing입니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-4">🧭 6.4절</a></li>
+</ul>
+</div>
+
+<!-- ============================ 8.2 ============================ -->
+<h2 id="s8-2"><span class="num">8.2</span>Multiplexor — 자리가 주소가 되는 원리</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=9">슬라이드 9–12</a></span>
+<p><b>Circuit switching (슬라이드 9).</b> 8 bit sample을 input port에서 output port로 옮깁니다. sample에는 header가 없습니다. sample의 목적지는 switch에 <b>도착한 시각</b>, 정확히는 <b>frame 안의 상대적인 순서</b>로 정해집니다. switch보다 단순한 것부터 봅니다.</p>
+<p><b>Multiplexor와 demultiplexor (슬라이드 10–11).</b> 대부분의 trunk는 음성 sample을 <b>time division multiplex</b>합니다. central office에서 trunk를 demultiplex해 활성 circuit들로 나눠 줍니다.</p>
+<ul>
+  <li><b>synchronous multiplexor</b>: input line이 N개이고, output은 input보다 <b>N배 빠르게</b> 돕니다.</li>
+  <li><b>demultiplexor</b>: input 하나와 N배 느린 output N개. sample을 <b>round robin</b> 순서로 output buffer에 넣습니다.</li>
+  <li>둘 다 <b>주소 정보가 필요 없습니다</b>.</li>
+  <li>multiplexor를 여러 단으로 이을 수 있습니다. 그러려면 표준이 필요합니다. 예: 미국과 일본의 <b>DS hierarchy</b>.</li>
+</ul>
+<p><b>Inverse multiplexing (슬라이드 12).</b> 빠른 bit stream 하나를 여러 trunk에 <b>흩어</b> 보냅니다. 반대쪽에서 다시 합칩니다. trunk마다 지연이 다르므로 <b>순서를 다시 맞춥니다</b>(resequencing). 지금 있는 기술로 빠른 virtual link를 만들 수 있습니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 주소 없이도 제자리를 찾는 이유</span>
+<p class="q">Q. multiplexor와 demultiplexor는 왜 주소 정보 없이도 sample을 맞는 line으로 보낼 수 있을까?</p>
+<p>양쪽이 <b>같은 순서로 같은 박자에</b> 돌기 때문입니다. multiplexor가 1번, 2번, 3번 line에서 차례로 하나씩 집어 내보내면, demultiplexor는 받은 것을 1번, 2번, 3번 line에 차례로 놓습니다. "몇 번째인가"가 곧 "어디로 가는가"입니다. 주소를 <b>시간</b>이 대신합니다.</p>
+<p>값은 둘입니다. 양쪽의 시계가 <b>맞아야</b> 하고, frame의 시작이 어디인지 알아야 합니다. 그리고 어느 line이 보낼 것이 없어도 그 자리는 <b>비워서라도 보내야</b> 합니다. 자리를 건너뛰면 뒤의 모든 sample이 한 칸씩 밀려 엉뚱한 통화로 갑니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 236" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">세 줄을 한 줄로, 다시 세 줄로</text>
+<line x1="30" y1="70" x2="170" y2="70" stroke="#9aa3ad" stroke-width="2"/><rect x="60" y="60" width="34" height="20" rx="3" fill="#2f6fb3" opacity="0.85"></rect><text x="77" y="74.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">A</text><line x1="590" y1="70" x2="730" y2="70" stroke="#9aa3ad" stroke-width="2"/><rect x="660" y="60" width="34" height="20" rx="3" fill="#2f6fb3" opacity="0.85"></rect><text x="677" y="74.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">A</text>
+<line x1="30" y1="110" x2="170" y2="110" stroke="#9aa3ad" stroke-width="2"/><rect x="60" y="100" width="34" height="20" rx="3" fill="#c27a12" opacity="0.85"></rect><text x="77" y="114.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">B</text><line x1="590" y1="110" x2="730" y2="110" stroke="#9aa3ad" stroke-width="2"/><rect x="660" y="100" width="34" height="20" rx="3" fill="#c27a12" opacity="0.85"></rect><text x="677" y="114.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">B</text>
+<line x1="30" y1="150" x2="170" y2="150" stroke="#9aa3ad" stroke-width="2"/><rect x="60" y="140" width="34" height="20" rx="3" fill="#2e8b57" opacity="0.85"></rect><text x="77" y="154.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">C</text><line x1="590" y1="150" x2="730" y2="150" stroke="#9aa3ad" stroke-width="2"/><rect x="660" y="140" width="34" height="20" rx="3" fill="#2e8b57" opacity="0.85"></rect><text x="677" y="154.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">C</text>
+<path d="M170 56 L230 86 L230 134 L170 164 Z" fill="#f4f6f9" stroke="#5f6670" stroke-width="1.6"/>
+<text x="200" y="114" text-anchor="middle" font-weight="700" font-size="11" fill="#5f6670">MUX</text>
+<path d="M590 56 L530 86 L530 134 L590 164 Z" fill="#f4f6f9" stroke="#5f6670" stroke-width="1.6"/>
+<text x="560" y="114" text-anchor="middle" font-weight="700" font-size="10" fill="#5f6670">DEMUX</text>
+<line x1="230" y1="110" x2="530" y2="110" stroke="#9aa3ad" stroke-width="3"/>
+<rect x="240" y="100" width="34" height="20" rx="3" fill="#2f6fb3" opacity="0"><animate attributeName="x" values="240;490" dur="6s" begin="0s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;0.85;0.85;0" keyTimes="0;0.05;0.95;1" dur="6s" begin="0s" repeatCount="indefinite"/></rect>
+<rect x="240" y="100" width="34" height="20" rx="3" fill="#c27a12" opacity="0"><animate attributeName="x" values="240;490" dur="6s" begin="1s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;0.85;0.85;0" keyTimes="0;0.05;0.95;1" dur="6s" begin="1s" repeatCount="indefinite"/></rect>
+<rect x="240" y="100" width="34" height="20" rx="3" fill="#2e8b57" opacity="0"><animate attributeName="x" values="240;490" dur="6s" begin="2s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;0.85;0.85;0" keyTimes="0;0.05;0.95;1" dur="6s" begin="2s" repeatCount="indefinite"/></rect>
+<rect x="240" y="100" width="34" height="20" rx="3" fill="#2f6fb3" opacity="0"><animate attributeName="x" values="240;490" dur="6s" begin="3s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;0.85;0.85;0" keyTimes="0;0.05;0.95;1" dur="6s" begin="3s" repeatCount="indefinite"/></rect>
+<rect x="240" y="100" width="34" height="20" rx="3" fill="#c27a12" opacity="0"><animate attributeName="x" values="240;490" dur="6s" begin="4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;0.85;0.85;0" keyTimes="0;0.05;0.95;1" dur="6s" begin="4s" repeatCount="indefinite"/></rect>
+<rect x="240" y="100" width="34" height="20" rx="3" fill="#2e8b57" opacity="0"><animate attributeName="x" values="240;490" dur="6s" begin="5s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;0.85;0.85;0" keyTimes="0;0.05;0.95;1" dur="6s" begin="5s" repeatCount="indefinite"/></rect>
+<text x="380" y="92" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">한 줄은 세 배 빠르게</text>
+<text x="380" y="150" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">A B C A B C … 순서가 곧 주소</text>
+<text x="380" y="206" text-anchor="middle" font-size="11.5" fill="#5f6670">어느 줄이 보낼 것이 없어도 그 자리는 빈 채로 지나갑니다</text>
+</svg>
+<figcaption>움직이는 그림: 가운데 줄로 파랑, 주황, 초록 sample이 늘 같은 순서로 지나갑니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>inverse multiplexing은 왜 순서를 다시 맞춰야 할까요? multiplexing에서는 그 문제가 없었는데요.</li>
+  <li>multiplexor를 여러 단으로 이으려면 왜 "표준"이 필요할까요? 무엇을 서로 맞춰야 할까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 주소 정보가 필요 없다는 것은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=11">슬라이드 11</a>에 "(why?)"와 함께 있습니다. 답과, 빈 자리도 보내야 한다는 설명은 <b>이 노트의 풀이</b>입니다. sample의 목적지가 frame 안의 순서로 정해진다는 것은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=9">슬라이드 9</a>에 있습니다.</p>
+</div>
+<div class="block analogy"><span class="tag">📦 일상 비유 — 정기 화물 열차의 칸 번호</span>
+<p>매일 같은 시각에 떠나는 화물 열차가 있습니다. <b>1번 칸은 언제나 A사</b>, 2번 칸은 B사, 3번 칸은 C사의 짐입니다. 짐에 주소를 쓸 필요가 없습니다. 도착역 직원은 칸 번호만 보고 내립니다. A사가 오늘 보낼 짐이 없어도 1번 칸은 <b>빈 채로</b> 달립니다. 칸을 당겨 채우면 도착역에서 B사 짐이 A사 창고로 들어갑니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 150" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="60" y="50" width="88" height="40" rx="5" fill="#2f6fb3" opacity="0.85" stroke="#2f6fb3" stroke-width="2"/><text x="104" y="75" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">1번 칸</text>
+<rect x="160" y="50" width="88" height="40" rx="5" fill="#c27a12" opacity="0.85" stroke="#c27a12" stroke-width="2"/><text x="204" y="75" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">2번 칸</text>
+<rect x="260" y="50" width="88" height="40" rx="5" fill="#2e8b57" opacity="0.85" stroke="#2e8b57" stroke-width="2"/><text x="304" y="75" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">3번 칸</text>
+<rect x="360" y="50" width="88" height="40" rx="5" fill="#fff" opacity="1" stroke="#2f6fb3" stroke-width="2" stroke-dasharray="5 4"/><text x="404" y="75" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">1번 칸 (빔)</text>
+<rect x="460" y="50" width="88" height="40" rx="5" fill="#c27a12" opacity="0.85" stroke="#c27a12" stroke-width="2"/><text x="504" y="75" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">2번 칸</text>
+<rect x="560" y="50" width="88" height="40" rx="5" fill="#2e8b57" opacity="0.85" stroke="#2e8b57" stroke-width="2"/><text x="604" y="75" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">3번 칸</text>
+<line x1="40" y1="96" x2="720" y2="96" stroke="#5f6670" stroke-width="3"/>
+<text x="380" y="132" text-anchor="middle" font-size="11.5" fill="#5f6670">네 번째로 온 1번 칸은 비었지만 자리는 지킵니다</text>
+</svg>
+<figcaption>칸의 순서가 A, B, C, A, B, C로 되풀이됩니다. 점선 칸은 빈 칸입니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — TDM을 숫자로 보기</span>
+<ul class="lec">
+  <li><span class="who">Kurose 1.3</span><b>The Network Core</b> · <a href="https://youtu.be/f1nUcCdQJ8Y" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/1/" target="_blank" rel="noopener">슬라이드</a><br>circuit switching을 나누는 두 방법을 그림 한 장으로 놓습니다. <b>FDM</b>은 주파수를 좁은 띠로 나누고, <b>TDM</b>은 시간을 slot으로 나눕니다. call마다 주기적인 slot을 받고, 자기 slot 동안에는 넓은 띠 전체의 속도로 보냅니다.</li>
+  <li><span class="who">MIT 6.033 9강</span><b>Introduction to Networks</b> · <a href="https://youtu.be/uKYAcK2JXo0" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=38">교재 7.1.1절</a><br>숫자를 끝까지 따라갑니다. 전화는 64 kb/s, link는 45 Mb/s. 한 통화의 8 bit frame이 <b>5,624 bit 시간, 곧 125 µs마다</b> 한 번 지나가고, 그 사이에 다른 통화의 frame 702개가 들어갑니다. 그리고 이 약속을 맺는 것이 connection이라고 잇습니다.</li>
+</ul>
+<p><b>이어 읽기.</b> Keshav 슬라이드 13은 DS3 trunk가 <b>672</b> 통화를 싣는다고 적고, MIT 교재는 45 Mb/s link에 <b>703</b>개가 들어간다고 계산합니다. 차이는 계산법입니다. 교재는 45,000,000 / 64,000을 그대로 나눈 값이고, 실제 DS3는 단계를 쌓는 데 쓰는 bit가 있어 그보다 적게 싣습니다(뒤 문장은 이 노트의 풀이).</p>
+<p>MIT 교재는 여기서 한 걸음 더 갑니다. 주소와 framing이 isochronous에서는 <b>"시계를 보고" 암묵적으로</b> 이루어진다고 적습니다. Keshav 슬라이드 11의 "(why?)"에 대한 답입니다.</p>
+<p class="basis"><b>근거</b>: Kurose는 강의 슬라이드 1.3의 "Circuit switching: FDM and TDM" 한 장을, MIT는 교재 7.1.1절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=38">교재 p.7–6</a>–8)을 읽고 적었습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>LTE의 MAC은 반대쪽 길을 골랐습니다. 여러 logical channel의 data를 한 덩어리에 실을 때 자리로 가리지 않고 <b>subheader의 LCID</b>로 가립니다. 보낼 것이 없는 channel은 자리를 차지하지 않습니다. <a class="xlink to-radio" href="../radio/ch06-mac.html#s6-11">📡 무선 6.11절 MAC PDU 형식</a></li>
+  <li>그래도 "정해진 박자에 정해진 자리"가 쓸모 있는 곳이 있습니다. 음성처럼 규칙적인 traffic에는 주기적으로 자원을 미리 주는 SPS를 씁니다. <a class="xlink to-radio" href="../radio/ch06-mac.html#s6-4-2">📡 무선 6.4.2절</a></li>
+</ul>
+</div>
+
+<!-- ============================ 8.3 ============================ -->
+<h2 id="s8-3"><span class="num">8.3</span>Circuit Switch와 Time Division Switching — 자리를 바꿔 주기</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=13">슬라이드 13–16</a></span>
+<p><b>Circuit switch (슬라이드 13).</b> N개의 call을 다루는 switch는 논리적으로 input N개와 output N개를 가집니다. N은 <b>20만</b>까지 갑니다. 실제로는 input trunk가 multiplex돼 있습니다. 예: DS3 trunk는 동시에 <b>672</b> call을 싣습니다. multiplex된 trunk는 <b>frame</b>(sample의 묶음)을 나릅니다.</p>
+<p>목표는 frame에서 sample을 꺼내, frame 안의 <b>자리에 따라</b> output으로 옮기는 것입니다. 들어온 sample마다 <b>맞는 output line</b>과 output frame의 <b>맞는 slot</b>에 가야 합니다. 곧 demultiplex → switch → multiplex입니다.</p>
+<p><b>Call blocking (슬라이드 14).</b> input에서 output까지 길을 찾지 못하는 것입니다.</p>
+<table>
+  <tr><th>종류</th><th>뜻</th></tr>
+  <tr><td><b>internal blocking</b></td><td>output frame에 slot은 있는데 switch <b>안에 길이 없음</b></td></tr>
+  <tr><td><b>output blocking</b></td><td>output frame에 <b>빈 slot이 없음</b></td></tr>
+</table>
+<p>transit switch에서는 output blocking이 줄어듭니다. 원하는 next hop으로 가는 slot <b>여럿 가운데 아무 데나</b> 넣으면 되기 때문입니다.</p>
+<p><b>Time division switching (슬라이드 15).</b> demultiplex할 때 frame 안의 자리가 output trunk를 정합니다. 그렇다면 frame 안에서 sample의 <b>자리를 바꿔 주면</b> switching이 됩니다. 이것이 <b>time slot interchange(TSI)</b>입니다.</p>
+<p><b>TSI는 얼마나 크게 만들 수 있나 (슬라이드 16).</b> 한계는 memory를 읽고 쓰는 시간입니다. circuit이 <b>12만</b> 개이면 125 µs마다 memory를 한 번씩 읽고 써야 합니다. 연산 하나에 약 <b>0.5 ns</b>입니다. 슬라이드는 "지금의 기술로는 불가능"이라고 적고, 다른 방법을 찾아야 한다고 맺습니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 0.5 ns는 어디에서 나왔나</span>
+<p class="q">Q. TSI는 memory 하나만 있으면 되는 단순한 장치인데, 왜 12만 circuit에서 막힐까?</p>
+<p>TSI는 frame 하나를 통째로 memory에 <b>써 넣었다가</b> 다른 순서로 <b>읽어 냅니다</b>. 음성은 초당 8,000번 sample하므로 frame은 125 µs마다 옵니다. 그 125 µs 안에 circuit 12만 개의 sample을 모두 한 번씩 쓰고 한 번씩 읽어야 합니다.</p>
+<p>125 µs ÷ 120,000 ≈ <b>1.04 ns</b>. 여기에 쓰기와 읽기 둘이 들어가야 하니 연산 하나에 약 0.5 ns입니다. 슬라이드의 숫자가 이것입니다. TSI는 모든 sample이 <b>memory 하나</b>를 차례로 지나가야 하므로, 크기를 키우면 memory가 그만큼 빨라져야 합니다. <b>한 줄로 세우는 구조</b>는 크기에 비례해 빨라져야 한다는 것, 이것이 뒤에 packet switch의 bus에서 다시 나옵니다(8.7절).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 240" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">TSI: 써 넣고, 다른 순서로 읽어 낸다</text>
+<text x="120" y="56" text-anchor="middle" font-weight="700" font-size="12" fill="#5f6670">들어온 frame</text>
+<rect x="40" y="66" width="38" height="26" rx="3" fill="#2f6fb3" opacity="0.85"></rect><text x="59" y="83.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">1</text>
+<rect x="82" y="66" width="38" height="26" rx="3" fill="#c27a12" opacity="0.85"></rect><text x="101" y="83.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">2</text>
+<rect x="124" y="66" width="38" height="26" rx="3" fill="#2e8b57" opacity="0.85"></rect><text x="143" y="83.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">3</text>
+<rect x="166" y="66" width="38" height="26" rx="3" fill="#7a4bb5" opacity="0.85"></rect><text x="185" y="83.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">4</text>
+<rect x="290" y="50" width="180" height="130" rx="8" fill="#f4f6f9" stroke="#5f6670"/>
+<text x="380" y="70" text-anchor="middle" font-weight="700" font-size="12" fill="#5f6670">memory</text>
+<rect x="320" y="80" width="120" height="19" rx="3" fill="#2f6fb3" opacity="0.85"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;0.85;0.85" keyTimes="0;0.05;0.10;1"/></rect><text x="380" y="94" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">1</text>
+<rect x="320" y="103" width="120" height="19" rx="3" fill="#c27a12" opacity="0.85"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;0.85;0.85" keyTimes="0;0.15;0.20;1"/></rect><text x="380" y="117" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">2</text>
+<rect x="320" y="126" width="120" height="19" rx="3" fill="#2e8b57" opacity="0.85"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;0.85;0.85" keyTimes="0;0.25;0.30;1"/></rect><text x="380" y="140" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">3</text>
+<rect x="320" y="149" width="120" height="19" rx="3" fill="#7a4bb5" opacity="0.85"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;0.85;0.85" keyTimes="0;0.35;0.40;1"/></rect><text x="380" y="163" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">4</text>
+<text x="640" y="56" text-anchor="middle" font-weight="700" font-size="12" fill="#5f6670">나가는 frame</text>
+<rect x="560" y="66" width="38" height="26" rx="3" fill="#2e8b57" opacity="0.85"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;0.85;0.85" keyTimes="0;0.50;0.55;1"/></rect><text x="579" y="83.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">3</text>
+<rect x="602" y="66" width="38" height="26" rx="3" fill="#2f6fb3" opacity="0.85"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;0.85;0.85" keyTimes="0;0.60;0.65;1"/></rect><text x="621" y="83.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">1</text>
+<rect x="644" y="66" width="38" height="26" rx="3" fill="#7a4bb5" opacity="0.85"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;0.85;0.85" keyTimes="0;0.70;0.75;1"/></rect><text x="663" y="83.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">4</text>
+<rect x="686" y="66" width="38" height="26" rx="3" fill="#c27a12" opacity="0.85"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;0.85;0.85" keyTimes="0;0.80;0.85;1"/></rect><text x="705" y="83.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">2</text>
+<line x1="212" y1="79" x2="286" y2="100" stroke="#5f6670" stroke-width="2"/><polygon points="286,100 279.3,94.0 277.1,101.6" fill="#5f6670"/>
+<line x1="474" y1="100" x2="556" y2="79" stroke="#5f6670" stroke-width="2"/><polygon points="556,79 547.2,77.2 549.1,84.8" fill="#5f6670"/>
+<text x="120" y="118" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">① 차례로 씀</text>
+<text x="640" y="118" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">② 3, 1, 4, 2 순서로 읽음</text>
+<text x="380" y="206" text-anchor="middle" font-weight="700" font-size="12" fill="#c0392b">12만 개를 125 µs 안에 쓰고 읽으려면 연산 하나에 0.5 ns</text>
+<text x="380" y="226" text-anchor="middle" font-size="11" fill="#5f6670">자리 수와 순서는 이 노트의 예입니다</text>
+</svg>
+<figcaption>움직이는 그림: memory가 차례로 차고, 나가는 frame이 다른 순서로 채워집니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>memory를 두 개 써서 번갈아 읽고 쓰면 한계가 얼마나 늘어날까요? 그것으로 충분할까요?</li>
+  <li>transit switch에서 output blocking이 줄어드는 까닭을 "묶어서 쓰면 남는다"는 말로 설명해 보세요.</li>
+</ul>
+<p class="basis"><b>근거</b>: 12만 circuit, 125 µs, 0.5 ns는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=16">슬라이드 16</a>에 있습니다. 나눗셈과 "한 줄로 세우는 구조"라는 풀이는 <b>이 노트의 풀이</b>입니다. 그림의 TSI 동작은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=15">슬라이드 15</a>의 그림을 단순하게 다시 그린 것입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">📦 일상 비유 — 열차 칸을 바꿔 달기</span>
+<p>환승역에 화물 열차가 들어옵니다. 들어온 열차의 <b>3번 칸</b> 짐은 나가는 열차의 <b>1번 칸</b>에 실려야 합니다. 역은 짐을 모두 승강장에 <b>내려놓았다가</b> 다른 순서로 다시 싣습니다. 짐꾼이 한 명이라면, 열차가 길어질수록 그 한 명이 더 빨리 움직여야 합니다. 열차는 정해진 시각에 떠나기 때문입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 150" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="50" y="40" width="48" height="30" rx="3" fill="#2f6fb3" opacity="0.85"></rect><text x="74" y="59.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">1번</text>
+<rect x="104" y="40" width="48" height="30" rx="3" fill="#c27a12" opacity="0.85"></rect><text x="128" y="59.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">2번</text>
+<rect x="158" y="40" width="48" height="30" rx="3" fill="#2e8b57" opacity="0.85"></rect><text x="182" y="59.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">3번</text>
+<rect x="212" y="40" width="48" height="30" rx="3" fill="#7a4bb5" opacity="0.85"></rect><text x="236" y="59.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">4번</text>
+<rect x="300" y="34" width="160" height="80" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="380" y="70" text-anchor="middle" font-weight="700" font-size="12" fill="#5f6670">승강장</text><text x="380" y="87" text-anchor="middle" font-size="12" fill="#23272e">(잠깐 내려놓음)</text>
+<rect x="500" y="40" width="48" height="30" rx="3" fill="#2e8b57" opacity="0.85"></rect><text x="524" y="59.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">1번</text>
+<rect x="554" y="40" width="48" height="30" rx="3" fill="#2f6fb3" opacity="0.85"></rect><text x="578" y="59.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">2번</text>
+<rect x="608" y="40" width="48" height="30" rx="3" fill="#7a4bb5" opacity="0.85"></rect><text x="632" y="59.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">3번</text>
+<rect x="662" y="40" width="48" height="30" rx="3" fill="#c27a12" opacity="0.85"></rect><text x="686" y="59.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">4번</text>
+<circle cx="160" cy="96" r="7" fill="#c0392b"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="160;380;580;160" keyTimes="0;0.4;0.8;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="96;130;96;96" keyTimes="0;0.4;0.8;1"/></circle>
+<text x="380" y="142" text-anchor="middle" font-size="11.5" fill="#5f6670">짐꾼(빨간 점)은 하나뿐입니다</text>
+</svg>
+<figcaption>움직이는 그림: 빨간 점이 들어온 열차와 승강장, 나가는 열차 사이를 오갑니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기</span>
+<p>이 절에 맞는 강의 영상은 <b>없습니다</b>. Kurose와 MIT 6.033은 circuit switching을 "자원을 미리 잡아 두는 방식"으로만 소개하고(8.1절, 8.2절), 전화 switch의 안쪽(TSI, call blocking의 종류)은 다루지 않습니다.<br><span class="basis"><b>근거</b>: Kurose 강의 슬라이드 1.3과 MIT 교재 7.1.1절을 읽었고, 거기에 time slot interchange가 나오지 않음을 확인했습니다.</span></p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>"모든 것이 한 곳을 차례로 지나가야 하면 그곳이 bottleneck"이라는 것은 6장의 주제입니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-3">🧭 6.3절 Bottleneck</a></li>
+  <li>여럿을 묶으면 막힐 확률이 준다는 것(transit switch의 output blocking)은 6장의 multiplexing 이득입니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-4">🧭 6.4절</a></li>
+</ul>
+</div>
+
+<!-- ============================ 8.4 ============================ -->
+<h2 id="s8-4"><span class="num">8.4</span>Space Division Switching — Crossbar에서 TST까지</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=17">슬라이드 17–22</a></span>
+<p><b>Space division switching (슬라이드 17).</b> sample마다 목적지에 따라 switch 안에서 <b>다른 길</b>을 갑니다.</p>
+<p><b>Crossbar (슬라이드 18).</b> 가장 단순한 space-division switch입니다. 가로줄(input)과 세로줄(output)이 만나는 곳마다 켜고 끌 수 있는 <b>crosspoint</b>가 있습니다. multiplex된 input이라면 <b>switching schedule</b>이 필요합니다. 안에서 막히지 않습니다(internally nonblocking). 하지만</p>
+<ul>
+  <li>crosspoint가 <b>N²</b>개 필요합니다.</li>
+  <li>crosspoint를 맞추는 시간이 제곱으로 늘어납니다.</li>
+  <li>한 곳의 고장에 약합니다.</li>
+</ul>
+<p><b>Multistage crossbar (슬라이드 19–20).</b> crossbar에서는 한 switching time 동안 행이나 열마다 crosspoint <b>하나만</b> 켜집니다. crosspoint 하나가 여러 input line에 붙을 수 있다면 수를 줄일 수 있습니다. 이것이 multistage crossbar입니다. 작은 crossbar를 여러 단으로 잇습니다.</p>
+<ul>
+  <li>crosspoint 수가 N²보다 작습니다.</li>
+  <li><b>internal blocking</b>이 생길 수 있습니다. 가운데 단이 충분히 많으면 없습니다.</li>
+  <li>input에서 output까지 길을 찾으려면 depth-first search를 해야 합니다.</li>
+  <li>crossbar보다는 낫지만 여전히 잘 커지지 않습니다. 12만 call의 switch에 crosspoint가 약 <b>2억 5천만</b> 개 듭니다.</li>
+</ul>
+<p><b>Time-space switching (슬라이드 21).</b> crossbar의 input trunk마다 앞에 <b>TSI</b>를 둡니다. sample을 늦춰서, space division switch의 schedule에 맞는 때에 도착하게 합니다.</p>
+<p><b>Time-space-time(TST) switching (슬라이드 22).</b> input trunk와 output trunk 양쪽에서 sample의 자리를 바꿀 수 있게 합니다. 여유가 늘어 call blocking 확률이 낮아집니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 점을 줄이면 길이 막힌다</span>
+<p class="q">Q. crossbar는 절대 막히지 않는데, 왜 굳이 막힐 수 있는 multistage로 바꿨을까?</p>
+<p>crossbar의 crosspoint N²개 가운데 한순간에 쓰이는 것은 많아야 <b>N개</b>입니다. 행마다 하나, 열마다 하나만 켜지기 때문입니다. 나머지 N² − N개는 "혹시 그 조합이 필요할까 봐" 놓여 있습니다. N이 12만이면 144억 개 가운데 12만 개만 일합니다.</p>
+<p>multistage는 가운데에 <b>나눠 쓰는 길</b>을 둡니다. 어느 input이든 가운데 단의 아무 switch나 지나 output으로 갈 수 있습니다. 점은 크게 줄지만, 가운데 길을 <b>남이 먼저 쓰고 있으면</b> 막힙니다. 이것이 internal blocking입니다. 그리고 "어느 가운데 길이 비었나"를 call마다 <b>찾아야</b> 합니다. 하드웨어의 값을 blocking 확률과 길 찾는 계산으로 바꾼 것입니다. TST는 여기에 "다른 slot으로 옮겨 보기"를 보태 빈 길을 찾을 기회를 늘립니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">같은 일, 다른 점의 수</text>
+<text x="20" y="50" font-weight="700" font-size="12" fill="#c0392b">crossbar: 6 × 6 = 36점</text>
+<line x1="40" y1="70" x2="200" y2="70" stroke="#9aa3ad" stroke-width="2"/><line x1="60" y1="60" x2="60" y2="196" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="40" y1="92" x2="200" y2="92" stroke="#9aa3ad" stroke-width="2"/><line x1="84" y1="60" x2="84" y2="196" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="40" y1="114" x2="200" y2="114" stroke="#9aa3ad" stroke-width="2"/><line x1="108" y1="60" x2="108" y2="196" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="40" y1="136" x2="200" y2="136" stroke="#9aa3ad" stroke-width="2"/><line x1="132" y1="60" x2="132" y2="196" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="40" y1="158" x2="200" y2="158" stroke="#9aa3ad" stroke-width="2"/><line x1="156" y1="60" x2="156" y2="196" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="40" y1="180" x2="200" y2="180" stroke="#9aa3ad" stroke-width="2"/><line x1="180" y1="60" x2="180" y2="196" stroke="#9aa3ad" stroke-width="2"/>
+<circle cx="60" cy="70" r="4" fill="#c0392b"/>
+<circle cx="84" cy="70" r="4" fill="#d7dce2"/>
+<circle cx="108" cy="70" r="4" fill="#d7dce2"/>
+<circle cx="132" cy="70" r="4" fill="#d7dce2"/>
+<circle cx="156" cy="70" r="4" fill="#d7dce2"/>
+<circle cx="180" cy="70" r="4" fill="#d7dce2"/>
+<circle cx="60" cy="92" r="4" fill="#d7dce2"/>
+<circle cx="84" cy="92" r="4" fill="#d7dce2"/>
+<circle cx="108" cy="92" r="4" fill="#d7dce2"/>
+<circle cx="132" cy="92" r="4" fill="#c0392b"/>
+<circle cx="156" cy="92" r="4" fill="#d7dce2"/>
+<circle cx="180" cy="92" r="4" fill="#d7dce2"/>
+<circle cx="60" cy="114" r="4" fill="#d7dce2"/>
+<circle cx="84" cy="114" r="4" fill="#d7dce2"/>
+<circle cx="108" cy="114" r="4" fill="#c0392b"/>
+<circle cx="132" cy="114" r="4" fill="#d7dce2"/>
+<circle cx="156" cy="114" r="4" fill="#d7dce2"/>
+<circle cx="180" cy="114" r="4" fill="#d7dce2"/>
+<circle cx="60" cy="136" r="4" fill="#d7dce2"/>
+<circle cx="84" cy="136" r="4" fill="#c0392b"/>
+<circle cx="108" cy="136" r="4" fill="#d7dce2"/>
+<circle cx="132" cy="136" r="4" fill="#d7dce2"/>
+<circle cx="156" cy="136" r="4" fill="#d7dce2"/>
+<circle cx="180" cy="136" r="4" fill="#d7dce2"/>
+<circle cx="60" cy="158" r="4" fill="#d7dce2"/>
+<circle cx="84" cy="158" r="4" fill="#d7dce2"/>
+<circle cx="108" cy="158" r="4" fill="#d7dce2"/>
+<circle cx="132" cy="158" r="4" fill="#d7dce2"/>
+<circle cx="156" cy="158" r="4" fill="#d7dce2"/>
+<circle cx="180" cy="158" r="4" fill="#c0392b"/>
+<circle cx="60" cy="180" r="4" fill="#d7dce2"/>
+<circle cx="84" cy="180" r="4" fill="#d7dce2"/>
+<circle cx="108" cy="180" r="4" fill="#d7dce2"/>
+<circle cx="132" cy="180" r="4" fill="#d7dce2"/>
+<circle cx="156" cy="180" r="4" fill="#c0392b"/>
+<circle cx="180" cy="180" r="4" fill="#d7dce2"/>
+<text x="130" y="222" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">한순간에 켜진 것은 6개뿐</text>
+<text x="300" y="50" font-weight="700" font-size="12" fill="#2e8b57">multistage: 3단으로 나눔</text>
+<rect x="310" y="70" width="70" height="50" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="345" y="99.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">3 × 2</text><rect x="640" y="70" width="70" height="50" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="675" y="99.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">2 × 3</text>
+<rect x="310" y="136" width="70" height="50" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="345" y="165.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">3 × 2</text><rect x="640" y="136" width="70" height="50" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="675" y="165.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">2 × 3</text>
+<rect x="480" y="76" width="60" height="40" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="510" y="100.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c27a12">2 × 2</text>
+<rect x="480" y="138" width="60" height="40" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="510" y="162.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c27a12">2 × 2</text>
+<line x1="380" y1="86" x2="480" y2="90" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="380" y1="104" x2="480" y2="150" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="380" y1="152" x2="480" y2="102" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="380" y1="170" x2="480" y2="164" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="540" y1="90" x2="640" y2="86" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="540" y1="102" x2="640" y2="152" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="540" y1="150" x2="640" y2="104" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="540" y1="164" x2="640" y2="170" stroke="#9aa3ad" stroke-width="2"/>
+<circle cx="310" cy="95" r="6" fill="#2e8b57"><animate attributeName="cx" dur="7s" repeatCount="indefinite" values="310;430;510;590;710;710" keyTimes="0;0.2;0.4;0.6;0.8;1"/><animate attributeName="cy" dur="7s" repeatCount="indefinite" values="95;88;96;88;95;95" keyTimes="0;0.2;0.4;0.6;0.8;1"/></circle>
+<text x="510" y="222" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">점 6+6+4+4+6+6 = 32. 가운데 길이 차면 막힙니다</text>
+<text x="380" y="244" text-anchor="middle" font-size="11" fill="#5f6670">크기와 점의 수는 이 노트의 예입니다. N이 커질수록 차이가 벌어집니다</text>
+</svg>
+<figcaption>움직이는 그림: 초록 점이 세 단을 차례로 지나갑니다. 가운데 단의 길은 여럿이 나눠 씁니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>슬라이드는 crossbar가 "한 곳의 고장에 약하다(why?)"고 묻습니다. crosspoint 하나가 고장 나면 어떤 call이 영향을 받을까요? multistage에서는요?</li>
+  <li>time-space switching에서 TSI가 sample을 "늦춘다"고 했습니다. space switch의 길이 지금 막혀 있을 때 늦추면 무엇이 달라질까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: N² crosspoint와 nonblocking은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=18">슬라이드 18</a>에, 행이나 열마다 하나만 켜진다는 것과 internal blocking, 2억 5천만 개는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=19">슬라이드 19</a>, <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=20">슬라이드 20</a>에 있습니다. 144억이라는 곱셈과 "나눠 쓰는 길"이라는 풀이는 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 절대 안 막힘을 내주고 점의 수를 줄인다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>crosspoint의 수</b>(하드웨어의 값). N²로 늘어납니다</div>
+  <div class="spare"><b>남는 것</b>길을 찾는 계산과, 가끔 막혀도 되는 여유</div>
+  <div class="tech"><b>맞바꾼 방법</b>작은 crossbar를 여러 단으로 잇고 가운데 길을 call들이 나눠 씁니다. 모든 조합을 위한 점을 따로 두지 않습니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-4">🧭 6.4절 Statistical Multiplexing</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b><b>internal blocking</b>이 생기고, call마다 빈 길을 <b>찾아야</b>(depth-first search) 합니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>crosspoint의 수</span><div class="g"><i style="--from:95%;--to:25%"></i></div></div>
+  <div class="spare"><span>call마다 길 찾는 계산</span><div class="g"><i style="--from:5%;--to:55%"></i></div></div>
+  <div class="paid"><span>안에서 막힐 확률</span><div class="g"><i style="--from:0%;--to:30%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: crossbar → multistage crossbar. 길이는 예시입니다.</p>
+<p>모든 call이 동시에 같은 가운데 길을 원하지는 않는다는 데 기댄 것입니다. 6장의 statistical multiplexing과 같은 내기입니다. 가운데 단을 늘리면 내기에서 질 확률이 줄고, 충분히 늘리면 다시 nonblocking이 됩니다.</p>
+<p class="basis"><b>근거</b>: multistage의 장단점은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=19">슬라이드 19</a>, <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=20">슬라이드 20</a>에 있습니다. 가운데 단이 충분하면 막히지 않는다는 것도 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=20">슬라이드 20</a>에 있습니다. statistical multiplexing과 잇는 것은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">📦 일상 비유 — 모든 하역장과 상차장을 잇는 통로</span>
+<p>하역장 6곳과 상차장 6곳을 <b>모두 직통 통로</b>로 이으면 36개가 듭니다. 절대 막히지 않지만 대부분의 통로는 늘 비어 있습니다. 대신 가운데에 <b>환승 홀</b> 두 곳을 두고, 하역장에서 홀로, 홀에서 상차장으로 잇습니다. 통로는 줄지만, 홀이 붐비면 짐이 기다려야 하고, 직원은 "어느 홀이 비었나"를 먼저 살펴야 합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 160" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="40" y="30" width="90" height="30" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="85" y="49.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">하역장 1</text><rect x="630" y="30" width="90" height="30" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="675" y="49.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">상차장 1</text>
+<rect x="40" y="70" width="90" height="30" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="85" y="89.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">하역장 2</text><rect x="630" y="70" width="90" height="30" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="675" y="89.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">상차장 2</text>
+<rect x="40" y="110" width="90" height="30" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="85" y="129.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">하역장 3</text><rect x="630" y="110" width="90" height="30" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="675" y="129.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">상차장 3</text>
+<rect x="330" y="36" width="100" height="34" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="380" y="57.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c27a12">환승 홀 가</text>
+<rect x="330" y="96" width="100" height="34" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="380" y="117.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c27a12">환승 홀 나</text>
+<line x1="130" y1="45" x2="330" y2="53" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="130" y1="45" x2="330" y2="113" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="430" y1="53" x2="630" y2="45" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="430" y1="113" x2="630" y2="45" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="130" y1="85" x2="330" y2="53" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="130" y1="85" x2="330" y2="113" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="430" y1="53" x2="630" y2="85" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="430" y1="113" x2="630" y2="85" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="130" y1="125" x2="330" y2="53" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="130" y1="125" x2="330" y2="113" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="430" y1="53" x2="630" y2="125" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="430" y1="113" x2="630" y2="125" stroke="#9aa3ad" stroke-width="2"/>
+<circle cx="85" cy="45" r="6" fill="#c0392b"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="85;380;675;675" keyTimes="0;0.4;0.8;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="45;53;125;125" keyTimes="0;0.4;0.8;1"/></circle>
+<circle cx="85" cy="125" r="6" fill="#7a4bb5"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="85;380;675;675" keyTimes="0.05;0.45;0.85;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="125;113;45;45" keyTimes="0.05;0.45;0.85;1"/></circle>
+<text x="380" y="152" text-anchor="middle" font-size="11.5" fill="#5f6670">두 짐이 서로 다른 홀을 골라 지나갑니다</text>
+</svg>
+<figcaption>움직이는 그림: 빨간 짐은 홀 가로, 보라 짐은 홀 나로 갑니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기</span>
+<p>circuit switch의 crossbar와 TST를 다루는 강의 영상은 <b>없습니다</b>. 다만 <b>crossbar와 multistage</b>라는 구조 자체는 Kurose 4.2절 What's Inside a Router?(<a href="https://youtu.be/NfHR94JAO-s" target="_blank" rel="noopener">영상 1</a> · <a href="https://youtu.be/zfzzz9KQOog" target="_blank" rel="noopener">영상 2</a>)에서 packet을 옮기는 fabric으로 다시 나옵니다. 그 강의 슬라이드는 이 구조들이 원래 multiprocessor의 processor를 잇려고 만든 것이라고 적습니다. 이 장의 8.8절에서 이어집니다.<br><span class="basis"><b>근거</b>: Kurose 강의 슬라이드 4.2의 "Switching via interconnection network" 한 장을 읽었습니다. 영상은 보지 못했고, 두 영상 가운데 어느 쪽에 이 부분이 있는지는 확인하지 못했습니다.</span></p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>이 절의 구조(crossbar, TST)는 LTE 노트에 나오지 않습니다. 교환기 안쪽의 일이기 때문입니다. 잇닿는 것은 생각 쪽입니다. "모두가 동시에 같은 길을 원하지는 않는다"에 기대 자원을 줄이는 것은 6장의 statistical multiplexing입니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-4">🧭 6.4절</a></li>
+</ul>
+</div>
+
+<!-- ============================ 8.5 ============================ -->
+<h2 id="s8-5"><span class="num">8.5</span>Packet Switching의 첫 일 — 어디로 보낼지 찾기</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=24">슬라이드 24–27</a></span>
+<p><b>Packet switching (슬라이드 24).</b> circuit switch에서 sample의 길은 connection을 맺을 때 정해집니다. sample에 header가 필요 없고 frame 안의 자리면 충분합니다. packet switch에서는 packet이 <b>destination field</b>를 들고 옵니다. output port를 <b>그 자리에서</b> 찾아야 합니다.</p>
+<ul>
+  <li><b>datagram</b>: destination 주소 <b>전체</b>로 찾습니다.</li>
+  <li><b>cell</b>: <b>VCI</b>로 찾습니다.</li>
+  <li>그것 말고는 매우 비슷합니다.</li>
+</ul>
+<p><b>Repeater, bridge, router, gateway (슬라이드 25).</b></p>
+<table>
+  <tr><th>장치</th><th>계층</th><th>특징</th></tr>
+  <tr><td>repeater</td><td>physical</td><td></td></tr>
+  <tr><td>bridge</td><td>datalink (L2). MAC 주소로</td><td>붙어 있는 station을 <b>들어서</b> 알아냄</td></tr>
+  <tr><td>router</td><td>network (L3)</td><td>routing protocol에 참여</td></tr>
+  <tr><td>application level gateway</td><td>application (L7)</td><td>망 전체를 한 hop으로 봄. 예: mail gateway, transcoder</td></tr>
+</table>
+<p>위로 갈수록 <b>기능을 얻는 대신 전달 속도를 잃습니다</b>. 성능을 가장 좋게 하려면 기능을 되도록 아래로 내립니다.</p>
+<p><b>Port mapper (슬라이드 26).</b> destination 주소로 output port를 찾는 부분입니다. VCI는 쉽습니다. 표를 쓰면 됩니다. datagram은 어렵습니다. <b>longest prefix match</b>를 찾아야 하기 때문입니다. 주소 128.32.1.20인 packet이 있고 표에 (128.32.*, 3), (128.32.1.*, 4), (128.32.1.20, 2)가 있으면 셋 다 맞지만 가장 긴 것(port 2)을 골라야 합니다. 흔한 해법은 <b>trie</b>입니다.</p>
+<p><b>Trie (슬라이드 27).</b> 주소를 앞에서부터 한 토막씩 따라 내려가는 tree입니다. 성능을 올리는 방법이 둘 있습니다. 최근에 쓴 주소를 <b>CAM</b>에 cache하는 것, 자주 쓰는 entry를 <b>위쪽 level로 올리는</b> 것(더 긴 문자열을 한 번에 맞춤)입니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — VCI는 왜 쉽고 주소는 왜 어려운가</span>
+<p class="q">Q. 둘 다 "숫자를 보고 표에서 찾는 일"인데, 왜 datagram의 lookup만 어려울까?</p>
+<p>VCI는 <b>switch가 직접 고른 작은 번호</b>입니다. 0부터 차례로 붙이면 그 번호가 곧 표의 줄 번호입니다. 찾는 것이 아니라 <b>그 줄로 바로 갑니다</b>. 한 번에 끝납니다.</p>
+<p>IP 주소는 switch가 고른 번호가 아닙니다. 세상 전체의 주소이고, 표에는 그것을 묶은 <b>prefix</b>가 들어 있습니다(11.7절의 hierarchy). 묶음의 길이가 제각각이고 서로 겹칩니다. "128.32로 시작하는 것은 3번"과 "128.32.1로 시작하는 것은 4번"이 함께 있으면 더 자세한 쪽을 따라야 합니다. 그래서 정확히 같은 것을 찾는 것이 아니라 <b>가장 길게 맞는 것</b>을 찾아야 하고, 주소를 한 토막씩 따라 내려가야 합니다. 표를 줄인 값(hierarchy)을 lookup이 치르고 있습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">128.32.1.20을 찾아 내려가기</text>
+<rect x="318" y="35" width="124" height="30" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="380" y="54.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#5f6670">root</text>
+<rect x="178" y="85" width="124" height="30" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="240" y="104.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">128</text>
+<rect x="408" y="85" width="124" height="30" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="470" y="104.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#5f6670">10</text>
+<rect x="178" y="135" width="124" height="30" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="240" y="154.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">32  → port 3</text>
+<rect x="178" y="185" width="124" height="30" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="240" y="204.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">1  → port 4</text>
+<rect x="358" y="185" width="124" height="30" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="420" y="204.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#5f6670">25</text>
+<line x1="380" y1="65" x2="240" y2="85" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="380" y1="65" x2="470" y2="85" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="240" y1="115" x2="240" y2="135" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="240" y1="165" x2="240" y2="185" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="260" y1="165" x2="420" y2="185" stroke="#9aa3ad" stroke-width="2"/>
+<rect x="58" y="222" width="124" height="24" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="120" y="238.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">20  → port 2</text>
+<line x1="220" y1="215" x2="150" y2="222" stroke="#9aa3ad" stroke-width="2"/>
+<circle cx="380" cy="50" r="6" fill="#c0392b"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="380;240;240;240;120;120" keyTimes="0;0.2;0.4;0.6;0.8;1"/><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="50;100;150;200;234;234" keyTimes="0;0.2;0.4;0.6;0.8;1"/></circle>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.39;0.43000000000000005;1"/><text x="560" y="150" font-weight="700" font-size="12" fill="#5f6670">지금까지 맞은 것: port 3</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.59;0.63;1"/><text x="560" y="178" font-weight="700" font-size="12" fill="#5f6670">지금까지 맞은 것: port 4</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.79;0.8300000000000001;1"/><text x="560" y="206" font-weight="700" font-size="12" fill="#2e8b57">지금까지 맞은 것: port 2 (가장 긺)</text></g>
+<text x="560" y="126" font-size="11.5" fill="#5f6670">내려가면서 답이 바뀝니다</text>
+</svg>
+<figcaption>움직이는 그림: 빨간 점이 trie를 한 토막씩 내려갑니다. 더 깊이 맞을수록 답이 더 자세한 것으로 바뀝니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>ATM은 VCI를 link마다 새로 붙입니다(8.12절의 header translation). 번호가 망 전체에서 같아야 한다면 무엇이 어려워질까요?</li>
+  <li>CAM에 최근 주소를 cache하는 방법은 traffic이 어떤 모양일 때 잘 통하고, 언제 통하지 않을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: datagram은 주소 전체로, cell은 VCI로 찾는다는 것은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=24">슬라이드 24</a>에, VCI는 표로 쉽고 datagram은 longest prefix match라 어렵다는 것과 예는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=26">슬라이드 26</a>에 있습니다. VCI가 줄 번호라는 설명과 hierarchy의 값이라는 풀이는 <b>이 노트의 풀이</b>입니다. 그림의 trie는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=27">슬라이드 27</a>의 그림을 단순하게 다시 그린 것입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — memory를 내주고 lookup 시간을 산다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>packet 하나에 쓸 수 있는 시간</b>. link가 빠를수록 lookup에 줄 시간이 짧아집니다</div>
+  <div class="spare"><b>남는 것</b>memory. 최근에 본 주소의 답을 따로 적어 둘 자리</div>
+  <div class="tech"><b>맞바꾼 방법</b>최근에 쓴 주소와 답을 CAM에 cache하고, 자주 쓰는 entry는 trie의 위쪽으로 올려 한 번에 맞춥니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-6">🧭 6.6절 Common Case</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>cache에 없는 주소는 여전히 느립니다. 주소가 고르게 흩어진 traffic에서는 이득이 줄고, cache를 채우고 비우는 일이 생깁니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>흔한 주소의 lookup 시간</span><div class="g"><i style="--from:85%;--to:15%"></i></div></div>
+  <div class="spare"><span>쓰는 memory</span><div class="g"><i style="--from:15%;--to:60%"></i></div></div>
+  <div class="paid"><span>드문 주소의 lookup 시간</span><div class="g"><i style="--from:85%;--to:85%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: trie만 → trie와 cache. 길이는 예시입니다.</p>
+<p>6장의 <b>common case를 빠르게</b>입니다. 드문 경우는 그대로 두고 흔한 경우만 지름길을 냅니다. 슬라이드 34는 한 걸음 더 나간 예를 듭니다. ATM switch는 lookup cache가 <b>언제나 맞도록 보장</b>합니다. VCI가 곧 cache의 열쇠이기 때문입니다.</p>
+<p class="basis"><b>근거</b>: 두 가지 방법은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=27">슬라이드 27</a>에, ATM switch가 cache hit을 보장한다는 것은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=34">슬라이드 34</a>에 있습니다. common case와 잇는 것은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">📦 일상 비유 — 송장을 읽는 두 가지 방법</span>
+<p>정기 거래처의 상자에는 <b>거래 번호</b>(VCI)만 적혀 있습니다. 직원은 벽의 표에서 그 번호의 줄을 보고 바로 상차장을 압니다. 일반 택배 상자에는 <b>전체 주소</b>가 적혀 있습니다. 직원은 "부산시 → 해운대구 → 우동" 순서로 분류표를 따라 내려갑니다. 분류표에 "부산시는 5번"과 "부산시 해운대구는 7번"이 함께 있으면 더 자세한 쪽을 따릅니다. 자주 오는 주소는 포스트잇에 따로 적어 둡니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 160" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="30" y="40" width="200" height="80" rx="8" fill="#eef4fb" stroke="#2f6fb3"/>
+<text x="130" y="62" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">거래 번호 17</text>
+<text x="130" y="86" text-anchor="middle" font-size="11.5" fill="#23272e">표의 17번째 줄 → 상차장 4</text>
+<text x="130" y="106" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">한 번에 끝</text>
+<rect x="280" y="40" width="450" height="80" rx="8" fill="#fdf5e7" stroke="#c27a12"/>
+<text x="505" y="62" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">부산시 해운대구 우동 123</text>
+<rect x="296" y="76" width="132" height="30" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="362" y="95.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#5f6670">부산시 → 5</text>
+<rect x="438" y="76" width="132" height="30" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="504" y="95.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#5f6670">해운대구 → 7</text>
+<rect x="580" y="76" width="132" height="30" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="646" y="95.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#5f6670">우동 → 7</text>
+<circle cx="362" cy="128" r="6" fill="#c0392b"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="362;504;646;646" keyTimes="0;0.4;0.8;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="128;128;128;128" keyTimes="0;0.4;0.8;1"/></circle>
+<text x="380" y="152" text-anchor="middle" font-size="11.5" fill="#5f6670">주소는 한 토막씩 따라 내려갑니다</text>
+</svg>
+<figcaption>움직이는 그림: 빨간 점이 주소의 토막을 차례로 따라갑니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — longest prefix matching을 다시 보기</span>
+<ul class="lec">
+  <li><span class="who">Kurose 4.2</span><b>What's Inside a Router?</b> · <a href="https://youtu.be/NfHR94JAO-s" target="_blank" rel="noopener">영상 1</a> · <a href="https://youtu.be/zfzzz9KQOog" target="_blank" rel="noopener">영상 2</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/4/" target="_blank" rel="noopener">슬라이드</a><br>input port가 하는 일을 세 칸으로 나눕니다(line termination, link layer, <b>lookup과 forwarding</b>). 2진수 prefix 네 줄의 표로 longest prefix matching을 손으로 따라 하고, 실제 router는 이것을 <b>TCAM</b>으로 한다고 적습니다. 주소를 주면 표의 크기와 상관없이 한 clock에 답이 나옵니다. 예로 TCAM에 routing entry 약 100만 개를 넣는 장비를 듭니다.</li>
+  <li><span class="who">MIT 6.033 9강</span><b>Introduction to Networks</b> · <a href="https://youtu.be/uKYAcK2JXo0" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=41">교재 7.1.2절</a><br>packet switch가 packet의 주소를 살펴 나갈 link를 고르는 일을 forwarding이라 부르고, 보통 <b>table lookup</b>으로 한다고 한 문단으로 적습니다. 그 표를 만드는 일이 routing입니다.</li>
+</ul>
+<p><b>trie에서 TCAM으로.</b> Keshav 슬라이드(1997)의 표준 해법은 trie이고, CAM은 "최근 주소의 cache"로 곁들여집니다. Kurose 강의(2020)에서는 CAM이 주인공입니다. 표 <b>전체</b>를 TCAM에 넣고 한 번에 찾습니다. Keshav가 "흔한 경우의 지름길"로 쓴 하드웨어가 그사이에 "모든 경우"를 감당할 만큼 커진 것입니다(이 대비는 이 노트의 풀이).</p>
+<p>Kurose는 또 lookup을 <b>input port에서</b>, 곧 fabric에 들어가기 전에 저마다 한다는 점을 강조합니다(decentralized switching). Keshav의 세대 구분에서 2세대부터 나타나는 특징입니다(8.7절).</p>
+<p class="basis"><b>근거</b>: Kurose는 강의 슬라이드 4.2의 "Input port functions"와 "Longest prefix matching" 여섯 장을, MIT는 교재 7.1.2절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=41">교재 p.7–9</a>)을 읽고 적었습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>LTE의 MAC도 header의 작은 번호로 갈 곳을 정합니다. subheader의 <b>LCID</b>가 "이 덩어리는 어느 logical channel의 것"인지를 가리킵니다. 긴 주소가 아니라 그 연결 안에서만 뜻이 있는 짧은 번호입니다. <a class="xlink to-radio" href="../radio/ch06-mac.html#s6-11">📡 무선 6.11절</a></li>
+  <li>흔한 경우를 빠르게 하는 것은 6장에서 다뤘습니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-6">🧭 6.6절 Locality와 Common Case 최적화</a></li>
+  <li>prefix가 겹치는 까닭인 계층 주소는 11장에 있습니다. <a class="xlink to-neteng" href="ch11-routing.html#s11-7">🧭 11.7절 Hierarchical Routing</a></li>
+</ul>
+</div>
+
+<!-- ============================ 8.6 ============================ -->
+<h2 id="s8-6"><span class="num">8.6</span>Packet Switch의 Blocking — 미리 알 수 없는 막힘</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=28">슬라이드 28–29</a></span>
+<p><b>Blocking (슬라이드 28).</b> packet switch에도 internal blocking과 output blocking이 둘 다 있습니다.</p>
+<ul>
+  <li><b>internal</b>: output으로 가는 길이 없음</li>
+  <li><b>output</b>: trunk를 쓸 수 없음</li>
+</ul>
+<p>circuit switch와 달리 packet이 막힐지 <b>미리 알 수 없습니다</b>. 막힌 packet은 <b>buffer에 두거나 버려야</b> 합니다.</p>
+<p><b>막힘을 다루는 방법 (슬라이드 29).</b></p>
+<table>
+  <tr><th>방법</th><th>내용</th></tr>
+  <tr><td><b>overprovisioning</b></td><td>안쪽 link를 input보다 훨씬 빠르게</td></tr>
+  <tr><td><b>buffer</b></td><td>input이나 output에 둠</td></tr>
+  <tr><td><b>backpressure</b></td><td>fabric에 buffer가 없으면, 길이 날 때까지 packet이 들어오지 못하게 막음</td></tr>
+  <tr><td><b>parallel switch fabric</b></td><td>fabric을 여러 벌 두어 실제 capacity를 늘림</td></tr>
+</table>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — circuit switch는 알고 packet switch는 모르는 것</span>
+<p class="q">Q. 슬라이드는 "packet이 막힐지 미리 알 수 없다(why?)"고 묻습니다. circuit switch는 어떻게 미리 알았을까?</p>
+<p>circuit switch는 call을 받을 때 <b>길을 먼저 잡습니다</b>. 길이 없으면 그때 거절합니다. 일단 받은 call의 sample은 약속된 자리로 약속된 때에 옵니다. switch는 앞으로 무엇이 올지 <b>다 알고</b> 있습니다. 막힘은 call setup이라는 한 순간에만 생깁니다.</p>
+<p>packet은 예고 없이 옵니다. 어느 input에 언제, 어느 output을 향한 packet이 올지 switch는 모릅니다. 두 input에 같은 output을 향한 packet이 <b>같은 순간에</b> 오면 하나는 기다려야 합니다. 이것은 call 수와 상관없이 <b>packet마다</b> 일어날 수 있습니다. 그래서 packet switch에는 circuit switch에 없던 부품이 꼭 들어갑니다. <b>buffer</b>입니다. 이 장의 나머지는 대부분 "그 buffer를 어디에 둘 것인가"의 이야기입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 240" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">막힘이 생기는 때</text>
+<text x="20" y="54" font-weight="700" font-size="12" fill="#2f6fb3">circuit</text>
+<line x1="90" y1="70" x2="720" y2="70" stroke="#9aa3ad" stroke-width="2"/>
+<rect x="100" y="50" width="110" height="40" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="155" y="66" text-anchor="middle" font-weight="700" font-size="11" fill="#c0392b">call setup</text><text x="155" y="83" text-anchor="middle" font-size="11" fill="#23272e">여기서만 거절</text>
+<rect x="230" y="60" width="30" height="20" rx="3" fill="#2f6fb3" opacity="0.85"></rect>
+<rect x="270" y="60" width="30" height="20" rx="3" fill="#2f6fb3" opacity="0.85"></rect>
+<rect x="310" y="60" width="30" height="20" rx="3" fill="#2f6fb3" opacity="0.85"></rect>
+<rect x="350" y="60" width="30" height="20" rx="3" fill="#2f6fb3" opacity="0.85"></rect>
+<rect x="390" y="60" width="30" height="20" rx="3" fill="#2f6fb3" opacity="0.85"></rect>
+<rect x="430" y="60" width="30" height="20" rx="3" fill="#2f6fb3" opacity="0.85"></rect>
+<rect x="470" y="60" width="30" height="20" rx="3" fill="#2f6fb3" opacity="0.85"></rect>
+<rect x="510" y="60" width="30" height="20" rx="3" fill="#2f6fb3" opacity="0.85"></rect>
+<rect x="550" y="60" width="30" height="20" rx="3" fill="#2f6fb3" opacity="0.85"></rect>
+<rect x="590" y="60" width="30" height="20" rx="3" fill="#2f6fb3" opacity="0.85"></rect>
+<rect x="630" y="60" width="30" height="20" rx="3" fill="#2f6fb3" opacity="0.85"></rect>
+<rect x="670" y="60" width="30" height="20" rx="3" fill="#2f6fb3" opacity="0.85"></rect>
+<text x="470" y="100" text-anchor="middle" font-size="11.5" fill="#5f6670">받아들인 뒤에는 약속된 자리로만 옵니다. 막힐 일이 없습니다</text>
+<text x="20" y="148" font-weight="700" font-size="12" fill="#c27a12">packet</text>
+<line x1="90" y1="150" x2="380" y2="150" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="90" y1="190" x2="380" y2="190" stroke="#9aa3ad" stroke-width="2"/>
+<rect x="400" y="138" width="90" height="64" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="445" y="174.5" text-anchor="middle" font-weight="700" font-size="12.5" fill="#5f6670">switch</text>
+<line x1="490" y1="170" x2="720" y2="170" stroke="#9aa3ad" stroke-width="2"/>
+<rect x="100" y="140" width="44" height="20" rx="3" fill="#c27a12"><animate attributeName="x" dur="8s" repeatCount="indefinite" values="100;352;352;640;640" keyTimes="0;0.4;0.45;0.75;1"/><animate attributeName="y" dur="8s" repeatCount="indefinite" values="140;140;160;160;160" keyTimes="0;0.4;0.45;0.75;1"/></rect>
+<rect x="100" y="180" width="44" height="20" rx="3" fill="#c0392b"><animate attributeName="x" dur="8s" repeatCount="indefinite" values="100;352;352;352;640" keyTimes="0;0.4;0.45;0.75;1"/><animate attributeName="y" dur="8s" repeatCount="indefinite" values="180;180;180;160;160" keyTimes="0;0.4;0.72;0.75;1"/></rect>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.4;0.45;0.72;0.76"/><text x="250" y="222" text-anchor="middle" font-weight="700" font-size="12" fill="#c0392b">같은 순간, 같은 출구. 빨간 packet은 기다리거나 버려집니다</text></g>
+</svg>
+<figcaption>움직이는 그림: 주황과 빨강 packet이 같은 순간에 도착합니다. 하나만 먼저 나가고 다른 하나는 기다립니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>backpressure는 막힘을 switch 안에서 switch 앞으로 옮깁니다. 앞에 있는 것이 또 다른 switch라면 그 switch에서는 무슨 일이 생길까요?</li>
+  <li>overprovisioning은 "안쪽을 훨씬 빠르게" 하는 것입니다. input이 N개일 때 몇 배 빠르면 안에서 절대 막히지 않을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 미리 알 수 없다는 것과 "buffer 아니면 drop"은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=28">슬라이드 28</a>에, 네 가지 방법은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=29">슬라이드 29</a>에 있습니다. circuit switch가 setup 때 길을 잡기 때문이라는 답은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=24">슬라이드 24</a>의 "path of a sample is determined at time of connection establishment"에 기댄 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">📦 일상 비유 — 예약 손님과 지나가던 손님</span>
+<p><b>예약제 식당</b>은 전화를 받을 때 자리를 확인합니다. 없으면 그때 거절합니다. 일단 예약한 손님은 와서 기다릴 일이 없습니다. <b>예약 없는 식당</b>은 손님이 언제 몇 명 올지 모릅니다. 두 팀이 같은 순간에 한 자리를 원하면 한 팀은 <b>대기 의자</b>에 앉거나 돌아갑니다. 식당이 할 수 있는 일은 넷입니다. 자리를 넉넉히 두거나(overprovisioning), 대기 의자를 두거나(buffer), 문 앞에서 "지금은 들어오지 마세요" 하거나(backpressure), 분점을 내거나(parallel fabric).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 150" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="40" y="40" width="150" height="60" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="115" y="66" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">자리를 넉넉히</text><text x="115" y="83" text-anchor="middle" font-size="11.5" fill="#23272e">overprovisioning</text>
+<rect x="214" y="40" width="150" height="60" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="289" y="66" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c27a12">대기 의자</text><text x="289" y="83" text-anchor="middle" font-size="11.5" fill="#23272e">buffer</text>
+<rect x="388" y="40" width="150" height="60" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="463" y="66" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">문 앞에서 막기</text><text x="463" y="83" text-anchor="middle" font-size="11.5" fill="#23272e">backpressure</text>
+<rect x="562" y="40" width="160" height="60" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="642" y="66" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">분점</text><text x="642" y="83" text-anchor="middle" font-size="11.5" fill="#23272e">parallel fabric</text>
+<circle cx="115" cy="116" r="6" fill="#5f6670"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="115;289;463;642;642" keyTimes="0;0.25;0.5;0.75;1"/><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="116;116;116;116;116" keyTimes="0;0.25;0.5;0.75;1"/></circle>
+<text x="380" y="142" text-anchor="middle" font-size="11.5" fill="#5f6670">넷 가운데 어느 것도 공짜가 아닙니다</text>
+</svg>
+<figcaption>움직이는 그림: 점이 네 가지 방법을 차례로 가리킵니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — buffer를 얼마나 둘 것인가</span>
+<ul class="lec">
+  <li><span class="who">Kurose 1.3</span><b>The Network Core</b> · <a href="https://youtu.be/f1nUcCdQJ8Y" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/1/" target="_blank" rel="noopener">슬라이드</a><br>빠른 link(100 Mb/s)에서 느린 link(1.5 Mb/s)로 가는 router의 그림으로 queueing과 loss를 설명합니다. 도착하는 속도가 내보내는 속도를 한동안 넘으면 packet이 줄을 서고, memory가 차면 버려집니다.</li>
+  <li><span class="who">MIT 6.033 9강</span><b>Introduction to Networks</b> · <a href="https://youtu.be/uKYAcK2JXo0" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=44">교재 7.1.3절</a><br>buffer 크기를 정하는 세 가지 전략을 견줍니다. ① 최악에 맞춘다, ② 보통에 맞추고 넘치면 <b>되받아친다</b>(quench), ③ 보통에 맞추고 넘치면 <b>버린다</b>. 그리고 ①과 ②가 왜 생각보다 어려운지를 하나씩 따집니다.</li>
+</ul>
+<p><b>MIT 교재가 깊은 곳.</b> Keshav 슬라이드 29는 네 가지 방법을 나란히 늘어놓습니다. MIT 교재는 그 가운데 buffer와 backpressure를 붙잡고 <b>왜 어려운가</b>를 묻습니다. 최악의 경우는 평균보다 몇 자릿수나 크고 거의 일어나지 않습니다(은행 창구 21,000곳이 한 지점의 계좌에 동시에 출금하는 예). 되받아치기는 이미 붐비는 망에 메시지를 더 보태는 일이고, switch들이 고리를 이루면 서로를 기다리는 <b>deadlock</b>이 될 수 있습니다.</p>
+<p>교재는 또 queueing theory의 평균 지연 1/(1−ρ)를 그래프로 보이고는, 곧바로 "이것이 망의 행동을 예측하는 데 쓸모 있는 것처럼 말했지만 <b>그렇지 않다</b>"고 뒤집습니다. 실제 망은 queue의 크기를 묶고 도착을 다스려서 지연을 한정하기 때문입니다.</p>
+<p class="basis"><b>근거</b>: Kurose는 강의 슬라이드 1.3의 "Packet-switching: queueing" 두 장을, MIT는 교재 7.1.2절 끝과 7.1.3절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=43">교재 p.7–11</a>–13)을 읽고 적었습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>LTE의 RLC와 MAC도 "지금 나갈 수 없는 것"을 buffer에 두고, buffer가 얼마나 찼는지를 기지국에 알립니다(BSR). 넘치게 두지 않으려는 장치입니다. <a class="xlink to-radio" href="../radio/ch06-mac.html#s6-5">📡 무선 6.5절</a></li>
+  <li>오래 기다린 packet을 버리는 결정은 LTE에서 PDCP가 맡습니다. <a class="xlink to-radio" href="../radio/ch05-rlc.html#s5-6">📡 무선 5.6절 SDU Discard</a></li>
+</ul>
+</div>
+
+<!-- ============================ 8.7 ============================ -->
+<h2 id="s8-7"><span class="num">8.7</span>Packet Switch의 세 세대 — Bottleneck이 옮겨 간 길</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=31">슬라이드 31–36</a></span>
+<p><b>세 세대 (슬라이드 31).</b> 비용과 성능의 맞바꿈이 서로 다릅니다. 기술의 진화가 아니라 <b>switching capacity의 진화</b>입니다. 같은 기술로도 뒤 세대가 더 큰 capacity를 내지만 더 비쌉니다. 세 세대 모두 지금 제품에 있습니다.</p>
+<table>
+  <tr><th>세대</th><th>구조</th><th>bottleneck</th></tr>
+  <tr><td><b>1세대</b> (32)</td><td>컴퓨터 한 대. CPU가 line card에서 packet을 memory의 queue로 읽어 들이고 다시 내보냄. 대부분의 Ethernet switch와 싼 router</td><td>CPU, host adaptor, I/O bus 가운데 어느 것</td></tr>
+  <tr><td><b>2세대</b> (34)</td><td><b>port mapping을 line card에서</b> 함. line card끼리 bus(또는 ring)로 packet을 바로 넘김</td><td>bus (35)</td></tr>
+  <tr><td><b>3세대</b> (35–36)</td><td>line card 사이에 <b>parallel path</b>(fabric)를 둠. fabric은 self-routing</td><td>output buffer를 둘러싼 다툼. 이것만 풀면 끝없이 키울 수 있음</td></tr>
+</table>
+<p><b>1세대의 계산 (슬라이드 33).</b> 133 MHz Pentium으로 만든 router입니다. packet은 평균 500 byte, interrupt 하나에 10 µs, word 하나 접근에 50 ns, packet마다 처리에 명령 200개(1.504 µs)가 든다고 합시다.</p>
+<ul>
+  <li>복사 loop는 명령 4개와 memory 접근 2번, 곧 130.08 ns입니다.</li>
+  <li>packet 복사: 500 / 4 × 130.08 ns = <b>16.26 µs</b>. interrupt: 10 µs.</li>
+  <li>합계 27.764 µs. 속도는 <b>144.1 Mbps</b>.</li>
+  <li>여러 packet에 나눠지는 interrupt 비용은 routing protocol의 비용과 비긴다고 봅니다.</li>
+</ul>
+<p><b>2세대 (슬라이드 34).</b> ATM switch는 lookup cache가 언제나 맞는 것을 보장합니다. <b>Ipsilon IP switching</b>은 밑에 ATM 망이 있다고 보고, 평소에는 packet을 조립합니다. <b>flow</b>를 알아채면 upstream에게 "이 flow는 특정 VCI로 보내라"고 하고 port mapper에 entry를 넣습니다. 슬라이드는 이것을 implicit signaling이라고 부릅니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 일을 가장자리로 밀어내기</span>
+<p class="q">Q. 세대가 바뀔 때마다 무엇이 한가운데에서 가장자리(line card)로 옮겨 갔을까?</p>
+<p>1세대에서는 packet이 <b>CPU와 memory 하나</b>를 거칩니다. 슬라이드 33의 숫자를 보면 27.8 µs 가운데 <b>16.3 µs가 복사</b>입니다. 길 찾기(1.5 µs)가 아니라 packet을 옮기는 일이 시간의 대부분입니다. 8.3절의 TSI와 같은 병입니다. 모든 것이 한 곳을 지나갑니다.</p>
+<p>2세대는 <b>lookup을 line card로</b> 내보냅니다. packet은 CPU를 거치지 않고 bus로 바로 건너갑니다. 그러자 bus가 한 줄이라는 것이 드러납니다. 한 번에 한 packet만 건넙니다. 3세대는 그 bus를 <b>여러 길</b>(fabric)로 바꿉니다. 그러자 같은 output으로 가는 packet들이 output에서 부딪힙니다. 세대마다 한가운데의 일이 줄고, bottleneck은 <b>CPU → bus → output</b>으로 옮겨 갔습니다. 없어진 적은 없습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 260" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">세대마다 달라지는 좁은 목</text>
+<text x="130" y="52" text-anchor="middle" font-weight="700" font-size="12.5" fill="#23272e">1세대</text>
+<rect x="40" y="70" width="44" height="26" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="62" y="87.5" text-anchor="middle" font-weight="700" font-size="10.5" fill="#2f6fb3">in</text><rect x="176" y="70" width="44" height="26" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="198" y="87.5" text-anchor="middle" font-weight="700" font-size="10.5" fill="#2e8b57">out</text>
+<rect x="40" y="106" width="44" height="26" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="62" y="123.5" text-anchor="middle" font-weight="700" font-size="10.5" fill="#2f6fb3">in</text><rect x="176" y="106" width="44" height="26" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="198" y="123.5" text-anchor="middle" font-weight="700" font-size="10.5" fill="#2e8b57">out</text>
+<rect x="40" y="142" width="44" height="26" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="62" y="159.5" text-anchor="middle" font-weight="700" font-size="10.5" fill="#2f6fb3">in</text><rect x="176" y="142" width="44" height="26" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="198" y="159.5" text-anchor="middle" font-weight="700" font-size="10.5" fill="#2e8b57">out</text>
+<rect x="98" y="88" width="64" height="62" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="130" y="123.5" text-anchor="middle" font-weight="700" font-size="12" fill="#c0392b">CPU</text>
+<line x1="84" y1="83" x2="98" y2="119" stroke="#9aa3ad" stroke-width="2"/><line x1="162" y1="119" x2="176" y2="83" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="84" y1="119" x2="98" y2="119" stroke="#9aa3ad" stroke-width="2"/><line x1="162" y1="119" x2="176" y2="119" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="84" y1="155" x2="98" y2="119" stroke="#9aa3ad" stroke-width="2"/><line x1="162" y1="119" x2="176" y2="155" stroke="#9aa3ad" stroke-width="2"/>
+
+<text x="380" y="52" text-anchor="middle" font-weight="700" font-size="12.5" fill="#23272e">2세대</text>
+<rect x="290" y="70" width="44" height="26" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="312" y="87.5" text-anchor="middle" font-weight="700" font-size="10.5" fill="#2f6fb3">in</text><rect x="426" y="70" width="44" height="26" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="448" y="87.5" text-anchor="middle" font-weight="700" font-size="10.5" fill="#2e8b57">out</text>
+<rect x="290" y="106" width="44" height="26" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="312" y="123.5" text-anchor="middle" font-weight="700" font-size="10.5" fill="#2f6fb3">in</text><rect x="426" y="106" width="44" height="26" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="448" y="123.5" text-anchor="middle" font-weight="700" font-size="10.5" fill="#2e8b57">out</text>
+<rect x="290" y="142" width="44" height="26" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="312" y="159.5" text-anchor="middle" font-weight="700" font-size="10.5" fill="#2f6fb3">in</text><rect x="426" y="142" width="44" height="26" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="448" y="159.5" text-anchor="middle" font-weight="700" font-size="10.5" fill="#2e8b57">out</text>
+<rect x="372" y="64" width="16" height="110" rx="4" fill="#fde8e4" stroke="#c0392b" stroke-width="2"/><text x="380" y="192" text-anchor="middle" font-weight="700" font-size="11" fill="#c0392b">bus</text>
+<line x1="334" y1="83" x2="372" y2="83" stroke="#9aa3ad" stroke-width="2"/><line x1="388" y1="83" x2="426" y2="83" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="334" y1="119" x2="372" y2="119" stroke="#9aa3ad" stroke-width="2"/><line x1="388" y1="119" x2="426" y2="119" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="334" y1="155" x2="372" y2="155" stroke="#9aa3ad" stroke-width="2"/><line x1="388" y1="155" x2="426" y2="155" stroke="#9aa3ad" stroke-width="2"/>
+
+<text x="630" y="52" text-anchor="middle" font-weight="700" font-size="12.5" fill="#23272e">3세대</text>
+<rect x="540" y="70" width="44" height="26" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="562" y="87.5" text-anchor="middle" font-weight="700" font-size="10.5" fill="#2f6fb3">in</text><rect x="676" y="70" width="44" height="26" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="698" y="87.5" text-anchor="middle" font-weight="700" font-size="10.5" fill="#2e8b57">out</text>
+<rect x="540" y="106" width="44" height="26" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="562" y="123.5" text-anchor="middle" font-weight="700" font-size="10.5" fill="#2f6fb3">in</text><rect x="676" y="106" width="44" height="26" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="698" y="123.5" text-anchor="middle" font-weight="700" font-size="10.5" fill="#2e8b57">out</text>
+<rect x="540" y="142" width="44" height="26" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="562" y="159.5" text-anchor="middle" font-weight="700" font-size="10.5" fill="#2f6fb3">in</text><rect x="676" y="142" width="44" height="26" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="698" y="159.5" text-anchor="middle" font-weight="700" font-size="10.5" fill="#2e8b57">out</text>
+<rect x="598" y="66" width="64" height="106" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="630" y="115" text-anchor="middle" font-weight="700" font-size="11.5" fill="#5f6670">여러</text><text x="630" y="132" text-anchor="middle" font-size="11.5" fill="#23272e">길</text>
+<line x1="584" y1="83" x2="598" y2="83" stroke="#9aa3ad" stroke-width="2"/><line x1="662" y1="83" x2="676" y2="83" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="584" y1="119" x2="598" y2="119" stroke="#9aa3ad" stroke-width="2"/><line x1="662" y1="119" x2="676" y2="119" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="584" y1="155" x2="598" y2="155" stroke="#9aa3ad" stroke-width="2"/><line x1="662" y1="155" x2="676" y2="155" stroke="#9aa3ad" stroke-width="2"/>
+<rect x="672" y="66" width="52" height="34" rx="6" fill="none" stroke="#c0392b" stroke-width="2.5"/>
+<circle cx="62" cy="83" r="5" fill="#c27a12"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="62;130;198;198" keyTimes="0;0.4;0.8;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="83;119;119;119" keyTimes="0;0.4;0.8;1"/></circle>
+<circle cx="312" cy="83" r="5" fill="#c27a12"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="312;380;448;448" keyTimes="0;0.4;0.8;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="83;83;155;155" keyTimes="0;0.4;0.8;1"/></circle>
+<circle cx="562" cy="83" r="5" fill="#c27a12"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="562;630;698;698" keyTimes="0;0.4;0.8;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="83;83;83;83" keyTimes="0;0.4;0.8;1"/></circle>
+<circle cx="562" cy="155" r="5" fill="#7a4bb5"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="562;630;698;698" keyTimes="0;0.4;0.8;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="155;119;83;83" keyTimes="0;0.4;0.8;1"/></circle>
+<text x="130" y="216" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">모든 packet이 CPU를 지남</text>
+<text x="380" y="216" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">한 번에 하나만 건넘</text>
+<text x="630" y="216" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">같은 output에서 부딪힘</text>
+<text x="380" y="244" text-anchor="middle" font-size="11.5" fill="#5f6670">빨간 곳이 그 세대의 bottleneck입니다</text>
+</svg>
+<figcaption>움직이는 그림: 세 그림에서 packet이 지나는 길입니다. 3세대에서는 두 packet이 같은 output에 함께 도착합니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>슬라이드 31은 "세 세대 모두 지금 제품에 있다"고 합니다. 집의 공유기는 몇 세대여도 충분할까요? 왜일까요?</li>
+  <li>Ipsilon IP switching은 flow를 알아챈 뒤에야 지름길을 냅니다. packet 두세 개로 끝나는 짧은 flow가 대부분이면 어떻게 될까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 세 세대의 구조와 bottleneck은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=32">슬라이드 32</a>, <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=34">슬라이드 34</a>, <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=35">슬라이드 35</a>, <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=36">슬라이드 36</a>에, 계산은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=33">슬라이드 33</a>에 있습니다. "복사가 대부분"이라는 읽기와 bottleneck이 옮겨 간다는 풀이는 <b>이 노트의 풀이</b>입니다. 그림은 세 슬라이드의 그림을 단순하게 다시 그린 것입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 돈을 내주고 한가운데를 비운다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>한가운데의 처리 능력</b>. CPU 하나, 다음에는 bus 하나가 모든 packet을 감당합니다</div>
+  <div class="spare"><b>남는 것</b>가장자리의 하드웨어. line card마다 lookup 회로와 buffer를 넣을 돈</div>
+  <div class="tech"><b>맞바꾼 방법</b>일을 line card로 내보내고(lookup), 한 줄인 bus를 여러 길인 fabric으로 바꿉니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-3">🧭 6.3절 Bottleneck</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b><b>비용</b>이 오릅니다. 그리고 bottleneck이 사라지지 않고 output buffer의 다툼으로 옮겨 갑니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>한가운데를 지나는 일</span><div class="g"><i style="--from:95%;--to:15%"></i></div></div>
+  <div class="spare"><span>line card의 하드웨어</span><div class="g"><i style="--from:10%;--to:70%"></i></div></div>
+  <div class="paid"><span>output에서의 다툼</span><div class="g"><i style="--from:5%;--to:60%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 1세대 → 3세대. 길이는 예시입니다.</p>
+<p>슬라이드 31의 한 줄이 이 맞바꿈을 그대로 적고 있습니다. "같은 기술로도 뒤 세대가 더 큰 capacity를 내지만 더 비싸다." 그래서 세 세대가 함께 팔립니다. 필요한 capacity가 작으면 1세대가 가장 쌉니다.</p>
+<p class="basis"><b>근거</b>: 비용과 성능의 맞바꿈이라는 것과 세 세대가 함께 쓰인다는 것은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=31">슬라이드 31</a>에, 3세대의 다툼은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=36">슬라이드 36</a>에 있습니다.</p>
+</div>
+<div class="block analogy"><span class="tag">📦 일상 비유 — 센터가 커지는 세 단계</span>
+<p><b>작은 센터</b>는 직원 한 명이 상자를 받아 송장을 읽고 직접 들고 가 싣습니다. 물량이 늘면 그 한 명이 목입니다. <b>중간 센터</b>는 하역장마다 송장 읽는 직원을 두고, 상자를 <b>컨베이어 한 줄</b>에 올립니다. 이제 컨베이어가 목입니다. 한 번에 한 상자만 지나갑니다. <b>큰 센터</b>는 컨베이어를 <b>여러 줄로 엮은 분류기</b>로 바꿉니다. 상자가 스스로 갈림길을 찾아갑니다. 이제는 인기 있는 상차장 앞에 상자가 쌓입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 150" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="40" y="40" width="190" height="60" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="135" y="66" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">직원 한 명</text><text x="135" y="83" text-anchor="middle" font-size="12" fill="#23272e">읽고, 들고, 싣고</text>
+<rect x="285" y="40" width="190" height="60" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="380" y="66" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">하역장마다 읽고</text><text x="380" y="83" text-anchor="middle" font-size="12" fill="#23272e">컨베이어 한 줄</text>
+<rect x="530" y="40" width="190" height="60" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="625" y="66" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">여러 줄 분류기</text><text x="625" y="83" text-anchor="middle" font-size="12" fill="#23272e">상자가 스스로</text>
+<line x1="232" y1="70" x2="283" y2="70" stroke="#5f6670" stroke-width="2"/><polygon points="283,70 274.9,66.1 274.9,73.9" fill="#5f6670"/>
+<line x1="477" y1="70" x2="528" y2="70" stroke="#5f6670" stroke-width="2"/><polygon points="528,70 519.9,66.1 519.9,73.9" fill="#5f6670"/>
+<text x="135" y="122" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">목: 직원</text>
+<text x="380" y="122" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">목: 컨베이어</text>
+<text x="625" y="122" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">목: 상차장 앞</text>
+<circle cx="135" cy="136" r="5" fill="#c0392b"><animate attributeName="cx" dur="7s" repeatCount="indefinite" values="135;380;625;625" keyTimes="0;0.4;0.8;1"/><animate attributeName="cy" dur="7s" repeatCount="indefinite" values="136;136;136;136" keyTimes="0;0.4;0.8;1"/></circle>
+</svg>
+<figcaption>움직이는 그림: 빨간 점이 가리키는 목이 단계마다 옮겨 갑니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — 같은 세 단계를 fabric의 종류로</span>
+<ul class="lec">
+  <li><span class="who">Kurose 4.2</span><b>What's Inside a Router?</b> · <a href="https://youtu.be/NfHR94JAO-s" target="_blank" rel="noopener">영상 1</a> · <a href="https://youtu.be/zfzzz9KQOog" target="_blank" rel="noopener">영상 2</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/4/" target="_blank" rel="noopener">슬라이드</a><br>switching fabric을 세 가지로 나눕니다. <b>memory</b>(1세대 router. CPU가 직접 다루고 packet을 system memory에 복사. datagram마다 bus를 두 번 건넘), <b>bus</b>(bus의 대역이 한계. 32 Gb/s bus면 access router에는 충분), <b>interconnection network</b>(crossbar, multistage).</li>
+
+</ul>
+<p><b>거의 같은 그림입니다.</b> Keshav의 1, 2, 3세대와 Kurose의 memory, bus, interconnection network는 하나씩 맞습니다. Kurose 슬라이드도 memory 방식을 "first generation routers"라고 부릅니다.</p>
+<p>달라진 것은 숫자입니다. Keshav의 1세대 예는 <b>144 Mb/s</b>이고, Kurose는 2세대에 해당하는 bus가 <b>32 Gb/s</b>, 3세대에 해당하는 장비가 수백 Tb/s까지 간다고 적습니다. 구조의 이름과 순서는 23년 동안 그대로이고 자릿수만 달라졌습니다.</p>
+<p>Kurose는 fabric의 목표를 한 줄로 적습니다. input이 N개이면 <b>switching rate가 line rate의 N배</b>인 것이 바람직하다. Keshav 슬라이드 29의 overprovisioning과 같은 말입니다.</p>
+<p>MIT 6.033은 router의 안쪽 구조를 다루지 않습니다.</p>
+<p class="basis"><b>근거</b>: Kurose는 강의 슬라이드 4.2의 "Switching fabrics", "Switching via memory", "Switching via a bus", "Switching via interconnection network" 여섯 장을 읽고 적었습니다. MIT는 교재 7장의 차례에서 router 구조를 다루는 절이 없음을 확인했습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>bottleneck을 풀면 다른 곳이 bottleneck이 된다는 것은 6장의 중심 생각입니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-3">🧭 6.3절 Bottleneck과 설계의 목표</a></li>
+  <li>LTE는 망 구조에서 같은 방향으로 움직였습니다. 3G의 한가운데에 있던 RNC를 없애고 그 기능을 가장자리인 eNB에 넣었습니다. <a class="xlink to-radio" href="../radio/ch01-introduction.html#s1-2">📡 무선 1.2절</a></li>
+</ul>
+</div>
+
+<!-- ============================ 8.8 ============================ -->
+<h2 id="s8-8"><span class="num">8.8</span>Switch Fabric ① — Crossbar, Broadcast, 그리고 Banyan</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=38">슬라이드 38–44</a></span>
+<p><b>Switch fabric (슬라이드 38).</b> scheduling과 buffering은 빼고, data를 input에서 output으로 옮기는 부분입니다. 보통 link와 <b>switching element</b>로 이루어집니다.</p>
+<table>
+  <tr><th>fabric</th><th>방법</th><th>특징</th></tr>
+  <tr><td><b>crossbar</b> (39)</td><td>가장 단순함. bus 2N개를 나란히 놓은 것으로 볼 수 있음. packet 하나를 옮길 동안 crosspoint를 열어 둠</td><td>packet 크기가 같고 도착 모양을 알면 schedule을 미리 계산. 아니면 그때그때 계산</td></tr>
+  <tr><td><b>buffered crossbar</b> (40)</td><td>두 input의 packet이 같은 output을 원하면 하나를 input buffer에서 미루거나, <b>crosspoint에 buffer</b>를 둠</td><td></td></tr>
+  <tr><td><b>broadcast</b> (41)</td><td>packet에 output port 번호를 tag로 붙여 모두에게 뿌림. output마다 tag를 맞춰 봄</td><td>output마다 주소 N개를 한꺼번에 맞춰야 함. 작은 switch나 큰 switch의 한 단으로만 쓸모 있음</td></tr>
+</table>
+<p><b>Switching element (슬라이드 42).</b> 단순한 부품 하나로 복잡한 fabric을 만들 수 있습니다. 부품은 input 둘, output 둘입니다. 규칙은 하나입니다. <b>bit가 0이면 위 output으로, 1이면 아래 output으로.</b> 두 packet이 같은 output을 원하면 buffer에 두거나 버립니다.</p>
+<p><b>부품으로 만든 fabric의 성질 (슬라이드 43).</b> b × b 부품으로 N × N switch를 만들면 단이 ⌈log<sub>b</sub>N⌉개, 단마다 부품이 ⌈N/b⌉개입니다. fabric은 <b>self-routing</b>이고, 재귀적이고, 동기식일 수도 비동기식일 수도 있고, 규칙적이라 VLSI로 만들기 좋습니다.</p>
+<p><b>Banyan (슬라이드 44).</b> 가장 단순한 self-routing 재귀 fabric입니다. 두 packet이 같은 output을 원하면 output blocking이 생깁니다.</p>
+<p class="src"><b>이 노트의 풀이</b>: 슬라이드 43의 글자는 "⌈log<sub>b</sub>N⌉ elements with ⌈N/b⌉ elements per stage"로 뽑힙니다. 앞의 elements는 단(stage)의 수로 읽어야 계산이 맞습니다. 8 × 8을 2 × 2 부품으로 만들면 3단, 단마다 4개, 모두 12개입니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — packet이 스스로 길을 찾는다는 것</span>
+<p class="q">Q. 수천 개의 부품으로 된 fabric에서 누가 packet마다 길을 정해 줄까? 왜 "self-routing"이 중요할까?</p>
+<p>8.4절의 multistage crossbar에서는 call마다 빈 길을 <b>찾아야</b> 했습니다(depth-first search). circuit은 call setup 때 한 번만 찾으면 되지만, packet은 <b>하나하나마다</b> 길이 필요합니다. 한가운데의 controller가 packet마다 길을 계산하면 그것이 새 bottleneck입니다.</p>
+<p>Banyan은 길을 찾지 않습니다. output 번호를 2진수로 쓴 것이 <b>곧 길</b>입니다. 첫 단의 부품은 첫 bit만, 둘째 단은 둘째 bit만 봅니다. 0이면 위, 1이면 아래. 부품은 packet 하나의 bit 하나만 보고 결정하므로 <b>이웃도, 전체도 알 필요가 없습니다</b>. 11.1절의 "router는 다음 한 걸음만 안다"가 하드웨어로 내려온 꼴입니다. 값은 길이 <b>딱 하나</b>라는 것입니다. 그 길 위의 부품을 다른 packet이 쓰고 있으면 돌아갈 길이 없습니다. 이것을 푸는 것이 다음 절입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 270" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">목적지 101로 가는 packet</text>
+<line x1="150" y1="52" x2="290" y2="52" stroke="#d3d8de" stroke-width="1.2"/><line x1="150" y1="52" x2="290" y2="140" stroke="#d3d8de" stroke-width="1.2"/>
+<line x1="150" y1="74" x2="290" y2="74" stroke="#d3d8de" stroke-width="1.2"/><line x1="150" y1="74" x2="290" y2="162" stroke="#d3d8de" stroke-width="1.2"/>
+<line x1="150" y1="96" x2="290" y2="96" stroke="#d3d8de" stroke-width="1.2"/><line x1="150" y1="96" x2="290" y2="184" stroke="#d3d8de" stroke-width="1.2"/>
+<line x1="150" y1="118" x2="290" y2="118" stroke="#d3d8de" stroke-width="1.2"/><line x1="150" y1="118" x2="290" y2="206" stroke="#d3d8de" stroke-width="1.2"/>
+<line x1="150" y1="140" x2="290" y2="140" stroke="#d3d8de" stroke-width="1.2"/><line x1="150" y1="140" x2="290" y2="52" stroke="#d3d8de" stroke-width="1.2"/>
+<line x1="150" y1="162" x2="290" y2="162" stroke="#d3d8de" stroke-width="1.2"/><line x1="150" y1="162" x2="290" y2="74" stroke="#d3d8de" stroke-width="1.2"/>
+<line x1="150" y1="184" x2="290" y2="184" stroke="#d3d8de" stroke-width="1.2"/><line x1="150" y1="184" x2="290" y2="96" stroke="#d3d8de" stroke-width="1.2"/>
+<line x1="150" y1="206" x2="290" y2="206" stroke="#d3d8de" stroke-width="1.2"/><line x1="150" y1="206" x2="290" y2="118" stroke="#d3d8de" stroke-width="1.2"/>
+<line x1="290" y1="52" x2="430" y2="52" stroke="#d3d8de" stroke-width="1.2"/><line x1="290" y1="52" x2="430" y2="96" stroke="#d3d8de" stroke-width="1.2"/>
+<line x1="290" y1="74" x2="430" y2="74" stroke="#d3d8de" stroke-width="1.2"/><line x1="290" y1="74" x2="430" y2="118" stroke="#d3d8de" stroke-width="1.2"/>
+<line x1="290" y1="96" x2="430" y2="96" stroke="#d3d8de" stroke-width="1.2"/><line x1="290" y1="96" x2="430" y2="52" stroke="#d3d8de" stroke-width="1.2"/>
+<line x1="290" y1="118" x2="430" y2="118" stroke="#d3d8de" stroke-width="1.2"/><line x1="290" y1="118" x2="430" y2="74" stroke="#d3d8de" stroke-width="1.2"/>
+<line x1="290" y1="140" x2="430" y2="140" stroke="#d3d8de" stroke-width="1.2"/><line x1="290" y1="140" x2="430" y2="184" stroke="#d3d8de" stroke-width="1.2"/>
+<line x1="290" y1="162" x2="430" y2="162" stroke="#d3d8de" stroke-width="1.2"/><line x1="290" y1="162" x2="430" y2="206" stroke="#d3d8de" stroke-width="1.2"/>
+<line x1="290" y1="184" x2="430" y2="184" stroke="#d3d8de" stroke-width="1.2"/><line x1="290" y1="184" x2="430" y2="140" stroke="#d3d8de" stroke-width="1.2"/>
+<line x1="290" y1="206" x2="430" y2="206" stroke="#d3d8de" stroke-width="1.2"/><line x1="290" y1="206" x2="430" y2="162" stroke="#d3d8de" stroke-width="1.2"/>
+<line x1="430" y1="52" x2="570" y2="52" stroke="#d3d8de" stroke-width="1.2"/><line x1="430" y1="52" x2="570" y2="74" stroke="#d3d8de" stroke-width="1.2"/>
+<line x1="430" y1="74" x2="570" y2="74" stroke="#d3d8de" stroke-width="1.2"/><line x1="430" y1="74" x2="570" y2="52" stroke="#d3d8de" stroke-width="1.2"/>
+<line x1="430" y1="96" x2="570" y2="96" stroke="#d3d8de" stroke-width="1.2"/><line x1="430" y1="96" x2="570" y2="118" stroke="#d3d8de" stroke-width="1.2"/>
+<line x1="430" y1="118" x2="570" y2="118" stroke="#d3d8de" stroke-width="1.2"/><line x1="430" y1="118" x2="570" y2="96" stroke="#d3d8de" stroke-width="1.2"/>
+<line x1="430" y1="140" x2="570" y2="140" stroke="#d3d8de" stroke-width="1.2"/><line x1="430" y1="140" x2="570" y2="162" stroke="#d3d8de" stroke-width="1.2"/>
+<line x1="430" y1="162" x2="570" y2="162" stroke="#d3d8de" stroke-width="1.2"/><line x1="430" y1="162" x2="570" y2="140" stroke="#d3d8de" stroke-width="1.2"/>
+<line x1="430" y1="184" x2="570" y2="184" stroke="#d3d8de" stroke-width="1.2"/><line x1="430" y1="184" x2="570" y2="206" stroke="#d3d8de" stroke-width="1.2"/>
+<line x1="430" y1="206" x2="570" y2="206" stroke="#d3d8de" stroke-width="1.2"/><line x1="430" y1="206" x2="570" y2="184" stroke="#d3d8de" stroke-width="1.2"/>
+<circle cx="150" cy="52" r="3.5" fill="#5f6670"/>
+<circle cx="150" cy="74" r="3.5" fill="#5f6670"/>
+<circle cx="150" cy="96" r="3.5" fill="#5f6670"/>
+<circle cx="150" cy="118" r="3.5" fill="#5f6670"/>
+<circle cx="150" cy="140" r="3.5" fill="#5f6670"/>
+<circle cx="150" cy="162" r="3.5" fill="#5f6670"/>
+<circle cx="150" cy="184" r="3.5" fill="#5f6670"/>
+<circle cx="150" cy="206" r="3.5" fill="#5f6670"/>
+<circle cx="290" cy="52" r="3.5" fill="#5f6670"/>
+<circle cx="290" cy="74" r="3.5" fill="#5f6670"/>
+<circle cx="290" cy="96" r="3.5" fill="#5f6670"/>
+<circle cx="290" cy="118" r="3.5" fill="#5f6670"/>
+<circle cx="290" cy="140" r="3.5" fill="#5f6670"/>
+<circle cx="290" cy="162" r="3.5" fill="#5f6670"/>
+<circle cx="290" cy="184" r="3.5" fill="#5f6670"/>
+<circle cx="290" cy="206" r="3.5" fill="#5f6670"/>
+<circle cx="430" cy="52" r="3.5" fill="#5f6670"/>
+<circle cx="430" cy="74" r="3.5" fill="#5f6670"/>
+<circle cx="430" cy="96" r="3.5" fill="#5f6670"/>
+<circle cx="430" cy="118" r="3.5" fill="#5f6670"/>
+<circle cx="430" cy="140" r="3.5" fill="#5f6670"/>
+<circle cx="430" cy="162" r="3.5" fill="#5f6670"/>
+<circle cx="430" cy="184" r="3.5" fill="#5f6670"/>
+<circle cx="430" cy="206" r="3.5" fill="#5f6670"/>
+<circle cx="570" cy="52" r="3.5" fill="#5f6670"/>
+<circle cx="570" cy="74" r="3.5" fill="#5f6670"/>
+<circle cx="570" cy="96" r="3.5" fill="#5f6670"/>
+<circle cx="570" cy="118" r="3.5" fill="#5f6670"/>
+<circle cx="570" cy="140" r="3.5" fill="#5f6670"/>
+<circle cx="570" cy="162" r="3.5" fill="#5f6670"/>
+<circle cx="570" cy="184" r="3.5" fill="#5f6670"/>
+<circle cx="570" cy="206" r="3.5" fill="#5f6670"/>
+<text x="108" y="56" font-size="10.5" fill="#5f6670">in 0</text><text x="584" y="56" font-size="11" fill="#5f6670">000</text>
+<text x="108" y="78" font-size="10.5" fill="#5f6670">in 1</text><text x="584" y="78" font-size="11" fill="#5f6670">001</text>
+<text x="108" y="100" font-size="10.5" fill="#5f6670">in 2</text><text x="584" y="100" font-size="11" fill="#5f6670">010</text>
+<text x="108" y="122" font-size="10.5" fill="#5f6670">in 3</text><text x="584" y="122" font-size="11" fill="#5f6670">011</text>
+<text x="108" y="144" font-size="10.5" fill="#5f6670">in 4</text><text x="584" y="144" font-size="11" fill="#5f6670">100</text>
+<text x="108" y="166" font-size="10.5" fill="#5f6670">in 5</text><text x="584" y="166" font-weight="700" font-size="11" fill="#c0392b">101</text>
+<text x="108" y="188" font-size="10.5" fill="#5f6670">in 6</text><text x="584" y="188" font-size="11" fill="#5f6670">110</text>
+<text x="108" y="210" font-size="10.5" fill="#5f6670">in 7</text><text x="584" y="210" font-size="11" fill="#5f6670">111</text>
+<line x1="150" y1="52" x2="290" y2="140" stroke="#c0392b" stroke-width="2.6"/><text x="220" y="240" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">1단: bit 1 → 아래쪽 줄</text>
+<line x1="290" y1="140" x2="430" y2="140" stroke="#c0392b" stroke-width="2.6"/><text x="360" y="240" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">2단: bit 0 → 위쪽 줄</text>
+<line x1="430" y1="140" x2="570" y2="162" stroke="#c0392b" stroke-width="2.6"/><text x="500" y="240" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">3단: bit 1 → 아래쪽 줄</text>
+<circle cx="150" cy="52" r="6" fill="#c0392b"><animate attributeName="cx" dur="7s" repeatCount="indefinite" values="150;290;430;570;570" keyTimes="0;0.3;0.6;0.9;1"/><animate attributeName="cy" dur="7s" repeatCount="indefinite" values="52;140;140;162;162" keyTimes="0;0.3;0.6;0.9;1"/></circle>
+<text x="640" y="70" font-size="11.5" fill="#5f6670">bit 하나가</text>
+<text x="640" y="88" font-size="11.5" fill="#5f6670">단 하나의</text>
+<text x="640" y="106" font-size="11.5" fill="#5f6670">갈림을 정합니다</text>
+<text x="360" y="262" text-anchor="middle" font-size="11" fill="#5f6670">단마다 "그대로 가는 선"과 "건너가는 선" 둘 중 하나를 고릅니다</text>
+</svg>
+<figcaption>움직이는 그림: 빨간 점이 단마다 bit 하나를 보고 줄을 고릅니다. 배선은 이 노트가 고른 한 가지(butterfly 꼴)이고 슬라이드의 그림과 모양이 다릅니다. 길이 하나뿐이라는 성질은 같습니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>슬라이드 44는 "(why does it work?)"라고 묻습니다. 어느 input에서 출발해도 같은 output에 닿는 까닭을 bit로 설명해 보세요.</li>
+  <li>broadcast fabric은 output마다 주소 N개를 한꺼번에 맞춰야 합니다. Banyan에서는 부품 하나가 몇 개를 맞춰 볼까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 부품의 규칙(0이면 위, 1이면 아래)은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=42">슬라이드 42</a>에, self-routing과 단의 수는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=43">슬라이드 43</a>에, Banyan과 output blocking은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=44">슬라이드 44</a>에 있습니다. controller가 bottleneck이 된다는 것과 "길이 하나뿐"이라는 풀이는 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">📦 일상 비유 — 갈림길마다 한 글자만 보는 분류기</span>
+<p>자동 분류기에는 갈림길이 여러 번 나옵니다. 상자에는 <b>"아래-위-아래"</b>처럼 갈림길 순서대로 방향이 적혀 있습니다. 첫 갈림길의 기계는 첫 글자만, 둘째는 둘째 글자만 봅니다. 기계는 상자가 어디서 왔는지, 최종 목적지가 어디인지 모릅니다. 중앙 통제실이 없어도 상자는 제자리에 닿습니다. 다만 두 상자가 같은 갈림길에서 같은 쪽을 원하면 하나는 밀려납니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 150" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="40" y="50" width="120" height="44" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="100" y="68" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">상자</text><text x="100" y="85" text-anchor="middle" font-size="11.5" fill="#23272e">"아래 위 아래"</text>
+<circle cx="250" cy="72" r="20" fill="#fff" stroke="#5f6670" stroke-width="2"/><text x="250" y="77" text-anchor="middle" font-weight="700" font-size="11" fill="#5f6670">1번</text><text x="250" y="120" text-anchor="middle" font-weight="700" font-size="12" fill="#c0392b">아래</text>
+<circle cx="390" cy="72" r="20" fill="#fff" stroke="#5f6670" stroke-width="2"/><text x="390" y="77" text-anchor="middle" font-weight="700" font-size="11" fill="#5f6670">2번</text><text x="390" y="120" text-anchor="middle" font-weight="700" font-size="12" fill="#c0392b">위</text>
+<circle cx="530" cy="72" r="20" fill="#fff" stroke="#5f6670" stroke-width="2"/><text x="530" y="77" text-anchor="middle" font-weight="700" font-size="11" fill="#5f6670">3번</text><text x="530" y="120" text-anchor="middle" font-weight="700" font-size="12" fill="#c0392b">아래</text>
+<line x1="160" y1="72" x2="230" y2="72" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="270" y1="72" x2="370" y2="72" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="410" y1="72" x2="510" y2="72" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="550" y1="72" x2="640" y2="72" stroke="#5f6670" stroke-width="2"/><polygon points="640,72 631.9,68.1 631.9,75.9" fill="#5f6670"/>
+<rect x="644" y="50" width="80" height="44" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="684" y="76.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">상차장</text>
+<circle cx="100" cy="108" r="6" fill="#c0392b"><animate attributeName="cx" dur="7s" repeatCount="indefinite" values="100;250;390;530;684;684" keyTimes="0;0.2;0.45;0.7;0.9;1"/><animate attributeName="cy" dur="7s" repeatCount="indefinite" values="108;72;72;72;108;108" keyTimes="0;0.2;0.45;0.7;0.9;1"/></circle>
+<text x="380" y="144" text-anchor="middle" font-size="11.5" fill="#5f6670">갈림길마다 글자 하나만 읽습니다</text>
+</svg>
+<figcaption>움직이는 그림: 빨간 상자가 갈림길 세 곳을 차례로 지납니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — 지금의 router가 쓰는 fabric</span>
+<ul class="lec">
+  <li><span class="who">Kurose 4.2</span><b>What's Inside a Router?</b> · <a href="https://youtu.be/NfHR94JAO-s" target="_blank" rel="noopener">영상 1</a> · <a href="https://youtu.be/zfzzz9KQOog" target="_blank" rel="noopener">영상 2</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/4/" target="_blank" rel="noopener">슬라이드</a><br>interconnection network로 crossbar와 <b>Clos network</b>를 들고, 작은 switch(3 × 3 crossbar)를 여러 단으로 엮어 8 × 8 switch를 만드는 그림을 보입니다. 큰 장비의 예로 switching plane 8개를 나란히 쓰고 plane마다 3단 interconnection network인 router를 듭니다.</li>
+
+</ul>
+<p><b>같은 생각, 다른 이름.</b> Keshav는 "단순한 부품을 재귀적으로 엮는다"를 Banyan으로 설명하고, Kurose는 multistage switch와 Clos network라는 이름으로 설명합니다. "작은 것을 엮어 큰 것을 만든다"는 뼈대는 같습니다. Kurose 슬라이드는 이 구조들이 처음에는 <b>multiprocessor의 processor를 이으려고</b> 개발됐다고 적습니다.</p>
+<p>Kurose에는 self-routing의 규칙(bit 하나로 위아래를 정함)이 나오지 않습니다. 이것은 Keshav에서 봐야 합니다. 거꾸로 Kurose의 <b>plane을 여러 벌 두는</b> 그림은 Keshav 슬라이드 29의 parallel switch fabric이 실제 장비에서 어떻게 됐는지를 보여 줍니다.</p>
+<p class="basis"><b>근거</b>: Kurose는 강의 슬라이드 4.2의 "Switching via interconnection network" 두 장을 읽고 적었습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>"저마다 자기 앞의 작은 정보만 보고 정한다"는 설계는 11장의 hop-by-hop forwarding과 같습니다. <a class="xlink to-neteng" href="ch11-routing.html#s11-1">🧭 11.1절</a></li>
+  <li>LTE 노트에는 fabric의 구조가 나오지 않습니다. 기지국과 교환 장비의 안쪽은 규격의 범위 밖이기 때문입니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 8.9 ============================ -->
+<h2 id="s8-9"><span class="num">8.9</span>Switch Fabric ② — 부딪히지 않게 줄 세우기</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=45">슬라이드 45–50</a></span>
+<p><b>Banyan의 blocking을 피하는 방법 (슬라이드 45).</b></p>
+<table>
+  <tr><th>방법</th><th>내용</th><th>슬라이드가 적은 값</th></tr>
+  <tr><td><b>buffered banyan</b></td><td>부품마다 buffer</td><td>너무 비쌈. buffer가 있어도 loss를 0으로 만들기 어려움</td></tr>
+  <tr><td><b>보내기 전에 길 확인</b></td><td>세 단계: 요청을 보냄 → 이긴 쪽에 알림 → packet을 보냄</td><td></td></tr>
+  <tr><td><b>banyan 여러 벌</b></td><td>부딪힌 둘 가운데 하나를 <b>일부러 틀린 길로</b> 보내고 tag를 붙임. tag 붙은 packet을 둘째 banyan으로 돌림. k단까지</td><td>비쌈. <b>packet 순서가 바뀔 수 있음</b>. output buffer가 input보다 k배 빨라야 함</td></tr>
+</table>
+<p><b>Sorting (슬라이드 46).</b> input port에 packet이 나타나는 <b>순서를 골라서</b> blocking을 피할 수 있습니다. 다음을 할 수 있다면 internal blocking이 없습니다.</p>
+<ol>
+  <li>packet을 output 순서로 <b>정렬</b>해 input에 놓는다</li>
+  <li><b>중복</b>(같은 output을 향한 것)을 뺀다</li>
+  <li><b>빈틈</b>을 없앤다</li>
+  <li>banyan 앞에 <b>perfect shuffle</b> 단을 둔다</li>
+</ol>
+<p>슬라이드의 예: [X, 010, 010, X, 011, X, X, X] → (sort) → [010, 011, 011, X, X, X, X, X] → (remove dups) → [010, 011, X, X, X, X, X, X] → (shuffle) → [010, X, 011, X, X, X, X, X]. 그래서 sort, shuffle, trap network가 필요합니다.</p>
+<p class="src"><b>이 노트의 풀이</b>: 슬라이드의 예는 처음에 010이 둘, 011이 하나인데 정렬한 뒤에는 010이 하나, 011이 둘로 적혀 있습니다. 오기로 보입니다. 흐름(정렬 → 중복 빼기 → 섞기)은 그대로 읽으면 됩니다.</p>
+<p><b>Sorter 만들기 (슬라이드 47–48).</b> sorter는 <b>merge network</b>로 만듭니다. 정렬된 두 목록을 합칠 수 있다고 하면, 둘씩 정렬하고, 합치고, 되풀이합니다.</p>
+<p><b>Batcher-Banyan (슬라이드 49).</b> 넷을 이어 붙입니다. <b>Batcher sort network → trap network → shuffle exchange network → banyan network</b>. trap에 걸린 중복은 처음으로 되돌려 보내거나(recirculate), trap의 출력을 banyan 여러 벌로 보냅니다(dilation).</p>
+<p><b>Packet 크기가 fabric에 미치는 영향 (슬라이드 50).</b> ATM이 작고 고정된 packet을 고른 큰 까닭 하나가 <b>큰 병렬 fabric을 만들기 쉽다</b>는 것입니다. 일반적으로 크기가 작으면 packet마다의 overhead가 늘지만 초당 preemption point가 많아집니다. 빠른 속도에서는 overhead가 이깁니다. 고정 크기는 동기식 switch를 만들기 좋습니다. 하지만 <b>들어올 때 쪼개고 나갈 때 다시 합칠</b> 수도 있고, 비동기 fabric을 만들 수도 있습니다. 그러니 크기가 제각각인 것이 그렇게 큰 흠은 아닙니다. 슬라이드는 "Internet router도 ATM switch만큼 비용 효율적일 수 있을지 모른다"고 맺습니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 정렬하면 왜 부딪히지 않나</span>
+<p class="q">Q. banyan은 길이 하나뿐이라 부딪힌다고 했는데, 들어가는 순서만 바꾼다고 왜 부딪힘이 사라질까?</p>
+<p>banyan에서 두 packet이 부딪히는 것은 가는 길이 <b>어느 부품에서 겹칠 때</b>입니다. 목적지가 서로 달라도 겹칠 수 있습니다. 이것이 internal blocking입니다. 그런데 packet들이 목적지 <b>순서대로, 빈틈 없이</b> 들어오면 길들이 서로 건너지 않고 나란히 갑니다. 위에 있던 것은 끝까지 위에, 아래에 있던 것은 끝까지 아래에 있습니다.</p>
+<p>남는 문제는 <b>같은 목적지</b>를 향한 packet입니다. 이것은 정렬해도 부딪힙니다(output blocking). 그래서 trap이 중복을 미리 걸러 냅니다. 세 가지 조건(정렬, 중복 없음, 빈틈 없음)은 "길이 겹칠 수 있는 모든 경우"를 하나씩 막은 것입니다. 값은 banyan 앞에 <b>banyan보다 큰 sorter</b>를 달아야 한다는 것입니다. 막힘을 하드웨어로 샀습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">네 단을 지나는 packet들 (슬라이드 46의 흐름)</text>
+<rect x="150" y="44" width="110" height="150" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="205" y="212" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">① sort</text>
+<rect x="300" y="44" width="110" height="150" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="355" y="212" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">② trap</text>
+<rect x="450" y="44" width="110" height="150" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="505" y="212" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">③ shuffle</text>
+<rect x="600" y="44" width="110" height="150" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="655" y="212" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">④ banyan</text>
+<g><rect x="50" y="54" width="70" height="18" rx="3" fill="#9aa3ad" opacity="0.85"></rect><text x="85" y="67.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">X</text></g>
+<g><rect x="50" y="76" width="70" height="18" rx="3" fill="#2f6fb3" opacity="0.85"></rect><text x="85" y="89.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">010</text></g>
+<g><rect x="50" y="98" width="70" height="18" rx="3" fill="#2f6fb3" opacity="0.85"></rect><text x="85" y="111.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">010</text></g>
+<g><rect x="50" y="120" width="70" height="18" rx="3" fill="#9aa3ad" opacity="0.85"></rect><text x="85" y="133.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">X</text></g>
+<g><rect x="50" y="142" width="70" height="18" rx="3" fill="#c27a12" opacity="0.85"></rect><text x="85" y="155.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">011</text></g>
+<g><rect x="50" y="164" width="70" height="18" rx="3" fill="#9aa3ad" opacity="0.85"></rect><text x="85" y="177.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">X</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.20;0.25;1"/><rect x="162" y="54" width="86" height="18" rx="3" fill="#2f6fb3" opacity="0.85"></rect><text x="205" y="67.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">010</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.20;0.25;1"/><rect x="162" y="76" width="86" height="18" rx="3" fill="#2f6fb3" opacity="0.85"></rect><text x="205" y="89.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">010</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.20;0.25;1"/><rect x="162" y="98" width="86" height="18" rx="3" fill="#c27a12" opacity="0.85"></rect><text x="205" y="111.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">011</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.20;0.25;1"/><rect x="162" y="120" width="86" height="18" rx="3" fill="#9aa3ad" opacity="0.85"></rect><text x="205" y="133.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">X</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.20;0.25;1"/><rect x="162" y="142" width="86" height="18" rx="3" fill="#9aa3ad" opacity="0.85"></rect><text x="205" y="155.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">X</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.20;0.25;1"/><rect x="162" y="164" width="86" height="18" rx="3" fill="#9aa3ad" opacity="0.85"></rect><text x="205" y="177.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">X</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.42;0.47;1"/><rect x="312" y="54" width="86" height="18" rx="3" fill="#2f6fb3" opacity="0.85"></rect><text x="355" y="67.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">010</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.42;0.47;1"/><rect x="312" y="76" width="86" height="18" rx="3" fill="#c27a12" opacity="0.85"></rect><text x="355" y="89.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">011</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.42;0.47;1"/><rect x="312" y="98" width="86" height="18" rx="3" fill="#9aa3ad" opacity="0.85"></rect><text x="355" y="111.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">X</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.42;0.47;1"/><rect x="312" y="120" width="86" height="18" rx="3" fill="#9aa3ad" opacity="0.85"></rect><text x="355" y="133.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">X</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.42;0.47;1"/><rect x="312" y="142" width="86" height="18" rx="3" fill="#9aa3ad" opacity="0.85"></rect><text x="355" y="155.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">X</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.42;0.47;1"/><rect x="312" y="164" width="86" height="18" rx="3" fill="#9aa3ad" opacity="0.85"></rect><text x="355" y="177.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">X</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.64;0.69;1"/><rect x="462" y="54" width="86" height="18" rx="3" fill="#2f6fb3" opacity="0.85"></rect><text x="505" y="67.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">010</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.64;0.69;1"/><rect x="462" y="76" width="86" height="18" rx="3" fill="#9aa3ad" opacity="0.85"></rect><text x="505" y="89.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">X</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.64;0.69;1"/><rect x="462" y="98" width="86" height="18" rx="3" fill="#c27a12" opacity="0.85"></rect><text x="505" y="111.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">011</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.64;0.69;1"/><rect x="462" y="120" width="86" height="18" rx="3" fill="#9aa3ad" opacity="0.85"></rect><text x="505" y="133.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">X</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.64;0.69;1"/><rect x="462" y="142" width="86" height="18" rx="3" fill="#9aa3ad" opacity="0.85"></rect><text x="505" y="155.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">X</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.64;0.69;1"/><rect x="462" y="164" width="86" height="18" rx="3" fill="#9aa3ad" opacity="0.85"></rect><text x="505" y="177.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">X</text></g>
+<text x="85" y="212" text-anchor="middle" font-size="11.5" fill="#5f6670">들어온 순서</text>
+<text x="660" y="120" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">길이</text>
+<text x="660" y="138" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">서로 건너지</text>
+<text x="660" y="156" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">않음</text>
+<text x="380" y="238" text-anchor="middle" font-size="11.5" fill="#5f6670">① 목적지 순서로 모으고 ② 같은 목적지는 하나만 남기고 ③ 벌려 놓습니다</text>
+</svg>
+<figcaption>움직이는 그림: 왼쪽부터 차례로 채워집니다. 정렬하면 010 둘이 붙고, trap이 하나를 빼고, shuffle이 벌려 놓습니다. 줄 수는 여섯으로 줄여 그렸고, 정렬 결과는 슬라이드의 오기를 바로잡아 그렸습니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>trap에 걸린 packet을 "처음으로 되돌려 보내면" 그 packet의 순서는 같은 flow의 다른 packet과 견주어 어떻게 될까요? (8.1절의 요구 조건)</li>
+  <li>슬라이드 45의 "세 단계 방식"(요청 → 이긴 쪽에 알림 → 전송)은 8.10절의 어떤 방법과 닮았나요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 네 조건과 예는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=46">슬라이드 46</a>에, 네 network를 잇는 순서와 trap에 걸린 중복의 처리는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=49">슬라이드 49</a>에 있습니다. 정렬하면 길이 건너지 않는다는 설명은 <b>이 노트의 풀이</b>입니다(슬라이드는 "then no internal blocking"이라고만 적습니다).</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — link의 용량을 내주고 만들기 쉬운 fabric을 산다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>큰 병렬 fabric을 만드는 어려움</b>. 길이가 제각각이면 부품들의 박자를 맞추기 어렵습니다</div>
+  <div class="spare"><b>남는 것</b>link의 용량. header가 차지하는 몫을 조금 더 내줄 수 있습니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>packet을 작고 길이가 같은 cell로 만듭니다. 모든 부품이 같은 박자로 움직이는 동기식 fabric이 됩니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-5">🧭 6.5절 Batching</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>cell마다 header가 붙어 <b>overhead</b>가 늡니다. 슬라이드는 "빠른 속도에서는 overhead가 이긴다"고 적습니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>fabric의 박자 맞추기 어려움</span><div class="g"><i style="--from:80%;--to:20%"></i></div></div>
+  <div class="spare"><span>data가 차지하는 link의 몫</span><div class="g"><i style="--from:95%;--to:80%"></i></div></div>
+  <div class="paid"><span>packet마다의 overhead</span><div class="g"><i style="--from:15%;--to:60%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 길이가 제각각인 packet → 작은 고정 cell. 길이는 예시입니다.</p>
+<p>6장의 batching을 <b>거꾸로</b> 돌린 것입니다. batching은 크게 묶어 묶음마다의 비용을 줄이고 반응을 늦춥니다. cell은 잘게 쪼개 반응(preemption)을 빠르게 하고 묶음마다의 비용을 더 냅니다. 슬라이드의 결론은 뜻밖에 중립적입니다. 들어올 때 쪼개고 나갈 때 합치면 <b>안에서만</b> cell을 쓸 수 있으므로, 밖의 packet 크기가 제각각이어도 크게 해롭지 않다는 것입니다.</p>
+<p class="basis"><b>근거</b>: 작은 고정 크기의 동기와 맞바꿈, "쪼개고 다시 합치면 된다"는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=50">슬라이드 50</a>에 있습니다. batching과 견준 것은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">📦 일상 비유 — 컨베이어에 올리기 전에 줄 세우기</span>
+<p>분류기 안에서 상자끼리 부딪히는 것을 막으려고, 올리기 <b>전에</b> 세 가지를 합니다. 상자를 <b>상차장 번호 순서</b>로 세우고, 같은 상차장으로 가는 상자가 둘이면 <b>하나는 다음 차례로</b> 돌리고, 사이의 빈자리를 없앱니다. 이렇게 올리면 상자들의 길이 서로 건너지 않습니다. 줄 세우는 기계가 분류기보다 크다는 것이 흠입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 150" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="40" y="50" width="38" height="28" rx="3" fill="#c27a12" opacity="0.85"></rect><text x="59" y="68.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">3번</text>
+<rect x="84" y="50" width="38" height="28" rx="3" fill="#2f6fb3" opacity="0.85"></rect><text x="103" y="68.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">1번</text>
+<rect x="128" y="50" width="38" height="28" rx="3" fill="#c27a12" opacity="0.85"></rect><text x="147" y="68.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">3번</text>
+<rect x="172" y="50" width="38" height="28" rx="3" fill="#2e8b57" opacity="0.85"></rect><text x="191" y="68.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">2번</text>
+<line x1="222" y1="64" x2="268" y2="64" stroke="#5f6670" stroke-width="2"/><polygon points="268,64 259.9,60.1 259.9,67.9" fill="#5f6670"/>
+<rect x="274" y="50" width="38" height="28" rx="3" fill="#2f6fb3" opacity="0.85"></rect><text x="293" y="68.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">1번</text>
+<rect x="318" y="50" width="38" height="28" rx="3" fill="#2e8b57" opacity="0.85"></rect><text x="337" y="68.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">2번</text>
+<rect x="362" y="50" width="38" height="28" rx="3" fill="#c27a12" opacity="0.85"></rect><text x="381" y="68.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">3번</text>
+<rect x="406" y="50" width="38" height="28" rx="3" fill="#c27a12" opacity="0.85"></rect><text x="425" y="68.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">3번</text>
+<line x1="456" y1="64" x2="502" y2="64" stroke="#5f6670" stroke-width="2"/><polygon points="502,64 493.9,60.1 493.9,67.9" fill="#5f6670"/>
+<rect x="508" y="50" width="38" height="28" rx="3" fill="#2f6fb3" opacity="0.85"></rect><text x="527" y="68.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">1번</text>
+<rect x="552" y="50" width="38" height="28" rx="3" fill="#2e8b57" opacity="0.85"></rect><text x="571" y="68.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">2번</text>
+<rect x="596" y="50" width="38" height="28" rx="3" fill="#c27a12" opacity="0.85"></rect><text x="615" y="68.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">3번</text>
+<g><animate attributeName="opacity" dur="3s" repeatCount="indefinite" values="0.3;1;0.3"/><rect x="660" y="50" width="60" height="28" rx="3" fill="#c27a12" opacity="0.85"></rect><text x="690" y="68.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">3번 ↩</text></g>
+<text x="128" y="100" text-anchor="middle" font-size="11.5" fill="#5f6670">들어온 순서</text>
+<text x="362" y="100" text-anchor="middle" font-size="11.5" fill="#5f6670">번호순으로</text>
+<text x="574" y="100" text-anchor="middle" font-size="11.5" fill="#5f6670">중복은 하나만</text>
+<text x="690" y="100" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">다음 차례로</text>
+<text x="380" y="136" text-anchor="middle" font-size="11.5" fill="#5f6670">줄을 세운 뒤에 분류기에 올립니다</text>
+</svg>
+<figcaption>움직이는 그림: 깜박이는 상자는 다음 차례로 돌려진 중복입니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — 쪼개서 넣고 나갈 때 합친다</span>
+<ul class="lec">
+  <li><span class="who">Kurose 4.2</span><b>What's Inside a Router?</b> · <a href="https://youtu.be/NfHR94JAO-s" target="_blank" rel="noopener">영상 1</a> · <a href="https://youtu.be/zfzzz9KQOog" target="_blank" rel="noopener">영상 2</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/4/" target="_blank" rel="noopener">슬라이드</a><br>interconnection network의 병렬성을 살리는 방법을 한 줄로 적습니다. datagram을 <b>들어올 때 길이가 같은 cell로 쪼개고</b>, cell을 fabric으로 옮긴 뒤, <b>나갈 때 다시 datagram으로 합칩니다</b>.</li>
+
+</ul>
+<p><b>물음표가 마침표가 됐습니다.</b> Keshav 슬라이드 50(1997)은 "쪼개고 다시 합칠 <b>수도 있다</b>", "Internet router도 ATM switch만큼 비용 효율적일 <b>수 있을지 모른다</b>"고 적습니다. Kurose 강의(2020)는 같은 방법을 router가 병렬 fabric을 쓰는 <b>보통의 방식</b>으로 적습니다. ATM의 cell은 망에서는 사라졌지만 router의 안쪽에 남은 셈입니다(이 대비는 이 노트의 풀이).</p>
+<p>Batcher-Banyan(정렬 network)은 Kurose와 MIT의 강의 자료에 나오지 않습니다. Keshav 슬라이드에서 봐야 합니다.</p>
+<p class="basis"><b>근거</b>: Kurose는 강의 슬라이드 4.2의 "Switching via interconnection network" 한 장("fragment datagram into fixed length cells on entry … reassemble datagram at exit")을 읽고 적었습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>LTE의 RLC가 같은 일을 무선 구간에서 합니다. 위에서 온 packet을 그때그때 주어진 크기에 맞춰 <b>나누거나 이어 붙이고</b>, 받는 쪽에서 다시 맞춥니다. <a class="xlink to-radio" href="../radio/ch05-rlc.html#s5-2">📡 무선 5.2절 Framing</a></li>
+  <li>여러 길로 나눠 보내면 순서가 뒤바뀐다는 것(슬라이드 45)은 LTE에서도 같습니다. HARQ 프로세스 여럿이 나란히 돌아 PDU의 순서가 섞이므로 RLC가 다시 맞춥니다. <a class="xlink to-radio" href="../radio/ch05-rlc.html#s5-3">📡 무선 5.3절 Reordering</a></li>
+  <li>크게 묶을지 잘게 쪼갤지의 맞바꿈은 6장에 있습니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-5">🧭 6.5절 Pipelining과 Batching</a></li>
+</ul>
+</div>
+
+<!-- ============================ 8.10 ============================ -->
+<h2 id="s8-10"><span class="num">8.10</span>Buffering ① — Input Queueing과 Head-of-Line Blocking</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=52">슬라이드 52–54</a></span>
+<p><b>Buffering (슬라이드 52).</b> 모든 packet switch는 들어오는 속도와 처리하는 속도를 맞추려고 buffer가 필요합니다. 없으면 packet을 많이 잃습니다. 어디에 둘까요? <b>input, fabric 안, output, 공유(shared)</b>의 넷입니다.</p>
+<p><b>Input queueing (슬라이드 53).</b> buffer를 input에 둡니다.</p>
+<ul>
+  <li>buffer나 trunk가 <b>빨라질 필요가 없습니다</b>(output queued switch와 다른 점).</li>
+  <li><b>arbiter</b>가 필요합니다.</li>
+  <li>문제는 <b>head of line(HOL) blocking</b>입니다. packet이 무작위로 흩어져 있을 때 utilization이 많아야 <b>58.6%</b>입니다. hot spot이 있으면 더 나쁩니다.</li>
+</ul>
+<p><b>HOL blocking을 다루는 방법 (슬라이드 54).</b> input마다 <b>output별 queue</b>를 둡니다. 이제 arbiter가 output port마다 input port 하나를 골라야 합니다. 어떻게 고를까요? <b>Parallel Iterated Matching</b>입니다.</p>
+<ol>
+  <li>input들이 arbiter에게 관심 있는 output을 알립니다.</li>
+  <li>output이 input 하나를 고릅니다(grant).</li>
+  <li>어떤 input은 grant를 여럿 받고, 어떤 input은 하나도 못 받습니다.</li>
+  <li>grant가 둘 이상이면 input이 <b>무작위로</b> 하나를 골라 output에 알립니다.</li>
+  <li>진 input과 output은 다시 시도합니다.</li>
+</ol>
+<p>DEC Autonet 2 switch가 이 방법을 썼습니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 앞사람 때문에 갈 수 있는 사람도 못 간다</span>
+<p class="q">Q. output 2는 비어 있는데, 왜 output 2로 가려는 packet이 나가지 못할까?</p>
+<p>input queue는 <b>한 줄</b>입니다(FIFO). 맨 앞 packet이 output 1을 원하는데 output 1을 이번에는 다른 input이 차지했다고 합시다. 맨 앞 packet은 기다립니다. 그 뒤에 있는 packet은 output 2로 가려 하고 output 2는 <b>놀고 있습니다</b>. 하지만 앞 packet을 넘어갈 수 없습니다. 막힌 것은 맨 앞 하나인데 줄 전체가 섭니다.</p>
+<p>고치는 방법은 줄을 <b>output마다 따로</b> 세우는 것입니다. 그러면 output 1로 가는 줄이 막혀도 output 2로 가는 줄의 맨 앞은 나갈 수 있습니다. 그 대신 문제가 바뀝니다. 한 input이 여러 output에 낼 packet을 함께 들고 있으므로, "이번 차례에 <b>어느 input이 어느 output에</b> 보낼까"를 한꺼번에 짝지어야 합니다. 이것이 arbiter의 일이고, Parallel Iterated Matching은 그 짝짓기를 "요청, 허락, 수락"으로 여러 번 되풀이해 푸는 방법입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">줄 하나일 때와 output마다 줄을 세울 때</text>
+<text x="20" y="50" font-weight="700" font-size="12" fill="#c0392b">한 줄 (FIFO)</text>
+<line x1="40" y1="78" x2="230" y2="78" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="40" y1="122" x2="230" y2="122" stroke="#9aa3ad" stroke-width="2"/>
+<rect x="184" y="66" width="40" height="24" rx="3" fill="#c27a12" opacity="0.85"></rect><text x="204" y="82.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">→1</text>
+<rect x="184" y="110" width="40" height="24" rx="3" fill="#c27a12" opacity="0.85"></rect><text x="204" y="126.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">→1</text>
+<rect x="138" y="110" width="40" height="24" rx="3" fill="#2e8b57" opacity="0.85"></rect><text x="158" y="126.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">→2</text>
+<rect x="244" y="56" width="70" height="90" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="279" y="105.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#5f6670">fabric</text>
+<line x1="316" y1="78" x2="372" y2="78" stroke="#c27a12" stroke-width="2"/><polygon points="372,78 363.9,74.1 363.9,81.9" fill="#c27a12"/>
+<text x="330" y="70" font-size="10.5" fill="#5f6670">out 1</text>
+<line x1="316" y1="122" x2="372" y2="122" stroke="#9aa3ad" stroke-width="2" stroke-dasharray="4 4"/>
+<text x="330" y="140" font-weight="700" font-size="10.5" fill="#c0392b">out 2 (놀고 있음)</text>
+<rect x="180" y="106" width="48" height="32" rx="5" fill="none" stroke="#c0392b" stroke-width="2.5"><animate attributeName="opacity" dur="2s" repeatCount="indefinite" values="1;0.2;1"/></rect>
+<text x="180" y="166" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">아랫줄 맨 앞(→1)이 졌습니다. 그 뒤의 →2도 함께 섭니다</text>
+<text x="430" y="50" font-weight="700" font-size="12" fill="#2e8b57">output마다 따로</text>
+<line x1="440" y1="72" x2="560" y2="72" stroke="#9aa3ad" stroke-width="1.5"/>
+<line x1="440" y1="92" x2="560" y2="92" stroke="#9aa3ad" stroke-width="1.5"/>
+<line x1="440" y1="122" x2="560" y2="122" stroke="#9aa3ad" stroke-width="1.5"/>
+<line x1="440" y1="142" x2="560" y2="142" stroke="#9aa3ad" stroke-width="1.5"/>
+<rect x="516" y="62" width="40" height="20" rx="3" fill="#c27a12" opacity="0.85"></rect><text x="536" y="76.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">→1</text>
+<rect x="516" y="112" width="40" height="20" rx="3" fill="#c27a12" opacity="0.85"></rect><text x="536" y="126.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">→1</text>
+<rect x="574" y="56" width="60" height="100" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="604" y="110.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#5f6670">fabric</text>
+<line x1="636" y1="78" x2="700" y2="78" stroke="#c27a12" stroke-width="2"/><polygon points="700,78 691.9,74.1 691.9,81.9" fill="#c27a12"/>
+<line x1="636" y1="132" x2="700" y2="132" stroke="#2e8b57" stroke-width="2"/><polygon points="700,132 691.9,128.1 691.9,135.9" fill="#2e8b57"/>
+<rect x="516" y="132" width="40" height="20" rx="3" fill="#2e8b57" opacity="0.85"><animate attributeName="x" dur="6s" repeatCount="indefinite" values="516;516;700;700" keyTimes="0;0.3;0.7;1"/></rect>
+<text x="580" y="182" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">→2는 제 줄의 맨 앞이라 바로 나갑니다</text>
+<text x="380" y="226" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">한 줄일 때 utilization은 많아야 58.6% (슬라이드 53)</text>
+</svg>
+<figcaption>움직이는 그림: 왼쪽의 깜박이는 테가 막힌 맨 앞입니다. 오른쪽에서는 초록 packet이 제 줄에서 바로 나갑니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>output별 queue를 두면 input마다 queue가 N개, 모두 N²개가 됩니다. 8.4절의 crossbar가 N² crosspoint 때문에 비판받은 것과 무엇이 다를까요?</li>
+  <li>Parallel Iterated Matching에서 input이 grant 여럿 가운데 하나를 "무작위로" 고르는 까닭은 무엇일까요? 늘 번호가 작은 쪽을 고르면 어떻게 될까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: HOL blocking과 58.6%는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=53">슬라이드 53</a>에, output별 queue와 Parallel Iterated Matching의 순서는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=54">슬라이드 54</a>에 있습니다. 예로 든 packet의 배치와 "문제가 짝짓기로 바뀐다"는 설명은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — utilization을 내주고 빠른 buffer를 피한다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>buffer와 trunk의 속도</b>. output에 buffer를 두면 trunk보다 훨씬 빨리 돌아야 합니다(8.11절)</div>
+  <div class="spare"><b>남는 것</b>fabric의 여유와 arbiter를 돌릴 계산 능력</div>
+  <div class="tech"><b>맞바꾼 방법</b>buffer를 input에 둡니다. input 하나에는 한 번에 packet 하나만 들어오므로 buffer가 line 속도면 됩니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-3">🧭 6.3절 Bottleneck</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b><b>HOL blocking</b>으로 utilization이 많아야 58.6%입니다. 이것을 고치면 output별 queue와 짝짓기 계산이 새 값이 됩니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>buffer에 필요한 속도</span><div class="g"><i style="--from:90%;--to:20%"></i></div></div>
+  <div class="spare"><span>arbiter의 계산</span><div class="g"><i style="--from:5%;--to:55%"></i></div></div>
+  <div class="paid"><span>놀고 있는 output</span><div class="g"><i style="--from:5%;--to:40%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: output queueing → input queueing. 길이는 예시입니다.</p>
+<p>buffer를 어디에 두느냐는 "어느 부품이 빨라야 하는가"를 고르는 일입니다. input에 두면 memory는 느려도 되지만 fabric이 논다. output에 두면 fabric은 꽉 차게 일하지만 memory가 빨라야 한다. bottleneck을 없애는 것이 아니라 <b>견딜 만한 곳으로 옮기는</b> 선택입니다.</p>
+<p class="basis"><b>근거</b>: input queueing에 speedup이 필요 없다는 것과 HOL blocking은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=53">슬라이드 53</a>에, output buffer가 trunk보다 훨씬 빨라야 한다는 것은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=55">슬라이드 55</a>에 있습니다. 맞바꿈으로 읽은 것은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">📦 일상 비유 — 한 줄 서기와 창구별 줄 서기</span>
+<p>하역장에 상자가 <b>한 줄</b>로 서 있습니다. 맨 앞 상자는 부산행인데 부산 상차장이 지금 바쁩니다. 그 뒤의 상자는 광주행이고 광주 상차장은 <b>텅 비었습니다</b>. 하지만 줄이 하나라 앞 상자를 넘어갈 수 없습니다. 그래서 하역장마다 <b>행선지별 줄</b>을 따로 세웁니다. 이제는 조정하는 사람이 필요합니다. "이번에는 1번 하역장이 광주로, 2번 하역장이 부산으로"처럼 짝을 정해 줘야 합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 150" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="40" y="40" width="300" height="70" rx="8" fill="#fde8e4" stroke="#c0392b"/>
+<text x="190" y="58" text-anchor="middle" font-weight="700" font-size="12" fill="#c0392b">한 줄</text>
+<rect x="260" y="70" width="60" height="26" rx="3" fill="#c27a12" opacity="0.85"></rect><text x="290" y="87.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">부산</text>
+<rect x="194" y="70" width="60" height="26" rx="3" fill="#2e8b57" opacity="0.85"></rect><text x="224" y="87.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">광주</text>
+<rect x="128" y="70" width="60" height="26" rx="3" fill="#c27a12" opacity="0.85"></rect><text x="158" y="87.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">부산</text>
+<text x="290" y="126" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">막힘</text>
+<rect x="420" y="40" width="300" height="70" rx="8" fill="#edf7f1" stroke="#2e8b57"/>
+<text x="570" y="56" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">행선지별 줄</text>
+<rect x="560" y="62" width="60" height="20" rx="3" fill="#c27a12" opacity="0.85"></rect><text x="590" y="76.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">부산</text>
+<rect x="494" y="62" width="60" height="20" rx="3" fill="#c27a12" opacity="0.85"></rect><text x="524" y="76.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">부산</text>
+<rect x="560" y="86" width="60" height="20" rx="3" fill="#2e8b57" opacity="0.85"><animate attributeName="x" dur="5s" repeatCount="indefinite" values="560;560;720;720" keyTimes="0;0.3;0.8;1"/><animate attributeName="opacity" dur="5s" repeatCount="indefinite" values="0.85;0.85;0;0" keyTimes="0;0.7;0.8;1"/></rect>
+<text x="570" y="126" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">광주 줄은 바로 나감</text>
+</svg>
+<figcaption>움직이는 그림: 오른쪽에서 초록 상자가 제 줄에서 바로 나갑니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — HOL blocking을 그림 두 장으로</span>
+<ul class="lec">
+  <li><span class="who">Kurose 4.2</span><b>What's Inside a Router?</b> · <a href="https://youtu.be/NfHR94JAO-s" target="_blank" rel="noopener">영상 1</a> · <a href="https://youtu.be/zfzzz9KQOog" target="_blank" rel="noopener">영상 2</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/4/" target="_blank" rel="noopener">슬라이드</a><br>fabric이 input port들을 합친 것보다 느리면 input에 queue가 생긴다고 시작합니다. 그림 둘을 나란히 놓습니다. 첫 그림에서 빨간 datagram 둘이 같은 output을 원해 하나만 건너갑니다. <b>packet 하나의 시간 뒤</b>, 막힌 빨간 것 뒤에 있던 초록 datagram이 HOL blocking을 겪습니다.</li>
+
+</ul>
+<p><b>Kurose는 현상을, Keshav는 처방을.</b> Kurose 강의는 HOL blocking이 <b>무엇인지</b>를 색깔 있는 그림으로 또렷하게 보이고 거기서 멈춥니다. Keshav 슬라이드는 그림 대신 숫자(58.6%)를 주고, 처방(output별 queue, Parallel Iterated Matching)까지 갑니다. 개념을 처음 잡을 때는 Kurose의 그림이, 어떻게 고치는지는 Keshav가 낫습니다.</p>
+<p>MIT 6.033은 switch 안쪽의 buffer 배치를 다루지 않습니다.</p>
+<p class="basis"><b>근거</b>: Kurose는 강의 슬라이드 4.2의 "Input port queuing" 한 장을 읽고 적었습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>"보낼 것이 있다고 알리고, 허락을 받고, 보낸다"는 LTE uplink의 기본 흐름이기도 합니다. 단말이 SR과 BSR로 알리면 기지국의 scheduler가 grant를 줍니다. arbiter가 기지국 안에 있는 셈입니다. <a class="xlink to-radio" href="../radio/ch06-mac.html#s6-5">📡 무선 6.5절</a> · <a class="xlink to-radio" href="../radio/ch06-mac.html#s6-4">📡 무선 6.4절 스케줄링</a></li>
+  <li>같은 "요청하고 허락받기"가 여럿이 매체를 나눠 쓰는 문제로 나온 것이 7장의 reservation입니다. <a class="xlink to-neteng" href="ch07-multiple-access.html#s7-7">🧭 7.7절</a></li>
+  <li>무작위로 골라 짝짓기의 쏠림을 푸는 것은 6장의 randomization입니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-9">🧭 6.9절</a></li>
+</ul>
+</div>
+
+<!-- ============================ 8.11 ============================ -->
+<h2 id="s8-11"><span class="num">8.11</span>Buffering ② — Output, Shared Memory, 그리고 Fabric 안</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=55">슬라이드 55–59</a></span>
+<table>
+  <tr><th>buffer의 자리</th><th>좋은 점</th><th>값</th></tr>
+  <tr><td><b>output queueing</b> (55)</td><td>HOL blocking이 없음</td><td>output buffer가 <b>trunk 속도보다 훨씬 빨리</b> 돌아야 함</td></tr>
+  <tr><td><b>shared memory</b> (56)</td><td>packet은 memory에 두고 <b>header만</b> output port로 보냄</td><td>multiported memory를 읽고 쓰는 시간이 bottleneck. 큰 switch로는 안 커짐. multistage switch의 부품으로는 쓸 수 있음</td></tr>
+  <tr><td><b>buffered fabric</b> (58)</td><td>switch element마다 buffer. speedup이 <b>fan-in만큼만</b> 필요. 하드웨어 backpressure로 buffer가 덜 듦</td><td>비쌈(단일 chip switch가 아니면). scheduling이 어려움</td></tr>
+  <tr><td><b>hybrid</b> (59)</td><td>buffer를 여러 곳에 둠</td><td>분석하고 관리하기 어려움. 하지만 <b>실제로는 흔함</b></td></tr>
+</table>
+<p><b>Knockout principle (슬라이드 55).</b> output queueing의 값을 줄이는 방법입니다. input N개가 <b>모두</b> 같은 output으로 가는 packet을 가질 일은 거의 없습니다. 그러니 넘치는 packet은 버리되, loss가 input들 사이에 <b>고르게</b> 나뉘게 합니다.</p>
+<p><b>Datapath (슬라이드 57).</b> shared memory를 영리하게 설계한 예입니다. 읽기와 쓰기를 <b>넓게</b>(여러 bit를 한꺼번에) 해서 비용을 줄였습니다. 슬라이드는 부품 값 50달러로 1.2 Gbps switch를 만들었다고 적습니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — output buffer는 왜 trunk보다 빨라야 하나</span>
+<p class="q">Q. output trunk는 한 번에 packet 하나만 내보내는데, 그 앞의 buffer는 왜 그보다 훨씬 빨라야 할까?</p>
+<p>output에만 buffer가 있다는 것은 input에서 기다릴 곳이 없다는 뜻입니다. 들어온 packet은 <b>바로</b> fabric을 건너 output buffer에 닿아야 합니다. 최악의 순간에는 input N개가 <b>모두 같은 output</b>을 향한 packet을 들고 옵니다. packet 하나의 시간 안에 그 output buffer는 <b>N개를 받아 적어야</b> 합니다. trunk로 내보내는 것은 그사이 하나뿐입니다.</p>
+<p>그래서 output buffer(와 fabric)는 line 속도의 N배로 돌아야 합니다. N이 커지면 8.3절의 TSI와 같은 벽에 닿습니다. knockout은 여기서 내기를 겁니다. N개가 한꺼번에 몰리는 일은 거의 없으니, 한 번에 <b>몇 개만</b> 받을 수 있게 만들고 그보다 많이 오면 버립니다. 최악에 맞춰 만들지 않고 <b>흔한 경우에 맞춰</b> 만든 것입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">한순간에 넷이 한 출구로</text>
+<line x1="40" y1="66" x2="250" y2="66" stroke="#9aa3ad" stroke-width="2"/><text x="40" y="58" font-size="10.5" fill="#5f6670">in 1</text>
+<line x1="40" y1="100" x2="250" y2="100" stroke="#9aa3ad" stroke-width="2"/><text x="40" y="92" font-size="10.5" fill="#5f6670">in 2</text>
+<line x1="40" y1="134" x2="250" y2="134" stroke="#9aa3ad" stroke-width="2"/><text x="40" y="126" font-size="10.5" fill="#5f6670">in 3</text>
+<line x1="40" y1="168" x2="250" y2="168" stroke="#9aa3ad" stroke-width="2"/><text x="40" y="160" font-size="10.5" fill="#5f6670">in 4</text>
+<rect x="260" y="50" width="90" height="136" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="305" y="122.5" text-anchor="middle" font-weight="700" font-size="12.5" fill="#5f6670">fabric</text>
+<rect x="470" y="86" width="150" height="64" rx="8" fill="#fdf5e7" stroke="#c27a12"/>
+<text x="545" y="104" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c27a12">output buffer</text>
+<line x1="352" y1="118" x2="466" y2="118" stroke="#5f6670" stroke-width="2"/><polygon points="466,118 457.9,114.1 457.9,121.9" fill="#5f6670"/>
+<line x1="622" y1="118" x2="724" y2="118" stroke="#2e8b57" stroke-width="2"/><polygon points="724,118 715.9,114.1 715.9,121.9" fill="#2e8b57"/>
+<text x="673" y="108" text-anchor="middle" font-size="10.5" fill="#5f6670">trunk</text>
+<rect x="60" y="56" width="36" height="20" rx="3" fill="#c27a12"><animate attributeName="x" dur="8s" repeatCount="indefinite" values="60;210;480;480" keyTimes="0;0.25;0.45;1"/><animate attributeName="y" dur="8s" repeatCount="indefinite" values="56;56;120;120" keyTimes="0;0.25;0.45;1"/></rect>
+<rect x="60" y="90" width="36" height="20" rx="3" fill="#c27a12"><animate attributeName="x" dur="8s" repeatCount="indefinite" values="60;210;514;514" keyTimes="0;0.25;0.45;1"/><animate attributeName="y" dur="8s" repeatCount="indefinite" values="90;90;120;120" keyTimes="0;0.25;0.45;1"/></rect>
+<rect x="60" y="124" width="36" height="20" rx="3" fill="#c27a12"><animate attributeName="x" dur="8s" repeatCount="indefinite" values="60;210;548;548" keyTimes="0;0.25;0.45;1"/><animate attributeName="y" dur="8s" repeatCount="indefinite" values="124;124;120;120" keyTimes="0;0.25;0.45;1"/></rect>
+<rect x="60" y="158" width="36" height="20" rx="3" fill="#c27a12"><animate attributeName="x" dur="8s" repeatCount="indefinite" values="60;210;582;582" keyTimes="0;0.25;0.45;1"/><animate attributeName="y" dur="8s" repeatCount="indefinite" values="158;158;120;120" keyTimes="0;0.25;0.45;1"/></rect>
+<rect x="480" y="120" width="36" height="20" rx="3" fill="#2e8b57" opacity="0"><animate attributeName="x" dur="8s" repeatCount="indefinite" values="480;480;700" keyTimes="0;0.5;0.9"/><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.48;0.5;0.88;0.9"/></rect>
+<text x="440" y="174" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">이 순간에 4개가 들어옴</text>
+<text x="673" y="174" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">나가는 것은 1개</text>
+<text x="380" y="212" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">buffer는 packet 하나의 시간 안에 N번 써야 합니다. N배 빨라야 합니다</text>
+<text x="380" y="234" text-anchor="middle" font-size="11.5" fill="#5f6670">knockout: N개가 한꺼번에 오는 일은 드무니 몇 개만 받고 나머지는 버립니다</text>
+</svg>
+<figcaption>움직이는 그림: 주황 packet 넷이 한꺼번에 output buffer에 닿고, 초록 하나만 trunk로 나갑니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>shared memory는 "header만 output port로 보낸다"고 했습니다. packet 본문을 옮기지 않으면 무엇이 절약될까요? 8.7절의 1세대 계산을 떠올려 보세요.</li>
+  <li>knockout에서 loss를 input들 사이에 "고르게" 나누는 까닭은 무엇일까요? 늘 같은 input의 packet이 버려지면 어떤 일이 생길까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: output buffer가 trunk보다 훨씬 빨라야 한다는 것은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=55">슬라이드 55</a>에 "(why?)"와 함께 있습니다. N개가 한꺼번에 온다는 답은 <b>이 노트의 풀이</b>이고, knockout의 "모두가 같은 output을 향할 일은 드물다"는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=55">슬라이드 55</a>에 있습니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 드문 loss를 내주고 빠른 buffer를 덜 쓴다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>output buffer의 속도</b>. 최악에 맞추면 line 속도의 N배가 필요합니다</div>
+  <div class="spare"><b>남는 것</b>아주 드문 loss를 견딜 여유. 위 계층이 다시 보낼 수 있습니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>한 번에 받을 수 있는 수를 N보다 작게 만들고, 넘치면 버리되 input들 사이에 고르게 나눕니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-4">🧭 6.4절 Statistical Multiplexing</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>몰리는 순간에 <b>packet을 버립니다</b>. traffic이 한 output에 쏠리는 hot spot에서는 내기에서 집니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>buffer에 필요한 속도</span><div class="g"><i style="--from:95%;--to:35%"></i></div></div>
+  <div class="spare"><span>버려지는 packet</span><div class="g"><i style="--from:0%;--to:12%"></i></div></div>
+  <div class="paid"><span>hot spot에서의 loss</span><div class="g"><i style="--from:0%;--to:45%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 최악에 맞춘 output queueing → knockout. 길이는 예시입니다.</p>
+<p>"모두가 동시에 같은 것을 원하지는 않는다"에 기댄다는 점에서 8.4절의 multistage crossbar와 같은 내기이고, 6장의 statistical multiplexing입니다. 내기에 졌을 때 circuit switch는 call을 거절하고 packet switch는 packet을 버립니다.</p>
+<p class="basis"><b>근거</b>: knockout principle은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=55">슬라이드 55</a>에 있습니다. statistical multiplexing과 잇고 multistage crossbar와 견준 것은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">📦 일상 비유 — 상차장 앞 적재 공간</span>
+<p>상자를 하역장에서 기다리게 하지 않고 곧바로 <b>상차장 앞</b>에 쌓기로 했습니다. 평소에는 잘 돌아갑니다. 그런데 모든 하역장에 <b>부산행 상자가 동시에</b> 들어오면, 부산 상차장 앞에서는 한순간에 상자 여러 개를 받아 쌓아야 합니다. 받는 직원이 여러 명분의 속도로 움직여야 합니다. 센터는 계산합니다. "모든 하역장이 동시에 부산행인 날은 거의 없다. 한 번에 넷까지만 받게 하자." 다섯째 상자는 돌려보냅니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 150" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="40" y="30" width="42" height="24" rx="3" fill="#c27a12" opacity="0.85"></rect><text x="61" y="46.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">부산</text>
+<rect x="90" y="38" width="42" height="24" rx="3" fill="#c27a12" opacity="0.85"></rect><text x="111" y="54.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">부산</text>
+<rect x="140" y="30" width="42" height="24" rx="3" fill="#c27a12" opacity="0.85"></rect><text x="161" y="46.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">부산</text>
+<rect x="190" y="38" width="42" height="24" rx="3" fill="#c27a12" opacity="0.85"></rect><text x="211" y="54.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">부산</text>
+<rect x="240" y="30" width="42" height="24" rx="3" fill="#c27a12" opacity="0.85"></rect><text x="261" y="46.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">부산</text>
+<line x1="300" y1="50" x2="396" y2="68" stroke="#5f6670" stroke-width="2"/><polygon points="396,68 388.8,62.7 387.3,70.4" fill="#5f6670"/>
+<rect x="400" y="36" width="170" height="70" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="485" y="67" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">상차장 앞</text><text x="485" y="84" text-anchor="middle" font-size="12" fill="#23272e">한 번에 넷까지</text>
+<line x1="572" y1="70" x2="660" y2="70" stroke="#2e8b57" stroke-width="2"/><polygon points="660,70 651.9,66.1 651.9,73.9" fill="#2e8b57"/>
+<text x="690" y="74" text-anchor="middle" font-size="11.5" fill="#5f6670">트럭</text>
+<g><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.4;0.5;0.9;1"/><rect x="310" y="100" width="60" height="24" rx="3" fill="#c0392b" opacity="0.85"></rect><text x="340" y="116.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">다섯째</text><text x="340" y="140" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">돌려보냄</text></g>
+<text x="540" y="136" text-anchor="middle" font-size="11.5" fill="#5f6670">드문 일에 맞춰 크게 짓지 않습니다</text>
+</svg>
+<figcaption>움직이는 그림: 다섯째 상자만 빨갛게 나타났다 사라집니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — buffer는 클수록 좋은가</span>
+<ul class="lec">
+  <li><span class="who">Kurose 4.2</span><b>What's Inside a Router?</b> · <a href="https://youtu.be/NfHR94JAO-s" target="_blank" rel="noopener">영상 1</a> · <a href="https://youtu.be/zfzzz9KQOog" target="_blank" rel="noopener">영상 2</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/4/" target="_blank" rel="noopener">슬라이드</a><br>output port queueing을 "정말 중요한 슬라이드"라고 적습니다. fabric에서 오는 속도가 link 속도를 넘으면 buffer가 필요하고, 그러면 두 결정이 따라옵니다. buffer가 찼을 때 무엇을 버릴까(<b>drop policy</b>), 쌓인 것 가운데 무엇을 먼저 보낼까(<b>scheduling</b>). 그리고 buffer 크기의 어림셈을 줍니다. 예전 규칙은 RTT × link 용량, 더 새로운 권고는 flow가 N개일 때 RTT × C / √N.</li>
+  <li><span class="who">MIT 6.033 9강</span><b>Introduction to Networks</b> · <a href="https://youtu.be/uKYAcK2JXo0" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=44">교재 7.1.3절</a><br>buffer를 최악에 맞추면 왜 안 되는지를 설명합니다. 최악의 경우는 평균보다 몇 자릿수나 크고, 그만큼 buffer를 두어도 queue가 너무 길어져 기다리던 쪽이 포기한다는 것입니다.</li>
+</ul>
+<p><b>질문이 달라졌습니다.</b> Keshav 슬라이드는 buffer를 <b>어디에</b> 둘지를 묻고 속도(speedup)를 따집니다. Kurose 강의는 output에 둔다고 보고 <b>얼마나 크게</b> 둘지를 묻습니다. 그리고 너무 큰 buffer의 해를 적습니다. 지연이 늘고, 실시간 응용이 나빠지고, TCP의 반응이 둔해집니다. 집에서 쓰는 router에서 특히 그렇다고 합니다.</p>
+<p>MIT 교재의 "최악에 맞추지 말라"는 Keshav의 knockout principle과 같은 판단입니다. 교재는 buffer의 <b>크기</b>에 대해, Keshav는 buffer의 <b>속도</b>에 대해 같은 말을 합니다.</p>
+<p>Kurose가 이 자리에서 여는 scheduling(FCFS, priority, round robin, WFQ)은 Keshav에서는 9장입니다.</p>
+<p class="basis"><b>근거</b>: Kurose는 강의 슬라이드 4.2의 "Output port queuing", "How much buffering?", "Buffer Management" 네 장을, MIT는 교재 7.1.3절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=44">교재 p.7–12</a>–13)을 읽고 적었습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>output buffer에 쌓인 것 가운데 무엇을 먼저 내보낼지는 LTE 단말에서도 정해야 합니다. grant를 받으면 logical channel들의 queue를 우선순위와 보장 속도에 따라 채웁니다. <a class="xlink to-radio" href="../radio/ch06-mac.html#s6-6">📡 무선 6.6절 LCP</a></li>
+  <li>buffer에 너무 오래 머문 packet을 버리는 것도 LTE에 있습니다. <a class="xlink to-radio" href="../radio/ch05-rlc.html#s5-6">📡 무선 5.6절 SDU Discard</a></li>
+  <li>"최악이 아니라 흔한 경우에 맞춘다"는 6장에 있습니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-4">🧭 6.4절 Statistical Multiplexing</a></li>
+</ul>
+</div>
+
+<!-- ============================ 8.12 ============================ -->
+<h2 id="s8-12"><span class="num">8.12</span>Multicast Switch — 하나를 받아 여럿으로</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=61">슬라이드 61–63</a></span>
+<p><b>Multicasting (슬라이드 61).</b> 이것을 하드웨어로 하면 쓸모가 있습니다. port mapper가 output의 <b>목록</b>을 안다고 합시다. 들어온 packet을 그 output port들에 복사해야 합니다. 문제는 둘로 나뉩니다. <b>복사본을 만들어 나눠 주기</b>와 <b>복사본의 VCI 바꾸기</b>입니다.</p>
+<p><b>복사본 만들기 (슬라이드 62).</b></p>
+<table>
+  <tr><th>방식</th><th>방법</th><th>맞는 fabric</th></tr>
+  <tr><td><b>implicit</b></td><td>packet을 공유 bus에 올린 뒤 <b>output 여럿을 함께 켬</b></td><td>bus, ring, crossbar, broadcast 기반. Paris, Datapath switch</td></tr>
+  <tr><td><b>explicit</b></td><td>switch element에서 packet을 복사. <b>copy network</b>를 씀. tag에 복사본의 수를 적고, element가 두 output 모두로 복사하면서 한쪽의 수를 줄임. output에서 복사본을 모음</td><td>부품으로 엮은 fabric</td></tr>
+</table>
+<p>두 방식 모두 <b>blocking 확률을 높입니다</b>.</p>
+<p><b>Header translation (슬라이드 63).</b> 보통은 들어온 VCI를 나가는 VCI로 바꾸는 일을 input에서 해도 되고 output에서 해도 됩니다. multicast에서는 <b>output port에서</b> 하는 편이 쉽습니다. port mapping 표와 translation 표를 따로 둡니다. input은 VCI를 <b>output port의 집합</b>으로 바꾸고, output port가 VCI를 바꿔 끼웁니다. 그래서 packet마다 lookup을 <b>두 번</b> 합니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 번호 바꾸기를 output에서 하는 이유</span>
+<p class="q">Q. 슬라이드는 multicast에서 translation이 output port에서 더 쉽다고 하고 "(why?)"라고 묻습니다. 왜일까?</p>
+<p>VCI는 <b>link마다 따로</b> 붙는 번호입니다(8.5절). 같은 연결이라도 A로 나가는 link에서는 17번, B로 나가는 link에서는 42번일 수 있습니다. unicast에서는 나가는 link가 하나이므로 input에서 미리 바꿔 놓아도 됩니다.</p>
+<p>multicast에서는 packet 하나가 output 셋으로 나가고, 셋의 VCI가 <b>모두 다릅니다</b>. input에서 바꾸려면 packet 하나에 번호 셋을 적어 보내거나, 복사본 셋을 input에서 미리 만들어 저마다 다른 번호를 붙여야 합니다. 그러면 fabric이 같은 packet을 세 번 날라야 합니다. output에서 바꾸면 fabric 안에서는 <b>같은 packet 하나</b>(또는 똑같은 복사본)가 다니고, 저마다의 번호는 <b>그 번호를 아는 곳</b>에서 마지막에 붙습니다. 정보가 있는 곳에서 결정하는 것입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 240" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">하나가 들어와 셋으로, 번호는 나갈 때</text>
+<rect x="40" y="104" width="80" height="26" rx="3" fill="#2f6fb3" opacity="0.85"></rect><text x="80" y="121.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">VCI 9</text>
+<line x1="124" y1="117" x2="196" y2="117" stroke="#5f6670" stroke-width="2"/><polygon points="196,117 187.9,113.1 187.9,120.9" fill="#5f6670"/>
+<rect x="200" y="80" width="130" height="74" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="265" y="113" text-anchor="middle" font-weight="700" font-size="11.5" fill="#5f6670">input</text><text x="265" y="130" text-anchor="middle" font-size="11.5" fill="#23272e">9 → {1, 3, 4}</text>
+<rect x="380" y="60" width="110" height="114" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="435" y="113" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c27a12">fabric</text><text x="435" y="130" text-anchor="middle" font-size="11.5" fill="#23272e">(복사)</text>
+<line x1="332" y1="117" x2="378" y2="117" stroke="#5f6670" stroke-width="2"/><polygon points="378,117 369.9,113.1 369.9,120.9" fill="#5f6670"/>
+<line x1="492" y1="80" x2="546" y2="66" stroke="#5f6670" stroke-width="2"/><polygon points="546,66 537.2,64.2 539.1,71.8" fill="#5f6670"/><rect x="550" y="48" width="100" height="36" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="600" y="62" text-anchor="middle" font-weight="700" font-size="11" fill="#2e8b57">output 1</text><text x="600" y="79" text-anchor="middle" font-size="11" fill="#23272e">9 → 17</text><g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.6;0.7;1"/><rect x="662" y="54" width="70" height="24" rx="3" fill="#2e8b57" opacity="0.85"></rect><text x="697" y="70.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">VCI 17</text></g>
+<line x1="492" y1="117" x2="546" y2="116" stroke="#5f6670" stroke-width="2"/><polygon points="546,116 537.8,112.2 538.0,120.1" fill="#5f6670"/><rect x="550" y="98" width="100" height="36" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="600" y="112" text-anchor="middle" font-weight="700" font-size="11" fill="#2e8b57">output 3</text><text x="600" y="129" text-anchor="middle" font-size="11" fill="#23272e">9 → 42</text><g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.6;0.7;1"/><rect x="662" y="104" width="70" height="24" rx="3" fill="#2e8b57" opacity="0.85"></rect><text x="697" y="120.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">VCI 42</text></g>
+<line x1="492" y1="154" x2="546" y2="166" stroke="#5f6670" stroke-width="2"/><polygon points="546,166 538.9,160.4 537.2,168.1" fill="#5f6670"/><rect x="550" y="148" width="100" height="36" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="600" y="162" text-anchor="middle" font-weight="700" font-size="11" fill="#2e8b57">output 4</text><text x="600" y="179" text-anchor="middle" font-size="11" fill="#23272e">9 → 8</text><g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.6;0.7;1"/><rect x="662" y="154" width="70" height="24" rx="3" fill="#2e8b57" opacity="0.85"></rect><text x="697" y="170.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">VCI 8</text></g>
+<circle cx="80" cy="140" r="5" fill="#c0392b"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="80;265;435;600;600" keyTimes="0;0.2;0.4;0.6;1"/><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="140;140;96;66;66" keyTimes="0;0.2;0.4;0.6;1"/></circle>
+<circle cx="80" cy="140" r="5" fill="#c0392b"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="80;265;435;600;600" keyTimes="0;0.2;0.4;0.6;1"/><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="140;140;116;116;116" keyTimes="0;0.2;0.4;0.6;1"/></circle>
+<circle cx="80" cy="140" r="5" fill="#c0392b"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="80;265;435;600;600" keyTimes="0;0.2;0.4;0.6;1"/><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="140;140;136;166;166" keyTimes="0;0.2;0.4;0.6;1"/></circle>
+<text x="265" y="176" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">① 목록을 찾음</text>
+<text x="600" y="206" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">② 저마다 번호를 바꿈</text>
+<text x="380" y="228" text-anchor="middle" font-size="11.5" fill="#5f6670">lookup이 두 번입니다 (슬라이드 63). 번호는 이 노트의 예입니다</text>
+</svg>
+<figcaption>움직이는 그림: 빨간 점 하나가 fabric에서 셋으로 갈라지고, output마다 다른 VCI가 붙습니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>multicast가 "blocking 확률을 높인다"는 까닭을 8.8절의 Banyan으로 설명해 보세요. 복사본 하나하나가 길을 하나씩 차지합니다.</li>
+  <li>explicit 방식에서 tag의 "복사본 수"를 element가 한쪽만 줄이는 까닭은 무엇일까요? 양쪽 모두 줄이면 어떻게 될까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 두 방식과 "두 방식 모두 blocking을 높인다"는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=62">슬라이드 62</a>에, output에서 바꾸는 편이 쉽다는 것과 lookup 두 번은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=63">슬라이드 63</a>에 있습니다. 까닭의 설명은 <b>이 노트의 풀이</b>입니다. VCI가 link마다 붙는 번호라는 것은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=63">슬라이드 63</a>의 "in-VCI to out-VCI translation"에 기댄 것입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">📦 일상 비유 — 같은 전단지를 여러 트럭에</span>
+<p>본사가 보낸 <b>전단지 상자 하나</b>를 부산행, 광주행, 대전행 트럭 모두에 실어야 합니다. 센터는 상자를 복사해 세 상차장으로 보냅니다. 그런데 트럭마다 쓰는 <b>화물 번호</b>가 다릅니다. 부산 트럭에서는 17번, 광주 트럭에서는 42번입니다. 하역장 직원은 트럭들의 번호 체계를 다 알지 못합니다. 그래서 하역장에서는 "이 상자는 1, 3, 4번 상차장으로"만 정하고, 번호표는 <b>상차장 직원</b>이 붙입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 150" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="40" y="56" width="90" height="30" rx="3" fill="#2f6fb3" opacity="0.85"></rect><text x="85" y="75.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">전단지</text>
+<line x1="134" y1="71" x2="206" y2="71" stroke="#5f6670" stroke-width="2"/><polygon points="206,71 197.9,67.1 197.9,74.9" fill="#5f6670"/>
+<rect x="210" y="46" width="140" height="50" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="280" y="67" text-anchor="middle" font-weight="700" font-size="11.5" fill="#5f6670">하역장</text><text x="280" y="84" text-anchor="middle" font-size="11.5" fill="#23272e">"1, 3, 4번으로"</text>
+<line x1="352" y1="71" x2="446" y2="36" stroke="#5f6670" stroke-width="2"/><polygon points="446,36 437.0,35.2 439.8,42.5" fill="#5f6670"/><rect x="450" y="22" width="130" height="28" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="515" y="40.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">부산 상차장</text><rect x="600" y="24" width="100" height="24" rx="3" fill="#c27a12" opacity="0.85"></rect><text x="650" y="40.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">번호표 17</text>
+<line x1="352" y1="71" x2="446" y2="72" stroke="#5f6670" stroke-width="2"/><polygon points="446,72 437.9,68.0 437.9,75.8" fill="#5f6670"/><rect x="450" y="58" width="130" height="28" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="515" y="76.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">광주 상차장</text><rect x="600" y="60" width="100" height="24" rx="3" fill="#c27a12" opacity="0.85"></rect><text x="650" y="76.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">번호표 42</text>
+<line x1="352" y1="71" x2="446" y2="108" stroke="#5f6670" stroke-width="2"/><polygon points="446,108 439.9,101.4 437.0,108.7" fill="#5f6670"/><rect x="450" y="94" width="130" height="28" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="515" y="112.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">대전 상차장</text><rect x="600" y="96" width="100" height="24" rx="3" fill="#c27a12" opacity="0.85"></rect><text x="650" y="112.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">번호표 8</text>
+<circle cx="85" cy="100" r="5" fill="#c0392b"><animate attributeName="cx" dur="7s" repeatCount="indefinite" values="85;280;515;650;650" keyTimes="0;0.25;0.55;0.8;1"/><animate attributeName="cy" dur="7s" repeatCount="indefinite" values="100;110;130;130;130" keyTimes="0;0.25;0.55;0.8;1"/></circle>
+<text x="250" y="138" text-anchor="middle" font-size="11.5" fill="#5f6670">번호표는 그 번호를 아는 사람이 붙입니다</text>
+</svg>
+<figcaption>움직이는 그림: 상자가 하역장에서 상차장으로 가고, 번호표는 상차장에서 붙습니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기</span>
+<p>이 절에 맞는 강의 영상은 <b>없습니다</b>. Kurose의 강의 목록과 MIT 교재 7장에 multicast를 switch 안에서 처리하는 내용은 없습니다. 망 수준의 multicast routing은 이 노트의 <a class="xlink to-neteng" href="ch11-routing.html#s11-10">🧭 11.10절</a>, <a class="xlink to-neteng" href="ch11-routing.html#s11-11">🧭 11.11절</a>에 있습니다.<br><span class="basis"><b>근거</b>: Kurose 강의 슬라이드 4.2 전체와 MIT 교재 7장의 차례를 확인했습니다.</span></p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>LTE의 방송 서비스(MBMS)는 한 번 보낸 것을 여럿이 받게 한다는 같은 목표를 무선 구간에서 풉니다. <a class="xlink to-radio" href="../radio/ch07-overview.html#s7-4">📡 무선 7.4절</a></li>
+  <li>"link마다 따로 붙는 짧은 번호"는 LTE에도 있습니다. MAC의 LCID는 그 단말과 기지국 사이에서만 뜻이 있습니다. <a class="xlink to-radio" href="../radio/ch06-mac.html#s6-11">📡 무선 6.11절</a></li>
+</ul>
+</div>
+
+<h2 id="map"><span class="num">＋</span>방식 한눈에 비교</h2>
+<p>이 장의 방식을 두 표로 모았습니다. 슬라이드에 적힌 칸에는 슬라이드 번호를 달았습니다. 번호가 없는 칸은 이 노트의 풀이입니다.</p>
+<table>
+  <tr><th>옮기는 구조</th><th>어디에 쓰나</th><th>좋은 점</th><th>한계</th></tr>
+  <tr><td><a href="#s8-3">TSI</a></td><td>circuit</td><td>memory 하나로 자리를 바꿈 <span class="src">(15)</span></td><td>memory 속도. 12만 circuit이면 연산에 0.5 ns <span class="src">(16)</span></td></tr>
+  <tr><td><a href="#s8-4">Crossbar</a></td><td>circuit <span class="src">(18)</span>, packet <span class="src">(39)</span></td><td>안에서 막히지 않음 <span class="src">(18)</span></td><td>crosspoint N² <span class="src">(18)</span></td></tr>
+  <tr><td><a href="#s8-4">Multistage crossbar</a></td><td>circuit</td><td>crosspoint가 N²보다 적음 <span class="src">(20)</span></td><td>internal blocking, 길 찾기 <span class="src">(20)</span></td></tr>
+  <tr><td><a href="#s8-4">TST</a></td><td>circuit</td><td>자리를 양쪽에서 바꿔 blocking을 낮춤 <span class="src">(22)</span></td><td></td></tr>
+  <tr><td><a href="#s8-7">CPU와 memory</a> (1세대)</td><td>packet</td><td>쌈 <span class="src">(32)</span></td><td>CPU, adaptor, I/O bus <span class="src">(32)</span></td></tr>
+  <tr><td><a href="#s8-7">Bus</a> (2세대)</td><td>packet</td><td>lookup을 line card에서 <span class="src">(34)</span></td><td>bus <span class="src">(35)</span></td></tr>
+  <tr><td><a href="#s8-8">Broadcast</a></td><td>packet</td><td>단순함</td><td>output마다 주소 N개를 함께 맞춤. 작은 switch용 <span class="src">(41)</span></td></tr>
+  <tr><td><a href="#s8-8">Banyan</a></td><td>packet</td><td>self-routing, 재귀적, VLSI에 맞음 <span class="src">(43)</span></td><td>blocking <span class="src">(44)</span></td></tr>
+  <tr><td><a href="#s8-9">Batcher-Banyan</a></td><td>packet</td><td>internal blocking 없음 <span class="src">(46)</span></td><td>sort, trap, shuffle network가 더 필요 <span class="src">(46)</span></td></tr>
+</table>
+<table>
+  <tr><th>buffer의 자리</th><th>buffer에 필요한 속도</th><th>문제</th><th>처방</th></tr>
+  <tr><td><a href="#s8-10">Input</a></td><td>speedup 없음 <span class="src">(53)</span></td><td>HOL blocking. utilization 많아야 58.6% <span class="src">(53)</span></td><td>output별 queue와 arbiter(Parallel Iterated Matching) <span class="src">(54)</span></td></tr>
+  <tr><td><a href="#s8-11">Output</a></td><td>trunk보다 훨씬 빨라야 함 <span class="src">(55)</span></td><td>buffer의 속도</td><td>knockout principle <span class="src">(55)</span></td></tr>
+  <tr><td><a href="#s8-11">Shared memory</a></td><td>multiported memory의 읽고 쓰는 시간 <span class="src">(56)</span></td><td>큰 switch로 안 커짐 <span class="src">(56)</span></td><td>넓게 읽고 쓰기(Datapath) <span class="src">(57)</span></td></tr>
+  <tr><td><a href="#s8-11">Fabric 안</a></td><td>fan-in만큼만 <span class="src">(58)</span></td><td>비쌈, scheduling이 어려움 <span class="src">(58)</span></td><td>하드웨어 backpressure <span class="src">(58)</span></td></tr>
+  <tr><td><a href="#s8-11">Hybrid</a></td><td></td><td>분석과 관리가 어려움 <span class="src">(59)</span></td><td>그래도 실제로는 흔함 <span class="src">(59)</span></td></tr>
+</table>
+
+<h2 id="summary"><span class="num">✔</span>핵심 정리 · 셀프 퀴즈</h2>
+<div class="key">
+  <b class="t">8장을 한 문단으로</b>
+  switch는 input에 들어온 것을 맞는 output으로 옮깁니다. <b>circuit switch</b>는 주소가 없는 sample을 frame 안의 <b>자리</b>로 가립니다. 자리를 바꾸는 TSI는 memory 속도에, 길을 따로 내는 crossbar는 N²에 막혀서 둘을 엮습니다(TST). <b>packet switch</b>는 header를 읽어 그 자리에서 output을 찾고(VCI는 표, datagram은 longest prefix match), fabric으로 옮기고, 부딪힌 것을 buffer에 둡니다. 세 세대는 bottleneck이 <b>CPU → bus → output</b>으로 옮겨 간 길입니다. fabric은 bit 하나로 갈림을 정하는 부품을 엮어 스스로 길을 찾게 하고(Banyan), 부딪힘은 미리 정렬해서 피합니다(Batcher-Banyan). buffer를 input에 두면 <b>HOL blocking</b>이, output에 두면 <b>N배 빠른 buffer</b>가 값입니다.
+</div>
+
+<details class="quiz"><summary>Q1. 2 × 2 분류 표에서 "circuit이면서 connectionless"인 칸이 비는 까닭은?</summary>
+sample에는 header가 없어서 목적지를 frame 안의 자리로 가려야 합니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=4">슬라이드 4</a>, <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=9">슬라이드 9</a>). 자리와 output의 약속은 미리 맺어야 하므로 connection이 꼭 필요합니다(이유의 풀이는 이 노트의 것).</details>
+<details class="quiz"><summary>Q2. multiplexor와 demultiplexor에 주소 정보가 필요 없는 까닭은?</summary>
+양쪽이 같은 순서(round robin)로 같은 박자에 돌기 때문입니다. 몇 번째 sample인지가 곧 어느 line인지를 말해 줍니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=10">슬라이드 10</a>–<a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=11">슬라이드 11</a>. 답은 이 노트의 풀이).</details>
+<details class="quiz"><summary>Q3. circuit 12만 개의 TSI에서 연산 하나에 약 0.5 ns가 나오는 계산은?</summary>
+frame은 125 µs마다 옵니다. 그 안에 12만 개를 한 번씩 쓰고 읽어야 하므로 125 µs / 120,000 ≈ 1.04 ns에 읽기와 쓰기가 들어가야 합니다. 하나에 약 0.5 ns입니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=16">슬라이드 16</a>. 나눗셈은 이 노트의 풀이).</details>
+<details class="quiz"><summary>Q4. 주소 128.32.1.20이고 표에 (128.32.*, 3), (128.32.1.*, 4), (128.32.1.20, 2)가 있으면 어느 port인가?</summary>
+<b>port 2</b>입니다. 셋 다 맞지만 가장 길게 맞는 것을 고릅니다(longest prefix match, <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=26">슬라이드 26</a>).</details>
+<details class="quiz"><summary>Q5. 슬라이드 33의 1세대 router에서 packet 하나에 드는 시간과 속도는?</summary>
+처리 1.504 µs + 복사 16.26 µs + interrupt 10 µs = <b>27.764 µs</b>. 500 byte(4000 bit)를 그 시간에 옮기므로 약 <b>144.1 Mbps</b>입니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=33">슬라이드 33</a>). 시간의 대부분이 복사입니다.</details>
+<details class="quiz"><summary>Q6. Banyan이 self-routing이라는 것은 무슨 뜻이고, 약점은?</summary>
+부품이 packet의 목적지 bit 하나만 보고 0이면 위, 1이면 아래로 보냅니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=42">슬라이드 42</a>). 한가운데에서 길을 계산해 줄 필요가 없습니다. 약점은 두 packet이 같은 output을 원하면 막힌다는 것입니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=44">슬라이드 44</a>).</details>
+<details class="quiz"><summary>Q7. Batcher-Banyan에서 banyan 앞에 놓는 세 network와 그 일은?</summary>
+<b>sort</b>(output 순서로 정렬), <b>trap</b>(같은 output을 향한 중복을 걸러 냄), <b>shuffle</b>(벌려 놓음)입니다. 이렇게 넣으면 internal blocking이 없습니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=46">슬라이드 46</a>, <a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=49">슬라이드 49</a>).</details>
+<details class="quiz"><summary>Q8. head-of-line blocking이란? 어떻게 고치나?</summary>
+input queue의 맨 앞 packet이 막혀 있으면, 뒤의 packet이 비어 있는 output으로 갈 수 있어도 나가지 못하는 것입니다. utilization이 많아야 58.6%입니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=53">슬라이드 53</a>). input마다 output별 queue를 두고 arbiter가 짝을 지어 줍니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=54">슬라이드 54</a>).</details>
+<details class="quiz"><summary>Q9. knockout principle은 무엇에 기대고 무엇을 내주나?</summary>
+input N개가 모두 같은 output으로 가는 packet을 가질 일은 드물다는 데 기댑니다. 넘치는 packet은 버리되 loss를 input들에 고르게 나눕니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/switching/switching.pdf#page=55">슬라이드 55</a>). output buffer를 N배 빠르게 만들지 않아도 되는 대신 드문 loss를 받아들입니다.</details>
+
+<div class="pager">
+  <a href="ch07-multiple-access.html">← 7장 Multiple Access</a>
+  <a href="ch11-routing.html">11장 Routing →</a>
+</div>
+</main>
+</div>
+</body>
+</html>
