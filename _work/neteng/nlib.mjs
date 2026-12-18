@@ -31,7 +31,7 @@ export const SK = 'https://ocw.mit.edu/courses/res-6-004-principles-of-computer-
 export const skp = (p, label) => `<a href="${SK}#page=${p + 32}">${label || '교재 p.7–' + p}</a>`;
 export const video = (o) => `<div class="block video"><span class="tag">🎬 강의로 보기 — ${o.t}</span>
 <ul class="lec">
-${(o.k || []).map(([sec, title, ids, one]) => `  <li><span class="who">Kurose ${sec}</span><b>${title}</b> · ${ids.map((id, i) => `<a href="https://youtu.be/${id}" target="_blank" rel="noopener">영상${ids.length > 1 ? ' ' + (i + 1) : ''}</a>`).join(' · ')} · <a href="${KS(sec)}" target="_blank" rel="noopener">슬라이드</a><br>${one}</li>`).join('\n')}
+${(o.k || []).map(([sec, title, ids, one]) => `  <li><span class="who">Kurose ${sec}</span><b>${title}</b> · ${ids.length ? ids.map((id, i) => `<a href="https://youtu.be/${id}" target="_blank" rel="noopener">영상${ids.length > 1 ? ' ' + (i + 1) : ''}</a>`).join(' · ') : '영상 없음'} · <a href="${KS(sec)}" target="_blank" rel="noopener">슬라이드</a><br>${one}</li>`).join('\n')}
 ${(o.m || []).map(([lec, title, id, sec, p, one]) => `  <li><span class="who">MIT 6.033 ${lec}강</span><b>${title}</b> · <a href="https://youtu.be/${id}" target="_blank" rel="noopener">영상</a>${sec ? ` · 읽을거리 ${skp(p, '교재 ' + sec)}` : ''}<br>${one}</li>`).join('\n')}
 </ul>
 ${o.h || ''}

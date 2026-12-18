@@ -95,7 +95,7 @@ ${q('Q10. RED가 early random drop에서 고친 세 가지는?', `① 재는 값
 
 <div class="pager">
   <a href="ch08-switching.html">← 8장 Switching</a>
-  <a href="ch11-routing.html">11장 Routing →</a>
+  <a href="ch10-naming-addressing.html">10장 Naming and Addressing →</a>
 </div>
 </main>
 </div>

@@ -247,7 +247,7 @@ bash _work/mobile.sh radio/ch03-rrc.html light 7000   # 390px 폭 화면을 2배
 | 🔐 LTE Security | `study/security/` | LTE Security 2nd ed. (참고 D와 같은 책) | 청록 | **16장 모두 완료** (2026-12-17, 20절) |
 | 🌙 Idle Mode | `study/idle/` | TS 36.304 원문 (14절) | 보라 | **10단원 완료** |
 | 🛰️ NTN | `study/ntn/` | TS 38.300 §16.14 + TR 38.821/38.811 (15절) | 자주 | 목차만 있음 |
-| 🧭 네트워크 공학 | `study/neteng/` | Keshav, An Engineering Approach to Computer Networking 슬라이드 (16장) | 갈색 | 6장, 7장, 8장, 9장, 11장 완료 (5 / 16) |
+| 🧭 네트워크 공학 | `study/neteng/` | Keshav, An Engineering Approach to Computer Networking 슬라이드 (16장) | 갈색 | 6장, 7장, 8장, 9장, 10장, 11장 완료 (6 / 16) |
 
 트랙 순서(사용자 지정): 무선 프로토콜 → Idle Mode → LTE Security → NTN → 네트워크 공학. 홈 카드와 맨 위 이동 줄 모두 이 순서입니다.
 
@@ -322,6 +322,7 @@ bash _work/mobile.sh radio/ch03-rrc.html light 7000   # 390px 폭 화면을 2배
 - 진행(2026-12-18): **11장 Routing 완료** (`study/neteng/ch11-routing.html`, 13절, 비유 = 도로와 이정표). 이 장부터 🎬 블록(아래 §17.1)과 ⚖️ 블록이 들어갑니다. 사용자가 정한 순서: 11장 → Part 2 나머지(8, 9, 10, 12, 13, 14, 15, 16) → Part 1(1–5). 6장, 7장에도 🎬 블록을 보탤 예정입니다. 장마다 끝나면 push합니다.
 - 진행(2026-12-18): **8장 Switching 완료** (`study/neteng/ch08-switching.html`, 12절, 비유 = 택배 분류 센터, 원본 `_work/neteng/ch08*.mjs`). Kurose 4.2절(router 안쪽)과 거의 겹치는 장입니다. 다음은 9장 Scheduling.
 - 진행(2026-12-18): **9장 Scheduling 완료** (`study/neteng/ch09-scheduling.html`, 12절, 비유 = 은행 창구, 원본 `_work/neteng/ch09*.mjs`). Kurose 4.2절 뒤쪽(scheduling, buffer management)과 MIT 교재 7.5.8, 7.6절을 썼습니다. WFQ의 안쪽 계산(9.7, 9.8절)과 rate-controlled(9.10절)는 맞는 강의가 없어 `novideo()`입니다. PDF 글자에서 ρ, σ가 D, F로 나오니 식은 그림(img044)으로 확인합니다. 다음은 10장 Naming and Addressing.
+- 진행(2026-12-18): **10장 Naming and Addressing 완료** (`study/neteng/ch10-naming-addressing.html`, 8절, 비유 = 우편과 주소, 원본 `_work/neteng/ch10*.mjs`). Kurose 2.4(DNS), 4.3(addressing, DHCP, IPv6), 6.4(ARP, 영상 없음 → `video()`의 ids를 빈 배열로)와 MIT 교재 7.4.3, 7.8.4절을 썼습니다. MIT 4강, 14강의 읽을거리(교재 Part I)는 없어서 쓰지 않았습니다. 진행 표시는 `node _work/neteng/mark-done.mjs`로 한 번에 고칩니다. 다음은 12장 Error Control.
 
 ### 17.1 🎬 "강의로 보기" 블록 (사용자 지시, 2026-12-18)
 

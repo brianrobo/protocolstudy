@@ -89,7 +89,7 @@ ${q('Q7. core-based tree가 DVMRP보다 나은 점과 못한 점은? PIM은 무�
 ${q('Q8. mobile IP에서 들어오는 packet과 나가는 packet의 길은 어떻게 다른가?', `들어오는 packet은 home address agent를 거쳐 <b>tunnel</b>로 care-of agent에 갑니다. 나가는 packet은 home을 <b>거치지 않습니다</b>(${sd(100)}). 그래서 등록이 진짜인지 확인할 공통의 비밀이 필요합니다(${sd(101)}).`)}
 
 <div class="pager">
-  <a href="ch08-switching.html">← 8장 Switching</a>
+  <a href="ch10-naming-addressing.html">← 10장 Naming and Addressing</a>
   <a href="index.html">12장 Error Control (예정) →</a>
 </div>
 </main>
