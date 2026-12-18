@@ -102,7 +102,7 @@ ${q('Q14. metaproblem은 무엇이고, macroscopic QoS의 세 regime은?', `user
 
 <div class="pager">
   <a href="ch13-flow-control.html">← 13장 Flow Control</a>
-  <a href="index.html">15장 Common Protocols (예정) →</a>
+  <a href="ch15-common-protocols.html">15장 Common Protocols →</a>
 </div>
 </main>
 </div>
