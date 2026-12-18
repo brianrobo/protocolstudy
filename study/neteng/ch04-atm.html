@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ch.4 ATM Networks — 네트워크 공학 학습 노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav class="toc">
+  <a class="home" href="index.html">← 네트워크 공학 목차</a>
+  <ol>
+    <li><a href="#s4-1">4.1 왜 ATM인가</a></li>
+    <li><a href="#s4-2">4.2 다섯 개념과 현재 위치</a></li>
+    <li><a href="#s4-3">4.3 Virtual circuit ① 번호 하나</a></li>
+    <li><a href="#s4-4">4.4 Virtual circuit ② Translation table</a></li>
+    <li><a href="#s4-5">4.5 Virtual circuit ③ 성질과 setup</a></li>
+    <li><a href="#s4-6">4.6 Fixed-size packet</a></li>
+    <li><a href="#s4-7">4.7 Small packet size</a></li>
+    <li><a href="#s4-8">4.8 Statistical multiplexing</a></li>
+    <li><a href="#s4-9">4.9 Integrated service와 Challenges</a></li>
+    <li><a href="#map">＋ 세 network 한눈에 비교</a></li>
+    <li><a href="#summary">핵심 정리 · 셀프 퀴즈</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="chapter-head">
+  <div class="kicker">CHAPTER 4 · 슬라이드 17장</div>
+  <h1>ATM Networks — 약속하는 Packet Network</h1>
+  <p>세 network 가운데 셋째입니다. 전화망은 약속을 지키지만 한 가지 service뿐이고 비쌉니다. Internet은 싸고 무엇이든 나르지만 약속하지 않습니다. ATM은 그 사이에서 <b>여러 가지 약속을 알맞은 값에</b> 주려 했습니다. 그러려고 다섯 개념을 함께 씁니다. 주소 대신 번호를 싣는 <b>virtual circuit</b>, 모두 같은 크기의 <b>cell</b>, 그 cell을 <b>작게</b>(48 + 5 byte), 선을 나눠 쓰는 <b>statistical multiplexing</b>, 그리고 voice, video, data를 한 network에 싣는 <b>integrated service</b>. 슬라이드 스스로 "end-to-end ATM은 끝내 못 볼 수도 있다"고 적습니다. 그래도 한 장을 쓰는 까닭은 이 생각들이 뒤의 장들(switching, scheduling, traffic management)의 바탕이기 때문입니다. 이 장의 비유는 <b>종합병원</b>입니다.</p>
+  <div class="legend">
+    <span class="l-book">📖 슬라이드 내용</span>
+    <span class="l-why">🤔 왜 이렇게 만들었을까</span>
+    <span class="l-trade">⚖️ 무엇이 모자라서 무엇을 내줬나</span>
+    <span class="l-analogy">🏥 일상 비유</span>
+    <span class="l-video">🎬 강의로 보기</span>
+    <span class="l-ref">📚 LTE에서는 이렇게 쓰였다</span>
+  </div>
+</header>
+
+<div class="block spec"><span class="tag">📜 이 장에서 쓰는 자료</span>
+<table>
+  <tr><th>자료</th><th>내용</th><th>역할</th></tr>
+  <tr><td><a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf">Keshav 슬라이드 4장</a></td><td>ATM Networks, 17장</td><td>이 장의 <b>교재</b>입니다. "슬라이드 N"은 이 PDF의 N쪽입니다.</td></tr>
+  <tr><td>Kurose 강의 <a href="https://gaia.cs.umass.edu/kurose_ross/videos/1/" target="_blank" rel="noopener">1장</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/4/" target="_blank" rel="noopener">4장</a></td><td>1.3(circuit switching과 packet switching의 견줌), 4.1(network-layer service model 표, best-effort의 돌아봄), 4.2(switch 안의 fixed length cell)</td><td>🎬 블록의 첫째 자료입니다. 이 노트는 <b>강의 슬라이드를 읽고</b> 적었습니다.</td></tr>
+  <tr><td><a href="https://www.youtube.com/playlist?list=PL6535748F59DCA484" target="_blank" rel="noopener">MIT 6.033 (2005년 봄)</a></td><td>9강 Introduction to Networks, 12강 End-to-end Layer</td><td>🎬 블록의 둘째 자료입니다(CC BY-NC-SA).</td></tr>
+  <tr><td><a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf" target="_blank" rel="noopener">Saltzer · Kaashoek 교재 7장</a></td><td>7.1.1절(isochronous와 asynchronous, connection, packet voice), 7.1.2절(queuing delay), 7.1.3절(best-effort network), 7.5.4절(segment로 나누고 다시 붙이기)</td><td>6.033의 읽을거리입니다(CC BY-NC-SA). MIT 쪽 설명은 <b>이 교재를 읽고</b> 적었습니다.</td></tr>
+  <tr><td><a href="ch06-system-design.html">🧭 6장 System Design</a></td><td>맞바꿈의 기법들</td><td>⚖️ 블록이 기대는 곳입니다.</td></tr>
+</table>
+<p class="src">Keshav 책의 본문은 폴더에 없습니다. 슬라이드는 1997년의 것이라 ATM이 아직 "될 수도 있는" 기술로 적혀 있습니다. 그 뒤의 일은 Kurose의 2020년 강의 슬라이드에 적힌 만큼만 🎬 블록에 옮겼습니다. 슬라이드의 "(why?)" 두 곳(4.4절, 4.5절)에는 답이 없어 <b>이 노트의 풀이</b>로 적었고, 숫자의 셈(4.6절–4.8절)은 <b>이 노트의 계산</b>입니다. 그림이 있는 슬라이드 가운데 8의 그림만 내려받아 봤습니다(작은 글자는 읽지 못함). 6, 13 등의 그림은 원본 서버가 응답하지 않아 보지 못했습니다. 두 강의 모두 ATM을 따로 가르치지 않아 4.2절과 4.4절에는 맞는 강의가 없습니다. <b>강의 영상은 보지 못했습니다.</b> 🎬 블록의 설명은 강의 슬라이드와 교재에 적힌 것만 옮겼습니다.</p>
+</div>
+
+<!-- ============================ 4.1 ============================ -->
+<h2 id="s4-1"><span class="num">4.1</span>왜 ATM인가 — 두 network 사이의 빈자리</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=2">슬라이드 2–3</a></span>
+<p><b>Why ATM networks? (슬라이드 2).</b> 정보의 종류가 다르면 network에 바라는 <b>quality of service</b>가 다릅니다(예: stock quote 대 USENET).</p>
+<ul>
+  <li><b>telephone network</b>는 quality of service를 <b>하나만</b> 줍니다. 게다가 비쌉니다.</li>
+  <li><b>Internet</b>은 quality of service를 <b>주지 않습니다</b>. 그러나 flexible하고 쌉니다.</li>
+  <li><b>ATM network</b>는 <b>여러 가지 service quality를 알맞은 값에</b> 주려는 것입니다. telephone network와 Internet을 둘 다 <b>subsume</b>(품어 대신)할 수도 있습니다.</li>
+</ul>
+<p><b>Design goals (슬라이드 3).</b> end-to-end quality of service를 줄 것, high bandwidth, scalability, manageability, cost-effective.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 둘을 이으면 되지 않나</span>
+<p class="q">Q. 전화망은 약속을 지키고 Internet은 쌉니다. 전화는 전화망으로, data는 Internet으로 보내면 됩니다. 왜 셋째 network를 새로 만들려 했을까?</p>
+<p><b>세상의 traffic이 둘로 갈리지 않기 때문입니다.</b> 슬라이드의 예가 그것입니다. stock quote는 몇 byte뿐이지만 늦으면 값이 없습니다. USENET의 글은 크지만 한 시간 늦어도 됩니다. 영상 회의는 크고 늦으면 안 됩니다. 2장의 전화망은 64 kbps의 고른 흐름 하나에 맞춰져 있어서 영상을 실으려면 circuit을 여러 개 묶어야 하고, 말이 없는 동안에도 값을 냅니다. 3장의 Internet은 무엇이든 실어 주지만 언제 닿을지 말하지 않습니다. 둘 사이에 "<b>바라는 만큼만 약속받고 그만큼만 값을 내는</b>" 자리가 비어 있었습니다.</p>
+<p>network를 둘 두는 값도 있습니다. 선을 두 번 깔고, 장비를 두 벌 사고, 사람을 두 무리 둡니다. 하나로 모으면 1.2절에서 본 대로 무엇이든 bit로 담기니 같은 선에 함께 실을 수 있습니다. 4.9절의 integrated service입니다.</p>
+<p>design goal 다섯은 서로 당깁니다. end-to-end QoS는 switch마다 무언가를 기억해야 얻어지고(4.5절), 그것은 scalability와 manageability를 누릅니다. high bandwidth는 switch가 단순해야 얻어지고(4.6절), cost-effective는 자원을 나눠 써야 얻어집니다(4.8절). 이 장의 다섯 개념은 이 당김을 푸는 다섯 가지 고름입니다(여기까지는 <b>이 노트의 풀이</b>입니다).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 220" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">약속과 값의 자리</text>
+<rect x="40" y="60" width="190" height="70" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="135" y="91" text-anchor="middle" font-weight="700" font-size="12" fill="#7a4bb5">telephone network</text><text x="135" y="108" text-anchor="middle" font-size="12" fill="#23272e">QoS 하나 · 비쌈</text>
+<rect x="530" y="60" width="190" height="70" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="625" y="91" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">Internet</text><text x="625" y="108" text-anchor="middle" font-size="12" fill="#23272e">QoS 없음 · 쌈</text>
+<g><animate attributeName="opacity" dur="5s" repeatCount="indefinite" values="0.25;1;1;0.25" keyTimes="0;0.3;0.8;1"/><rect x="285" y="60" width="190" height="70" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="380" y="91" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">ATM</text><text x="380" y="108" text-anchor="middle" font-size="12" fill="#23272e">여러 QoS · 알맞은 값</text></g>
+<line x1="232" y1="95" x2="282" y2="95" stroke="#5f6670" stroke-width="2"/><polygon points="282,95 273.9,91.1 273.9,98.9" fill="#5f6670"/>
+<line x1="528" y1="95" x2="478" y2="95" stroke="#5f6670" stroke-width="2"/><polygon points="478,95 486.1,98.9 486.1,91.1" fill="#5f6670"/>
+<text x="380" y="160" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">가운데의 빈자리를 채우고, 양쪽을 품으려 했습니다 (subsume)</text>
+<text x="380" y="204" text-anchor="middle" font-size="11" fill="#5f6670">세 network의 평은 슬라이드 2의 것입니다</text>
+</svg>
+<figcaption>움직이는 그림: 가운데 상자가 켜졌다 꺼집니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>"stock quote 대 USENET"에서 둘이 바라는 것을 delay, loss, bandwidth로 나눠 적어 보세요. 전화의 voice는 어디에 놓입니까?</li>
+  <li>design goal 다섯 가운데 둘을 골라, 하나를 올리면 다른 하나가 내려가는 까닭을 말해 보세요.</li>
+</ul>
+<p class="basis"><b>근거</b>: 세 network의 평은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=2">슬라이드 2</a>에, design goal 다섯은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=3">슬라이드 3</a>에 있습니다. 빈자리라는 읽기, 두 network를 두는 값, goal끼리의 당김은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🏥 일상 비유 — 동네 의원과 응급실 사이, 종합병원</span>
+<p>동네에 두 곳이 있습니다. <b>주치의 왕진</b>은 의사 한 명이 한 집을 맡아 언제든 옵니다. 좋지만 비쌉니다. <b>무료 진료소</b>는 누구나 가지만 줄이 얼마나 걸릴지 모릅니다. 감기 환자와 급한 환자가 같은 줄에 섭니다. 그래서 <b>종합병원</b>을 짓기로 합니다. 접수할 때 무엇이 필요한지 묻고, 그에 맞는 줄과 의사를 잡아 줍니다. 한 건물에서 급한 사람과 덜 급한 사람을 다르게 대합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 120" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="110" y="30" width="150" height="44" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="185" y="48" text-anchor="middle" font-weight="700" font-size="11.5" fill="#7a4bb5">왕진</text><text x="185" y="65" text-anchor="middle" font-size="11.5" fill="#23272e">확실 · 비쌈</text>
+<rect x="500" y="30" width="150" height="44" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="575" y="48" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">무료 진료소</text><text x="575" y="65" text-anchor="middle" font-size="11.5" fill="#23272e">쌈 · 모름</text>
+<g><animate attributeName="opacity" dur="5s" repeatCount="indefinite" values="0.3;1;1;0.3" keyTimes="0;0.3;0.8;1"/><rect x="305" y="30" width="150" height="44" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="380" y="48" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">종합병원</text><text x="380" y="65" text-anchor="middle" font-size="11.5" fill="#23272e">필요에 맞게</text></g>
+<text x="380" y="104" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">접수에서 묻고 맞는 대우를 정합니다</text>
+</svg>
+<figcaption>움직이는 그림: 가운데 병원이 켜집니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — 같은 표가 Kurose에도 있습니다</span>
+<ul class="lec">
+  <li><span class="who">Kurose 4.1</span><b>Network Layer Overview</b> · <a href="https://youtu.be/olbr3WZwrdU" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/4/" target="_blank" rel="noopener">슬라이드</a><br>"Network-layer service model"이라는 표에서 네 가지를 견줍니다. Internet의 <b>best effort</b>는 bandwidth, loss, order, timing 어느 것도 보장하지 않습니다. <b>ATM Constant Bit Rate</b>는 일정한 rate를 주고 넷을 모두 보장합니다. <b>ATM Available Bit Rate</b>는 최소 rate를 보장하고 순서를 지킵니다. 그 옆에 Internet의 Intserv와 Diffserv가 놓입니다. 다음 장의 제목은 "<b>Reflections on best-effort service</b>"입니다.</li>
+  <li><span class="who">Kurose 1.3</span><b>The Network Core</b> · <a href="https://youtu.be/f1nUcCdQJ8Y" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/1/" target="_blank" rel="noopener">슬라이드</a><br>circuit switching과 packet switching을 견준 끝에 묻습니다. "packet switching이 slam dunk winner인가?" 그리고 "packet switching으로 circuit 같은 behavior를 주려면?"에 "<b>It's complicated</b>"라고 답합니다.</li>
+
+</ul>
+<p><b>Keshav의 슬라이드 2가 Kurose에서는 표 한 장입니다.</b> "전화망은 하나, Internet은 없음, ATM은 여럿"이라는 세 줄이 Kurose의 표에서는 열로 놓입니다. ATM이 한 network 안에 CBR과 ABR이라는 서로 다른 약속을 둔 것이 "range of service qualities"의 실제 꼴입니다.</p>
+<p>다른 점은 <b>끝을 아는가</b>입니다. Keshav(1997)는 ATM이 둘을 품을 "수도 있다"고 적었습니다. Kurose(2020)는 표 바로 뒤에서 best-effort가 이긴 까닭을 적습니다. mechanism이 단순해서 널리 깔렸고, bandwidth를 넉넉히 깔면 실시간 application도 "대부분의 시간에 충분히 좋고", 사용자 가까이에 놓인 datacenter와 content distribution network가 돕고, elastic한 service의 congestion control이 돕습니다. 마지막 줄은 "best-effort service model의 성공에 반박하기 어렵다"입니다. Keshav의 빈자리는 새 network가 아니라 <b>넉넉한 bandwidth</b>로 메워진 셈입니다(이 한 줄은 이 노트의 풀이).</p>
+<p>MIT 6.033 교재 7장은 ATM을 이름으로 다루지 않습니다. 같은 긴장은 7.1.1절의 isochronous와 asynchronous의 견줌으로 나옵니다(4.3절의 🎬).</p>
+<p class="basis"><b>근거</b>: Kurose 강의 슬라이드 4.1의 "Network-layer service model" 표와 "Reflections on best-effort service" 장, 1.3의 "Packet switching versus circuit switching" 장을 읽고 적었습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>두 network를 따로 본 장. <a class="xlink to-neteng" href="ch02-telephone.html#s2-1">🧭 2.1절</a> · <a class="xlink to-neteng" href="ch03-internet.html#s3-8">🧭 3.8절 Endpoint control</a></li>
+  <li>service를 guaranteed와 best effort로 나누는 것. <a class="xlink to-neteng" href="ch14-traffic-management.html#s14-5">🧭 14.5절 Traffic Class</a> · <a class="xlink to-neteng" href="ch14-traffic-management.html#s14-6">🧭 14.6절 ATM Forum과 IETF의 나눔</a></li>
+  <li>LTE도 한 망에서 traffic마다 다른 대우를 합니다. 그 얼개는 여기에서 봅니다(ATM과 견준 것은 이 노트의 풀이). <a class="xlink to-radio" href="../radio/ch01-introduction.html#s1-5">📡 무선 1.5절 LTE 구조 개요</a></li>
+</ul>
+</div>
+
+<!-- ============================ 4.2 ============================ -->
+<h2 id="s4-2"><span class="num">4.2</span>다섯 개념, 그리고 어디까지 왔나</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=4">슬라이드 4–5</a></span>
+<p><b>How far along are we? (슬라이드 4).</b></p>
+<ul>
+  <li>basic architecture는 정해졌습니다.</li>
+  <li>그러나 늦어지는 바람에 <b>desktop을 IP에 내줬습니다</b>.</li>
+  <li>traffic specification, multicast, fault tolerance에는 경험이 거의 없습니다.</li>
+  <li><b>end-to-end ATM은 끝내 못 볼 수도 있습니다</b>. 그러나 그 생각은 next-generation Internet의 설계에 계속 큰 영향을 줍니다. <b>Internet technology + ATM philosophy</b>.</li>
+  <li>표준 단체가 둘입니다. ATM Forum과 ITU-T(International Telecommunications Union-Telecommunications Standardization Sector).</li>
+</ul>
+<p><b>Concepts (슬라이드 5).</b> ① virtual circuits ② fixed-size packets (cells) ③ small packet size ④ statistical multiplexing ⑤ integrated services. <b>함께</b> 쓰면 여러 종류의 traffic을 end-to-end quality of service와 함께 나를 수 있습니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 못 볼지도 모르는 것을 왜 배우나</span>
+<p class="q">Q. 슬라이드는 스스로 "end-to-end ATM은 끝내 못 볼 수도 있다"고 적습니다. 그런 기술에 왜 한 장을 썼을까?</p>
+<p><b>기술과 생각을 갈라 보기 때문입니다.</b> 슬라이드의 한 줄 "Internet technology + ATM philosophy"가 답입니다. 53 byte의 cell이라는 <b>기술</b>은 사라질 수 있어도, 다섯 개념이라는 <b>생각</b>은 남습니다. 이 책의 뒤쪽이 그 증거입니다. VCI로 찾는 switch(8.5절), guaranteed service의 scheduling(9장), traffic descriptor와 admission control(13장, 14장)은 모두 "약속하는 packet network"라는 ATM의 물음에서 나온 것입니다(이 이음은 이 노트의 풀이).</p>
+<p>다섯 개념은 따로 놀지 않습니다. 슬라이드는 "<b>together</b>"라고 적었습니다. 어느 하나를 빼면 무엇이 무너지는지 보면 까닭이 보입니다.</p>
+<ul>
+  <li>virtual circuit이 없으면 switch가 flow를 가려낼 수 없어 약속할 곳이 없습니다(3.9절에서 Internet이 겪은 것).</li>
+  <li>fixed-size와 small이 없으면 큰 packet 하나가 voice의 작은 sample을 오래 막습니다.</li>
+  <li>statistical multiplexing이 없으면 전화망처럼 비쌉니다.</li>
+  <li>integrated service가 없으면 굳이 새 network를 만들 까닭이 없습니다.</li>
+</ul>
+<p>"desktop을 IP에 내줬다"는 줄은 6장의 교훈과 닿습니다. 더 좋은 설계가 늦으면, 덜 좋지만 먼저 깔린 것이 이깁니다. 깔린 것 위에 application이 쌓이고, 그러면 바꾸는 값이 커집니다(이 문단은 이 노트의 풀이).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 230" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">다섯이 함께여야 하는 까닭</text>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1" keyTimes="0;0.08;0.14;1"/><rect x="24" y="50" width="130" height="40" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="89" y="74.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">① virtual circuit</text><line x1="89" y1="90" x2="380" y2="138" stroke="#5f6670" stroke-width="1.5"/></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1" keyTimes="0;0.22000000000000003;0.28;1"/><rect x="170" y="50" width="130" height="40" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="235" y="74.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">② fixed-size</text><line x1="235" y1="90" x2="380" y2="138" stroke="#5f6670" stroke-width="1.5"/></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1" keyTimes="0;0.36000000000000004;0.42000000000000004;1"/><rect x="316" y="50" width="130" height="40" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="381" y="74.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c27a12">③ small</text><line x1="381" y1="90" x2="380" y2="138" stroke="#5f6670" stroke-width="1.5"/></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1" keyTimes="0;0.5;0.56;1"/><rect x="462" y="50" width="130" height="40" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="527" y="74.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#7a4bb5">④ stat. mux</text><line x1="527" y1="90" x2="380" y2="138" stroke="#5f6670" stroke-width="1.5"/></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1" keyTimes="0;0.64;0.7000000000000001;1"/><rect x="608" y="50" width="130" height="40" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="673" y="74.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">⑤ integrated</text><line x1="673" y1="90" x2="380" y2="138" stroke="#5f6670" stroke-width="1.5"/></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1" keyTimes="0;0.78;0.86;1"/><rect x="230" y="140" width="300" height="40" rx="8" fill="undefined" stroke="#23272e"/><text x="380" y="164.5" text-anchor="middle" font-weight="700" font-size="12.5" fill="#23272e">여러 traffic + end-to-end QoS</text></g>
+<text x="380" y="214" text-anchor="middle" font-size="11" fill="#5f6670">다섯 개념과 "together"는 슬라이드 5의 것입니다</text>
+</svg>
+<figcaption>움직이는 그림: 다섯 상자가 차례로 켜진 뒤 아래 상자가 켜집니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>다섯 가운데 Internet이 이미 가진 것은 무엇이고 전화망이 이미 가진 것은 무엇입니까?</li>
+  <li>"늦어서 desktop을 내줬다"와 닮은 예를 다른 기술에서 하나 찾아보세요. 무엇이 먼저 깔렸습니까?</li>
+</ul>
+<p class="basis"><b>근거</b>: 진행 상황과 두 표준 단체는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=4">슬라이드 4</a>에, 다섯 개념은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=5">슬라이드 5</a>에 있습니다. 하나씩 빼 보는 풀이, 뒤쪽 장과의 이음, 먼저 깔린 것이 이긴다는 읽기는 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🏥 일상 비유 — 설계도는 남는다</span>
+<p>새 종합병원은 짓는 데 오래 걸렸습니다. 그 사이 동네 사람들은 무료 진료소에 익숙해졌고, 진료소는 점점 커졌습니다. 병원은 동네마다 들어서지 못했습니다. 그런데 진료소가 커지면서 병원의 방식을 하나씩 들여옵니다. <b>접수 번호표</b>, <b>급한 환자 먼저</b>, <b>예약</b>. 건물은 진료소인데 운영은 병원을 닮아 갑니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 110" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="120" y="26" width="200" height="44" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="220" y="44" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">종합병원의 방식</text><text x="220" y="61" text-anchor="middle" font-size="11.5" fill="#23272e">번호표 · 예약 · 급한 순</text>
+<rect x="440" y="26" width="200" height="44" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="540" y="52.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">커진 진료소</text>
+<g><animate attributeName="opacity" dur="3s" repeatCount="indefinite" values="0.2;1;0.2" keyTimes="0;0.5;1"/><line x1="324" y1="48" x2="436" y2="48" stroke="#2e8b57" stroke-width="2"/><polygon points="436,48 427.9,44.1 427.9,51.9" fill="#2e8b57"/></g>
+<text x="380" y="96" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">건물이 아니라 방식이 옮겨 갑니다</text>
+</svg>
+<figcaption>움직이는 그림: 화살표가 깜박입니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기</span>
+<p>이 절의 내용(1997년의 ATM 진행 상황, 두 표준 단체)을 다루는 강의는 두 자료에서 찾지 못했습니다. Kurose 강의 슬라이드에서 ATM은 4.1의 service model 표(4.1절의 🎬)와 3.6의 한 줄에만 나옵니다. 3.6은 network-assisted congestion control의 예로 "TCP ECN, ATM, DECbit protocols"를 나란히 적습니다. router가 직접 알려 주는 방식의 조상으로 ATM을 든 것이고, "생각은 남았다"는 슬라이드 4의 말과 맞닿습니다(이 이음은 이 노트의 풀이). Kurose 6장의 차례에는 "link virtualization: MPLS"가 있지만 그 절의 슬라이드는 읽지 못했습니다. MIT 6.033 교재 7장에는 ATM network가 나오지 않습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>ATM의 생각이 쓰인 장들. <a class="xlink to-neteng" href="ch08-switching.html#s8-5">🧭 8.5절 어디로 보낼지 찾기</a> · <a class="xlink to-neteng" href="ch13-flow-control.html#s13-11">🧭 13.11절 ATM Forum EERC</a> · <a class="xlink to-neteng" href="ch14-traffic-management.html#s14-6">🧭 14.6절</a></li>
+  <li>router가 직접 알리는 방식. <a class="xlink to-neteng" href="ch13-flow-control.html#s13-8">🧭 13.8절 DECbit</a></li>
+</ul>
+</div>
+
+<!-- ============================ 4.3 ============================ -->
+<h2 id="s4-3"><span class="num">4.3</span>Virtual circuit ① — 주소 대신 번호 하나</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=6">슬라이드 6–7</a></span>
+<p><b>배경: STM (슬라이드 6).</b> telephone network는 <b>synchronous transmission mode</b>로 움직입니다. sample의 destination은 <b>어디에서, 언제 왔는가</b>로 정해집니다(예: shared leased link). STM의 문제는 둘입니다.</p>
+<ul>
+  <li>idle user가 bandwidth를 잡고 있습니다.</li>
+  <li>link를 정해진 cyclical schedule로 나누니 link capacity가 <b>quantize</b>됩니다. bandwidth를 "dial"할 수 없습니다.</li>
+</ul>
+<p><b>packet으로 넘기 (슬라이드 7).</b> STM은 쉽게 넘을 수 있습니다. <b>packet</b>을 쓰면 됩니다. metadata가 destination을 가리키니 schedule이 arbitrary해도 되고 bandwidth를 버리지 않습니다. packet을 쓰는 길은 둘입니다.</p>
+<table>
+  <tr><th>단위</th><th>앞에 붙는 것</th><th>슬라이드의 그림</th></tr>
+  <tr><td>sample</td><td>없음</td><td>Data</td></tr>
+  <tr><td><b>ATM cell</b></td><td><b>identifier</b>만 (VCI)</td><td>VCI + Data</td></tr>
+  <tr><td>datagram</td><td>destination address 전체</td><td>Addr. + Data</td></tr>
+</table>
+<p class="src"><b>이 노트의 풀이</b>: 슬라이드 6의 "shared leased link" 예에는 그림이 있을 것으로 보이지만 그림 파일을 내려받지 못해(원본 서버가 응답하지 않음) 보지 못했습니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — "dial할 수 없다"</span>
+<p class="q">Q. STM의 첫 문제(쉬는 사람이 자리를 잡고 있다)는 2장에서 봤습니다. 둘째 문제 "link capacity의 quantization"은 무슨 뜻일까? 그리고 packet으로 넘을 때 왜 주소 전체가 아니라 번호만 싣는 길을 골랐을까?</p>
+<p><b>STM에서는 bandwidth가 정해진 크기의 칸으로만 팔립니다.</b> link가 125 µs마다 한 바퀴 도는 schedule이면 한 칸은 64 kbps입니다(2.5절). 10 kbps만 필요해도 한 칸을 다 사야 하고, 100 kbps가 필요하면 두 칸(128 kbps)을 사야 합니다. 그 사이의 값은 없습니다. 수도꼭지가 아니라 양동이로만 파는 것입니다. 영상처럼 순간마다 필요한 양이 바뀌는 traffic에는 맞는 칸이 없습니다(64 kbps의 셈은 2.5절의 것이고, 이 예는 이 노트의 풀이).</p>
+<p>packet은 이 둘을 한 번에 풉니다. 갈 곳이 packet 안에 적혀 있으니 <b>자리가 뜻을 갖지 않습니다</b>. 보낼 것이 있을 때만 보내고(첫째 문제), 얼마를 보내든 그만큼만 link를 씁니다(둘째 문제). 3.4절에서 본 그대로입니다.</p>
+<p>남은 물음은 "갈 곳을 어떻게 적나"입니다. datagram은 주소 전체를 적습니다. ATM은 작은 번호 하나(<b>VCI</b>)만 적습니다. 까닭은 뒤의 두 고름에 있습니다. cell은 작아야 하고(4.7절), 작은 cell에 긴 주소를 실으면 header가 payload를 먹습니다. 그리고 QoS를 약속하려면 switch가 "이 cell이 어느 연결의 것인가"를 알아야 하는데, 번호가 바로 그 연결의 이름입니다. 주소는 <b>어디로</b>를 말하고 VCI는 <b>어느 연결</b>을 말합니다(이 문단은 이 노트의 풀이).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">무엇이 갈 곳을 말하나</text>
+<text x="40" y="72" font-weight="700" font-size="12" fill="#7a4bb5">sample</text>
+<rect x="330" y="54" width="200" height="28" rx="4" fill="#5f6670" fill-opacity="0.25" stroke="#5f6670"/>
+<text x="430" y="73" text-anchor="middle" font-size="11.5" fill="#23272e">Data</text>
+<text x="560" y="72" font-weight="700" font-size="11.5" fill="#7a4bb5">자리와 때가 말함</text>
+<text x="40" y="122" font-weight="700" font-size="12" fill="#2e8b57">ATM cell</text>
+<g><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.2;0.3;1"/><rect x="290" y="104" width="40" height="28" rx="4" fill="#2e8b57" fill-opacity="0.6" stroke="#2e8b57"/><text x="310" y="123" text-anchor="middle" font-weight="700" font-size="10.5" fill="#23272e">VCI</text></g>
+<rect x="330" y="104" width="200" height="28" rx="4" fill="#5f6670" fill-opacity="0.25" stroke="#5f6670"/>
+<text x="430" y="123" text-anchor="middle" font-size="11.5" fill="#23272e">Data</text>
+<text x="560" y="122" font-weight="700" font-size="11.5" fill="#2e8b57">작은 번호가 말함</text>
+<text x="40" y="172" font-weight="700" font-size="12" fill="#2f6fb3">datagram</text>
+<g><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.45;0.55;1"/><rect x="180" y="154" width="150" height="28" rx="4" fill="#2f6fb3" fill-opacity="0.6" stroke="#2f6fb3"/><text x="255" y="173" text-anchor="middle" font-weight="700" font-size="10.5" fill="#23272e">Addr.</text></g>
+<rect x="330" y="154" width="200" height="28" rx="4" fill="#5f6670" fill-opacity="0.25" stroke="#5f6670"/>
+<text x="430" y="173" text-anchor="middle" font-size="11.5" fill="#23272e">Data</text>
+<text x="560" y="172" font-weight="700" font-size="11.5" fill="#2f6fb3">주소 전체가 말함</text>
+<text x="380" y="232" text-anchor="middle" font-size="11" fill="#5f6670">세 줄은 슬라이드 7의 그림을 옮긴 것이고, 칸의 너비는 예시입니다</text>
+</svg>
+<figcaption>움직이는 그림: VCI 칸과 주소 칸이 차례로 나타납니다. 주소 칸이 훨씬 깁니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>T1 link(24칸)에서 500 kbps가 필요한 고객은 몇 칸을 사야 합니까? 버리는 것은 얼마입니까?</li>
+  <li>VCI가 "어느 연결"을 말한다면, 같은 두 host 사이에 연결이 둘 있을 때 datagram과 ATM은 각각 어떻게 가립니까?</li>
+</ul>
+<p class="basis"><b>근거</b>: STM과 두 문제는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=6">슬라이드 6</a>에, packet으로 넘는 것과 두 길, 세 줄의 그림은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=7">슬라이드 7</a>에 있습니다. 양동이의 예, VCI를 고른 두 까닭, "어디로"와 "어느 연결"의 견줌은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — header의 자리를 아끼고 switch의 기억을 내준다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>header의 bit</b>. cell이 작아서 긴 주소를 실으면 실을 것이 줄어듭니다</div>
+  <div class="spare"><b>남는 것</b>switch의 memory와 미리 일할 시간</div>
+  <div class="tech"><b>맞바꾼 방법</b>주소 전체 대신 작은 identifier(VCI)만 싣고, 그 번호가 무엇을 뜻하는지는 switch의 표에 미리 적어 둡니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-8">🧭 6.8절 Indirection</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b><b>미리 세워야 함(pre-establish)</b>. switch마다 연결의 state가 생기고, 첫 data 앞에 setup이 듭니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>packet마다 싣는 주소</span><div class="g"><i style="--from:80%;--to:15%"></i></div></div>
+  <div class="spare"><span>switch가 기억하는 것</span><div class="g"><i style="--from:5%;--to:60%"></i></div></div>
+  <div class="paid"><span>보내기 전의 준비</span><div class="g"><i style="--from:5%;--to:50%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: datagram → virtual circuit. 길이는 예시입니다.</p>
+<p>6.8절의 indirection입니다. 이름(VCI)과 뜻(갈 곳) 사이에 표를 하나 끼웁니다. 전화망의 "자리"와 Internet의 "주소" 사이의 가운데 값이기도 합니다. 자리는 header가 0이고 state가 가장 많고, 주소는 header가 가장 크고 state가 없습니다.</p>
+<p class="basis"><b>근거</b>: Id가 header space를 아끼지만 pre-establish가 필요하다는 것은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=8">슬라이드 8</a>에, switch가 per-VCI state를 둔다는 것은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=9">슬라이드 9</a>에 있습니다. 가운데 값이라는 읽기는 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🏥 일상 비유 — 이름 대신 번호표</span>
+<p>진료소에서는 부를 때마다 "○○동 ○○아파트 ○동 ○호 김 아무개 님"이라고 다 부릅니다. 누가 와도 되지만 부르는 데 오래 걸립니다. 종합병원은 접수에서 <b>번호표</b>를 줍니다. 그 뒤로는 "37번"만 부릅니다. 짧습니다. 대신 37번이 누구이고 무엇 때문에 왔는지를 <b>창구가 적어 두고 있어야</b> 합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 110" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="110" y="26" width="240" height="40" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="230" y="50.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">긴 이름과 주소를 매번</text>
+<rect x="480" y="26" width="90" height="40" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="525" y="50.5" text-anchor="middle" font-weight="700" font-size="13" fill="#2e8b57">37번</text>
+<rect x="600" y="26" width="70" height="40" rx="4" fill="#c27a12" fill-opacity="0.2" stroke="#c27a12"><animate attributeName="fill-opacity" dur="3s" repeatCount="indefinite" values="0.1;0.6;0.1" keyTimes="0;0.5;1"/></rect>
+<text x="635" y="50" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">장부</text>
+<text x="380" y="96" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">번호가 짧은 만큼 창구의 장부가 일합니다</text>
+</svg>
+<figcaption>움직이는 그림: 장부가 깜박입니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — 자리에서 guidance information으로</span>
+<ul class="lec">
+  <li><span class="who">Kurose 1.3</span><b>The Network Core</b> · <a href="https://youtu.be/f1nUcCdQJ8Y" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/1/" target="_blank" rel="noopener">슬라이드</a><br>circuit switching의 장에서 link마다 circuit이 넷 있는 그림을 보이고 "<b>circuit segment idle if not used by call (no sharing)</b>"이라고 적습니다. FDM은 주파수를, TDM은 시간을 나눕니다.</li>
+  <li><span class="who">MIT 6.033 9강</span><b>Introduction to Networks</b> · <a href="https://youtu.be/uKYAcK2JXo0" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=40">교재 7.1.1절</a><br>전화의 <b>isochronous</b> multiplexing을 먼저 그립니다. 64 kbps의 통화들이 45 Mbps link를 정해진 frame으로 나눠 쓰고, frame은 125 µs마다 돌아옵니다. 그리고 computer의 bursty traffic이 여기에 맞지 않는 까닭을 적습니다. 보낼 것이 없을 때 그 연결의 frame은 <b>쓰이지 않고</b>, 보낼 것이 있을 때는 frame 하나보다 커서 <b>굳게 정해진 간격</b> 때문에 오래 걸리며, 남의 빈 frame은 쓸 수 없습니다. 그래서 <b>asynchronous</b> multiplexing으로 갑니다. frame은 아무 길이나 되고, receiver가 bit를 세어 갈 곳을 알 수 없으니 frame마다 <b>guidance information</b>을 붙입니다. 그 묶음이 packet입니다.</li>
+</ul>
+<p><b>슬라이드 6의 두 문제가 MIT 교재에 문장으로 풀려 있습니다.</b> "idle users consume bandwidth"는 교재의 "쓰이지 않는 frame"이고, "can't dial bandwidth"는 "굳게 정해진 간격 때문에 큰 message가 오래 걸린다"입니다. Keshav가 quantization이라는 한 낱말로 적은 것을 교재는 보내는 쪽의 눈으로 적었습니다. 필요할 때 더 쓸 수 없다는 것입니다.</p>
+<p>교재는 guidance information이 "<b>여러 꼴</b>을 가질 수 있다"고 적고, 흔한 꼴로 destination address를 듭니다. 슬라이드 7의 두 길이 바로 그 "여러 꼴" 가운데 둘입니다. 주소가 한 꼴이고 VCI가 다른 꼴입니다(이 이음은 이 노트의 풀이). 교재는 같은 쪽의 각주에서, 연결의 state를 두지 않는 forwarder들을 지나는 데 필요한 것을 모두 실은 packet을 datagram이라 부른다고 적습니다.</p>
+<p>Kurose는 STM이라는 말을 쓰지 않고 circuit switching의 TDM으로 같은 것을 그립니다. ATM cell은 두 자료 모두 그리지 않습니다.</p>
+<p class="basis"><b>근거</b>: MIT 교재 7.1.1절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=38">교재 p.7–6</a>–<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=40">교재 p.7–8</a>)과 Kurose 강의 슬라이드 1.3의 circuit switching 두 장을 읽고 적었습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>자리가 주소인 세계와 packet. <a class="xlink to-neteng" href="ch02-telephone.html#s2-5">🧭 2.5절</a> · <a class="xlink to-neteng" href="ch03-internet.html#s3-4">🧭 3.4절 Packet</a> · <a class="xlink to-neteng" href="ch08-switching.html#s8-2">🧭 8.2절 Multiplexor</a></li>
+  <li>이름과 뜻 사이에 표를 끼우기. <a class="xlink to-neteng" href="ch06-system-design.html#s6-8">🧭 6.8절 Indirection</a></li>
+  <li>LTE의 user data는 eNB 뒤에서 GTP-U 터널로 갑니다. packet마다 "어느 연결의 것인가"를 짧게 싣는다는 점에서 VCI와 닮았습니다(이 견줌은 이 노트의 풀이). <a class="xlink to-radio" href="../radio/ch01-introduction.html#s1-5-3">📡 무선 1.5.3절 무선 프로토콜 구조</a></li>
+</ul>
+</div>
+
+<!-- ============================ 4.4 ============================ -->
+<h2 id="s4-4"><span class="num">4.4</span>Virtual circuit ② — 번호를 갈아 끼우는 Translation table</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=8">슬라이드 8</a></span>
+<p><b>Virtual circuits (contd.) (슬라이드 8).</b></p>
+<ul>
+  <li>Id는 header space를 아낍니다.</li>
+  <li>그러나 <b>미리 세워져(pre-established)</b> 있어야 합니다.</li>
+  <li>그리고 중간 지점에서 <b>Id를 바꿔야(switch)</b> 합니다 <b>(why?)</b>.</li>
+  <li><b>translation table</b>과 <b>connection setup</b>이 필요합니다.</li>
+</ul>
+<p class="src"><b>이 노트의 풀이</b>: 슬라이드의 그림을 내려받아 봤습니다. host 셋(H1, H2, H3)과 switch 둘(S1, S2)이 이어져 있고, link마다 1, 2 같은 작은 번호가 붙어 있습니다. host 옆의 작은 글자(주소로 보임)는 읽지 못했습니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 슬라이드의 "(why?)"</span>
+<p class="q">Q. VCI를 처음 정한 그대로 끝까지 들고 가면 표가 단순해질 것 같습니다. 왜 switch마다 번호를 갈아 끼울까?</p>
+<p><b>끝까지 같은 번호를 쓰려면 그 번호가 길 위의 모든 link에서 비어 있어야 하기 때문입니다.</b> H1이 37번을 고르면 S1, S2, 그 뒤의 모든 switch에서 37번이 다른 연결에 쓰이고 있지 않아야 합니다. 그것을 알려면 network 전체에 물어야 합니다. 연결이 많아질수록 겹치지 않는 번호를 찾기 어렵고, 번호의 칸도 network 전체의 연결 수만큼 커져야 합니다. header를 아끼려고 번호를 쓴 뜻이 사라집니다.</p>
+<p><b>link마다 따로 붙이면 이 물음이 이웃 둘 사이의 일로 줄어듭니다.</b> "이 link에서 지금 안 쓰는 번호"만 고르면 됩니다. 번호의 칸은 link 하나를 지나는 연결 수만큼이면 됩니다. 대신 switch가 표를 하나 가집니다. "<b>어느 port로 몇 번이 들어오면 → 어느 port로 몇 번을 붙여 내보낸다</b>". translation table입니다. cell이 올 때마다 표의 한 줄을 보고 번호를 갈아 끼웁니다.</p>
+<p>표의 줄은 누가 채울까요? data가 가기 전에 "이 연결을 세워 달라"는 말이 길을 따라 한 번 지나가야 합니다. connection setup입니다. 그 말에는 <b>주소 전체</b>가 실립니다. 주소로 길을 찾는 일은 연결마다 한 번만 하고, 그 뒤의 cell들은 번호로만 갑니다. 6.6절의 "common case를 빠르게"입니다(이 절의 답은 모두 <b>이 노트의 풀이</b>입니다. 슬라이드에는 물음만 있습니다).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 280" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">link마다 다른 번호</text>
+<rect x="40" y="80" width="70" height="40" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="75" y="104.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">H1</text>
+<circle cx="280" cy="100" r="26" fill="#c27a12" fill-opacity="0.2" stroke="#c27a12" stroke-width="2"/>
+<text x="280" y="105" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">S1</text>
+<circle cx="480" cy="100" r="26" fill="#c27a12" fill-opacity="0.2" stroke="#c27a12" stroke-width="2"/>
+<text x="480" y="105" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">S2</text>
+<rect x="650" y="80" width="70" height="40" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="685" y="104.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">H2</text>
+<line x1="110" y1="100" x2="254" y2="100" stroke="#5f6670" stroke-width="2"/>
+<line x1="306" y1="100" x2="454" y2="100" stroke="#5f6670" stroke-width="2"/>
+<line x1="506" y1="100" x2="650" y2="100" stroke="#5f6670" stroke-width="2"/>
+<text x="182" y="86" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">VCI 1</text>
+<text x="380" y="86" text-anchor="middle" font-weight="700" font-size="11.5" fill="#7a4bb5">VCI 2</text>
+<text x="578" y="86" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">VCI 1</text>
+<circle r="7" cy="100" fill="#2e8b57"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="110;254;306;454;506;650;650" keyTimes="0;0.2;0.3;0.5;0.6;0.85;1"/><animate attributeName="fill" dur="8s" repeatCount="indefinite" values="#2e8b57;#2e8b57;#7a4bb5;#7a4bb5;#2e8b57;#2e8b57;#2e8b57" keyTimes="0;0.2;0.3;0.5;0.6;0.85;1"/></circle>
+<rect x="180" y="160" width="200" height="60" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="280" y="186" text-anchor="middle" font-weight="700" font-size="11" fill="#c27a12">S1의 translation table</text><text x="280" y="203" text-anchor="middle" font-size="11" fill="#23272e">(port a, 1) → (port b, 2)</text>
+<rect x="400" y="160" width="200" height="60" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="500" y="186" text-anchor="middle" font-weight="700" font-size="11" fill="#c27a12">S2의 translation table</text><text x="500" y="203" text-anchor="middle" font-size="11" fill="#23272e">(port a, 2) → (port c, 1)</text>
+<line x1="280" y1="126" x2="280" y2="160" stroke="#c27a12" stroke-width="1.5" stroke-dasharray="4 3"/>
+<line x1="480" y1="126" x2="500" y2="160" stroke="#c27a12" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="380" y="262" text-anchor="middle" font-size="11" fill="#5f6670">host, switch, link의 번호는 슬라이드 8의 그림을 본뜬 것이고, 표의 줄과 port 이름은 이 노트의 예입니다</text>
+</svg>
+<figcaption>움직이는 그림: 점(cell)이 switch를 지날 때마다 색(번호)이 바뀝니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>H1과 H3이 둘 다 S1로 가는 제 link에서 VCI 1을 골랐습니다. S1에서 둘이 섞이지 않는 까닭은 무엇입니까? 표의 왼쪽 칸에 무엇이 함께 적혀 있는지 보세요.</li>
+  <li>switch가 꺼졌다 켜져 표가 지워지면 이미 세워진 연결은 어떻게 됩니까? datagram network라면 어떻습니까?</li>
+</ul>
+<p class="basis"><b>근거</b>: Id를 중간에서 바꿔야 한다는 것, translation table과 connection setup은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=8">슬라이드 8</a>에 있습니다. "(why?)"의 답, 표의 꼴, setup에 주소가 실린다는 것은 <b>이 노트의 풀이</b>입니다. VCI가 link마다 따로 붙는다는 것은 8.5절과 8.12절에서도 썼습니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🏥 일상 비유 — 과마다 새로 받는 번호</span>
+<p>접수에서 37번을 받았습니다. 내과에 가니 창구가 "여기서는 5번입니다"라며 새 번호를 줍니다. 검사실에서는 12번입니다. 병원 전체에서 하나뿐인 번호를 쓰려면 번호가 길어지고, 접수가 모든 과의 대기표를 알아야 합니다. 과마다 제 번호를 쓰면 번호는 짧고, 창구는 제 줄만 알면 됩니다. 대신 창구마다 "<b>접수 37번 = 우리 과 5번 → 다음은 검사실</b>"이라는 줄을 장부에 적어 둡니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 120" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="120" y="24" width="120" height="50" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="180" y="45" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">접수</text><text x="180" y="62" text-anchor="middle" font-size="12" fill="#23272e">37번</text>
+<rect x="320" y="24" width="120" height="50" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="380" y="45" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">내과</text><text x="380" y="62" text-anchor="middle" font-size="12" fill="#23272e">5번</text><line x1="244" y1="49" x2="316" y2="49" stroke="#5f6670" stroke-width="2"/><polygon points="316,49 307.9,45.1 307.9,52.9" fill="#5f6670"/>
+<rect x="520" y="24" width="120" height="50" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="580" y="45" text-anchor="middle" font-weight="700" font-size="12" fill="#7a4bb5">검사실</text><text x="580" y="62" text-anchor="middle" font-size="12" fill="#23272e">12번</text><line x1="444" y1="49" x2="516" y2="49" stroke="#5f6670" stroke-width="2"/><polygon points="516,49 507.9,45.1 507.9,52.9" fill="#5f6670"/>
+<circle r="6" cy="86" fill="#c27a12"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="180;380;580;580" keyTimes="0;0.4;0.8;1"/></circle>
+<text x="380" y="112" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">같은 환자, 곳마다 다른 번호</text>
+</svg>
+<figcaption>움직이는 그림: 환자(주황 점)가 과를 옮겨 갑니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기</span>
+<p>번호를 link마다 갈아 끼우는 것(label swapping)과 translation table을 다루는 강의는 읽은 자료에서 찾지 못했습니다. Kurose 6장의 차례에 "link virtualization: MPLS"가 있지만 그 절의 강의 슬라이드는 내려받지 못해 읽지 못했습니다. 가장 가까운 것은 Kurose 4.2절(What's Inside a Router?)의 <b>destination-based forwarding</b>입니다. 그곳의 router는 번호가 아니라 destination address의 앞부분으로 표를 찾고(longest prefix matching), 표는 연결마다가 아니라 <b>주소의 범위마다</b> 한 줄입니다. 이 절의 표와 정반대의 꼴이고, 3.7절의 🎬에서 다뤘습니다. MIT 6.033 교재 7장은 virtual circuit을 용어 풀이에서 "forwarding network를 지나 stream을 나르려는 connection, 어떤 면에서 전기 회로를 흉내 낸 것"이라고만 적고 번호를 바꾸는 장치는 다루지 않습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>VCI로 찾는 것이 왜 쉬운가. <a class="xlink to-neteng" href="ch08-switching.html#s8-5">🧭 8.5절 어디로 보낼지 찾기</a> · multicast에서의 header translation. <a class="xlink to-neteng" href="ch08-switching.html#s8-12">🧭 8.12절</a></li>
+  <li>주소로 찾는 표. <a class="xlink to-neteng" href="ch03-internet.html#s3-7">🧭 3.7절 Routing과 default route</a></li>
+  <li>흔한 경우를 빠르게. <a class="xlink to-neteng" href="ch06-system-design.html#s6-6">🧭 6.6절</a></li>
+</ul>
+</div>
+
+<!-- ============================ 4.5 ============================ -->
+<h2 id="s4-5"><span class="num">4.5</span>Virtual circuit ③ — 성질과 Setup을 줄이는 길</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=9">슬라이드 9–10</a></span>
+<p><b>Features of virtual circuits (슬라이드 9).</b></p>
+<ul>
+  <li>모든 packet이 <b>같은 path</b>를 따라야 합니다 <b>(why?)</b>.</li>
+  <li>switch가 <b>per-VCI state</b>를 둡니다. <b>QoS information</b>을 둘 수 있습니다.</li>
+  <li>signaling ⇒ <b>data와 control의 분리</b>.</li>
+  <li>virtual circuit이 저절로 reliability를 보장하지는 <b>않습니다</b>.</li>
+  <li>작은 Id는 hardware에서 빨리 찾을 수 있습니다. IP address로는 더 어렵습니다.</li>
+  <li>setup이 data transfer보다 <b>먼저</b>여야 합니다. 짧은 message를 늦춥니다.</li>
+  <li>switched 대 permanent virtual circuit.</li>
+</ul>
+<p><b>More features (슬라이드 10).</b> setup latency를 줄이는 길입니다.</p>
+<ul>
+  <li>path를 따라 VCI의 범위를 미리 떼어 둔다. <b>Virtual Path</b>.</li>
+  <li>setup packet과 함께 data cell을 보낸다.</li>
+  <li>VCI 하나를 datagram을 나르는 데 바치고, hop마다 reassemble한다.</li>
+</ul>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 같은 길, 그리고 그 값</span>
+<p class="q">Q. 슬라이드는 "모든 packet이 같은 path를 따라야 한다 (why?)"고 묻습니다. 그리고 그것이 왜 QoS와 이어질까?</p>
+<p><b>번호의 뜻을 아는 switch가 그 길 위에만 있기 때문입니다.</b> 4.4절의 표는 setup이 지나간 switch에만 적혀 있습니다. cell이 다른 switch로 가면 그 switch는 그 번호를 모르거나, 더 나쁘게는 다른 연결의 번호로 압니다. 그래서 길이 하나로 묶입니다(이 답은 이 노트의 풀이).</p>
+<p>이 묶임이 약속의 바탕입니다. 길이 정해져 있으니 "이 연결을 위해 무엇을 떼어 둘까"를 물을 곳이 정해집니다. switch는 표의 그 줄 옆에 <b>QoS information</b>을 함께 적습니다. 얼마의 bandwidth를, 어느 줄에 세울지. cell이 오면 번호로 그 줄을 찾고 그대로 대합니다. 3.9절에서 Internet이 "packet의 stream을 가려낼 간단한 길이 없다"고 한 것이 여기에서는 번호 하나로 풀립니다. 순서도 따라옵니다. 같은 길을 가니 앞지를 일이 없습니다.</p>
+<p>값도 같은 곳에서 나옵니다.</p>
+<ul>
+  <li><b>고장에 약합니다.</b> 길 위의 switch 하나가 죽으면 그 연결은 끊어지고 다시 세워야 합니다. datagram은 다음 packet이 다른 길로 갑니다.</li>
+  <li><b>setup이 먼저입니다.</b> 한 줄짜리 물음을 보내려 해도 연결부터 세워야 합니다. 슬라이드 10의 세 길이 이것을 줄입니다. Virtual Path는 자주 쓰는 길에 번호 묶음을 미리 깔아 두어 그 안의 연결은 양 끝에서만 세우게 합니다. 둘째는 setup과 data를 함께 보내고, 셋째는 아예 "datagram용 연결" 하나를 늘 열어 둡니다.</li>
+  <li><b>reliability는 따로입니다.</b> 길이 있다는 것과 cell이 다 닿는다는 것은 다른 말입니다. buffer가 넘치면 cell은 여전히 버려집니다.</li>
+</ul>
+<p>setup이 따로 있다는 것은 일이 둘로 갈린다는 뜻입니다. 드물고 복잡한 일(길 찾기, 자원 떼기)은 signaling이 software로 하고, 잦고 단순한 일(번호 보고 넘기기)은 hardware가 합니다. 6.12절의 data와 control의 분리이고, 2.8절의 전화망이 하던 그대로입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 270" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">먼저 control이 길을 내고, data가 그 길로만 간다</text>
+<circle cx="160" cy="110" r="20" fill="#c27a12" fill-opacity="0.2" stroke="#c27a12" stroke-width="2"/><rect x="138" y="140" width="44" height="18" rx="3" fill="#7a4bb5" fill-opacity="0"><animate attributeName="fill-opacity" dur="10s" repeatCount="indefinite" values="0;0;0.6;0.6" keyTimes="0;0.05;0.1;1"/></rect>
+<circle cx="310" cy="110" r="20" fill="#c27a12" fill-opacity="0.2" stroke="#c27a12" stroke-width="2"/><line x1="180" y1="110" x2="290" y2="110" stroke="#5f6670" stroke-width="2"/><rect x="288" y="140" width="44" height="18" rx="3" fill="#7a4bb5" fill-opacity="0"><animate attributeName="fill-opacity" dur="10s" repeatCount="indefinite" values="0;0;0.6;0.6" keyTimes="0;0.14;0.19;1"/></rect>
+<circle cx="460" cy="110" r="20" fill="#c27a12" fill-opacity="0.2" stroke="#c27a12" stroke-width="2"/><line x1="330" y1="110" x2="440" y2="110" stroke="#5f6670" stroke-width="2"/><rect x="438" y="140" width="44" height="18" rx="3" fill="#7a4bb5" fill-opacity="0"><animate attributeName="fill-opacity" dur="10s" repeatCount="indefinite" values="0;0;0.6;0.6" keyTimes="0;0.22999999999999998;0.28;1"/></rect>
+<circle cx="610" cy="110" r="20" fill="#c27a12" fill-opacity="0.2" stroke="#c27a12" stroke-width="2"/><line x1="480" y1="110" x2="590" y2="110" stroke="#5f6670" stroke-width="2"/><rect x="588" y="140" width="44" height="18" rx="3" fill="#7a4bb5" fill-opacity="0"><animate attributeName="fill-opacity" dur="10s" repeatCount="indefinite" values="0;0;0.6;0.6" keyTimes="0;0.32;0.37;1"/></rect>
+<circle cx="310" cy="190" r="20" fill="#5f6670" fill-opacity="0.1" stroke="#5f6670" stroke-dasharray="5 4"/>
+<line x1="175" y1="122" x2="293" y2="180" stroke="#5f6670" stroke-width="1.2" stroke-dasharray="5 4"/>
+<line x1="327" y1="180" x2="445" y2="122" stroke="#5f6670" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="310" y="228" text-anchor="middle" font-size="11" fill="#5f6670">다른 switch: 번호를 모름</text>
+<circle cx="160" cy="84" r="6" fill="#7a4bb5"><animate attributeName="cx" dur="10s" repeatCount="indefinite" values="160;310;460;610;610" keyTimes="0;0.12;0.24;0.36;1"/><animate attributeName="cy" dur="10s" repeatCount="indefinite" values="84;84;84;84;84" keyTimes="0;0.12;0.24;0.36;1"/></circle>
+<circle cx="160" cy="110" r="7" fill="#2e8b57"><animate attributeName="cx" dur="10s" repeatCount="indefinite" values="160;160;310;460;610;610" keyTimes="0;0.45;0.6;0.75;0.9;1"/><animate attributeName="cy" dur="10s" repeatCount="indefinite" values="110;110;110;110;110;110" keyTimes="0;0.45;0.6;0.75;0.9;1"/></circle>
+<text x="40" y="88" font-weight="700" font-size="11.5" fill="#7a4bb5">setup</text>
+<text x="40" y="114" font-weight="700" font-size="11.5" fill="#2e8b57">data</text>
+<text x="40" y="154" font-weight="700" font-size="11.5" fill="#7a4bb5">state</text>
+<text x="520" y="190" font-weight="700" font-size="11.5" fill="#7a4bb5">switch마다 per-VCI state</text>
+<text x="520" y="208" font-size="11" fill="#5f6670">(QoS information도 여기에)</text>
+<text x="380" y="256" text-anchor="middle" font-size="11" fill="#5f6670">per-VCI state와 같은 path는 슬라이드 9의 것이고, 그림은 이 노트의 것입니다</text>
+</svg>
+<figcaption>움직이는 그림: 보라 점(setup)이 지나가며 switch 밑에 state가 생기고, 그 뒤 초록 점(data)이 같은 길로 갑니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>web page 하나를 받으려고 setup을 하면 setup에 드는 시간과 page를 받는 시간 가운데 어느 쪽이 클 수 있습니까? 영상 통화라면 어떻습니까?</li>
+  <li>permanent virtual circuit은 setup을 사람이 미리 해 둔 것입니다. 2장의 무엇과 닮았습니까?</li>
+</ul>
+<p class="basis"><b>근거</b>: 일곱 성질은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=9">슬라이드 9</a>에, setup latency를 줄이는 세 길은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=10">슬라이드 10</a>에 있습니다. "(why?)"의 답, 순서가 따라온다는 것, 고장에 약하다는 것, Virtual Path의 풀이는 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 첫 packet의 빠름과 고장에 버티는 힘을 내주고 약속할 자리를 얻는다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>flow를 가려낼 길</b>. switch가 "이것이 어느 연결의 것인가"를 모르면 무엇도 약속할 수 없습니다</div>
+  <div class="spare"><b>남는 것</b>setup에 쓰는 시간과 switch의 memory</div>
+  <div class="tech"><b>맞바꾼 방법</b>data 앞에 signaling으로 길을 세우고, switch마다 per-VCI state(QoS information 포함)를 둡니다. data와 control을 가릅니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-12">🧭 6.12절 Data와 Control의 분리</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b><b>setup latency</b>와 <b>고장 때 끊어짐</b>. 짧은 message가 늦어지고, 길 위의 한 곳이 죽으면 다시 세워야 합니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>switch가 flow를 모름</span><div class="g"><i style="--from:85%;--to:5%"></i></div></div>
+  <div class="spare"><span>switch의 state</span><div class="g"><i style="--from:5%;--to:65%"></i></div></div>
+  <div class="paid"><span>첫 data까지의 시간</span><div class="g"><i style="--from:5%;--to:55%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: datagram → virtual circuit. 길이는 예시입니다.</p>
+<p>6.12절의 data와 control의 분리이고, 6.10절의 state를 어디에 두느냐의 물음입니다. 3.8절의 endpoint control은 state를 끝에만 두어 고장에 버텼습니다. ATM은 가운데에 두어 약속을 얻습니다. 슬라이드 10의 세 길은 내준 것(setup latency)을 조금씩 되사는 길입니다.</p>
+<p class="basis"><b>근거</b>: per-VCI state, signaling과 분리, setup이 짧은 message를 늦춘다는 것은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=9">슬라이드 9</a>에 있습니다. 고장 때 끊어진다는 것과 3.8절과의 견줌은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🏥 일상 비유 — 예약 환자의 동선</span>
+<p>접수가 끝나면 병원은 그 환자의 <b>동선</b>을 정합니다. 내과 → 검사실 → 수납. 각 창구의 장부에 그 번호가 적히고, 검사실은 그 시간에 기계를 비워 둡니다. 환자는 정해진 창구로만 가야 합니다. 다른 과에 가면 "그런 번호 없는데요"라는 말을 듣습니다. 급한 일로 한마디만 물으려 해도 <b>접수부터</b> 해야 하는 것이 값입니다. 그래서 병원은 자주 오는 환자에게 <b>진료 카드</b>(번호 묶음)를 미리 주고, 간단한 물음을 받는 <b>안내 창구</b> 하나를 늘 열어 둡니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 120" font-family="Malgun Gothic, sans-serif" font-size="13">
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1" keyTimes="0;0.05;0.1;1"/><rect x="90" y="26" width="110" height="40" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="145" y="50.5" text-anchor="middle" font-weight="700" font-size="12" fill="#7a4bb5">접수</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1" keyTimes="0;0.15000000000000002;0.2;1"/><rect x="250" y="26" width="110" height="40" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="305" y="50.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">내과</text></g><line x1="204" y1="46" x2="246" y2="46" stroke="#5f6670" stroke-width="2"/><polygon points="246,46 237.9,42.1 237.9,49.9" fill="#5f6670"/>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1" keyTimes="0;0.25;0.30000000000000004;1"/><rect x="410" y="26" width="110" height="40" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="465" y="50.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">검사실</text></g><line x1="364" y1="46" x2="406" y2="46" stroke="#5f6670" stroke-width="2"/><polygon points="406,46 397.9,42.1 397.9,49.9" fill="#5f6670"/>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1" keyTimes="0;0.35000000000000003;0.4;1"/><rect x="570" y="26" width="110" height="40" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="625" y="50.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">수납</text></g><line x1="524" y1="46" x2="566" y2="46" stroke="#5f6670" stroke-width="2"/><polygon points="566,46 557.9,42.1 557.9,49.9" fill="#5f6670"/>
+<circle r="6" cy="80" fill="#c27a12"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="145;145;305;465;625;625" keyTimes="0;0.5;0.62;0.74;0.86;1"/></circle>
+<text x="380" y="110" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">창구가 먼저 준비되고, 환자는 그 길로만 갑니다</text>
+</svg>
+<figcaption>움직이는 그림: 창구가 차례로 켜진 뒤 환자가 지나갑니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — connection의 세 일, 그리고 없이 가는 길</span>
+<ul class="lec">
+  <li><span class="who">Kurose 1.3</span><b>The Network Core</b> · <a href="https://youtu.be/f1nUcCdQJ8Y" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/1/" target="_blank" rel="noopener">슬라이드</a><br>packet switching의 좋은 점으로 "<b>simpler, no call setup</b>"을 들고, 나쁜 점으로 congestion(buffer overflow로 인한 delay와 loss)을 듭니다.</li>
+  <li><span class="who">Kurose 4.1</span><b>Network Layer Overview</b> · <a href="https://youtu.be/olbr3WZwrdU" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/4/" target="_blank" rel="noopener">슬라이드</a><br>network layer의 두 일을 가릅니다. <b>forwarding</b>은 router 안에서 packet을 input에서 output으로 옮기는 일(data plane)이고, <b>routing</b>은 source에서 destination까지의 길을 정하는 일(control plane)입니다.</li>
+  <li><span class="who">MIT 6.033 9강</span><b>Introduction to Networks</b> · <a href="https://youtu.be/uKYAcK2JXo0" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=40">교재 7.1.1절</a><br>isochronous link 위의 <b>connection</b>을 세 일로 풉니다. 먼저 <b>setup</b>이 있어야 하고, 그 결과 switch들이 연결의 <b>state</b>를 가지며, 끝나면 <b>teardown</b>으로 풀어야 합니다. 이어서 asynchronous link에서는 packet이 제 guidance를 싣고 가므로 양 끝 사이에 미리 한 약속이 필요 없고, 그래서 switch가 특정한 통신의 state를 둘 필요가 없는 <b>connectionless</b> 전송이 가능하다고 적습니다.</li>
+</ul>
+<p><b>두 자료 모두 setup이 없는 쪽에서 봅니다.</b> MIT 교재는 connectionless가 "가능해진다"는 것을 asynchronous link의 선물로 적고, Kurose는 "no call setup"을 좋은 점의 줄에 놓습니다. Keshav의 슬라이드 9는 반대쪽에 서서, setup이 있어서 얻는 것(per-VCI state, QoS information)을 먼저 적고 값(짧은 message가 늦어짐)을 뒤에 적습니다. 같은 맞바꿈을 양쪽에서 본 것입니다.</p>
+<p>virtual circuit은 교재의 두 칸 사이에 있습니다. link는 asynchronous인데(packet이 제 번호를 실음) connection의 세 일은 그대로 있습니다(setup, state, teardown). 교재가 "packet이면 state가 없어도 <b>된다</b>"고 한 것을 ATM은 "그래도 <b>두겠다</b>"고 고른 것입니다(이 문단은 이 노트의 풀이).</p>
+<p>슬라이드 9의 "data와 control의 분리"는 Kurose의 data plane과 control plane에 닿습니다. 다만 가르는 것이 다릅니다. Kurose의 control plane은 <b>길의 표</b>를 만들고(연결과 무관하게 늘 있음), ATM의 signaling은 <b>연결 하나</b>를 세웁니다.</p>
+<p class="basis"><b>근거</b>: MIT 교재 7.1.1절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=39">교재 p.7–7</a>, <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=40">교재 p.7–8</a>), Kurose 강의 슬라이드 1.3의 "Packet switching versus circuit switching"과 4.1의 forwarding과 routing 장을 읽고 적었습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>data와 control을 가르기. <a class="xlink to-neteng" href="ch06-system-design.html#s6-12">🧭 6.12절</a> · 전화망의 signaling. <a class="xlink to-neteng" href="ch02-telephone.html#s2-8">🧭 2.8절</a></li>
+  <li>state를 어디에 둘까. <a class="xlink to-neteng" href="ch06-system-design.html#s6-10">🧭 6.10절 Soft State</a> · 끝에 두는 쪽. <a class="xlink to-neteng" href="ch03-internet.html#s3-8">🧭 3.8절</a></li>
+  <li>setup으로 자원을 예약하는 것. <a class="xlink to-neteng" href="ch14-traffic-management.html#s14-9">🧭 14.9절 Signaling</a> · <a class="xlink to-neteng" href="ch14-traffic-management.html#s14-11">🧭 14.11절 Admission Control</a></li>
+  <li>LTE는 data를 보내기 전에 RRC connection을 세웁니다. 먼저 세우고 나서 보낸다는 점이 같습니다(이 견줌은 이 노트의 풀이). <a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-4">📡 무선 3.4절</a></li>
+</ul>
+</div>
+
+<!-- ============================ 4.6 ============================ -->
+<h2 id="s4-6"><span class="num">4.6</span>Fixed-size packet — 모두 같은 크기의 Cell</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=11">슬라이드 11</a></span>
+<p><b>2. Fixed-size packets (슬라이드 11).</b></p>
+<table>
+  <tr><th>Pros</th><th>슬라이드의 풀이</th></tr>
+  <tr><td>buffer hardware가 단순</td><td>packet이 들어오고 나갈 때 <b>정해진 크기의 buffer</b>만 다루면 됩니다</td></tr>
+  <tr><td>line scheduling이 단순</td><td>cell 하나를 보내는 데 드는 bandwidth가 <b>늘 같은 덩이</b>입니다</td></tr>
+  <tr><td>큰 parallel packet switch를 만들기 쉬움</td><td>(풀이 없음)</td></tr>
+</table>
+<table>
+  <tr><th>Cons</th></tr>
+  <tr><td>작은 양의 data를 보낼 때의 overhead</td></tr>
+  <tr><td>segmentation과 reassembly의 비용</td></tr>
+  <tr><td>segmentation 뒤 마지막의 덜 찬 cell이 bandwidth를 버림</td></tr>
+</table>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 크기가 같으면 무엇이 쉬워지나</span>
+<p class="q">Q. packet의 크기가 제각각이면 보낼 것에 딱 맞게 보낼 수 있어 낭비가 없습니다. ATM은 왜 일부러 모두 같은 크기로 잘랐을까?</p>
+<p><b>switch를 hardware로, 빠르게 만들려는 것입니다.</b> 크기가 제각각이면 switch의 모든 곳에 "이번 것은 얼마나 긴가"라는 물음이 낍니다. 같으면 그 물음이 사라집니다. 슬라이드의 세 가지가 그 자리들입니다.</p>
+<ul>
+  <li><b>buffer.</b> 제각각이면 빈 memory를 크기에 맞춰 찾아 주고, 나간 뒤에 생긴 들쭉날쭉한 빈칸을 정리해야 합니다. 같으면 memory가 같은 크기의 칸으로 나뉘어 있고 "빈칸 하나 주세요"로 끝납니다.</li>
+  <li><b>scheduling.</b> 9장의 scheduler는 "다음은 누구?"를 고릅니다. 제각각이면 누구를 고르느냐에 따라 link가 묶이는 시간이 달라, 공평하게 나누려면 길이까지 셈에 넣어야 합니다(9.7절의 finish number). 같으면 cell 하나가 곧 시간 한 칸입니다. 차례만 세면 됩니다.</li>
+  <li><b>parallel switch.</b> 8.8절의 fabric은 여러 input의 것을 한 박자에 함께 옮깁니다. 크기가 같아야 모두가 같은 박자로 움직입니다. 긴 것 하나가 박자를 깨면 나머지가 기다립니다.</li>
+</ul>
+<p>값은 양 끝에서 치릅니다. 보내는 쪽이 자르고(segmentation) 받는 쪽이 붙입니다(reassembly). 딱 떨어지지 않으면 마지막 cell을 빈 채로 채워 보냅니다. 1500 byte의 packet을 48 byte씩 자르면 32개가 되고(31개는 꽉 차고 마지막은 12 byte), 53 × 32 = 1696 byte가 나갑니다. 11.6%가 header와 빈칸입니다. 한 글자(1 byte)를 보내도 53 byte가 나갑니다(이 셈은 header 5 byte만 넣은 <b>이 노트의 계산</b>입니다).</p>
+<p>맞바꿈의 방향이 3.8절과 같습니다. 가운데를 단순하게 하고 끝에 일을 줍니다. 다만 Internet은 가운데에서 <b>약속</b>을 덜었고, ATM은 가운데에서 <b>길이를 재는 일</b>을 덜었습니다(이 견줌은 이 노트의 풀이).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 270" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">buffer 안의 두 모습</text>
+<text x="40" y="74" font-weight="700" font-size="12" fill="#c0392b">제각각</text>
+<rect x="130" y="52" width="420" height="34" fill="none" stroke="#5f6670"/>
+<rect x="134" y="56" width="120" height="26" rx="3" fill="#2f6fb3" fill-opacity="0.5" stroke="#2f6fb3"/>
+<rect x="262" y="56" width="34" height="26" rx="3" fill="#c27a12" fill-opacity="0.5" stroke="#c27a12"/>
+<rect x="330" y="56" width="150" height="26" rx="3" fill="#2e8b57" fill-opacity="0.5" stroke="#2e8b57"/>
+<rect x="500" y="56" width="22" height="26" rx="3" fill="#7a4bb5" fill-opacity="0.5" stroke="#7a4bb5"/>
+<text x="570" y="66" font-weight="700" font-size="11.5" fill="#c0392b">빈칸이 들쭉날쭉</text>
+<text x="570" y="84" font-size="11" fill="#5f6670">맞는 자리를 찾아야 함</text>
+<text x="40" y="144" font-weight="700" font-size="12" fill="#2e8b57">cell</text>
+<rect x="130" y="122" width="420" height="34" fill="none" stroke="#5f6670"/>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.05;0.1;1"/><rect x="134" y="126" width="46" height="26" rx="3" fill="#2f6fb3" fill-opacity="0.5" stroke="#2f6fb3"/></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.15000000000000002;0.2;1"/><rect x="186" y="126" width="46" height="26" rx="3" fill="#2f6fb3" fill-opacity="0.5" stroke="#2f6fb3"/></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.25;0.30000000000000004;1"/><rect x="238" y="126" width="46" height="26" rx="3" fill="#2f6fb3" fill-opacity="0.5" stroke="#2f6fb3"/></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.35000000000000003;0.4;1"/><rect x="290" y="126" width="46" height="26" rx="3" fill="#2f6fb3" fill-opacity="0.5" stroke="#2f6fb3"/></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.45;0.5;1"/><rect x="342" y="126" width="46" height="26" rx="3" fill="#2f6fb3" fill-opacity="0.5" stroke="#2f6fb3"/></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.55;0.6;1"/><rect x="394" y="126" width="46" height="26" rx="3" fill="#c27a12" fill-opacity="0.5" stroke="#c27a12"/></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.6500000000000001;0.7000000000000001;1"/><rect x="446" y="126" width="46" height="26" rx="3" fill="#c27a12" fill-opacity="0.5" stroke="#c27a12"/></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.7500000000000001;0.8;1"/><rect x="498" y="126" width="46" height="26" rx="3" fill="#c27a12" fill-opacity="0.5" stroke="#c27a12"/></g>
+<text x="570" y="136" font-weight="700" font-size="11.5" fill="#2e8b57">칸이 모두 같음</text>
+<text x="570" y="154" font-size="11" fill="#5f6670">빈칸 아무 데나</text>
+<text x="40" y="210" font-weight="700" font-size="12" fill="#c27a12">마지막 cell</text>
+<rect x="134" y="192" width="46" height="26" rx="3" fill="#5f6670" fill-opacity="0.4" stroke="#5f6670"/>
+<rect x="180" y="192" width="60" height="26" rx="3" fill="#2f6fb3" fill-opacity="0.5" stroke="#2f6fb3"/>
+<rect x="240" y="192" width="180" height="26" fill="#c0392b" fill-opacity="0.12" stroke="#c0392b" stroke-dasharray="5 4"><animate attributeName="fill-opacity" dur="3s" repeatCount="indefinite" values="0.05;0.35;0.05" keyTimes="0;0.5;1"/></rect>
+<text x="157" y="210" text-anchor="middle" font-size="10.5" fill="#23272e">hdr</text>
+<text x="210" y="210" text-anchor="middle" font-size="10.5" fill="#23272e">12</text>
+<text x="330" y="210" text-anchor="middle" font-weight="700" font-size="11" fill="#c0392b">빈칸 36 byte</text>
+<text x="440" y="210" font-size="11" fill="#5f6670">1500 byte를 자른 32번째 cell</text>
+<text x="380" y="254" text-anchor="middle" font-size="11" fill="#5f6670">pros와 cons는 슬라이드 11의 것이고, 1500 byte의 셈과 그림은 이 노트의 것입니다</text>
+</svg>
+<figcaption>움직이는 그림: 같은 크기의 cell이 칸을 차례로 채웁니다. 맨 아래의 빈칸이 깜박입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>40 byte의 packet(예: 받았다는 답 하나)을 cell로 보내면 몇 cell이고 몇 byte가 나갑니까? 49 byte라면 어떻습니까?</li>
+  <li>32개의 cell 가운데 하나가 버려지면 받는 쪽은 나머지 31개로 무엇을 할 수 있습니까? 9.11절의 물음을 떠올려 보세요.</li>
+</ul>
+<p class="basis"><b>근거</b>: pros 셋과 cons 셋은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=11">슬라이드 11</a>에 있습니다. memory의 빈칸, finish number와의 견줌, 박자의 풀이, 1500 byte와 1 byte의 셈은 <b>이 노트의 풀이와 계산</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — link의 bandwidth 얼마를 내주고 switch의 단순함을 얻는다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>switch의 속도</b>. 길이가 제각각이면 buffer, scheduler, fabric 모두가 길이를 따져야 해서 hardware로 빨리 만들기 어렵습니다</div>
+  <div class="spare"><b>남는 것</b>link의 bandwidth 조금과 양 끝의 일손</div>
+  <div class="tech"><b>맞바꾼 방법</b>모든 packet을 같은 크기의 cell로 자릅니다. 양 끝이 segmentation과 reassembly를 합니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-2">🧭 6.2절 자원과 제약</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b><b>header overhead와 빈칸</b>. 작은 data에도 cell 하나가 들고, 마지막 cell의 남는 자리는 버립니다. 자르고 붙이는 비용이 끝에 생깁니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>switch가 길이를 따지는 일</span><div class="g"><i style="--from:80%;--to:10%"></i></div></div>
+  <div class="spare"><span>끝에서 자르고 붙이는 일</span><div class="g"><i style="--from:5%;--to:55%"></i></div></div>
+  <div class="paid"><span>버리는 bandwidth</span><div class="g"><i style="--from:5%;--to:40%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 제각각인 packet → 같은 크기의 cell. 길이는 예시입니다.</p>
+<p>6.2절의 물음입니다. 무엇이 모자라는가를 먼저 정하면 무엇을 내줄지가 보입니다. ATM은 switch의 속도가 모자란다고 봤습니다. 8.9절의 trade가 같은 맞바꿈을 switch 안에서 본 것입니다.</p>
+<p class="basis"><b>근거</b>: pros와 cons는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=11">슬라이드 11</a>에 있습니다. switch의 속도가 모자랐다는 읽기는 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🏥 일상 비유 — 모두 같은 길이의 진료 칸</span>
+<p>병원은 진료를 <b>10분 한 칸</b>으로 정합니다. 의사의 하루가 같은 칸으로 나뉘니 예약표를 짜기 쉽고, 여러 진료실이 같은 종소리에 맞춰 환자를 바꿉니다. 오래 걸리는 환자는 칸을 여러 개 잡습니다. 한마디만 물을 환자도 한 칸을 다 씁니다. 25분이 필요한 환자는 세 칸을 잡고 마지막 5분은 빕니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 110" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="140" y="26" width="74" height="34" rx="3" fill="#2f6fb3" fill-opacity="0.4" stroke="#2f6fb3"/>
+<rect x="220" y="26" width="74" height="34" rx="3" fill="#2f6fb3" fill-opacity="0.4" stroke="#2f6fb3"/>
+<rect x="300" y="26" width="74" height="34" rx="3" fill="#2f6fb3" fill-opacity="0.4" stroke="#2f6fb3"/>
+<rect x="380" y="26" width="74" height="34" rx="3" fill="#c27a12" fill-opacity="0.4" stroke="#c27a12"/>
+<rect x="460" y="26" width="74" height="34" rx="3" fill="#2e8b57" fill-opacity="0.4" stroke="#2e8b57"/>
+<rect x="540" y="26" width="74" height="34" rx="3" fill="#2e8b57" fill-opacity="0.4" stroke="#2e8b57"/>
+<rect x="338" y="26" width="36" height="34" fill="#c0392b" fill-opacity="0.1" stroke="#c0392b" stroke-dasharray="4 3"><animate attributeName="fill-opacity" dur="3s" repeatCount="indefinite" values="0.05;0.4;0.05" keyTimes="0;0.5;1"/></rect>
+<text x="380" y="96" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">칸이 같아 짜기 쉽고, 남는 자리는 빕니다</text>
+</svg>
+<figcaption>움직이는 그림: 셋째 칸의 남는 자리가 깜박입니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — router 안에 남은 cell</span>
+<ul class="lec">
+  <li><span class="who">Kurose 4.2</span><b>What's Inside a Router?</b> · <a href="https://youtu.be/NfHR94JAO-s" target="_blank" rel="noopener">영상 1</a> · <a href="https://youtu.be/zfzzz9KQOog" target="_blank" rel="noopener">영상 2</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/4/" target="_blank" rel="noopener">슬라이드</a><br>switching fabric의 세 갈래 가운데 "<b>Switching via interconnection network</b>"에서 적습니다. 들어올 때 datagram을 <b>fixed length cell로 fragment</b>하고, cell을 fabric으로 switch한 뒤, 나갈 때 datagram으로 <b>reassemble</b>한다.</li>
+  <li><span class="who">MIT 6.033 12강</span><b>End-to-end Layer</b> · <a href="https://youtu.be/Z2ENBilJWN0" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=105">교재 7.5.4절</a><br>network가 <b>maximum transmission unit</b>을 두니 긴 message를 나눠야 한다고 적습니다. 나눈 조각마다 "어느 message의 몇 번째 조각인가"(예: "message 914, segment 3 of 7")를 header에 싣습니다. 붙이기가 더 어렵습니다. 조각이 아무 순서로나 오고 다른 message의 조각과 섞여 오기 때문입니다. message 전체가 들어갈 buffer를 잡고, 오는 대로 제자리에 놓고, 아직 안 온 조각의 <b>checklist</b>를 둡니다.</li>
+</ul>
+<p><b>슬라이드 11의 pros는 router 안으로, cons는 그대로 남았습니다.</b> Kurose의 한 줄이 그 결말입니다. network 전체를 cell로 나르는 일은 없어졌지만, router는 <b>제 안에서만</b> packet을 cell로 잘랐다 붙입니다. 같은 크기여야 fabric이 한 박자로 움직인다는 셋째 pro는 살리고, link 위의 header overhead라는 con은 치르지 않는 길입니다. 8.9절의 🎬에서 본 것과 같은 곳입니다.</p>
+<p>MIT 교재는 "segmentation and reassembly cost"가 무엇인지를 풉니다. 자르는 것은 쉽고 <b>붙이는 것이 어렵습니다</b>. buffer, 자리 찾기, checklist가 듭니다. 다만 교재의 조각은 크기가 link의 최대값에 맞춰진 것이지 모두 같은 크기는 아닙니다. 그리고 ATM은 같은 path를 가므로(4.5절) cell이 순서대로 와서 교재가 말한 "아무 순서"의 어려움은 덜합니다(이 견줌은 이 노트의 풀이).</p>
+<p class="basis"><b>근거</b>: Kurose 강의 슬라이드 4.2의 "Switching via interconnection network" 장과 MIT 교재 7.5.4절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=105">교재 p.7–73</a>)을 읽고 적었습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>cell로 바꾸는 switch. <a class="xlink to-neteng" href="ch08-switching.html#s8-9">🧭 8.9절 Switch Fabric ②</a> · 길이를 셈에 넣는 scheduler. <a class="xlink to-neteng" href="ch09-scheduling.html#s9-7">🧭 9.7절 WFQ와 Finish Number</a></li>
+  <li>무엇이 모자라는가. <a class="xlink to-neteng" href="ch06-system-design.html#s6-2">🧭 6.2절 자원과 제약</a></li>
+  <li>LTE의 RLC는 반대로 합니다. 정해진 크기로 자르지 않고, 그때 받은 짐칸의 크기에 맞춰 나누고 합칩니다(ATM과 견준 것은 이 노트의 풀이). <a class="xlink to-radio" href="../radio/ch05-rlc.html#s5-2">📡 무선 5.2절 Framing</a></li>
+</ul>
+</div>
+
+<!-- ============================ 4.7 ============================ -->
+<h2 id="s4-7"><span class="num">4.7</span>Small packet size — 48 + 5 = 53의 까닭</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=12">슬라이드 12</a></span>
+<p><b>3. Small packet size (슬라이드 12).</b></p>
+<ul>
+  <li>8 kHz에서 <b>byte 하나가 125 microsecond</b>입니다.</li>
+  <li>cell이 작을수록 endpoint가 그것을 채우려고 기다리는 시간이 줄어듭니다. <b>packetization delay</b>.</li>
+  <li>packet이 작을수록 <b>header overhead</b>가 커집니다.</li>
+  <li>표준 단체가 둘을 저울질해 <b>48 byte + 5 byte header = 53 byte</b>로 정했습니다. ⇒ 최대 efficiency <b>90.57%</b>.</li>
+</ul>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 채우는 시간</span>
+<p class="q">Q. cell을 크게 하면 header의 몫이 줄어 좋습니다. 왜 겨우 48 byte로 했을까? 그리고 "packetization delay"는 왜 voice에서만 문제가 될까?</p>
+<p><b>voice는 제 속도로만 생기기 때문입니다.</b> 전화의 sample은 125 µs마다 1 byte씩 나옵니다(2.5절). file은 이미 다 있어서 cell을 순식간에 채우지만, voice는 48 byte가 모이려면 48 × 125 µs = <b>6 ms</b>를 기다려야 합니다. 첫 byte는 마지막 byte가 나올 때까지 떠나지 못합니다. 이 기다림은 link가 아무리 빨라도 줄지 않습니다. 보내는 쪽이 <b>말을 모으는 시간</b>이기 때문입니다.</p>
+<p>크기를 바꿔 셈해 보면 저울이 보입니다(header를 5 byte로 두고 한 <b>이 노트의 계산</b>).</p>
+<table>
+  <tr><th>payload</th><th>채우는 시간 (64 kbps voice)</th><th>header의 몫</th></tr>
+  <tr><td>16 byte</td><td>2 ms</td><td>5 / 21 = 23.8%</td></tr>
+  <tr><td><b>48 byte</b></td><td><b>6 ms</b></td><td>5 / 53 = 9.43% (efficiency 90.57%)</td></tr>
+  <tr><td>1500 byte</td><td>187.5 ms</td><td>5 / 1505 = 0.33%</td></tr>
+</table>
+<p>1500 byte의 packet에 voice를 실으면 0.19초가 모으는 데만 듭니다. 2.3절에서 본 대로 delay가 길어지면 echo를 따로 메워야 합니다. 반대로 16 byte는 bandwidth의 4분의 1을 header에 씁니다. 48은 그 사이의 값입니다. 슬라이드는 "balanced"라고만 적었습니다(전화 쪽은 더 작은 값을, data 쪽은 더 큰 값을 바랐고 그 가운데로 정해졌다고 널리 전해지지만, 이것은 슬라이드에 없는 <b>이 노트의 덧붙임</b>입니다).</p>
+<p>작은 cell의 이득이 하나 더 있습니다. switch에서 <b>남의 cell 하나를 기다리는 시간</b>이 짧습니다. voice의 cell 앞에 큰 packet이 먼저 나가기 시작했다면 그것이 끝날 때까지 기다려야 합니다. 모두가 53 byte이면 그 기다림은 53 byte의 시간을 넘지 않습니다. 4.6절의 "같은 크기"와 이 절의 "작은 크기"가 함께 voice의 delay를 묶습니다(이 문단은 이 노트의 풀이).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 270" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">cell 크기의 저울</text>
+<text x="220" y="52" font-weight="700" font-size="11.5" fill="#2f6fb3">채우는 시간</text>
+<text x="500" y="52" font-weight="700" font-size="11.5" fill="#c0392b">header의 몫</text>
+<text x="40" y="90" font-weight="700" font-size="12" fill="#23272e">16 byte</text><rect x="220" y="74" height="22" fill="#2f6fb3" fill-opacity="0.6" width="8"><animate attributeName="width" dur="6s" repeatCount="indefinite" values="0;8;8" keyTimes="0;0.3;1"/></rect><text x="236" y="90" font-weight="700" font-size="11" fill="#2f6fb3">2 ms</text><rect x="500" y="74" height="22" fill="#c0392b" fill-opacity="0.6" width="119"><animate attributeName="width" dur="6s" repeatCount="indefinite" values="0;119;119" keyTimes="0;0.3;1"/></rect><text x="627" y="90" font-weight="700" font-size="11" fill="#c0392b">23.8%</text>
+<text x="40" y="140" font-weight="700" font-size="12" fill="#2e8b57">48 byte</text><rect x="220" y="124" height="22" fill="#2f6fb3" fill-opacity="0.6" width="24"><animate attributeName="width" dur="6s" repeatCount="indefinite" values="0;24;24" keyTimes="0;0.44999999999999996;1"/></rect><text x="252" y="140" font-weight="700" font-size="11" fill="#2f6fb3">6 ms</text><rect x="500" y="124" height="22" fill="#c0392b" fill-opacity="0.6" width="47"><animate attributeName="width" dur="6s" repeatCount="indefinite" values="0;47;47" keyTimes="0;0.44999999999999996;1"/></rect><text x="555" y="140" font-weight="700" font-size="11" fill="#c0392b">9.4%</text>
+<text x="40" y="190" font-weight="700" font-size="12" fill="#23272e">1500 byte</text><rect x="220" y="174" height="22" fill="#2f6fb3" fill-opacity="0.6" width="230"><animate attributeName="width" dur="6s" repeatCount="indefinite" values="0;230;230" keyTimes="0;0.6;1"/></rect><text x="226" y="190" font-weight="700" font-size="11" fill="#23272e">187.5 ms</text><rect x="500" y="174" height="22" fill="#c0392b" fill-opacity="0.6" width="3"><animate attributeName="width" dur="6s" repeatCount="indefinite" values="0;3;3" keyTimes="0;0.6;1"/></rect><text x="511" y="190" font-weight="700" font-size="11" fill="#c0392b">0.3%</text>
+<rect x="30" y="118" width="700" height="34" rx="6" fill="none" stroke="#2e8b57" stroke-width="2" stroke-dasharray="6 4"><animate attributeName="opacity" dur="3s" repeatCount="indefinite" values="0.2;1;0.2" keyTimes="0;0.5;1"/></rect>
+<text x="380" y="232" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">작게 하면 왼쪽이 줄고 오른쪽이 늡니다</text>
+<text x="380" y="254" text-anchor="middle" font-size="11" fill="#5f6670">125 µs, 48 + 5, 90.57%는 슬라이드 12의 것이고 나머지 숫자는 이 노트의 계산입니다 (막대 길이는 눈금이 다릅니다)</text>
+</svg>
+<figcaption>움직이는 그림: 두 막대가 자랍니다. 가운데 줄(48 byte)의 테두리가 깜박입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>voice를 64 kbps가 아니라 8 kbps로 눌러 보내면 48 byte를 채우는 데 얼마가 걸립니까? cell이 작아야 할 까닭이 더 커집니까, 작아집니까?</li>
+  <li>header 5 byte에 무엇이 들어가야 할지 4.3절–4.5절에서 본 것으로 짐작해 보세요. 주소는 들어갈 수 있습니까?</li>
+</ul>
+<p class="basis"><b>근거</b>: 125 µs, packetization delay, header overhead, 48 + 5 = 53, 90.57%는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=12">슬라이드 12</a>에 있습니다. 6 ms와 표의 셈, echo와의 이음, 남의 cell을 기다리는 시간의 풀이는 <b>이 노트의 계산과 풀이</b>이고, 전화 쪽과 data 쪽의 절충이라는 이야기는 슬라이드에 없는 <b>이 노트의 덧붙임</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — bandwidth의 9.43%를 내주고 voice의 delay를 얻는다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>voice의 delay 예산</b>. cell을 채우는 동안과 남의 packet이 지나가는 동안 voice는 기다립니다</div>
+  <div class="spare"><b>남는 것</b>link의 bandwidth</div>
+  <div class="tech"><b>맞바꾼 방법</b>cell을 작게(payload 48 byte) 합니다. 채우는 데 6 ms, 남의 cell 하나를 기다리는 것도 53 byte의 시간뿐입니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-5">🧭 6.5절 Batching</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b><b>header overhead</b>. cell마다 5 byte가 붙어 efficiency가 90.57%를 넘지 못합니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>cell을 채우는 기다림</span><div class="g"><i style="--from:85%;--to:15%"></i></div></div>
+  <div class="spare"><span>payload가 차지하는 몫</span><div class="g"><i style="--from:99%;--to:90%"></i></div></div>
+  <div class="paid"><span>header가 차지하는 몫</span><div class="g"><i style="--from:2%;--to:20%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 큰 packet → 작은 cell. 길이는 예시입니다.</p>
+<p>6.5절의 batching을 거꾸로 돌린 것입니다. batching은 크게 묶어 묶음마다 드는 값(여기서는 header)을 줄이고 그 대신 반응이 늦어집니다. 작은 cell은 묶음을 줄여 반응을 얻고 묶음마다의 값을 더 냅니다.</p>
+<p class="basis"><b>근거</b>: 두 힘의 저울질과 90.57%는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=12">슬라이드 12</a>에 있습니다. batching과의 견줌은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🏥 일상 비유 — 피 한 방울마다 보내기</span>
+<p>검사실로 보낼 <b>시료 통</b>의 크기를 정합니다. 통이 크면 한 번 나를 때 많이 보내니 나르는 사람의 품이 덜 듭니다. 그런데 링거처럼 <b>한 방울씩</b> 모이는 시료는 큰 통이 찰 때까지 한참을 기다립니다. 첫 방울은 통이 찰 때까지 병실에 있습니다. 통을 작게 하면 금방 차서 떠나지만, 통마다 붙이는 <b>이름표</b>와 나르는 품이 늘어납니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 120" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="150" y="20" width="60" height="70" rx="4" fill="none" stroke="#2f6fb3" stroke-width="2"/><rect x="150" width="60" fill="#2f6fb3" fill-opacity="0.5" y="90" height="0"><animate attributeName="height" dur="8s" repeatCount="indefinite" values="0;70;70" keyTimes="0;0.9;1"/><animate attributeName="y" dur="8s" repeatCount="indefinite" values="90;20;20" keyTimes="0;0.9;1"/></rect>
+<text x="180" y="108" text-anchor="middle" font-weight="700" font-size="11" fill="#2f6fb3">큰 통: 늦게 참</text>
+<rect x="420" y="66" width="34" height="24" rx="3" fill="none" stroke="#2e8b57" stroke-width="2"/><rect x="420" y="66" width="34" height="24" fill="#2e8b57" fill-opacity="0"><animate attributeName="fill-opacity" dur="8s" repeatCount="indefinite" values="0;0;0.6;0.6" keyTimes="0;0;0.2;1"/></rect><rect x="426" y="58" width="22" height="8" fill="#c0392b" fill-opacity="0.7"/>
+<rect x="470" y="66" width="34" height="24" rx="3" fill="none" stroke="#2e8b57" stroke-width="2"/><rect x="470" y="66" width="34" height="24" fill="#2e8b57" fill-opacity="0"><animate attributeName="fill-opacity" dur="8s" repeatCount="indefinite" values="0;0;0.6;0.6" keyTimes="0;0.22;0.42000000000000004;1"/></rect><rect x="476" y="58" width="22" height="8" fill="#c0392b" fill-opacity="0.7"/>
+<rect x="520" y="66" width="34" height="24" rx="3" fill="none" stroke="#2e8b57" stroke-width="2"/><rect x="520" y="66" width="34" height="24" fill="#2e8b57" fill-opacity="0"><animate attributeName="fill-opacity" dur="8s" repeatCount="indefinite" values="0;0;0.6;0.6" keyTimes="0;0.44;0.64;1"/></rect><rect x="526" y="58" width="22" height="8" fill="#c0392b" fill-opacity="0.7"/>
+<rect x="570" y="66" width="34" height="24" rx="3" fill="none" stroke="#2e8b57" stroke-width="2"/><rect x="570" y="66" width="34" height="24" fill="#2e8b57" fill-opacity="0"><animate attributeName="fill-opacity" dur="8s" repeatCount="indefinite" values="0;0;0.6;0.6" keyTimes="0;0.66;0.8600000000000001;1"/></rect><rect x="576" y="58" width="22" height="8" fill="#c0392b" fill-opacity="0.7"/>
+<text x="512" y="108" text-anchor="middle" font-weight="700" font-size="11" fill="#2e8b57">작은 통: 금방 차지만 이름표(붉은색)가 많음</text>
+</svg>
+<figcaption>움직이는 그림: 큰 통은 천천히 차고, 작은 통은 차례로 금방 찹니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — stream을 조각내면 생기는 일</span>
+<ul class="lec">
+
+  <li><span class="who">MIT 6.033 9강</span><b>Introduction to Networks</b> · <a href="https://youtu.be/uKYAcK2JXo0" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=41">교재 7.1.1절</a><br>asynchronous 전송을 digital 전화 같은 <b>continuous stream</b>에도 쓸 수 있다고 적습니다. stream을 segment로 나누면 됩니다. 그러면 segment들이 고른 rate와 고른 delay로 닿지 않을 수 있다는 문제가 생깁니다. 그 흔들림이 충분히 작거나 application이 가끔 빠지는 segment를 견딜 수 있으면 이 방법은 쓸 만하고, 전화에서는 이것을 "<b>packet voice</b>"라 부르며 전통의 isochronous voice network의 많은 부분을 차츰 대신하고 있다고 적습니다.</li>
+</ul>
+<p><b>교재는 조각내는 값으로 "흔들림"을 들고, 슬라이드는 "채우는 시간"을 듭니다.</b> 둘은 다른 delay입니다. 슬라이드 12의 packetization delay는 보내는 쪽에서, cell이 차기를 기다리며 생깁니다. 교재의 고르지 않은 delay는 network 안에서, 조각마다 다른 줄을 만나며 생깁니다. voice를 packet으로 나르려면 둘 다 묶어야 하고, ATM은 앞의 것을 작은 cell로(이 절), 뒤의 것을 virtual circuit의 약속으로(4.5절) 묶으려 했습니다(이 이음은 이 노트의 풀이).</p>
+<p>교재는 isochronous의 장에서 64 kbps 전화의 frame이 125 µs마다 온다고 적습니다(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=38">교재 p.7–6</a>). 슬라이드의 "byte 하나가 125 µs"와 같은 숫자입니다. 다만 교재는 조각을 얼마나 작게 해야 하는지는 셈하지 않습니다.</p>
+<p>Kurose 강의 슬라이드 1–6장에는 packetization delay가 나오지 않습니다. 1.4절의 네 delay(processing, queueing, transmission, propagation)는 모두 packet이 <b>만들어진 뒤</b>의 것입니다. 이 절의 delay는 그 앞에 하나가 더 있다는 이야기입니다(이 견줌은 이 노트의 풀이).</p>
+<p class="basis"><b>근거</b>: MIT 교재 7.1.1절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=38">교재 p.7–6</a>, <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=40">교재 p.7–8</a>–<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=41">교재 p.7–9</a>)을 읽고 적었습니다. Kurose 1.4의 네 delay는 강의 슬라이드에서 확인했습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>125 µs와 64 kbps. <a class="xlink to-neteng" href="ch02-telephone.html#s2-5">🧭 2.5절</a> · delay와 echo. <a class="xlink to-neteng" href="ch02-telephone.html#s2-3">🧭 2.3절</a></li>
+  <li>묶음의 크기를 고르기. <a class="xlink to-neteng" href="ch06-system-design.html#s6-5">🧭 6.5절 Pipelining과 Batching</a></li>
+  <li>LTE의 VoIP도 작고 규칙적인 packet을 다룹니다. 작은 packet에서 header의 몫이 커지는 같은 물음을 만납니다(이 견줌은 이 노트의 풀이). <a class="xlink to-radio" href="../radio/ch08-volte.html#s8-6">📡 무선 8.6절 VoIP를 위한 무선 최적화</a></li>
+</ul>
+</div>
+
+<!-- ============================ 4.8 ============================ -->
+<h2 id="s4-8"><span class="num">4.8</span>Statistical multiplexing — Delay와 선의 속도를 맞바꾸기</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=13">슬라이드 13–14</a></span>
+<p><b>4. Statistical multiplexing (슬라이드 13).</b> cell이 <b>burst</b>로 온다고 합시다. burst 하나에 cell이 <b>10개</b>이고 <b>1초</b> 간격으로 고르게 옵니다. burst와 burst 사이의 gap은 <b>100초</b>입니다. output line의 service rate는 얼마여야 할까요?</p>
+<p><b>답 (슬라이드 14).</b></p>
+<ul>
+  <li><b>worst-case delay</b>와 output trunk의 <b>speed</b>를 맞바꿀 수 있습니다.</li>
+  <li>SMG = sum of peak input / output rate.</li>
+  <li>long term average rate가 peak와 다르기만 하면 언제나 service rate와 delay를 맞바꿀 수 있습니다. <b>QoS가 있는 packet-switched network를 만드는 열쇠</b>입니다.</li>
+</ul>
+<p class="src"><b>이 노트의 풀이</b>: 슬라이드 13에는 그림이 있을 것으로 보이지만 그림 파일을 내려받지 못해 보지 못했습니다. SMG는 statistical multiplexing gain으로 읽었고, 식은 "input들의 peak rate의 합 ÷ output rate"로 읽었습니다(이 노트의 읽기).</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 슬라이드 13의 물음을 풀어 보기</span>
+<p class="q">Q. burst는 초당 1 cell로 옵니다. output line도 초당 1 cell이면 문제가 없습니다. 더 느린 선을 써도 될까? 된다면 얼마나 느려도 될까?</p>
+<p><b>기다릴 수 있는 만큼 느려도 됩니다.</b> 두 끝을 셈합니다(아래는 모두 <b>이 노트의 계산</b>이고, gap을 burst의 마지막 cell에서 다음 burst의 첫 cell까지로 읽었습니다).</p>
+<ul>
+  <li><b>peak에 맞추면</b>: 초당 1 cell. 오는 대로 나가니 기다림이 0입니다. 그런데 선은 10초쯤 일하고 100초를 놉니다.</li>
+  <li><b>average에 맞추면</b>: 한 주기가 약 109초이고 그동안 10 cell이니 초당 약 0.092 cell입니다. 이보다 느리면 줄이 끝없이 자랍니다. 이것이 바닥입니다.</li>
+  <li><b>그 사이, 초당 0.1 cell</b>(10초에 하나): 첫 cell은 0초에 와서 10초에 다 나갑니다. 열째 cell은 9초에 와서 90초부터 나가기 시작해 100초에 끝납니다. 가장 오래 기다린 것이 약 <b>90초</b>입니다. 다음 burst는 109초에 오니 그 전에 줄이 비워집니다. 선의 속도는 <b>10분의 1</b>입니다.</li>
+</ul>
+<p>선을 열 배 싸게 하고 90초의 delay를 치렀습니다. 그 사이의 어느 값이든 고를 수 있습니다. 초당 0.5 cell이면 열째 cell이 9초에 와서 18초에 시작하니 9초쯤 기다립니다. 슬라이드의 "worst-case delay와 speed를 맞바꾼다"가 이 곡선입니다.</p>
+<p>맞바꿀 수 있는 까닭은 하나입니다. <b>peak와 average가 다르다</b>는 것. 늘 초당 1 cell로 오는 source라면 선도 초당 1 cell이어야 하고 맞바꿀 것이 없습니다. 2장의 voice가 그렇고, 그래서 전화망은 circuit을 떼어 주고 끝냈습니다. bursty한 source는 놀 때가 있고, <b>buffer</b>가 그 놀 때로 일을 옮겨 줍니다. 줄을 세운다는 것은 지금의 일을 나중의 빈 시간으로 미루는 것입니다.</p>
+<p>source가 여럿이면 이득이 더 커집니다. burst가 겹치는 일이 드물기 때문입니다. 슬라이드의 SMG가 그것을 재는 숫자입니다. 모두가 한꺼번에 peak로 보낼 때의 합을 실제로 깐 선의 속도로 나눈 값이고, 1이면 circuit처럼 다 깐 것이고, 클수록 아낀 것입니다. 열쇠라는 말의 뜻은 이것입니다. delay를 <b>얼마까지</b> 견딜지를 연결마다 물으면(4.5절의 QoS information) 선을 얼마나 아껴도 되는지가 나옵니다(이 문단은 이 노트의 풀이).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 290" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">burst 하나를 느린 선으로 내보내기</text>
+<line x1="80" y1="100" x2="720" y2="100" stroke="#9aa3ad" stroke-width="1.5"/>
+<line x1="80" y1="190" x2="720" y2="190" stroke="#9aa3ad" stroke-width="1.5"/>
+<text x="20" y="84" font-weight="700" font-size="11.5" fill="#2f6fb3">들어옴</text>
+<text x="20" y="104" font-size="10.5" fill="#5f6670">1 cell/s</text>
+<text x="20" y="174" font-weight="700" font-size="11.5" fill="#2e8b57">나감</text>
+<text x="20" y="194" font-size="10.5" fill="#5f6670">0.1 cell/s</text>
+<rect x="80" y="72" width="4" height="28" fill="#2f6fb3"/>
+<rect x="85.6" y="72" width="4" height="28" fill="#2f6fb3"/>
+<rect x="91.2" y="72" width="4" height="28" fill="#2f6fb3"/>
+<rect x="96.8" y="72" width="4" height="28" fill="#2f6fb3"/>
+<rect x="102.4" y="72" width="4" height="28" fill="#2f6fb3"/>
+<rect x="108" y="72" width="4" height="28" fill="#2f6fb3"/>
+<rect x="113.6" y="72" width="4" height="28" fill="#2f6fb3"/>
+<rect x="119.19999999999999" y="72" width="4" height="28" fill="#2f6fb3"/>
+<rect x="124.8" y="72" width="4" height="28" fill="#2f6fb3"/>
+<rect x="130.4" y="72" width="4" height="28" fill="#2f6fb3"/>
+<rect x="80" y="166" width="56" height="24" fill="#2e8b57" fill-opacity="0" stroke="#2e8b57"><animate attributeName="fill-opacity" dur="10s" repeatCount="indefinite" values="0;0;0.55;0.55" keyTimes="0;0.05;0.12;1"/></rect>
+<rect x="136" y="166" width="56" height="24" fill="#2e8b57" fill-opacity="0" stroke="#2e8b57"><animate attributeName="fill-opacity" dur="10s" repeatCount="indefinite" values="0;0;0.55;0.55" keyTimes="0;0.13;0.2;1"/></rect>
+<rect x="192" y="166" width="56" height="24" fill="#2e8b57" fill-opacity="0" stroke="#2e8b57"><animate attributeName="fill-opacity" dur="10s" repeatCount="indefinite" values="0;0;0.55;0.55" keyTimes="0;0.21000000000000002;0.28;1"/></rect>
+<rect x="248" y="166" width="56" height="24" fill="#2e8b57" fill-opacity="0" stroke="#2e8b57"><animate attributeName="fill-opacity" dur="10s" repeatCount="indefinite" values="0;0;0.55;0.55" keyTimes="0;0.29;0.36;1"/></rect>
+<rect x="304" y="166" width="56" height="24" fill="#2e8b57" fill-opacity="0" stroke="#2e8b57"><animate attributeName="fill-opacity" dur="10s" repeatCount="indefinite" values="0;0;0.55;0.55" keyTimes="0;0.37;0.44;1"/></rect>
+<rect x="360" y="166" width="56" height="24" fill="#2e8b57" fill-opacity="0" stroke="#2e8b57"><animate attributeName="fill-opacity" dur="10s" repeatCount="indefinite" values="0;0;0.55;0.55" keyTimes="0;0.45;0.52;1"/></rect>
+<rect x="416" y="166" width="56" height="24" fill="#2e8b57" fill-opacity="0" stroke="#2e8b57"><animate attributeName="fill-opacity" dur="10s" repeatCount="indefinite" values="0;0;0.55;0.55" keyTimes="0;0.53;0.6;1"/></rect>
+<rect x="472" y="166" width="56" height="24" fill="#2e8b57" fill-opacity="0" stroke="#2e8b57"><animate attributeName="fill-opacity" dur="10s" repeatCount="indefinite" values="0;0;0.55;0.55" keyTimes="0;0.6100000000000001;0.68;1"/></rect>
+<rect x="528" y="166" width="56" height="24" fill="#2e8b57" fill-opacity="0" stroke="#2e8b57"><animate attributeName="fill-opacity" dur="10s" repeatCount="indefinite" values="0;0;0.55;0.55" keyTimes="0;0.6900000000000001;0.76;1"/></rect>
+<rect x="584" y="166" width="56" height="24" fill="#2e8b57" fill-opacity="0" stroke="#2e8b57"><animate attributeName="fill-opacity" dur="10s" repeatCount="indefinite" values="0;0;0.55;0.55" keyTimes="0;0.77;0.84;1"/></rect>
+<line x1="80" y1="190" x2="80" y2="196" stroke="#5f6670" stroke-width="1"/><text x="80" y="210" text-anchor="middle" font-size="10.5" fill="#5f6670">0 s</text>
+<line x1="360" y1="190" x2="360" y2="196" stroke="#5f6670" stroke-width="1"/><text x="360" y="210" text-anchor="middle" font-size="10.5" fill="#5f6670">50 s</text>
+<line x1="640" y1="190" x2="640" y2="196" stroke="#5f6670" stroke-width="1"/><text x="640" y="210" text-anchor="middle" font-size="10.5" fill="#5f6670">100 s</text>
+<line x1="690" y1="60" x2="690" y2="196" stroke="#c0392b" stroke-dasharray="5 4"/>
+<text x="690" y="52" text-anchor="middle" font-weight="700" font-size="10.5" fill="#c0392b">다음 burst (109 s)</text>
+<line x1="130" y1="100" x2="584" y2="166" stroke="#c27a12" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="96" y="152" font-weight="700" font-size="11" fill="#c27a12">열째 cell: 9 s에 와서 90 s에 나가기 시작</text>
+<text x="380" y="246" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">10초의 몰림을 100초에 펴서 내보냅니다. 선은 열 배 느려도 됩니다</text>
+<text x="380" y="272" text-anchor="middle" font-size="11" fill="#5f6670">burst의 숫자는 슬라이드 13의 것이고, 0.1 cell/s와 시각은 이 노트의 계산입니다</text>
+</svg>
+<figcaption>움직이는 그림: 위의 좁은 묶음(burst)이 아래에서 넓게 펴져 하나씩 나갑니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>output을 초당 0.2 cell로 하면 열째 cell은 얼마나 기다립니까? buffer에는 가장 많을 때 몇 cell이 있습니까?</li>
+  <li>이런 source 둘이 같은 선을 씁니다. 두 burst가 우연히 같은 때에 오면 worst-case delay는 어떻게 됩니까? 그것을 "worst case"로 약속해야 합니까, 드문 일로 넘겨야 합니까?</li>
+</ul>
+<p class="basis"><b>근거</b>: burst의 숫자와 물음은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=13">슬라이드 13</a>에, delay와 speed의 맞바꿈, SMG, "열쇠"는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=14">슬라이드 14</a>에 있습니다. 세 service rate의 셈, gap의 읽기, buffer가 일을 옮긴다는 풀이, SMG의 풀이는 <b>이 노트의 계산과 풀이</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 기다림을 내주고 선의 속도를 아낀다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>link의 bandwidth</b>. 모든 source의 peak에 맞춰 깔면 대부분의 시간에 놉니다</div>
+  <div class="spare"><b>남는 것</b>견딜 수 있는 delay와 switch의 buffer</div>
+  <div class="tech"><b>맞바꾼 방법</b>output을 peak의 합보다 느리게 깔고, 몰릴 때의 cell은 buffer에 세워 빈 시간에 내보냅니다(statistical multiplexing). <a class="xlink to-neteng" href="ch06-system-design.html#s6-4">🧭 6.4절 Statistical Multiplexing</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b><b>worst-case delay</b>. 느리게 깔수록 burst의 끝이 오래 기다리고, buffer가 넘치면 잃습니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>깔아야 하는 선의 속도</span><div class="g"><i style="--from:90%;--to:15%"></i></div></div>
+  <div class="spare"><span>쓰는 buffer</span><div class="g"><i style="--from:5%;--to:60%"></i></div></div>
+  <div class="paid"><span>가장 오래 기다리는 시간</span><div class="g"><i style="--from:2%;--to:70%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: peak에 맞춤 → average 가까이에 맞춤. 길이는 예시입니다.</p>
+<p>6.4절의 statistical multiplexing입니다. 전화망은 왼쪽 끝(기다림 0, 선은 peak)에, 3장의 Internet은 오른쪽 어딘가에 약속 없이 있습니다. ATM은 그 사이의 자리를 <b>연결마다 골라</b> 약속하려 했습니다.</p>
+<p class="basis"><b>근거</b>: delay와 service rate의 맞바꿈은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=14">슬라이드 14</a>에 있습니다. buffer가 넘치면 잃는다는 것과 세 network의 자리는 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🏥 일상 비유 — 예약이 다 오지는 않는다</span>
+<p>오전에 환자가 몰리고 오후에는 한산합니다. 오전의 가장 붐비는 때에 맞춰 의사를 두면 아무도 기다리지 않지만, 오후에는 의사들이 놉니다. 의사를 줄이면 오전 환자가 <b>대기실</b>에서 기다렸다가 한산한 시간에 진료를 받습니다. 대기실이 buffer입니다. "얼마까지 기다릴 수 있습니까?"를 접수에서 물으면 의사를 몇 명 둘지가 나옵니다. 급한 환자만 따로 약속하고 나머지는 대기실로 보냅니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 120" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="80" y="30" width="130" height="44" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="145" y="56.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">오전에 몰려 옴</text>
+<rect x="290" y="30" width="180" height="44" rx="4" fill="none" stroke="#c27a12" stroke-width="2"/>
+<circle cx="310" cy="52" r="10" fill="#c27a12"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="1;1;0;0;1" keyTimes="0;0.1;0.2;0.98;1"/></circle>
+<circle cx="345" cy="52" r="10" fill="#c27a12"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="1;1;0;0;1" keyTimes="0;0.25;0.35;0.98;1"/></circle>
+<circle cx="380" cy="52" r="10" fill="#c27a12"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="1;1;0;0;1" keyTimes="0;0.4;0.5;0.98;1"/></circle>
+<circle cx="415" cy="52" r="10" fill="#c27a12"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="1;1;0;0;1" keyTimes="0;0.5499999999999999;0.6499999999999999;0.98;1"/></circle>
+<circle cx="450" cy="52" r="10" fill="#c27a12"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="1;1;0;0;1" keyTimes="0;0.7;0.8;0.98;1"/></circle>
+<rect x="550" y="30" width="130" height="44" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="615" y="56.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">의사 한 명</text>
+<line x1="214" y1="52" x2="286" y2="52" stroke="#5f6670" stroke-width="2"/><polygon points="286,52 277.9,48.1 277.9,55.9" fill="#5f6670"/>
+<line x1="474" y1="52" x2="546" y2="52" stroke="#5f6670" stroke-width="2"/><polygon points="546,52 537.9,48.1 537.9,55.9" fill="#5f6670"/>
+<text x="380" y="104" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">대기실(가운데)이 몰림을 펴 줍니다</text>
+</svg>
+<figcaption>움직이는 그림: 대기실의 환자가 하나씩 줄어듭니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — 같은 맞바꿈의 두 얼굴</span>
+<ul class="lec">
+  <li><span class="who">Kurose 1.3</span><b>The Network Core</b> · <a href="https://youtu.be/f1nUcCdQJ8Y" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/1/" target="_blank" rel="noopener">슬라이드</a><br>숫자로 견줍니다. <b>1 Gb/s</b>의 link, user마다 active일 때 <b>100 Mb/s</b>, active인 것은 시간의 <b>10%</b>. circuit switching이면 <b>10명</b>입니다. packet switching이면 <b>35명</b>을 받아도 10명보다 많이 동시에 active일 확률이 <b>0.0004보다 작습니다</b>. 다음 장에서 packet switching이 bursty data에 좋다고 적고, 지나친 congestion이 가능하다는 것을 값으로 적습니다.</li>
+  <li><span class="who">MIT 6.033 9강</span><b>Introduction to Networks</b> · <a href="https://youtu.be/uKYAcK2JXo0" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=43">교재 7.1.2절</a><br>queuing delay를 식으로 적습니다. 도착이 random하고 memoryless하면 평균 queuing delay는 service time을 단위로 <b>1 / (1 − ρ)</b>이고(ρ는 나가는 선의 utilization), utilization이 100%에 가까워지면 delay가 급히 자랍니다. 평균 delay를 어느 값 아래로 묶으려면 link의 capacity 얼마를 <b>평균적으로 비워 두어야</b> 한다고 적습니다. 그리고 asynchronous system이 isochronous network의 갑작스러운 <b>busy signal</b>을 점점 늘어나는 delay라는 완만한 trade-off로 바꾼 것처럼 보인다고 적습니다.</li>
+</ul>
+<p><b>Kurose의 예에서 SMG를 셈할 수 있습니다.</b> 35명의 peak를 더하면 3.5 Gb/s이고 선은 1 Gb/s이니 3.5입니다(이 노트의 계산). circuit switching은 10명에 1입니다. 슬라이드 14의 식이 Kurose의 숫자에 그대로 들어맞습니다.</p>
+<p>세 자료가 "값"을 서로 다르게 잽니다. Keshav는 <b>worst-case delay</b>를 봅니다. burst가 정해져 있으니 가장 나쁜 경우를 셈할 수 있고, 그것을 약속할 수 있습니다. Kurose는 <b>확률</b>을 봅니다. 0.0004의 확률로 넘친다는 것이고, 넘칠 때 무슨 일이 생기는지는 약속하지 않습니다. MIT 교재는 <b>평균</b>을 봅니다. 1 / (1 − ρ)는 평균 delay입니다. ATM이 worst case를 고른 것은 약속하려 했기 때문이고, 그러려면 source가 얼마나 bursty한지를 미리 말해야 합니다. 13.3절의 traffic descriptor가 그것입니다(이 문단은 이 노트의 풀이).</p>
+<p>교재의 "busy signal이 완만한 trade-off로 바뀌었다"는 문장이 이 절의 한 줄 요약입니다. 전화망은 받거나 거절하거나 둘 중 하나였고(2.1절), packet은 그 사이를 delay로 채웁니다.</p>
+<p class="basis"><b>근거</b>: Kurose 강의 슬라이드 1.3의 "Packet switching versus circuit switching" 두 장과 MIT 교재 7.1.2절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=43">교재 p.7–11</a>)을 읽고 적었습니다. SMG 3.5와 세 잣대의 견줌은 <b>이 노트의 계산과 풀이</b>입니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>statistical multiplexing의 원리. <a class="xlink to-neteng" href="ch06-system-design.html#s6-4">🧭 6.4절</a> · bursty함을 숫자로 말하기. <a class="xlink to-neteng" href="ch13-flow-control.html#s13-3">🧭 13.3절 Traffic Descriptor</a> · <a class="xlink to-neteng" href="ch13-flow-control.html#s13-5">🧭 13.5절 LBAP와 Leaky Bucket</a></li>
+  <li>link를 얼마나 깔까. <a class="xlink to-neteng" href="ch14-traffic-management.html#s14-13">🧭 14.13절 Capacity Planning</a></li>
+  <li>LTE의 eNB는 무선 자원을 UE마다 떼어 두지 않고 그때그때 나눠 줍니다. 같은 원리가 무선 구간에 쓰인 것입니다(이 견줌은 이 노트의 풀이). <a class="xlink to-radio" href="../radio/ch06-mac.html#s6-4">📡 무선 6.4절 스케줄링</a></li>
+</ul>
+</div>
+
+<!-- ============================ 4.9 ============================ -->
+<h2 id="s4-9"><span class="num">4.9</span>Integrated service와 Challenges — IP와의 만남</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=15">슬라이드 15–17</a></span>
+<p><b>5. Integrated service (슬라이드 15).</b> 전에는 voice, video, data traffic이 <b>따로따로의 network</b>로 갔습니다. integration은 관리하기 쉽고, 새로운 service를 낳습니다. ATM network는 어떻게 integrated service를 줄까요?</p>
+<ul>
+  <li><b>많은 bandwidth</b>: hardware-oriented switching.</li>
+  <li><b>서로 다른 traffic type의 지원</b>: signaling, admission control, easier scheduling, resource reservation.</li>
+</ul>
+<p><b>Challenges (슬라이드 16).</b></p>
+<table>
+  <tr><th>숙제</th><th>슬라이드의 말</th></tr>
+  <tr><td>quality of service</td><td>정의는 됐지만 <b>쓰이지 않습니다!</b> 아직 연구가 필요합니다</td></tr>
+  <tr><td>scaling</td><td>경험이 거의 없습니다</td></tr>
+  <tr><td>다른 LAN 기술과의 경쟁</td><td>Fast Ethernet, FDDI</td></tr>
+  <tr><td>standardization</td><td>political, slow</td></tr>
+</table>
+<p><b>Challenges: IP (슬라이드 17).</b> IP는 거대하고 빠르게 자라는 <b>non-ATM infrastructure</b>입니다. interoperation은 골칫거리입니다(슬라이드의 말로 "a pain in the neck"). design philosophy가 뿌리부터 다르기 때문입니다.</p>
+<ul>
+  <li>connectionless 대 connection-oriented</li>
+  <li>resource reservation 대 best-effort</li>
+  <li>QoS requirement를 나타내는 방식이 다름</li>
+  <li>routing protocol이 다름</li>
+</ul>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 다섯 개념이 여기에서 만난다</span>
+<p class="q">Q. 슬라이드 15는 integrated service를 주는 길로 둘을 듭니다. 많은 bandwidth, 그리고 traffic type의 지원. 앞의 네 개념이 여기에 어떻게 들어가 있을까? 그리고 잘 짠 설계가 왜 "정의는 됐지만 쓰이지 않는다"가 됐을까?</p>
+<p><b>둘째 줄의 네 낱말이 앞 절들의 결과입니다.</b></p>
+<ul>
+  <li><b>hardware-oriented switching</b>(많은 bandwidth): 작은 Id를 표에서 바로 찾고(4.4절), 크기가 같아 fabric이 한 박자로 돕니다(4.6절).</li>
+  <li><b>signaling</b>: 연결을 세울 때 "무엇을 바라는가"를 말할 자리가 있습니다(4.5절).</li>
+  <li><b>admission control</b>: setup 때 받을지 말지를 정합니다. 받은 것만 약속하면 됩니다(14.11절).</li>
+  <li><b>easier scheduling</b>: cell이 같은 크기라 차례만 세면 됩니다(4.6절).</li>
+  <li><b>resource reservation</b>: per-VCI state에 떼어 둔 것을 적고(4.5절), 얼마를 떼어야 하는지는 delay와의 맞바꿈으로 정합니다(4.8절).</li>
+</ul>
+<p>voice는 작은 cell로 빨리 떠나고 약속된 줄에 서며, data는 남는 자리를 나눠 씁니다. 한 network에 둘이 함께 삽니다. 설계는 맞물려 있습니다.</p>
+<p><b>그런데 약속은 끝에서 끝까지 이어져야 값이 있습니다.</b> QoS는 길 위의 모든 switch가 지켜야 하고, 양 끝의 application이 그것을 청할 수 있어야 합니다. 슬라이드 4가 말했듯 desktop은 IP가 가졌습니다. application은 IP로 말하고, IP는 3.8절의 철학대로 network에 아무것도 청하지 않습니다. ATM이 가운데에 깔려도 그 위를 지나는 것은 best-effort의 IP packet이고, 그러면 ATM의 QoS는 청하는 이가 없습니다. "defined, but not used"입니다(이 문단은 이 노트의 풀이).</p>
+<p>슬라이드 17의 네 줄은 이 어긋남의 목록입니다. IP packet은 setup 없이 오는데 ATM은 연결이 있어야 나릅니다(4.5절의 셋째 길, datagram용 VCI가 이 틈을 메우는 한 가지입니다). IP는 주소로, ATM은 제 주소와 제 routing으로 길을 찾으니 표가 두 벌입니다. 3.9절에서 Internet의 숙제였던 것들(QoS, 약속)이 ATM의 장점이고, ATM의 숙제(scaling, 경험, 느린 표준)가 Internet의 장점입니다. 두 장의 Challenges는 서로의 거울입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 280" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">뿌리부터 다른 두 철학</text>
+<rect x="60" y="46" width="240" height="34" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="180" y="67.5" text-anchor="middle" font-weight="700" font-size="13" fill="#2e8b57">ATM</text>
+<rect x="460" y="46" width="240" height="34" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="580" y="67.5" text-anchor="middle" font-weight="700" font-size="13" fill="#2f6fb3">IP</text>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1" keyTimes="0;0.1;0.18;1"/><rect x="60" y="92" width="240" height="30" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="180" y="111.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">connection-oriented</text><rect x="460" y="92" width="240" height="30" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="580" y="111.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">connectionless</text><line x1="304" y1="107" x2="456" y2="107" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="5 4"/><text x="380" y="102" text-anchor="middle" font-weight="700" font-size="13" fill="#c0392b">≠</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1" keyTimes="0;0.28;0.36;1"/><rect x="60" y="130" width="240" height="30" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="180" y="149.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">resource reservation</text><rect x="460" y="130" width="240" height="30" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="580" y="149.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">best-effort</text><line x1="304" y1="145" x2="456" y2="145" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="5 4"/><text x="380" y="140" text-anchor="middle" font-weight="700" font-size="13" fill="#c0392b">≠</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1" keyTimes="0;0.45999999999999996;0.54;1"/><rect x="60" y="168" width="240" height="30" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="180" y="187.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">QoS를 말하는 제 방식</text><rect x="460" y="168" width="240" height="30" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="580" y="187.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">QoS를 말하는 다른 방식</text><line x1="304" y1="183" x2="456" y2="183" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="5 4"/><text x="380" y="178" text-anchor="middle" font-weight="700" font-size="13" fill="#c0392b">≠</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1" keyTimes="0;0.64;0.72;1"/><rect x="60" y="206" width="240" height="30" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="180" y="225.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">제 routing protocol</text><rect x="460" y="206" width="240" height="30" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="580" y="225.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">다른 routing protocol</text><line x1="304" y1="221" x2="456" y2="221" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="5 4"/><text x="380" y="216" text-anchor="middle" font-weight="700" font-size="13" fill="#c0392b">≠</text></g>
+<text x="380" y="262" text-anchor="middle" font-size="11" fill="#5f6670">네 줄은 슬라이드 17의 것입니다</text>
+</svg>
+<figcaption>움직이는 그림: 네 가지 어긋남이 차례로 켜집니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>IP packet 하나를 ATM network로 나르려면 무엇이 먼저 있어야 합니까? packet마다 연결을 세우면 어떻게 되고, 연결 하나를 계속 열어 두면 무엇을 잃습니까?</li>
+  <li>3.9절의 Internet의 숙제와 이 절의 ATM의 숙제를 나란히 적어 보세요. 한쪽의 숙제가 다른 쪽의 장점인 것을 몇 쌍 찾을 수 있습니까?</li>
+</ul>
+<p class="basis"><b>근거</b>: integrated service와 두 길은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=15">슬라이드 15</a>에, 네 숙제는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=16">슬라이드 16</a>에, IP와의 어긋남은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=17">슬라이드 17</a>에 있습니다. 네 낱말을 앞 절에 이은 것, "쓰이지 않는" 까닭의 풀이, 두 장이 거울이라는 읽기는 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🏥 일상 비유 — 진료소 환자를 받는 종합병원</span>
+<p>종합병원이 문을 열었는데 동네 사람들은 이미 진료소 방식에 익숙합니다. 예약 없이 오고, 번호표를 받을 줄 모르고, "얼마나 급한가"를 묻는 접수 용지를 비워 둡니다. 병원은 이들을 위해 <b>예약 없는 창구</b> 하나를 엽니다. 환자는 늘어나지만, 병원이 자랑하던 예약과 급한 순서는 그 창구에서 쓰이지 않습니다. 용지에 아무도 적지 않기 때문입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 120" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="90" y="26" width="180" height="44" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="180" y="52.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">예약 없이 오는 환자</text>
+<rect x="490" y="26" width="180" height="44" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="580" y="52.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">예약으로 짜인 병원</text>
+<g><animate attributeName="opacity" dur="3s" repeatCount="indefinite" values="0.25;1;0.25" keyTimes="0;0.5;1"/><rect x="310" y="30" width="140" height="36" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="380" y="52.5" text-anchor="middle" font-weight="700" font-size="11" fill="#c27a12">예약 없는 창구</text></g>
+<text x="380" y="104" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">이어 주는 창구에서는 병원의 장점이 쉬고 있습니다</text>
+</svg>
+<figcaption>움직이는 그림: 가운데 창구가 깜박입니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — 그 뒤 Internet이 스스로 해 본 것</span>
+<ul class="lec">
+  <li><span class="who">Kurose 4.1</span><b>Network Layer Overview</b> · <a href="https://youtu.be/olbr3WZwrdU" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/4/" target="_blank" rel="noopener">슬라이드</a><br>service model 표의 오른쪽 두 열이 Internet 쪽의 시도입니다. <b>Intserv Guaranteed</b>(RFC 1633)는 bandwidth, loss, order, timing을 모두 "yes"로 적고, <b>Diffserv</b>(RFC 2475)는 "possible", "possibly", "possibly", "no"로 적습니다. 그 다음 장이 best-effort의 성공을 돌아보는 장입니다.</li>
+  <li><span class="who">Kurose 1.3</span><b>The Network Core</b> · <a href="https://youtu.be/f1nUcCdQJ8Y" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/1/" target="_blank" rel="noopener">슬라이드</a><br>"packet switching으로 circuit 같은 behavior를 주려면?"이라는 물음에 "It's complicated"라고 답하고, packet switching을 되도록 circuit처럼 만들려는 여러 기법을 배울 것이라고 적습니다.</li>
+  <li><span class="who">MIT 6.033 9강</span><b>Introduction to Networks</b> · <a href="https://youtu.be/uKYAcK2JXo0" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=46">교재 7.1.3절</a><br>buffer가 차면 packet을 버리는 network를 <b>best-effort network</b>라 부르고, 버려진 것을 다시 보내는 일은 다른 곳이 맡아야 한다고 적습니다. 반대쪽은 guaranteed-delivery network입니다.</li>
+</ul>
+<p><b>슬라이드 4의 "Internet technology + ATM philosophy"가 Kurose의 표에 열로 놓여 있습니다.</b> Intserv는 ATM의 약속(네 칸 모두 yes)을 IP 위에서 하려던 것이고, Diffserv는 그보다 덜 약속합니다. Keshav가 1997년에 "생각은 계속 영향을 준다"고 한 것의 실제 이름들입니다. 14.10절의 RSVP가 그 signaling이었습니다.</p>
+<p>Kurose는 그 표의 끝에서 best-effort가 이겼다고 돌아봅니다(4.1절의 🎬). 까닭으로 든 것 가운데 "bandwidth를 넉넉히"와 "service를 사용자 가까이에"는 약속하는 대신 <b>모자람을 없애는</b> 길입니다. 4.8절의 맞바꿈에서 왼쪽 끝(선을 넉넉히)으로 돌아간 셈입니다. link가 싸지자 아낄 까닭이 줄었습니다(이 문단의 뒤 두 문장은 이 노트의 풀이).</p>
+<p>MIT 교재는 약속하지 않는 쪽에서 시작합니다. best-effort network를 먼저 정의하고, 그 위에서 끝이 무엇을 해야 하는지로 7장의 나머지를 씁니다. ATM의 길(가운데가 약속한다)은 교재가 가지 않은 길입니다.</p>
+<p class="basis"><b>근거</b>: Kurose 강의 슬라이드 4.1의 service model 표와 1.3의 "Packet switching versus circuit switching" 장, MIT 교재 7.1.3절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=46">교재 p.7–14</a>)을 읽고 적었습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>Internet 쪽의 숙제. <a class="xlink to-neteng" href="ch03-internet.html#s3-9">🧭 3.9절 Challenges</a> · 전화망 쪽의 숙제. <a class="xlink to-neteng" href="ch02-telephone.html#s2-10">🧭 2.10절</a></li>
+  <li>받는 쪽이 예약하는 IP의 signaling. <a class="xlink to-neteng" href="ch14-traffic-management.html#s14-10">🧭 14.10절 RSVP</a> · <a class="xlink to-neteng" href="ch14-traffic-management.html#s14-11">🧭 14.11절 Admission Control</a> · 아직 답이 없는 것들. <a class="xlink to-neteng" href="ch14-traffic-management.html#s14-14">🧭 14.14절</a></li>
+  <li>LTE는 voice를 IP packet으로 나르면서 voice에 맞는 대우를 따로 마련합니다. integrated service의 물음을 IP 위에서 푼 한 가지입니다(이 견줌은 이 노트의 풀이). <a class="xlink to-radio" href="../radio/ch08-volte.html#s8-2">📡 무선 8.2절 IMS VoIP</a></li>
+</ul>
+</div>
+
+<h2 id="map"><span class="num">＋</span>세 network 한눈에 비교</h2>
+<p>2장, 3장, 4장을 같은 물음으로 나란히 놓았습니다. 슬라이드에 적힌 칸에는 이 장의 슬라이드 번호를 달았습니다. 번호가 없는 칸은 앞 장의 내용이거나 <b>이 노트의 풀이</b>입니다.</p>
+<table>
+  <tr><th>물음</th><th>telephone network</th><th>Internet</th><th>ATM</th></tr>
+  <tr><td>quality of service</td><td>하나 <span class="src">(2)</span></td><td>없음 <span class="src">(2)</span></td><td>여러 가지 <span class="src">(2)</span></td></tr>
+  <tr><td>값</td><td>비쌈 <span class="src">(2)</span></td><td>flexible하고 쌈 <span class="src">(2)</span></td><td>"reasonable cost"를 목표 <span class="src">(2)</span></td></tr>
+  <tr><td>나르는 단위</td><td>sample <span class="src">(7)</span></td><td>datagram <span class="src">(7)</span></td><td>cell, 53 byte <span class="src">(12)</span></td></tr>
+  <tr><td>갈 곳을 말하는 것</td><td>어디에서 언제 왔는가 <span class="src">(6)</span></td><td>주소 전체 <span class="src">(7)</span></td><td>identifier(VCI) <span class="src">(7)</span></td></tr>
+  <tr><td>보내기 전의 setup</td><td>있음</td><td>없음</td><td>있음. 짧은 message를 늦춤 <span class="src">(9)</span></td></tr>
+  <tr><td>switch의 state</td><td>circuit마다</td><td>없음</td><td>per-VCI state, QoS information <span class="src">(9)</span></td></tr>
+  <tr><td>길</td><td>circuit을 따라</td><td>packet마다 다를 수 있음</td><td>모든 packet이 같은 path <span class="src">(9)</span></td></tr>
+  <tr><td>link를 나누는 방식</td><td>정해진 cyclical schedule <span class="src">(6)</span></td><td>store and forward</td><td>statistical multiplexing, delay와 속도를 맞바꿈 <span class="src">(14)</span></td></tr>
+  <tr><td>철학</td><td>똑똑한 network</td><td>connectionless, best-effort <span class="src">(17)</span></td><td>connection-oriented, resource reservation <span class="src">(17)</span></td></tr>
+  <tr><td>숙제</td><td>bursty data, 한 가지 service</td><td>QoS가 없음</td><td>QoS가 쓰이지 않음, scaling, 느린 표준, IP와의 interoperation <span class="src">(16)</span>, <span class="src">(17)</span></td></tr>
+</table>
+<table>
+  <tr><th>이 장의 숫자</th><th>값</th><th>어디에서</th></tr>
+  <tr><td>voice의 byte 하나</td><td>125 µs (8 kHz)</td><td><a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=12">슬라이드 12</a></td></tr>
+  <tr><td>cell</td><td>48 byte + 5 byte header = 53 byte, 최대 efficiency 90.57%</td><td><a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=12">슬라이드 12</a></td></tr>
+  <tr><td>cell 하나를 voice로 채우는 시간</td><td>48 × 125 µs = 6 ms</td><td>이 노트의 계산</td></tr>
+  <tr><td>burst의 예</td><td>cell 10개가 1초 간격, burst 사이 100초</td><td><a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=13">슬라이드 13</a></td></tr>
+  <tr><td>그 예의 맞바꿈</td><td>초당 1 cell이면 기다림 0, 초당 0.1 cell이면 최대 약 90초</td><td>이 노트의 계산</td></tr>
+</table>
+
+<h2 id="summary"><span class="num">✔</span>핵심 정리 · 셀프 퀴즈</h2>
+<div class="key">
+  <b class="t">4장을 한 문단으로</b>
+  정보의 종류마다 바라는 quality of service가 다른데, 전화망은 하나만 주고 비싸며 Internet은 주지 않지만 쌉니다. ATM은 <b>여러 service quality를 알맞은 값에</b> 주어 둘을 품으려 했습니다. 다섯 개념을 함께 씁니다. ① <b>virtual circuit</b>: STM은 쉬는 user가 bandwidth를 잡고 capacity가 quantize되므로 packet으로 넘되, 주소 전체가 아니라 identifier(VCI)만 싣습니다. header를 아끼는 대신 미리 세워야 하고, switch가 translation table로 번호를 갈아 끼웁니다. 모든 packet이 같은 path를 가고, switch가 per-VCI state에 QoS information을 두며, signaling이 data와 control을 가릅니다. setup이 짧은 message를 늦추므로 Virtual Path 같은 길로 줄입니다. ② <b>fixed-size packet</b>: buffer와 scheduling과 parallel switch가 단순해지는 대신 segmentation과 reassembly, 덜 찬 마지막 cell의 값을 치릅니다. ③ <b>small packet size</b>: byte 하나가 125 µs이니 작을수록 packetization delay가 줄고 header overhead가 늘어, 48 + 5 = 53 byte(efficiency 90.57%)로 정했습니다. ④ <b>statistical multiplexing</b>: average가 peak와 다르면 worst-case delay와 선의 속도를 맞바꿀 수 있고, 이것이 QoS가 있는 packet network의 열쇠입니다. ⑤ <b>integrated service</b>: hardware-oriented switching의 bandwidth와 signaling, admission control, scheduling, resource reservation으로 voice, video, data를 한 network에 싣습니다. 그러나 QoS는 정의만 되고 쓰이지 않았고, desktop은 IP가 가졌으며, 철학이 다른 IP와의 interoperation이 골칫거리입니다. 기술은 못 볼 수도 있지만 <b>Internet technology + ATM philosophy</b>로 생각은 남습니다.
+</div>
+
+<details class="quiz"><summary>Q1. 슬라이드는 세 network의 quality of service를 어떻게 견줬는가?</summary>
+telephone network는 single quality of service를 주고 비쌉니다. Internet은 quality of service를 주지 않지만 flexible하고 쌉니다. ATM은 range of service qualities를 reasonable cost에 주려는 것이고, 둘을 subsume할 수도 있습니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=2">슬라이드 2</a>).</details>
+<details class="quiz"><summary>Q2. ATM의 다섯 개념은?</summary>
+virtual circuits, fixed-size packets(cells), small packet size, statistical multiplexing, integrated services입니다. 함께 쓰면 여러 종류의 traffic을 end-to-end quality of service와 함께 나를 수 있습니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=5">슬라이드 5</a>).</details>
+<details class="quiz"><summary>Q3. STM의 두 문제는?</summary>
+idle user가 bandwidth를 잡고 있다는 것, 그리고 link를 정해진 cyclical schedule로 나누어 link capacity가 quantize된다(bandwidth를 dial할 수 없다)는 것입니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=6">슬라이드 6</a>).</details>
+<details class="quiz"><summary>Q4. packet을 쓰는 두 길은? ATM cell은 어느 쪽인가?</summary>
+destination address 전체를 header에 싣는 길(datagram)과 identifier만 싣는 길입니다. ATM cell은 VCI와 data로 이루어진 뒤쪽입니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=7">슬라이드 7</a>).</details>
+<details class="quiz"><summary>Q5. identifier를 쓰면 무엇을 얻고 무엇이 필요해지는가?</summary>
+header space를 아낍니다. 그러나 미리 세워져 있어야 하고, 중간 지점에서 Id를 바꿔야 해서 translation table과 connection setup이 필요합니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=8">슬라이드 8</a>). 왜 바꿔야 하는지는 슬라이드에 물음만 있고, 끝까지 같은 번호를 쓰려면 길 위의 모든 link에서 그 번호가 비어 있어야 하기 때문이라는 것은 이 노트의 풀이입니다.</details>
+<details class="quiz"><summary>Q6. virtual circuit의 성질을 넷 이상 들면?</summary>
+모든 packet이 같은 path를 따릅니다. switch가 per-VCI state를 두고 거기에 QoS information을 둘 수 있습니다. signaling이 data와 control을 가릅니다. 저절로 reliability를 보장하지는 않습니다. 작은 Id는 hardware에서 빨리 찾습니다. setup이 data transfer보다 먼저여서 짧은 message를 늦춥니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=9">슬라이드 9</a>).</details>
+<details class="quiz"><summary>Q7. setup latency를 줄이는 세 길은?</summary>
+path를 따라 VCI의 범위를 미리 떼어 두는 Virtual Path, setup packet과 함께 data cell을 보내기, VCI 하나를 datagram을 나르는 데 바치고 hop마다 reassemble하기입니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=10">슬라이드 10</a>).</details>
+<details class="quiz"><summary>Q8. fixed-size packet의 pros와 cons는?</summary>
+pros는 buffer hardware가 단순하고, line scheduling이 단순하고(cell마다 같은 덩이의 bandwidth), 큰 parallel packet switch를 만들기 쉽다는 것입니다. cons는 작은 data의 overhead, segmentation과 reassembly의 비용, 마지막의 덜 찬 cell이 버리는 bandwidth입니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=11">슬라이드 11</a>).</details>
+<details class="quiz"><summary>Q9. cell이 53 byte가 된 까닭은? voice가 cell 하나를 채우는 데 얼마가 걸리는가?</summary>
+8 kHz에서 byte 하나가 125 µs이므로 cell이 작을수록 채우려고 기다리는 packetization delay가 줄지만, 작을수록 header overhead가 커집니다. 표준 단체가 둘을 저울질해 48 byte + 5 byte header로 정했고 최대 efficiency는 90.57%입니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=12">슬라이드 12</a>). 48 × 125 µs = 6 ms입니다(이 노트의 계산).</details>
+<details class="quiz"><summary>Q10. 슬라이드 13의 burst에서 output을 초당 0.1 cell로 하면?</summary>
+10 cell이 1초 간격으로 오고 10초에 하나씩 나가므로, 열째 cell은 9초에 와서 90초에 나가기 시작합니다. 최대 약 90초를 기다리고 선은 peak의 10분의 1이면 됩니다(이 노트의 계산). 슬라이드의 말로는 worst-case delay와 output trunk의 speed를 맞바꾼 것입니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=14">슬라이드 14</a>).</details>
+<details class="quiz"><summary>Q11. statistical multiplexing이 가능한 조건과 그 뜻은?</summary>
+long term average rate가 peak와 다르기만 하면 service rate와 delay를 맞바꿀 수 있습니다. 슬라이드는 이것을 QoS가 있는 packet-switched network를 만드는 열쇠라고 적습니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=14">슬라이드 14</a>).</details>
+<details class="quiz"><summary>Q12. ATM은 어떻게 integrated service를 주는가?</summary>
+많은 bandwidth(hardware-oriented switching)와 서로 다른 traffic type의 지원(signaling, admission control, easier scheduling, resource reservation)으로 줍니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=15">슬라이드 15</a>).</details>
+<details class="quiz"><summary>Q13. ATM과 IP의 design philosophy는 어떻게 다른가?</summary>
+connectionless 대 connection-oriented, resource reservation 대 best-effort, QoS requirement를 나타내는 방식이 다르고, routing protocol이 다릅니다. 그래서 interoperation이 어렵습니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=17">슬라이드 17</a>). 그 밖의 숙제는 QoS가 정의됐지만 쓰이지 않는다는 것, scaling의 경험 부족, Fast Ethernet과 FDDI와의 경쟁, 정치적이고 느린 표준화입니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/atm/atm.pdf#page=16">슬라이드 16</a>).</details>
+
+<div class="pager">
+  <a href="ch03-internet.html">← 3장 The Internet</a>
+  <a href="index.html">5장 Protocol Layering (예정) →</a>
+</div>
+</main>
+</div>
+</body>
+</html>

@@ -100,7 +100,7 @@ ${q('Q12. Internet이 multimedia를 다루기 어려운 까닭을 슬라이드�
 
 <div class="pager">
   <a href="ch02-telephone.html">← 2장 The Telephone Network</a>
-  <a href="index.html">4장 ATM Networks (예정) →</a>
+  <a href="ch04-atm.html">4장 ATM Networks →</a>
 </div>
 </main>
 </div>
