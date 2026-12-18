@@ -247,7 +247,7 @@ bash _work/mobile.sh radio/ch03-rrc.html light 7000   # 390px 폭 화면을 2배
 | 🔐 LTE Security | `study/security/` | LTE Security 2nd ed. (참고 D와 같은 책) | 청록 | **16장 모두 완료** (2026-12-17, 20절) |
 | 🌙 Idle Mode | `study/idle/` | TS 36.304 원문 (14절) | 보라 | **10단원 완료** |
 | 🛰️ NTN | `study/ntn/` | TS 38.300 §16.14 + TR 38.821/38.811 (15절) | 자주 | 목차만 있음 |
-| 🧭 네트워크 공학 | `study/neteng/` | Keshav, An Engineering Approach to Computer Networking 슬라이드 (16장) | 갈색 | 6장, 7장, 8장, 9장, 10장, 11장, 12장, 13장, 14장, 15장, 16장 완료 (11 / 16) |
+| 🧭 네트워크 공학 | `study/neteng/` | Keshav, An Engineering Approach to Computer Networking 슬라이드 (16장) | 갈색 | 1장, 6장, 7장, 8장, 9장, 10장, 11장, 12장, 13장, 14장, 15장, 16장 완료 (12 / 16) |
 
 트랙 순서(사용자 지정): 무선 프로토콜 → Idle Mode → LTE Security → NTN → 네트워크 공학. 홈 카드와 맨 위 이동 줄 모두 이 순서입니다.
 
@@ -328,6 +328,7 @@ bash _work/mobile.sh radio/ch03-rrc.html light 7000   # 390px 폭 화면을 2배
 - 진행(2026-12-18): **14장 Traffic Management 완료** (14절, 비유 항공사, ⚖️ 7개, 🎬 Kurose 4.1·4.2·1.3·1.4·2.1·2.6 + MIT 9강·13강, RSVP 절은 맞는 강의 없음). 다음은 15장 Common Protocols → 16장 → Part 1(1–5장). 6·7장 🎬 블록 추가는 남음.
 - 진행(2026-12-18): **15장 Common Protocols 완료** (14절, 비유 철도, ⚖️ 8개, 🎬 Kurose 1.3·1.4·1.5·2.2·3.4·3.5·4.3·4.5·5.6 + MIT 9–12강, ATM 쪽 절은 맞는 강의 없음). 다음은 16장 Protocol Implementation → Part 1(1–5장). 6·7장 🎬 블록 추가는 남음.
 - 진행(2026-12-18): **16장 Protocol Implementation 완료** (6절, 비유 식당의 주방과 홀, ⚖️ 3개). Part 2(6–16장) 끝. 다음은 Part 1의 1장 Atoms, Bits, Networks
+- 진행(2026-12-18): **1장 Atoms, Bits, and Networks 완료** (4절, 비유 노래, ⚖️ 2개). 다음은 2장 The Telephone Network
 
 ### 17.1 🎬 "강의로 보기" 블록 (사용자 지시, 2026-12-18)
 
