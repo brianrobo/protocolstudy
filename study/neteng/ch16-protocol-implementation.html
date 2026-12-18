@@ -78,11 +78,11 @@
 <line x1="362" y1="170" x2="438" y2="170" stroke="#5f6670" stroke-width="2"/><polygon points="438,170 429.9,166.1 429.9,173.9" fill="#5f6670"/>
 <path d="M 572 170 Q 670 170 675 104" fill="none" stroke="#9aa3ad" stroke-width="2"/>
 <circle r="7" fill="#2f6fb3"><animateMotion dur="7s" repeatCount="indefinite" path="M 95 170 L 295 170 L 505 170 Q 670 170 675 82"/></circle>
-<g><animate attributeName="opacity" dur="7s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25" keyTimes="0;0.05;0.1;0.22;0.27"/><text x="190" y="212" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">interrupt</text></g>
-<g><animate attributeName="opacity" dur="7s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25" keyTimes="0;0.25;0.3;0.42;0.47"/><text x="295" y="212" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">protocol 처리</text></g>
-<g><animate attributeName="opacity" dur="7s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25" keyTimes="0;0.4;0.45;0.5700000000000001;0.62"/><text x="400" y="212" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">checksum</text></g>
-<g><animate attributeName="opacity" dur="7s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25" keyTimes="0;0.5499999999999999;0.6;0.72;0.77"/><text x="505" y="212" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">copy</text></g>
-<g><animate attributeName="opacity" dur="7s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25" keyTimes="0;0.75;0.8;0.92;0.9700000000000001"/><text x="598" y="142" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">context switch</text></g>
+<g><animate attributeName="opacity" dur="7s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25;0.25" keyTimes="0;0.05;0.1;0.22;0.27;1"/><text x="190" y="212" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">interrupt</text></g>
+<g><animate attributeName="opacity" dur="7s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25;0.25" keyTimes="0;0.25;0.3;0.42;0.47;1"/><text x="295" y="212" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">protocol 처리</text></g>
+<g><animate attributeName="opacity" dur="7s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25;0.25" keyTimes="0;0.4;0.45;0.57;0.62;1"/><text x="400" y="212" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">checksum</text></g>
+<g><animate attributeName="opacity" dur="7s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25;0.25" keyTimes="0;0.55;0.6;0.72;0.77;1"/><text x="505" y="212" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">copy</text></g>
+<g><animate attributeName="opacity" dur="7s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25;0.25" keyTimes="0;0.75;0.8;0.92;0.97;1"/><text x="598" y="142" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">context switch</text></g>
 <text x="300" y="60" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">초록: protocol이 시키는 일</text>
 <text x="300" y="80" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">빨강: computer가 치르는 값 (environment)</text>
 <text x="380" y="240" text-anchor="middle" font-size="11" fill="#5f6670">값의 종류는 슬라이드 2와 13의 것이고 순서는 이 노트가 그린 것입니다</text>
@@ -174,7 +174,7 @@
 <line x1="625" y1="74" x2="625" y2="196" stroke="#7a4bb5" stroke-width="1.5" stroke-dasharray="4 3"/>
 <g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.35;1;1;0.35" keyTimes="0;0.05;0.3;1"/><text x="135" y="280" text-anchor="middle" font-weight="700" font-size="10.5" fill="#23272e">빠름. 고치기 어렵고 모두가 같은 stack</text></g>
 <g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.35;1;1;0.35" keyTimes="0;0.35;0.6;1"/><text x="345" y="280" text-anchor="middle" font-weight="700" font-size="10.5" fill="#23272e">고치기 쉬움. app과 stack 사이를 오감</text></g>
-<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.35;1;1;0.35" keyTimes="0;0.65;0.8999999999999999;1"/><text x="625" y="280" text-anchor="middle" font-weight="700" font-size="10.5" fill="#23272e">app마다 맞춤. proxy와 registry가 지킴</text></g>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.35;1;1;0.35" keyTimes="0;0.65;0.9;1"/><text x="625" y="280" text-anchor="middle" font-weight="700" font-size="10.5" fill="#23272e">app마다 맞춤. proxy와 registry가 지킴</text></g>
 <text x="380" y="304" text-anchor="middle" font-size="11" fill="#5f6670">상자의 놓임은 슬라이드 5–7의 그림을 옮겼고(층은 줄여 그림), 아래의 한 줄 평은 이 노트의 풀이입니다</text>
 </svg>
 <figcaption>움직이는 그림: 세 방식의 한 줄 평이 차례로 밝아집니다. 보라 점선은 registry에서 proxy로 가는 control입니다.</figcaption>
@@ -369,7 +369,7 @@
 <text x="642" y="150" font-weight="700" font-size="11" fill="#2e8b57">받음: REP를</text>
 <text x="642" y="166" font-weight="700" font-size="11" fill="#2e8b57">불러 올라감</text>
 <circle cx="430" cy="56" r="6" fill="#5f6670"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="430;430;430" keyTimes="0;0.3;1"/><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="56;240;240" keyTimes="0;0.3;1"/></circle>
-<circle cx="624" cy="240" r="6" fill="#2e8b57"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="624;624;624" keyTimes="0;0.5;0.9"/><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="240;240;56" keyTimes="0;0.5;0.9"/></circle>
+<circle cx="624" cy="240" r="6" fill="#2e8b57"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="624;624;624;624" keyTimes="0;0.5;0.9;1"/><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="240;240;56;56" keyTimes="0;0.5;0.9;1"/></circle>
 <text x="380" y="288" text-anchor="middle" font-size="11" fill="#5f6670">SEP, REP, RGP와 두 길은 슬라이드 11의 것이고, 함수의 이름과 "적어 둠"은 이 노트가 붙인 보기입니다</text>
 </svg>
 <figcaption>움직이는 그림: 왼쪽: 등록이 끝나면 아래층의 적어 둔 칸이 채워집니다. 오른쪽: 검은 점은 내려가고 초록 점은 올라갑니다.</figcaption>

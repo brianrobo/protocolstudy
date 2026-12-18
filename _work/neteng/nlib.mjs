@@ -6,7 +6,17 @@ export const M = (x, y, s, o = {}) => T(x, y, s, { a: 'middle', ...o });
 export const B = (x, y, w, h, c, lines = [], o = {}) => { const L = [].concat(lines), y0 = y + h / 2 + 4.5 - (L.length - 1) * 8.5; return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.rx ?? 8}" fill="${o.f || F[c]}" stroke="${C[c]}"${o.d ? ' stroke-dasharray="5 4"' : ''}/>` + L.map((s, i) => M(x + w / 2, y0 + i * 17, s, { c: i ? 'n' : c, w: !i, s: o.s })).join(''); };
 export const R = (x, y, w, h, c, extra = '', op = 1) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${C[c]}" opacity="${op}">${extra}</rect>`;
 export const A = (x1, y1, x2, y2, c = 'k', dash = 0) => { const a = Math.atan2(y2 - y1, x2 - x1), p = (d, t) => `${(x2 - d * Math.cos(a + t)).toFixed(1)},${(y2 - d * Math.sin(a + t)).toFixed(1)}`; return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${C[c]}" stroke-width="2"${dash ? ' stroke-dasharray="5 4"' : ''}/><polygon points="${x2},${y2} ${p(9, .45)} ${p(9, -.45)}" fill="${C[c]}"/>`; };
-export const an = (attr, values, dur = 8, kt = '') => `<animate attributeName="${attr}" dur="${dur}s" repeatCount="indefinite" values="${values}"${kt ? ` keyTimes="${kt}"` : ''}/>`;
+// keyTimes는 0에서 시작해 1로 끝나야 브라우저가 움직임을 돌립니다. 어긋나면 양 끝을 채워 고칩니다.
+const fixKT = (values, kt) => {
+  if (!kt) return [values, kt];
+  let k = String(kt).split(';').map(x => Math.min(1, Math.max(0, Math.round(Number(x) * 10000) / 10000)));
+  let v = String(values).split(';');
+  if (k.length !== v.length) return [values, kt];
+  if (k[0] > 0) { k.unshift(0); v.unshift(v[0]); }
+  if (k[k.length - 1] < 1) { k.push(1); v.push(v[v.length - 1]); }
+  return [v.join(';'), k.join(';')];
+};
+export const an = (attr, values, dur = 8, kt = '') => { [values, kt] = fixKT(values, kt); return `<animate attributeName="${attr}" dur="${dur}s" repeatCount="indefinite" values="${values}"${kt ? ` keyTimes="${kt}"` : ''}/>`; };
 export const dot = (c, xs, ys, dur = 8, kt = '', r = 6) => `<circle cx="${xs.split(';')[0]}" cy="${ys.split(';')[0]}" r="${r}" fill="${C[c]}">${xs.includes(';') ? an('cx', xs, dur, kt) : ''}${ys.includes(';') ? an('cy', ys, dur, kt) : ''}</circle>`;
 export const fig = (h, body, cap, mov = false) => `<figure class="illu">
 <svg viewBox="0 0 760 ${h}" font-family="Malgun Gothic, sans-serif" font-size="13">
