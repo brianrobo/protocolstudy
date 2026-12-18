@@ -68,7 +68,7 @@ ${q('Q8. 슬라이드 7–8의 목차에 있는 항목을 들면?', `protocols a
 
 <div class="pager">
   <a href="index.html">← 네트워크 공학 목차</a>
-  <a href="index.html">2장 The Telephone Network (예정) →</a>
+  <a href="ch02-telephone.html">2장 The Telephone Network →</a>
 </div>
 </main>
 </div>
