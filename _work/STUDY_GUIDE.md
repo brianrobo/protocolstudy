@@ -247,7 +247,7 @@ bash _work/mobile.sh radio/ch03-rrc.html light 7000   # 390px 폭 화면을 2배
 | 🔐 LTE Security | `study/security/` | LTE Security 2nd ed. (참고 D와 같은 책) | 청록 | **16장 모두 완료** (2026-12-17, 20절) |
 | 🌙 Idle Mode | `study/idle/` | TS 36.304 원문 (14절) | 보라 | **10단원 완료** |
 | 🛰️ NTN | `study/ntn/` | TS 38.300 §16.14 + TR 38.821/38.811 (15절) | 자주 | 목차만 있음 |
-| 🧭 네트워크 공학 | `study/neteng/` | Keshav, An Engineering Approach to Computer Networking 슬라이드 (16장) | 갈색 | 1장, 2장, 3장, 4장, 6장, 7장, 8장, 9장, 10장, 11장, 12장, 13장, 14장, 15장, 16장 완료 (15 / 16) |
+| 🧭 네트워크 공학 | `study/neteng/` | Keshav, An Engineering Approach to Computer Networking 슬라이드 (16장) | 갈색 | 1장, 2장, 3장, 4장, 5장, 6장, 7장, 8장, 9장, 10장, 11장, 12장, 13장, 14장, 15장, 16장 완료 (16 / 16) |
 
 트랙 순서(사용자 지정): 무선 프로토콜 → Idle Mode → LTE Security → NTN → 네트워크 공학. 홈 카드와 맨 위 이동 줄 모두 이 순서입니다.
 
@@ -332,6 +332,7 @@ bash _work/mobile.sh radio/ch03-rrc.html light 7000   # 390px 폭 화면을 2배
 - 진행(2026-12-18): **2장 The Telephone Network 완료** (10절, 비유 호텔, ⚖️ 6개). 다음은 3장 The Internet
 - 진행(2026-12-18): **3장 The Internet 완료** (9절, ⚖️ 5개, 🎬 전 절, 퀴즈 12). 다음은 4장 ATM Networks → 5장 Protocol Layering → 6·7장에 🎬 블록 추가.
 - 진행(2026-12-18): **4장 ATM Networks 완료** (9절, ⚖️ 5개, 🎬 7절 + novideo 2절, 퀴즈 13). 다음은 5장 Protocol Layering → 6·7장에 🎬 블록 추가.
+- 진행(2026-12-18): **5장 Protocol Layering 완료** (12절, ⚖️ 6개, 🎬 전 절, 퀴즈 13). 이로써 16장 모두 노트가 있음. 남은 것은 6·7장에 🎬 블록 추가. 같은 날 움직이는 그림의 keyTimes 문제를 전 트랙에서 고침(`_work/check-anim.mjs`).
 
 ### 17.1 🎬 "강의로 보기" 블록 (사용자 지시, 2026-12-18)
 

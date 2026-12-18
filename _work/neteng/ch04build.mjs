@@ -102,7 +102,7 @@ ${q('Q13. ATM과 IP의 design philosophy는 어떻게 다른가?', `connectionle
 
 <div class="pager">
   <a href="ch03-internet.html">← 3장 The Internet</a>
-  <a href="index.html">5장 Protocol Layering (예정) →</a>
+  <a href="ch05-protocol-layering.html">5장 Protocol Layering →</a>
 </div>
 </main>
 </div>

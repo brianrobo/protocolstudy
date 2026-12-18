@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ch.5 Protocol Layering — 네트워크 공학 학습 노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav class="toc">
+  <a class="home" href="index.html">← 네트워크 공학 목차</a>
+  <ol>
+    <li><a href="#s5-1">5.1 Peer entity와 Protocol</a></li>
+    <li><a href="#s5-2">5.2 예: File 보내기</a></li>
+    <li><a href="#s5-3">5.3 Service와 Layering</a></li>
+    <li><a href="#s5-4">5.4 SAP, PDU, SDU</a></li>
+    <li><a href="#s5-5">5.5 Layering의 좋은 점</a></li>
+    <li><a href="#s5-6">5.6 Layering의 문제</a></li>
+    <li><a href="#s5-7">5.7 ISO OSI reference model</a></li>
+    <li><a href="#s5-8">5.8 Physical과 Datalink</a></li>
+    <li><a href="#s5-9">5.9 Network layer</a></li>
+    <li><a href="#s5-10">5.10 Transport layer</a></li>
+    <li><a href="#s5-11">5.11 Session, Presentation, Application</a></li>
+    <li><a href="#s5-12">5.12 왜 일곱 층인가</a></li>
+    <li><a href="#map">＋ 일곱 층 한눈에 보기</a></li>
+    <li><a href="#summary">핵심 정리 · 셀프 퀴즈</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="chapter-head">
+  <div class="kicker">CHAPTER 5 · 슬라이드 31장</div>
+  <h1>Protocol Layering — 숨겨서 얻는 것과 잃는 것</h1>
+  <p>Part 1의 마지막 장입니다. 앞의 세 장이 network 셋을 하나씩 봤다면, 이 장은 그 모두에 쓰이는 <b>짜는 방식</b>을 봅니다. 같은 높이의 둘(<b>peer</b>)이 지키는 약속이 <b>protocol</b>이고, 그 protocol이 위에게는 <b>service</b>로 보입니다. service 위에 protocol을 다시 얹는 것이 <b>layering</b>입니다. 층은 속을 숨겨서 바꾸기 쉽게 하고, 바로 그 숨김 때문에 performance를 놓치기도 합니다. 뒤 절반은 ISO OSI의 <b>일곱 층</b>을 우편과 Internet의 예로 하나씩 보고, 마지막에 "왜 일곱인가"를 셉니다. 슬라이드의 답은 "적어도 다섯, 일곱은 지나쳐 보인다"입니다. 슬라이드가 우편을 예로 쓰므로 이 노트의 비유는 그와 겹치지 않게 <b>도시락 배달</b>로 잡았습니다.</p>
+  <div class="legend">
+    <span class="l-book">📖 슬라이드 내용</span>
+    <span class="l-why">🤔 왜 이렇게 만들었을까</span>
+    <span class="l-trade">⚖️ 무엇이 모자라서 무엇을 내줬나</span>
+    <span class="l-analogy">🍱 일상 비유</span>
+    <span class="l-video">🎬 강의로 보기</span>
+    <span class="l-ref">📚 LTE에서는 이렇게 쓰였다</span>
+  </div>
+</header>
+
+<div class="block spec"><span class="tag">📜 이 장에서 쓰는 자료</span>
+<table>
+  <tr><th>자료</th><th>내용</th><th>역할</th></tr>
+  <tr><td><a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf">Keshav 슬라이드 5장</a></td><td>Protocol Layering, 31장</td><td>이 장의 <b>교재</b>입니다. "슬라이드 N"은 이 PDF의 N쪽입니다.</td></tr>
+  <tr><td>Kurose 강의 <a href="https://gaia.cs.umass.edu/kurose_ross/videos/1/" target="_blank" rel="noopener">1장</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/3/" target="_blank" rel="noopener">3장</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/4/" target="_blank" rel="noopener">4장</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/6/" target="_blank" rel="noopener">6장</a></td><td>1.1(protocol의 정의), 1.5(layering, encapsulation, 다섯 층), 3.1과 3.2(transport와 network의 견줌, demultiplexing), 3.4(rdt2.0), 4.1(forwarding과 routing, 두 plane), 4.5(IP hourglass), 6.1(link layer의 service와 NIC)</td><td>🎬 블록의 첫째 자료입니다. 이 노트는 <b>강의 슬라이드를 읽고</b> 적었습니다.</td></tr>
+  <tr><td><a href="https://www.youtube.com/playlist?list=PL6535748F59DCA484" target="_blank" rel="noopener">MIT 6.033 (2005년 봄)</a></td><td>10강 Layering and Link Layer</td><td>🎬 블록의 둘째 자료입니다(CC BY-NC-SA).</td></tr>
+  <tr><td><a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf" target="_blank" rel="noopener">Saltzer · Kaashoek 교재 7장</a></td><td>7.2절 Getting Organized: Layers (7.2.1 layers, 7.2.2 link layer, 7.2.3 network layer, 7.2.4 end-to-end layer, 7.2.5 additional layers와 end-to-end argument)</td><td>6.033의 읽을거리입니다(CC BY-NC-SA). MIT 쪽 설명은 <b>이 교재를 읽고</b> 적었습니다.</td></tr>
+  <tr><td><a href="ch06-system-design.html">🧭 6장 System Design</a></td><td>맞바꿈의 기법들</td><td>⚖️ 블록이 기대는 곳입니다.</td></tr>
+</table>
+<p class="src">Keshav 책의 본문은 폴더에 없습니다. 슬라이드에는 물음만 있고 답이 없는 곳이 둘 있습니다("what is the SDU header?"는 5.4절, "detect lost letters (how?)"는 5.10절). 둘 다 <b>이 노트의 풀이</b>로 답했습니다. 그림이 있는 슬라이드(2, 15)는 원본 그림 파일을 내려받아 봤고, 2의 작은 글자는 일부만 읽었습니다. 이 장은 두 강의가 모두 한 절씩을 들여 가르치는 주제라 모든 절에 맞는 강의가 있습니다. 세 자료는 층의 수를 다르게 셉니다(Keshav 일곱, Kurose 다섯, MIT 교재 셋). 그 차이를 5.7절의 🎬에 적었습니다. <b>강의 영상은 보지 못했습니다.</b> 🎬 블록의 설명은 강의 슬라이드와 교재에 적힌 것만 옮겼습니다.</p>
+</div>
+
+<!-- ============================ 5.1 ============================ -->
+<h2 id="s5-1"><span class="num">5.1</span>Peer entity와 Protocol — 같은 높이끼리의 약속</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=2">슬라이드 2–3</a></span>
+<p><b>Peer entities (슬라이드 2).</b> customer A와 customer B는 <b>peer</b>입니다. postal worker A와 postal worker B도 peer입니다.</p>
+<p><b>Protocols (슬라이드 3).</b> protocol은 <b>통신하는 peer 사이의 communication을 다스리는 rule과 format의 모음</b>입니다.</p>
+<ul>
+  <li>valid message의 집합</li>
+  <li>message마다의 meaning</li>
+</ul>
+<p>peer 사이의 <b>cooperation</b>이 필요한 function에는 어느 것에나 protocol이 필요합니다.</p>
+<p class="src"><b>이 노트의 풀이</b>: 슬라이드 2의 그림을 내려받아 봤습니다. 가운데 세로선으로 Country 1과 Country 2가 나뉘고, 위에 Customer A와 Customer B, 아래에 Worker A와 Worker B가 있으며, 아래쪽을 Postal Network가 감쌉니다. 작은 글자는 일부만 읽었습니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — "peer"라는 낱말</span>
+<p class="q">Q. 편지는 customer A의 손에서 postal worker A에게 갑니다. A가 실제로 말을 건네는 상대는 제 나라의 우체국 직원입니다. 그런데 슬라이드는 customer A의 짝을 worker A가 아니라 멀리 있는 customer B라고 합니다. 왜 그렇게 짝지을까?</p>
+<p><b>누구와 "같은 말"을 하는가로 짝짓기 때문입니다.</b> customer A가 쓴 편지의 글을 읽고 뜻을 아는 것은 customer B입니다. worker A는 편지를 열지 않습니다. 겉봉의 주소만 봅니다. 그리고 worker A가 붙인 분류 표시를 읽는 것은 customer B가 아니라 worker B입니다. 말이 통하는 상대가 가로로 놓입니다. 그것이 peer입니다.</p>
+<p>그래서 관계가 두 가지입니다. <b>가로</b>(peer 사이)에는 protocol이 있습니다. 서로 멀리 있어 직접 만나지 못하니, 무엇을 어떤 꼴로 보내고 그것이 무슨 뜻인지를 미리 정해 두어야 합니다. <b>세로</b>(customer와 worker 사이)에는 맡기고 받는 일이 있습니다. 같은 곳에 있으니 손에서 손으로 건넵니다. 5.3절에서 이것이 service가 되고, 5.4절에서 그 건네는 자리에 이름(SAP)이 붙습니다.</p>
+<p>"cooperation이 필요한 function에는 protocol이 필요하다"는 줄은 거꾸로 읽어도 됩니다. 혼자 할 수 있는 일에는 protocol이 필요 없습니다. worker A가 편지를 어느 선반에 두는지는 A 혼자의 일이고 B는 몰라도 됩니다. protocol은 <b>둘이 맞춰야만 되는 것</b>에만 있습니다. 그래서 protocol은 실제로 하는 일의 작은 부분만 정하고, 나머지는 저마다 알아서 합니다. 16장의 구현이 자유로운 까닭입니다(이 문단은 이 노트의 풀이).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 270" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">가로는 protocol, 세로는 맡기기</text>
+<line x1="380" y1="40" x2="380" y2="68" stroke="#9aa3ad" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="380" y1="98" x2="380" y2="158" stroke="#9aa3ad" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="380" y1="188" x2="380" y2="220" stroke="#9aa3ad" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="200" y="52" text-anchor="middle" font-size="11.5" fill="#5f6670">Country 1</text>
+<text x="560" y="52" text-anchor="middle" font-size="11.5" fill="#5f6670">Country 2</text>
+<rect x="120" y="70" width="160" height="40" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="200" y="94.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">Customer A</text>
+<rect x="480" y="70" width="160" height="40" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="560" y="94.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">Customer B</text>
+<rect x="120" y="160" width="160" height="40" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="200" y="184.5" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">Worker A</text>
+<rect x="480" y="160" width="160" height="40" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="560" y="184.5" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">Worker B</text>
+<g><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0.2;1;1;0.2;0.2" keyTimes="0;0.15;0.45;0.6;1"/><line x1="284" y1="90" x2="476" y2="90" stroke="#2f6fb3" stroke-width="2" stroke-dasharray="6 4"/><text x="380" y="82" text-anchor="middle" font-weight="700" font-size="11" fill="#2f6fb3">peer: 편지의 글</text></g>
+<g><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0.2;0.2;1;1;0.2" keyTimes="0;0.4;0.55;0.9;1"/><line x1="284" y1="180" x2="476" y2="180" stroke="#c27a12" stroke-width="2" stroke-dasharray="6 4"/><text x="380" y="172" text-anchor="middle" font-weight="700" font-size="11" fill="#c27a12">peer: 분류 표시</text></g>
+<line x1="200" y1="112" x2="200" y2="158" stroke="#5f6670" stroke-width="2"/><polygon points="200,158 203.9,149.9 196.1,149.9" fill="#5f6670"/>
+<line x1="560" y1="158" x2="560" y2="112" stroke="#5f6670" stroke-width="2"/><polygon points="560,112 556.1,120.1 563.9,120.1" fill="#5f6670"/>
+<text x="210" y="140" font-size="11" fill="#5f6670">맡김</text>
+<text x="570" y="140" font-size="11" fill="#5f6670">받음</text>
+<text x="380" y="252" text-anchor="middle" font-size="11" fill="#5f6670">네 상자와 두 나라는 슬라이드 2의 그림을 본뜬 것이고, 점선의 말은 이 노트의 풀이입니다</text>
+</svg>
+<figcaption>움직이는 그림: 위의 점선(customer끼리)과 아래의 점선(worker끼리)이 번갈아 켜집니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>전화 통화에서 peer는 누구와 누구입니까? 말하는 두 사람, 두 전화기, 두 교환기를 각각 짝지어 보세요. 짝마다 "같은 말"은 무엇입니까?</li>
+  <li>customer A가 편지를 영어로 쓰다가 한국어로 바꾸면 worker A와 worker B는 무엇을 바꿔야 합니까?</li>
+</ul>
+<p class="basis"><b>근거</b>: 두 쌍의 peer는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=2">슬라이드 2</a>에, protocol의 뜻과 cooperation은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=3">슬라이드 3</a>에 있습니다. 말이 통하는 상대로 짝짓는다는 것, 가로와 세로의 견줌, 혼자 하는 일에는 protocol이 없다는 읽기는 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🍱 일상 비유 — 도시락 가게와 배달 기사</span>
+<p>도시락을 주문합니다. 손님이 고른 <b>메뉴 이름</b>을 알아듣는 것은 주방입니다. 그 사이의 배달 기사는 메뉴를 모릅니다. 봉투의 <b>주소</b>만 봅니다. 손님과 주방이 한 짝이고(메뉴판이라는 약속), 주문을 받아 넘기는 앱과 가게의 단말기가 한 짝입니다(주문서의 양식이라는 약속). 손님은 앱에 맡기고, 주방은 단말기에서 받습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 130" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="120" y="20" width="140" height="34" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="190" y="41.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">손님</text>
+<rect x="500" y="20" width="140" height="34" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="570" y="41.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">주방</text>
+<rect x="120" y="76" width="140" height="34" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="190" y="97.5" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">주문 앱</text>
+<rect x="500" y="76" width="140" height="34" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="570" y="97.5" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">가게 단말기</text>
+<g><animate attributeName="opacity" dur="4s" repeatCount="indefinite" values="0.2;1;0.2" keyTimes="0;0.5;1"/><line x1="264" y1="37" x2="496" y2="37" stroke="#2f6fb3" stroke-width="2" stroke-dasharray="6 4"/></g>
+<text x="380" y="30" text-anchor="middle" font-weight="700" font-size="11" fill="#2f6fb3">메뉴판</text>
+<line x1="264" y1="93" x2="496" y2="93" stroke="#c27a12" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="380" y="86" text-anchor="middle" font-weight="700" font-size="11" fill="#c27a12">주문서 양식</text>
+<text x="380" y="124" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">같은 높이끼리 같은 말을 씁니다</text>
+</svg>
+<figcaption>움직이는 그림: 위쪽 점선이 깜박입니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — protocol을 무엇으로 정의하나</span>
+<ul class="lec">
+  <li><span class="who">Kurose 1.1</span><b>What is the Internet?</b> · <a href="https://youtu.be/74sEFYBBRAY" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/1/" target="_blank" rel="noopener">슬라이드</a><br>"What's a protocol?"에서 사람의 protocol부터 듭니다("몇 시예요?", "질문 있습니다", 소개). 그리고 정의합니다. protocol은 network entity 사이에 주고받는 message의 <b>format</b>과 <b>order</b>, 그리고 message를 보내거나 받았을 때 하는 <b>action</b>을 정한다. 다음 장은 사람의 인사와 TCP connection 요청을 나란히 그립니다.</li>
+  <li><span class="who">MIT 6.033 10강</span><b>Layering and Link Layer</b> · <a href="https://youtu.be/r0o9DJmvYNg" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=54">교재 7.2절</a><br>procedure call에서 시작합니다. 부르는 program과 불리는 procedure 사이에는 argument의 순서와 뜻을 어떻게 읽을지에 대한 합의가 있고, 그것은 두 program 사이의 <b>contract</b>와 같습니다. programming language에서는 그런 contract를 "specification"이라 부르고 <b>network에서는 protocol</b>이라 부른다고 적습니다. 더 넓게는 두 쪽이 서로에 대해 기댈 수 있는 모든 것이 protocol에 든다고 덧붙입니다.</li>
+</ul>
+<p><b>세 자료의 정의가 조금씩 다릅니다.</b> Keshav는 "rule과 format의 모음"이라 하고 두 가지(valid message의 집합, message의 meaning)를 듭니다. Kurose는 <b>order</b>를 정의 안에 넣습니다. 무엇을 보내는가뿐 아니라 어떤 차례로 보내는가입니다. Keshav는 이것을 두 장 뒤(슬라이드 5)의 "받았을 때의 action"으로 풉니다(5.2절).</p>
+<p>MIT 교재는 낱말을 바꿉니다. protocol은 <b>contract</b>입니다. 이 낱말이 주는 것은 "기댈 수 있다"는 뜻입니다. 상대가 약속대로 할 것이라고 믿고 내 쪽을 짤 수 있습니다. 그리고 교재는 protocol을 program의 specification과 같은 것으로 놓습니다. network가 특별한 것이 아니라, 떨어져 있는 두 module이 맞물리는 방식의 한 가지라는 눈입니다. 6.033이 system 강의라는 것이 여기에서 드러납니다.</p>
+<p>"peer"라는 낱말은 Keshav의 슬라이드에만 있습니다. Kurose는 "network entities"라고만 하고, 교재는 뒤에서 "correspondent"(상대)라고 부릅니다.</p>
+<p class="basis"><b>근거</b>: Kurose 강의 슬라이드 1.1의 "What's a protocol?" 두 장과 MIT 교재 7.2절의 앞부분(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=54">교재 p.7–22</a>)을 읽고 적었습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>protocol을 실제로 짜는 일. <a class="xlink to-neteng" href="ch16-protocol-implementation.html#s16-1">🧭 16.1절 Protocol Implementation</a></li>
+  <li>LTE에서 peer는 UE의 한 층과 망 쪽의 같은 층입니다. 무선 구간에서는 UE와 eNB의 PDCP, RLC, MAC, PHY가 저마다 짝입니다. <a class="xlink to-radio" href="../radio/ch01-introduction.html#s1-5-3">📡 무선 1.5.3절 무선 프로토콜 구조</a></li>
+</ul>
+</div>
+
+<!-- ============================ 5.2 ============================ -->
+<h2 id="s5-2"><span class="num">5.2</span>예: 망가지는 Network로 File 보내기 — Protocol이 말해 주는 세 가지</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=4">슬라이드 4–5</a></span>
+<p><b>Example (슬라이드 4).</b> packet을 <b>corrupt</b>하지만 잃거나 순서를 바꾸지는 않는 network로 file을 주고받습니다. 단순한 protocol 하나를 짜 봅니다.</p>
+<ol>
+  <li>file을 packet 여러 개로 보낸다.</li>
+  <li>checksum을 보낸다.</li>
+  <li>receiver가 OK 또는 not-OK message를 보낸다.</li>
+  <li>sender는 OK message를 기다린다.</li>
+  <li>답이 없으면 file 전체를 다시 보낸다.</li>
+</ol>
+<p>문제가 셋입니다. bit 하나의 corruption에 <b>file 전체</b>를 다시 보내야 합니다. link가 죽으면? not-OK message 자체가 corrupt되면?</p>
+<p><b>What does a protocol tell us? (슬라이드 5).</b></p>
+<table>
+  <tr><th>무엇</th><th>물음</th><th>슬라이드의 예</th></tr>
+  <tr><td><b>syntax</b></td><td>어떤 field가 있나? 어떤 format인가?</td><td></td></tr>
+  <tr><td><b>semantics</b></td><td>message가 무엇을 뜻하나?</td><td>not-OK는 receiver가 corrupt된 file을 받았다는 뜻</td></tr>
+  <tr><td><b>actions</b></td><td>message를 받으면 무엇을 하나?</td><td>not-OK를 받으면 file 전체를 다시 보낸다</td></tr>
+</table>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 다섯 줄짜리 protocol의 구멍</span>
+<p class="q">Q. 다섯 줄은 그럴듯해 보입니다. checksum으로 확인하고, 틀렸으면 다시 보냅니다. 슬라이드가 든 세 문제는 각각 무엇이 빠져서 생길까?</p>
+<p><b>세 문제가 protocol 설계의 세 물음입니다.</b></p>
+<ul>
+  <li><b>bit 하나에 file 전체.</b> checksum이 file 전체에 하나뿐이라 어디가 틀렸는지 모릅니다. 틀린 곳을 모르니 다 보낼 수밖에 없습니다. packet마다 checksum을 붙이고 packet마다 답을 받으면 틀린 packet만 다시 보냅니다. <b>확인의 단위</b>를 얼마로 할 것인가의 물음이고, 12.10절의 selective retransmission까지 이어집니다.</li>
+  <li><b>link가 죽으면.</b> sender는 "답이 없으면 다시 보낸다"고만 정했습니다. 얼마나 기다리는지, 몇 번까지 하는지가 없습니다. link가 죽어 있으면 끝없이 다시 보냅니다. <b>언제 그만둘 것인가</b>의 물음이고, timeout의 값을 고르는 12.8절의 일입니다.</li>
+  <li><b>not-OK가 corrupt되면.</b> 가정은 "network가 packet을 corrupt한다"였습니다. 답도 packet입니다. 깨진 답을 받은 sender는 OK인지 not-OK인지 모릅니다. 다시 보내면 receiver는 같은 file을 두 번 받을 수 있고, 그것이 새것인지 되풀이인지 가릴 길이 없습니다. <b>control message도 같은 위험 아래에 있다</b>는 물음이고, 12.3절의 sequence number가 답입니다.</li>
+</ul>
+<p>슬라이드 5의 세 낱말은 이 구멍들이 어디에 있는지를 가리킵니다. syntax(checksum이 어디에 몇 개 있나)가 첫째 문제를, actions(답이 없을 때 무엇을 하나)가 둘째를, semantics(깨진 답은 무슨 뜻인가)가 셋째를 낳았습니다. protocol을 정한다는 것은 이 셋을 <b>빠짐없이</b> 정하는 것입니다. 잘 될 때의 흐름은 다섯 줄이면 되고, 나머지는 모두 잘못될 때의 이야기입니다(세 문제를 세 낱말에 짝지은 것은 이 노트의 풀이).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 280" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">답이 깨지면 sender는 모른다</text>
+<rect x="60" y="50" width="110" height="40" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="115" y="74.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">sender</text>
+<rect x="590" y="50" width="110" height="40" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="645" y="74.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">receiver</text>
+<line x1="115" y1="90" x2="115" y2="230" stroke="#2f6fb3" stroke-width="1.5"/>
+<line x1="645" y1="90" x2="645" y2="230" stroke="#2e8b57" stroke-width="1.5"/>
+<line x1="115" y1="110" x2="645" y2="130" stroke="#2f6fb3" stroke-width="2"/><polygon points="645,130 637.0,125.8 636.8,133.6" fill="#2f6fb3"/>
+<text x="380" y="110" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">file (packet 여러 개) + checksum</text>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.25;0.35;1"/><line x1="645" y1="160" x2="115" y2="180" stroke="#c0392b" stroke-width="2" stroke-dasharray="5 4"/><polygon points="115,180 123.2,183.6 123.0,175.8" fill="#c0392b"/><text x="380" y="160" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">not-OK … 가 가는 길에 깨짐</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.5;0.6;1"/><text x="60" y="200" text-anchor="middle" font-weight="700" font-size="22" fill="#c0392b">?</text><text x="130" y="204" font-weight="700" font-size="11.5" fill="#c0392b">OK였나, not-OK였나</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.7;0.8;1"/><text x="130" y="226" font-weight="700" font-size="11.5" fill="#23272e">다시 보내면: receiver는 새 file인지 되풀이인지 모름</text></g>
+<text x="380" y="264" text-anchor="middle" font-size="11" fill="#5f6670">다섯 줄과 세 문제는 슬라이드 4의 것이고, 그림은 셋째 문제를 이 노트가 그린 것입니다</text>
+</svg>
+<figcaption>움직이는 그림: file이 가고, 깨진 답이 돌아오고, sender에 물음표가 뜹니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>not-OK가 깨져서 온 것을 sender가 "not-OK로 치자"고 정하면 어떤 일이 생깁니까? "OK로 치자"고 정하면 어떻습니까?</li>
+  <li>이 network는 packet을 잃지 않는다고 했습니다. 잃을 수도 있다면 다섯 줄 가운데 어느 줄이 더 무너집니까?</li>
+</ul>
+<p class="basis"><b>근거</b>: 다섯 줄과 세 문제는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=4">슬라이드 4</a>에, syntax, semantics, actions는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=5">슬라이드 5</a>에 있습니다. 세 문제의 풀이, 12장과의 이음, 세 낱말과의 짝은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — protocol의 단순함을 내주고 다시 보내는 양을 줄인다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>link의 bandwidth와 시간</b>. bit 하나에 file 전체를 다시 보내면 큰 file일수록 끝나지 않습니다</div>
+  <div class="spare"><b>남는 것</b>header의 bit와 양 끝의 일손(packet마다 확인하고 기억하는 일)</div>
+  <div class="tech"><b>맞바꾼 방법</b>확인의 단위를 file에서 packet으로 줄입니다. packet마다 checksum과 번호를 붙이고 packet마다 답합니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-5">🧭 6.5절 Batching</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b><b>단순함</b>. packet마다 header가 붙고, 양 끝이 어느 packet이 닿았는지를 기억해야 하며, 답이 깨지는 경우까지 정해야 합니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>오류 하나에 다시 보내는 양</span><div class="g"><i style="--from:95%;--to:10%"></i></div></div>
+  <div class="spare"><span>packet마다 붙는 header</span><div class="g"><i style="--from:2%;--to:25%"></i></div></div>
+  <div class="paid"><span>protocol이 정해야 할 경우의 수</span><div class="g"><i style="--from:10%;--to:60%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: file 단위의 확인 → packet 단위의 확인. 길이는 예시입니다.</p>
+<p>6.5절의 batching을 거꾸로 돌린 것입니다. 크게 묶으면 묶음마다의 일(확인)이 줄지만 하나가 틀리면 묶음 전체를 잃습니다. 4.7절의 cell 크기와 같은 저울입니다.</p>
+<p class="basis"><b>근거</b>: bit 하나에 file 전체를 다시 보낸다는 문제는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=4">슬라이드 4</a>에 있습니다. packet 단위로 줄이는 풀이와 그 값은 <b>이 노트의 풀이</b>이고 12장에서 다룬 내용입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🍱 일상 비유 — 도시락 백 개 주문</span>
+<p>행사에 쓸 도시락 <b>백 개</b>를 주문합니다. 가게는 한 번에 실어 보내고, 손님은 다 세어 보고 "맞아요" 또는 "틀려요"라고 답하기로 했습니다. 한 개가 잘못 오면 "틀려요"입니다. 어느 것이 틀렸는지 말할 길이 없으니 가게는 <b>백 개를 다시</b> 보냅니다. "틀려요"라는 문자가 깨져서 "□□요"로 가면 가게는 맞다는 것인지 틀리다는 것인지 모릅니다. 상자마다 번호를 붙이고 "37번이 틀려요"라고 답하게 하면 한 개만 다시 보내면 됩니다. 대신 번호표와 장부가 생깁니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 120" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="150" y="26" width="20" height="20" rx="3" fill="#2e8b57" fill-opacity="0.5" stroke="#2e8b57"><animate attributeName="fill-opacity" dur="6s" repeatCount="indefinite" values="0.5;0.5;0.1;0.1;0.5" keyTimes="0;0.4;0.5;0.9;1"/></rect>
+<rect x="176" y="26" width="20" height="20" rx="3" fill="#2e8b57" fill-opacity="0.5" stroke="#2e8b57"><animate attributeName="fill-opacity" dur="6s" repeatCount="indefinite" values="0.5;0.5;0.1;0.1;0.5" keyTimes="0;0.4;0.5;0.9;1"/></rect>
+<rect x="202" y="26" width="20" height="20" rx="3" fill="#2e8b57" fill-opacity="0.5" stroke="#2e8b57"><animate attributeName="fill-opacity" dur="6s" repeatCount="indefinite" values="0.5;0.5;0.1;0.1;0.5" keyTimes="0;0.4;0.5;0.9;1"/></rect>
+<rect x="228" y="26" width="20" height="20" rx="3" fill="#2e8b57" fill-opacity="0.5" stroke="#2e8b57"><animate attributeName="fill-opacity" dur="6s" repeatCount="indefinite" values="0.5;0.5;0.1;0.1;0.5" keyTimes="0;0.4;0.5;0.9;1"/></rect>
+<rect x="254" y="26" width="20" height="20" rx="3" fill="#2e8b57" fill-opacity="0.5" stroke="#2e8b57"><animate attributeName="fill-opacity" dur="6s" repeatCount="indefinite" values="0.5;0.5;0.1;0.1;0.5" keyTimes="0;0.4;0.5;0.9;1"/></rect>
+<rect x="280" y="26" width="20" height="20" rx="3" fill="#2e8b57" fill-opacity="0.5" stroke="#2e8b57"><animate attributeName="fill-opacity" dur="6s" repeatCount="indefinite" values="0.5;0.5;0.1;0.1;0.5" keyTimes="0;0.4;0.5;0.9;1"/></rect>
+<rect x="306" y="26" width="20" height="20" rx="3" fill="#2e8b57" fill-opacity="0.5" stroke="#2e8b57"><animate attributeName="fill-opacity" dur="6s" repeatCount="indefinite" values="0.5;0.5;0.1;0.1;0.5" keyTimes="0;0.4;0.5;0.9;1"/></rect>
+<rect x="332" y="26" width="20" height="20" rx="3" fill="#c0392b" fill-opacity="0.5" stroke="#c0392b"></rect>
+<rect x="358" y="26" width="20" height="20" rx="3" fill="#2e8b57" fill-opacity="0.5" stroke="#2e8b57"><animate attributeName="fill-opacity" dur="6s" repeatCount="indefinite" values="0.5;0.5;0.1;0.1;0.5" keyTimes="0;0.4;0.5;0.9;1"/></rect>
+<rect x="384" y="26" width="20" height="20" rx="3" fill="#2e8b57" fill-opacity="0.5" stroke="#2e8b57"><animate attributeName="fill-opacity" dur="6s" repeatCount="indefinite" values="0.5;0.5;0.1;0.1;0.5" keyTimes="0;0.4;0.5;0.9;1"/></rect>
+<rect x="410" y="26" width="20" height="20" rx="3" fill="#2e8b57" fill-opacity="0.5" stroke="#2e8b57"><animate attributeName="fill-opacity" dur="6s" repeatCount="indefinite" values="0.5;0.5;0.1;0.1;0.5" keyTimes="0;0.4;0.5;0.9;1"/></rect>
+<rect x="436" y="26" width="20" height="20" rx="3" fill="#2e8b57" fill-opacity="0.5" stroke="#2e8b57"><animate attributeName="fill-opacity" dur="6s" repeatCount="indefinite" values="0.5;0.5;0.1;0.1;0.5" keyTimes="0;0.4;0.5;0.9;1"/></rect>
+<text x="480" y="40" font-weight="700" font-size="11.5" fill="#c0392b">하나가 틀리면</text>
+<text x="380" y="76" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">번호가 없으면 전부 다시, 번호가 있으면 그것만 다시</text>
+<text x="380" y="104" text-anchor="middle" font-size="11" fill="#5f6670">(초록 상자가 흐려지는 것은 "다시 보내야 하는 것"입니다)</text>
+</svg>
+<figcaption>움직이는 그림: 틀린 하나(붉은 상자) 때문에 나머지가 모두 흐려집니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — 같은 예를 한 걸음씩</span>
+<ul class="lec">
+  <li><span class="who">Kurose 3.4</span><b>Principles of Reliable Data Transfer</b> · <a href="https://youtu.be/nyUHUtmxWg0" target="_blank" rel="noopener">영상 1</a> · <a href="https://youtu.be/vxgH6r-II2Q" target="_blank" rel="noopener">영상 2</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/3/" target="_blank" rel="noopener">슬라이드</a><br><b>rdt2.0</b>이 슬라이드 4와 같은 가정에서 시작합니다. channel이 packet의 bit를 뒤집을 수 있고(잃지는 않음), checksum으로 알아챕니다. 고치는 방법을 사람의 대화에서 가져옵니다. receiver가 잘 받았다고 알리는 <b>ACK</b>, 틀렸다고 알리는 <b>NAK</b>, sender는 NAK을 받으면 다시 보냅니다(stop and wait). 그리고 한 장의 제목이 "<b>rdt2.0 has a fatal flaw!</b>"입니다. ACK/NAK이 corrupt되면? sender는 receiver에서 무슨 일이 있었는지 모릅니다. 그냥 다시 보내면 duplicate가 될 수 있으니, packet에 <b>sequence number</b>를 붙이고 receiver가 duplicate를 버립니다(rdt2.1).</li>
+  <li><span class="who">MIT 6.033 10강</span><b>Layering and Link Layer</b> · <a href="https://youtu.be/r0o9DJmvYNg" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=63">교재 7.2.5절</a><br>file transfer를 조심스럽게 하는 길을 적습니다. 보내는 곳의 file system에 저장된 내용으로 checksum을 셈하고, 받는 곳이 file을 쓴 뒤 다시 읽어 checksum을 새로 셈해 견줍니다. 그리고 link layer가 frame마다 checksum을 두면 오류를 <b>frame 하나만 다시 보내</b> 고칠 수 있을 때에 찾아내고, 그것이 없으면 끝에서 checksum을 확인할 때까지 오류를 모르다가 <b>file transfer 전체를 다시</b> 해야 할 수 있다고 적습니다.</li>
+</ul>
+<p><b>슬라이드 4의 셋째 문제가 Kurose에서는 "fatal flaw"라는 제목의 장입니다.</b> Keshav는 "not-OK가 깨지면?"이라고 묻기만 하고 12장으로 미룹니다. Kurose는 그 자리에서 답까지 갑니다. 다시 보내고, 번호로 되풀이를 가립니다. Keshav의 OK와 not-OK가 Kurose의 ACK과 NAK입니다.</p>
+<p>단위가 다릅니다. Keshav의 예는 <b>file 전체</b>에 답 하나이고, Kurose의 rdt2.0은 처음부터 <b>packet 하나</b>에 답 하나입니다. 그래서 Keshav의 첫째 문제(bit 하나에 file 전체)는 Kurose의 protocol에는 없습니다. Keshav는 일부러 서툰 protocol을 짜서 세 가지 구멍을 한꺼번에 보인 것입니다.</p>
+<p>그 첫째 문제는 MIT 교재에 있습니다. "frame 하나만 다시"와 "file 전체를 다시"의 견줌이 그것입니다. 교재는 이것을 <b>어느 층에 둘 것인가</b>의 물음으로 씁니다. 끝의 확인은 어차피 있어야 하고, 아래 층의 확인은 다시 보내는 양을 줄이는 performance의 문제라는 것입니다. 이 장의 5.12절에서 다시 만납니다.</p>
+<p class="basis"><b>근거</b>: Kurose 강의 슬라이드 3.4의 rdt2.0 장들과 "rdt2.0 has a fatal flaw!" 장, MIT 교재 7.2.5절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=63">교재 p.7–31</a>)을 읽고 적었습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>이 예의 구멍을 메우는 장. <a class="xlink to-neteng" href="ch12-error-control.html#s12-1">🧭 12.1절 CRC와 Checksum</a> · <a class="xlink to-neteng" href="ch12-error-control.html#s12-3">🧭 12.3절 Sequence Number</a> · <a class="xlink to-neteng" href="ch12-error-control.html#s12-8">🧭 12.8절 Timeout 값 고르기</a> · <a class="xlink to-neteng" href="ch12-error-control.html#s12-10">🧭 12.10절 Selective Retransmission</a></li>
+  <li>LTE의 RLC AM은 조각마다 번호를 붙이고 빠진 것만 다시 청합니다. <a class="xlink to-radio" href="../radio/ch05-rlc.html#s5-4">📡 무선 5.4절 ARQ Operation</a></li>
+</ul>
+</div>
+
+<!-- ============================ 5.3 ============================ -->
+<h2 id="s5-3"><span class="num">5.3</span>Service로 보기, 그리고 Layering</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=6">슬라이드 6–7</a></span>
+<p><b>Another way to view a protocol (슬라이드 6).</b> protocol을 <b>service를 주는 것</b>으로 볼 수 있습니다. 앞의 예 protocol은 reliable file transfer service를 줍니다. <b>peer entity들은 protocol을 써서 higher-level peer entity에게 service를 줍니다</b>. 예를 들어 postal worker들은 protocol을 써서 customer들에게 unreliable letter transfer service라는 <b>abstraction</b>을 내놓습니다.</p>
+<p><b>Protocol layering (슬라이드 7).</b></p>
+<ul>
+  <li>많은 service를 주는 network에는 많은 protocol이 필요합니다.</li>
+  <li>어떤 service들은 서로 independent합니다. 그러나 어떤 것들은 서로에게 <b>depend</b>합니다.</li>
+  <li>protocol A가 제 실행의 <b>한 step</b>으로 protocol B를 쓸 수 있습니다. 예를 들어 packet transfer는 reliable file transfer protocol의 실행 가운데 한 step입니다.</li>
+  <li>이런 꼴의 dependency를 <b>layering</b>이라 부릅니다. reliable file transfer가 packet transfer protocol <b>위에</b> layer됩니다. <b>subroutine과 같습니다</b>.</li>
+</ul>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — protocol의 두 얼굴</span>
+<p class="q">Q. 5.1절에서 protocol은 peer 사이의 rule이었습니다. 슬라이드 6은 같은 것을 service라고 부릅니다. rule과 service는 다른 말인데, 어떻게 같은 것의 두 이름일까?</p>
+<p><b>누가 보느냐가 다릅니다.</b> postal worker의 눈에 protocol은 rule입니다. 분류 표시를 어떻게 붙이고, 어느 차에 싣고, 받으면 무엇을 하는가. customer의 눈에는 그 모든 것이 보이지 않습니다. 보이는 것은 "우체통에 넣으면 저쪽에 닿는다(가끔 안 닿는다)"뿐입니다. 그것이 service입니다. 같은 것을 <b>옆에서 보면 protocol</b>이고 <b>위에서 보면 service</b>입니다.</p>
+<p>슬라이드의 낱말 "abstraction"이 핵심입니다. customer는 unreliable letter transfer라는 한 줄만 알면 됩니다. 기차로 가는지 비행기로 가는지 모릅니다. 그리고 customer들은 그 service를 써서 <b>제 protocol</b>을 짭니다. "편지를 보내고 답장이 없으면 다시 쓴다"는 5.2절의 예가 그것입니다. 그 protocol은 다시 누군가에게 service(reliable transfer)가 됩니다.</p>
+<p>이렇게 쌓이는 것이 layering입니다. 슬라이드의 비유는 <b>subroutine</b>입니다. program이 sort()를 부를 때 그 안의 algorithm을 몰라도 되듯, reliable file transfer는 "packet 하나를 보내라"를 부를 뿐 그것이 어떻게 가는지 모릅니다. 다른 점이 하나 있습니다. subroutine은 한 computer 안에서 끝나지만, protocol은 부른 쪽과 답하는 쪽이 <b>서로 다른 computer</b>에 있습니다. 그래서 아래로 부르는 interface 말고도 <b>옆과의 약속</b>이 하나 더 있습니다(이 견줌은 이 노트의 풀이이고, 🎬에서 MIT 교재가 같은 것을 "세 번째 interface"라고 부릅니다).</p>
+<p>"어떤 service는 independent하다"는 줄도 놓치지 말아야 합니다. 모든 것이 한 줄로 쌓이지는 않습니다. 이름을 주소로 바꾸는 일과 file을 나르는 일은 서로의 step이 아닙니다. 층은 <b>depend하는 것들 사이에만</b> 생깁니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 270" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">아래의 protocol이 위에게는 service</text>
+<rect x="100" y="50" width="180" height="40" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="190" y="74.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">file transfer (A)</text>
+<rect x="480" y="50" width="180" height="40" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="570" y="74.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">file transfer (B)</text>
+<line x1="284" y1="70" x2="476" y2="70" stroke="#2f6fb3" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="380" y="62" text-anchor="middle" font-weight="700" font-size="11" fill="#2f6fb3">reliable file transfer protocol</text>
+<rect x="100" y="150" width="180" height="40" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="190" y="174.5" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">packet transfer (A)</text>
+<rect x="480" y="150" width="180" height="40" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="570" y="174.5" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">packet transfer (B)</text>
+<line x1="284" y1="170" x2="476" y2="170" stroke="#c27a12" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="380" y="162" text-anchor="middle" font-weight="700" font-size="11" fill="#c27a12">packet transfer protocol</text>
+<g><animate attributeName="opacity" dur="5s" repeatCount="indefinite" values="0.2;1;1;0.2" keyTimes="0;0.2;0.7;1"/><line x1="190" y1="92" x2="190" y2="148" stroke="#2e8b57" stroke-width="2"/><polygon points="190,148 193.9,139.9 186.1,139.9" fill="#2e8b57"/><line x1="570" y1="148" x2="570" y2="92" stroke="#2e8b57" stroke-width="2"/><polygon points="570,92 566.1,100.1 573.9,100.1" fill="#2e8b57"/><text x="200" y="124" font-weight="700" font-size="11" fill="#2e8b57">"이 packet을 보내 줘" (한 step)</text></g>
+<rect x="80" y="138" width="600" height="64" rx="8" fill="none" stroke="#5f6670" stroke-dasharray="5 4"/>
+<text x="90" y="222" font-weight="700" font-size="11.5" fill="#23272e">위에서 보면 이 상자 전체가 "packet을 나르는 service" 하나</text>
+<text x="380" y="254" text-anchor="middle" font-size="11" fill="#5f6670">reliable file transfer가 packet transfer 위에 layer된다는 것은 슬라이드 7의 것입니다</text>
+</svg>
+<figcaption>움직이는 그림: 위에서 아래로 맡기는 화살표가 켜집니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>unreliable letter transfer 위에 "등기 우편"이라는 service를 만들려면 customer 쪽 peer들이 어떤 protocol을 짜야 합니까?</li>
+  <li>subroutine은 부른 쪽이 답을 받을 때까지 기다립니다. protocol의 아래 층에 맡긴 packet은 어떻습니까? 무엇이 달라집니까?</li>
+</ul>
+<p class="basis"><b>근거</b>: service로 보는 눈과 abstraction은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=6">슬라이드 6</a>에, dependency와 layering, subroutine의 비유는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=7">슬라이드 7</a>에 있습니다. 옆에서 보기와 위에서 보기의 견줌, subroutine과 다른 점은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🍱 일상 비유 — 배달은 가게가 몰라도 되는 일</span>
+<p>도시락 가게는 "문 앞까지 가져다준다"는 약속으로 장사합니다. 그 일의 <b>한 걸음</b>이 배달입니다. 가게는 배달 대행에 "이 봉투를 이 주소로"라고만 말합니다. 기사가 오토바이로 가는지 걸어서 가는지, 어느 길로 가는지는 묻지 않습니다. 배달 대행에게는 가게가 손님이고, 가게에게는 배달이 부르면 되는 일 하나입니다. 배달 대행도 길 안내 앱에 "가장 빠른 길"을 맡깁니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 120" font-family="Malgun Gothic, sans-serif" font-size="13">
+<g><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0.3;0.3;1;1" keyTimes="0;0.1;0.2;1"/><rect x="130" y="14" width="380" height="26" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="320" y="31.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">가게: 문 앞까지</text></g>
+<g><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0.3;0.3;1;1" keyTimes="0;0.35;0.45;1"/><rect x="190" y="44" width="260" height="26" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="320" y="61.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c27a12">배달 대행: 이 주소로</text></g>
+<g><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0.3;0.3;1;1" keyTimes="0;0.6;0.7;1"/><rect x="250" y="74" width="140" height="26" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="320" y="91.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">길 안내: 빠른 길</text></g>
+<text x="530" y="34" font-weight="700" font-size="11.5" fill="#23272e">위는 아래를</text>
+<text x="530" y="54" font-weight="700" font-size="11.5" fill="#23272e">부르기만 합니다</text>
+</svg>
+<figcaption>움직이는 그림: 위에서 아래로 차례로 켜집니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — 비행기 여행과 RPC</span>
+<ul class="lec">
+  <li><span class="who">Kurose 1.5</span><b>Protocol layers and Their Service Models</b> · <a href="https://youtu.be/IZ_PnVXtMeY" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/1/" target="_blank" rel="noopener">슬라이드</a><br><b>air travel</b>로 풉니다. 표를 사고, 짐을 부치고, gate에서 타고, 활주로에서 뜨고, 길을 잡아 날아가고, 내려서 그 반대로 합니다. 이것을 가로로 묶으면 ticketing, baggage, gate, runway, routing이라는 service가 됩니다. 그리고 적습니다. 층마다 service를 구현하는데, <b>제 층 안의 action으로</b>, 그리고 <b>아래 층이 주는 service에 기대어</b> 합니다.</li>
+  <li><span class="who">MIT 6.033 10강</span><b>Layering and Link Layer</b> · <a href="https://youtu.be/r0o9DJmvYNg" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=56">교재 7.2.1절</a><br>remote procedure call에서 층을 끌어냅니다. main program과 불리는 procedure 사이의 약속이 application protocol, 두 RPC stub 사이의 약속이 presentation protocol, 그 밑에서 message를 나르는 것이 transport protocol입니다. 그리고 network의 layering에서 중요한 성질을 적습니다. 보통의 layered 구조에서 module은 interface가 둘(위로 하나, 아래로 하나)이지만, network에서는 <b>셋</b>입니다. 셋째는 건너편의 correspondent와 맺는 <b>protocol</b>입니다. 층은 위에 interface를 내놓으면서 아래의 interface와 이 protocol을 둘 다 감춥니다.</li>
+</ul>
+<p><b>Kurose의 한 줄이 슬라이드 6과 7을 합친 것입니다.</b> "제 층 안의 action으로"가 protocol이고 "아래 층의 service에 기대어"가 layering입니다. 비행기의 예는 Keshav의 우편과 같은 구실을 합니다. 떠나는 쪽과 닿는 쪽에 같은 이름의 일이 거울처럼 놓여 있고(ticket 사기와 ticket 불만, 짐 부치기와 짐 찾기), 그것이 peer입니다.</p>
+<p>MIT 교재의 "세 번째 interface"는 Keshav의 subroutine 비유가 놓친 곳을 짚습니다. subroutine에는 interface가 둘뿐입니다. protocol layer에는 옆으로 하나가 더 있고, 그것이 5.1절의 peer 사이의 약속입니다. 교재는 한 걸음 더 나가, 층이 위에게 <b>둘을 한꺼번에 감춘다</b>고 적습니다. 위 층은 아래 층의 interface도, 아래 층끼리의 protocol도 모릅니다.</p>
+<p>교재가 예로 고른 것이 눈에 띕니다. Keshav와 Kurose는 사람의 일(우편, 여행)로 풀고, 교재는 program의 일(procedure call)로 풉니다. 층이 network만의 것이 아니라 program을 짜는 방식의 연장이라는 뜻입니다.</p>
+<p class="basis"><b>근거</b>: Kurose 강의 슬라이드 1.5의 air travel 두 장과 MIT 교재 7.2.1절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=55">교재 p.7–23</a>–<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=56">교재 p.7–24</a>)을 읽고 적었습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>abstraction과 그 사이의 표. <a class="xlink to-neteng" href="ch06-system-design.html#s6-8">🧭 6.8절 Binding, Indirection, Virtualization</a></li>
+  <li>세 network의 층을 한 그림으로. <a class="xlink to-neteng" href="ch15-common-protocols.html#s15-1">🧭 15.1절 세 network의 Protocol Stack</a></li>
+  <li>LTE의 PDCP는 RLC가 주는 service 위에, RLC는 MAC이 주는 service 위에 섭니다. <a class="xlink to-radio" href="../radio/ch04-pdcp.html#s4-1">📡 무선 4.1절 PDCP 기능과 구조</a></li>
+</ul>
+</div>
+
+<!-- ============================ 5.4 ============================ -->
+<h2 id="s5-4"><span class="num">5.4</span>SAP, PDU, SDU — 층 사이를 오가는 것의 이름</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=8">슬라이드 8</a></span>
+<p><b>Some terminology (슬라이드 8).</b></p>
+<table>
+  <tr><th>낱말</th><th>슬라이드의 뜻</th></tr>
+  <tr><td><b>Service access point (SAP)</b></td><td>upper layer와 lower layer 사이의 interface</td></tr>
+  <tr><td><b>Protocol data unit (PDU)</b></td><td>peer entity 사이에 주고받는 packet</td></tr>
+  <tr><td><b>Service data unit (SDU)</b></td><td>upper layer가 한 layer에 건네준 packet</td></tr>
+</table>
+<p><b>PDU = SDU + optional header or trailer.</b></p>
+<p>예: letter transfer service. customer 사이의 protocol data unit = <b>letter</b>. postal service의 service data unit = <b>letter</b>. (postal service의) protocol data unit = <b>mailbag</b>(letter의 aggregation). <b>(what is the SDU header?)</b></p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 같은 것에 이름이 둘</span>
+<p class="q">Q. 편지 한 통이 customer에게는 PDU이고 우체국에게는 SDU입니다. 같은 물건에 왜 이름을 둘씩 붙일까? 그리고 슬라이드의 물음 "SDU header는 무엇인가?"의 답은?</p>
+<p><b>이름이 물건이 아니라 "누구의 눈으로 보는가"에 붙기 때문입니다.</b> PDU는 <b>옆</b>을 보는 이름입니다. 내가 내 peer에게 보내는 것, 내가 그 format을 정하고 내 peer가 읽는 것. SDU는 <b>위</b>를 보는 이름입니다. 위 층이 "이것을 날라 줘"라며 건넨 것, 나는 그 안을 읽지 않는 것. 5.1절의 가로와 세로가 낱말이 된 것입니다.</p>
+<p>그래서 층을 하나 내려갈 때마다 이름이 바뀝니다. customer의 PDU(편지)가 우체국 창구를 넘는 순간 우체국의 SDU가 됩니다. 우체국은 거기에 제 것을 붙여 제 PDU(mailbag)를 만듭니다. 식이 이것입니다. <b>PDU = SDU + header(또는 trailer)</b>. header는 그 층의 peer만 읽습니다. 받는 쪽 우체국은 header를 떼고 SDU를 위로 올립니다. 올라간 SDU는 다시 customer의 PDU입니다.</p>
+<p><b>슬라이드의 물음의 답</b>: 우체국이 편지들에 덧붙이는 것, 곧 <b>mailbag에 달린 꼬리표</b>입니다. 어느 우체국에서 어느 우체국으로 가는 자루인지를 적은 것. 편지 겉봉의 주소가 아닙니다. 겉봉은 customer가 쓴 것이라 우체국에게는 SDU의 한 부분입니다(슬라이드에는 물음만 있고 이 답은 <b>이 노트의 풀이</b>입니다).</p>
+<p>이 예에는 덤이 하나 있습니다. mailbag은 "letter의 aggregation"입니다. SDU 하나에 PDU 하나가 아닙니다. 아래 층은 받은 것을 <b>묶을</b> 수도 있고, 4.6절의 cell처럼 <b>자를</b> 수도 있습니다. 위 층은 어느 쪽인지 모릅니다. SAP는 이 넘김이 일어나는 자리의 이름입니다. 위 층은 SAP에 SDU를 내려놓고, 그 뒤의 일은 모릅니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 290" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">한 층 내려갈 때마다 이름이 바뀐다</text>
+<text x="40" y="74" font-weight="700" font-size="12" fill="#2f6fb3">customer 층</text>
+<rect x="330" y="56" width="160" height="28" rx="3" fill="#2f6fb3" fill-opacity="0.5" stroke="#2f6fb3"/>
+<text x="410" y="75" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">letter</text>
+<text x="510" y="74" font-weight="700" font-size="11.5" fill="#2f6fb3">= customer의 PDU</text>
+<line x1="40" y1="108" x2="720" y2="108" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="600" y="102" font-weight="700" font-size="11" fill="#2e8b57">SAP (넘기는 자리)</text>
+<g><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0.2;1;1;0.2;0.2" keyTimes="0;0.2;0.5;0.7;1"/><line x1="410" y1="88" x2="410" y2="136" stroke="#2e8b57" stroke-width="2"/><polygon points="410,136 413.9,127.9 406.1,127.9" fill="#2e8b57"/></g>
+<text x="40" y="158" font-weight="700" font-size="12" fill="#c27a12">postal 층</text>
+<rect x="330" y="140" width="160" height="28" rx="3" fill="#2f6fb3" fill-opacity="0.5" stroke="#2f6fb3"/>
+<text x="410" y="159" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">letter</text>
+<text x="510" y="158" font-weight="700" font-size="11.5" fill="#c27a12">= postal의 SDU</text>
+<g><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.5;0.65;1"/><rect x="250" y="194" width="60" height="28" rx="3" fill="#c27a12" fill-opacity="0.7" stroke="#c27a12"/><text x="280" y="213" text-anchor="middle" font-weight="700" font-size="10.5" fill="#23272e">꼬리표</text></g>
+<rect x="310" y="194" width="70" height="28" rx="3" fill="#2f6fb3" fill-opacity="0.5" stroke="#2f6fb3"/>
+<rect x="380" y="194" width="70" height="28" rx="3" fill="#2f6fb3" fill-opacity="0.5" stroke="#2f6fb3"/>
+<rect x="450" y="194" width="70" height="28" rx="3" fill="#2f6fb3" fill-opacity="0.5" stroke="#2f6fb3"/>
+<text x="345" y="213" text-anchor="middle" font-size="10.5" fill="#23272e">letter</text>
+<text x="415" y="213" text-anchor="middle" font-size="10.5" fill="#23272e">letter</text>
+<text x="485" y="213" text-anchor="middle" font-size="10.5" fill="#23272e">letter</text>
+<text x="540" y="212" font-weight="700" font-size="11.5" fill="#c27a12">= postal의 PDU (mailbag)</text>
+<text x="380" y="250" text-anchor="middle" font-weight="700" font-size="12.5" fill="#23272e">PDU = SDU + header</text>
+<text x="380" y="274" text-anchor="middle" font-size="11" fill="#5f6670">낱말과 letter, mailbag의 예는 슬라이드 8의 것이고, 꼬리표는 "(what is the SDU header?)"에 대한 이 노트의 답입니다</text>
+</svg>
+<figcaption>움직이는 그림: 편지가 SAP를 넘어 내려가고, 꼬리표(header)가 붙어 mailbag이 됩니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>mailbag이 다시 화물 열차에 실립니다. 철도 회사에게 mailbag은 PDU입니까, SDU입니까? 철도의 header는 무엇이겠습니까?</li>
+  <li>trailer는 header와 달리 뒤에 붙습니다. checksum을 trailer에 두면 무엇이 편합니까? 보내면서 셈한다는 것을 떠올려 보세요.</li>
+</ul>
+<p class="basis"><b>근거</b>: SAP, PDU, SDU의 뜻과 식, letter와 mailbag의 예, "(what is the SDU header?)"는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=8">슬라이드 8</a>에 있습니다. 옆과 위로 보는 이름이라는 풀이, 꼬리표라는 답, 묶기와 자르기의 덤은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🍱 일상 비유 — 봉투에 봉투를</span>
+<p>가게는 도시락을 <b>상자</b>에 담아 배달 대행에 넘깁니다. 대행은 상자를 열지 않고 제 <b>보냉 가방</b>에 넣고, 가방에 "○○동 3건"이라는 표를 붙입니다. 그 표는 기사들끼리만 보는 것입니다. 도착하면 가방에서 상자를 꺼내 건넵니다. 가게가 "내 상자"라고 부르는 것을 대행은 "맡은 짐"이라고 부릅니다. 같은 상자입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 120" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="300" y="34" width="120" height="40" rx="3" fill="#2f6fb3" fill-opacity="0.5" stroke="#2f6fb3"/>
+<text x="360" y="59" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">상자</text>
+<rect x="240" y="20" width="260" height="68" rx="8" fill="#c27a12" fill-opacity="0"><animate attributeName="fill-opacity" dur="6s" repeatCount="indefinite" values="0;0;0.18;0.18" keyTimes="0;0.3;0.5;1"/></rect><rect x="240" y="20" width="260" height="68" rx="8" fill="none" stroke="#c27a12" stroke-width="2" stroke-dasharray="6 4"/>
+<g><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.5;0.65;1"/><rect x="180" y="40" width="56" height="28" rx="3" fill="#c27a12" fill-opacity="0.7" stroke="#c27a12"/><text x="208" y="59" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">표</text></g>
+<text x="520" y="50" font-weight="700" font-size="11.5" fill="#c27a12">가방 = 대행의 PDU</text>
+<text x="520" y="70" font-weight="700" font-size="11.5" fill="#2f6fb3">상자 = 대행의 SDU</text>
+<text x="380" y="112" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">열지 않고 싸서, 제 표를 붙입니다</text>
+</svg>
+<figcaption>움직이는 그림: 상자가 가방에 담기고 표가 붙습니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — 같은 식, 다른 이름들</span>
+<ul class="lec">
+  <li><span class="who">Kurose 1.5</span><b>Protocol layers and Their Service Models</b> · <a href="https://youtu.be/IZ_PnVXtMeY" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/1/" target="_blank" rel="noopener">슬라이드</a><br>"<b>Services, Layering and Encapsulation</b>"의 장들에서 한 층씩 내려갑니다. application의 message M에 transport layer가 header Ht를 붙여 <b>segment</b>를 만들고, network layer가 Hn을 붙여 <b>datagram</b>을, link layer가 Hl을 붙여 <b>frame</b>을 만듭니다. Ht는 transport layer protocol이 제 service를 구현하는 데 쓴다고 적습니다. 받는 쪽에서는 거꾸로 하나씩 벗깁니다.</li>
+  <li><span class="who">MIT 6.033 10강</span><b>Layering and Link Layer</b> · <a href="https://youtu.be/r0o9DJmvYNg" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=58">교재 7.2.2절</a><br>낱말을 정합니다. layered communication system에서 위 층이 아래 층에 보내 달라고 넘긴 data가 <b>payload</b>입니다. 아래 층이 payload의 앞에, 건너편의 같은 층만 쓰라고 붙이는 것이 <b>header</b>, 뒤에 붙이는 것이 <b>trailer</b>입니다. link layer의 예로 header는 "어느 network layer program에 줄 것인가", trailer는 "error detection을 위한 checksum"을 듭니다. header, payload, trailer를 합친 것이 link layer의 frame입니다.</li>
+</ul>
+<p><b>슬라이드 8의 식이 세 자료에 모두 있고 이름만 다릅니다.</b> Keshav의 SDU가 MIT 교재의 <b>payload</b>이고, Keshav의 PDU가 Kurose의 segment, datagram, frame입니다. Kurose는 SDU와 PDU라는 일반 낱말을 쓰지 않고 층마다 고유한 이름을 줍니다. 교재도 같은 길을 갑니다(frame, packet, segment, message). SDU와 PDU는 OSI에서 온 낱말이고, 층이 몇 개든 같은 말로 부를 수 있다는 것이 쓸모입니다. LTE의 규격이 이 낱말을 그대로 씁니다.</p>
+<p>교재의 한 구절이 header의 뜻을 가장 짧게 말합니다. "건너편의 같은 층<b>만</b> 쓰라고". header는 peer에게 보내는 쪽지이고, 그 밑의 층에게는 payload의 한 부분일 뿐입니다. Kurose의 그림에서 Ht가 network layer에게는 [Ht | M]이라는 한 덩어리로 보이는 것이 그것입니다.</p>
+<p>SAP에 맞닿는 낱말은 두 강의의 이 대목에는 없습니다. 교재는 층 사이의 interface를 procedure의 이름(LINK_SEND, NETWORK_SEND)으로 적습니다. 자리의 이름 대신 부르는 방법을 적은 것입니다.</p>
+<p class="basis"><b>근거</b>: Kurose 강의 슬라이드 1.5의 "Services, Layering and Encapsulation" 장들과 MIT 교재 7.2.2절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=58">교재 p.7–26</a>–<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=59">교재 p.7–27</a>)을 읽고 적었습니다. SDU와 PDU가 OSI의 낱말이라는 것은 <b>이 노트의 덧붙임</b>입니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>cell로 자르는 층과 그 header. <a class="xlink to-neteng" href="ch04-atm.html#s4-6">🧭 4.6절 Fixed-size packet</a> · <a class="xlink to-neteng" href="ch15-common-protocols.html#s15-11">🧭 15.11절 AAL</a></li>
+  <li>LTE의 RLC는 PDCP가 내려 준 것(RLC SDU)을 자르거나 붙여 RLC PDU를 만듭니다. 슬라이드 8의 낱말 그대로입니다. <a class="xlink to-radio" href="../radio/ch05-rlc.html#s5-2">📡 무선 5.2절 Framing</a> · PDU의 생김새. <a class="xlink to-radio" href="../radio/ch05-rlc.html#s5-8">📡 무선 5.8절 RLC PDU Formats</a> · <a class="xlink to-radio" href="../radio/ch06-mac.html#s6-11">📡 무선 6.11절 MAC PDU 형식</a></li>
+</ul>
+</div>
+
+<!-- ============================ 5.5 ============================ -->
+<h2 id="s5-5"><span class="num">5.5</span>Protocol stack과 Layering의 좋은 점</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=9">슬라이드 9–10</a></span>
+<p><b>Protocol stack (슬라이드 9).</b> protocol layer들의 한 모음입니다. 각 layer는 아래 layer를 쓰고 위 layer에게 service를 줍니다. <b>key idea</b>: layer가 주는 service를 한번 정하고 나면, 그 layer가 service를 <b>실제로 어떻게 구현하는지</b>는 더 알 필요가 없습니다. <b>information hiding</b>. 변경을 <b>decouple</b>합니다.</p>
+<p><b>The importance of being layered (슬라이드 10).</b></p>
+<table>
+  <tr><th>좋은 점</th><th>슬라이드의 풀이와 예</th></tr>
+  <tr><td>복잡한 문제를 다룰 만한 작은 조각으로 나눔</td><td>단순한 service를 조합해 복잡한 service를 줍니다. 예: WWW(HTTP)는 Java가 TCP 위에, TCP가 IP 위에 layer된 것이고 DNS, ARP, DHCP, RIP, OSPF, BGP, PPP, ICMP를 씁니다</td></tr>
+  <tr><td>구현의 세부를 abstraction</td><td>implementation과 specification의 분리. service interface만 지키면 implementation을 바꿀 수 있습니다</td></tr>
+  <tr><td>기능을 reuse</td><td>upper layer들이 lower layer의 기능을 함께 씁니다. 예: Microsoft Windows의 WinSock</td></tr>
+</table>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — "decouples changes"</span>
+<p class="q">Q. 슬라이드 9는 key idea를 세 낱말로 줄입니다. information hiding, decouples changes. 숨기는 것이 왜 좋은 일일까? 다 알면 더 잘 만들 수 있을 텐데.</p>
+<p><b>아는 것은 기대는 것이기 때문입니다.</b> 위 층이 아래 층의 속을 알면 그것에 맞춰 짜게 됩니다. "Ethernet은 frame이 1500 byte까지니까 그에 맞추자." 그러면 아래 층을 바꿀 때 위 층도 고쳐야 합니다. 아는 것이 많을수록 함께 고칠 곳이 늘어납니다. 층이 일곱이고 서로의 속을 다 안다면 하나를 고칠 때 여섯을 살펴야 합니다. 숨기면 그 줄이 끊깁니다. 아래 층은 약속한 service만 지키면 속을 마음대로 바꿉니다.</p>
+<p>3.8절에서 Internet이 "어떤 link 기술 위에서나 돈다"고 한 것이 이 덕입니다. IP는 아래가 Ethernet인지 위성인지 모릅니다. 그래서 새 link가 나와도 IP와 그 위의 모든 것은 그대로입니다. 반대쪽도 같습니다. web이 나왔을 때 router는 하나도 바뀌지 않았습니다.</p>
+<p>슬라이드 10의 세 가지는 같은 것의 세 얼굴입니다.</p>
+<ul>
+  <li><b>나눔</b>: 한 사람이 한 번에 머리에 담을 수 있는 것은 한 층입니다. WWW의 예에 protocol이 열 개 넘게 나옵니다. 층이 없다면 web browser를 짜는 사람이 routing까지 알아야 합니다.</li>
+  <li><b>abstraction</b>: 위에서 본 decouple입니다. specification(무엇을 주는가)과 implementation(어떻게 하는가)을 가릅니다.</li>
+  <li><b>reuse</b>: TCP는 한 번 짜면 web도 mail도 씁니다. 층이 없다면 application마다 재전송을 따로 짜야 합니다. WinSock의 예는 여러 application이 같은 interface로 아래 층을 함께 쓴다는 것입니다.</li>
+</ul>
+<p>셋 모두 <b>사람의 일</b>을 줄입니다. packet이 더 빨리 가는 것이 아니라, 만들고 고치는 일이 쉬워집니다. 층은 기계를 위한 것이 아니라 설계자를 위한 것입니다(이 문단은 이 노트의 풀이). 그 값은 다음 절에 있습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 270" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">가운데 층을 바꿔도 위아래는 그대로</text>
+<rect x="240" y="50" width="280" height="36" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="380" y="72.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">위 층 (그대로)</text>
+<rect x="240" y="150" width="280" height="36" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="380" y="172.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">아래 층 (그대로)</text>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="1;1;0;0;1" keyTimes="0;0.35;0.45;0.9;1"/><rect x="240" y="100" width="280" height="36" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="380" y="122.5" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">구현 1</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.35;0.45;0.9;1"/><rect x="240" y="100" width="280" height="36" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="380" y="122.5" text-anchor="middle" font-weight="700" font-size="12" fill="#7a4bb5">구현 2 (새로 짬)</text></g>
+<line x1="230" y1="93" x2="530" y2="93" stroke="#c0392b" stroke-width="2"/>
+<line x1="230" y1="143" x2="530" y2="143" stroke="#c0392b" stroke-width="2"/>
+<text x="545" y="97" font-weight="700" font-size="11.5" fill="#c0392b">service interface: 그대로</text>
+<text x="545" y="147" font-weight="700" font-size="11.5" fill="#c0392b">service interface: 그대로</text>
+<text x="40" y="122" font-weight="700" font-size="12" fill="#23272e">속만 바뀜</text>
+<line x1="120" y1="118" x2="236" y2="118" stroke="#5f6670" stroke-width="2"/><polygon points="236,118 227.9,114.1 227.9,121.9" fill="#5f6670"/>
+<text x="380" y="216" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">붉은 선(약속)만 지키면 그 사이는 마음대로 바꿉니다</text>
+<text x="380" y="250" text-anchor="middle" font-size="11" fill="#5f6670">"service interface만 지키면 implementation을 바꿀 수 있다"는 슬라이드 10의 것입니다</text>
+</svg>
+<figcaption>움직이는 그림: 가운데 층의 구현이 바뀌어도 위아래와 붉은 선은 그대로입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>슬라이드의 WWW 예에 나온 protocol들(DNS, ARP, DHCP, RIP, OSPF, BGP, PPP, ICMP)이 각각 무슨 일을 하는지 10장, 11장, 15장에서 찾아보세요. HTTP를 짜는 사람은 이 가운데 몇 개를 알아야 합니까?</li>
+  <li>service interface 자체를 바꿔야 한다면 어떤 일이 생깁니까? IPv4에서 IPv6으로 가는 일이 왜 오래 걸리는지 떠올려 보세요.</li>
+</ul>
+<p class="basis"><b>근거</b>: protocol stack과 key idea(information hiding, decouples changes)는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=9">슬라이드 9</a>에, 세 가지 좋은 점과 WWW, WinSock의 예는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=10">슬라이드 10</a>에 있습니다. 아는 것이 기대는 것이라는 풀이, link와 web의 예, 사람의 일을 줄인다는 읽기는 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 층을 넘는 값을 내주고 바꾸기 쉬움을 얻는다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>설계자의 주의와 고치는 값</b>. 모든 것이 서로를 알면 하나를 바꿀 때 전부를 살펴야 합니다</div>
+  <div class="spare"><b>남는 것</b>header의 bit와 층을 넘길 때의 처리 시간</div>
+  <div class="tech"><b>맞바꾼 방법</b>일을 층으로 나누고 층 사이를 좁은 service interface로만 잇습니다. 속은 숨깁니다(information hiding). <a class="xlink to-neteng" href="ch06-system-design.html#s6-13">🧭 6.13절 Extensibility</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b><b>층마다의 header와 넘기는 비용</b>, 그리고 <b>숨긴 정보를 쓰지 못함</b>(5.6절)</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>하나를 바꿀 때 살필 곳</span><div class="g"><i style="--from:90%;--to:15%"></i></div></div>
+  <div class="spare"><span>층마다 붙는 header</span><div class="g"><i style="--from:5%;--to:40%"></i></div></div>
+  <div class="paid"><span>쓰지 못하는 정보</span><div class="g"><i style="--from:2%;--to:45%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 한 덩어리 → 층. 길이는 예시입니다.</p>
+<p>6.13절의 extensibility입니다. 나중에 바뀔 것을 미리 갈라 두는 것. 6.8절의 indirection이기도 합니다. 층 사이에 interface라는 한 겹을 끼워 위아래를 떼어 놓습니다. 16장은 이 값(층을 넘는 비용)을 구현에서 어떻게 줄이는지를 다뤘습니다.</p>
+<p class="basis"><b>근거</b>: information hiding이 변경을 decouple한다는 것은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=9">슬라이드 9</a>에, 숨긴 정보를 쓰지 못하는 값은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=11">슬라이드 11</a>에 있습니다. header와 넘기는 비용을 값으로 든 것은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🍱 일상 비유 — 대행을 바꿔도 메뉴는 그대로</span>
+<p>가게가 배달 대행을 다른 회사로 <b>바꿉니다</b>. 메뉴도, 주방도, 손님이 주문하는 방법도 그대로입니다. "이 봉투를 이 주소로"라는 한마디만 같으면 됩니다. 거꾸로 가게가 메뉴를 바꿔도 대행은 모릅니다. 그리고 대행 하나를 도시락 가게도, 꽃집도, 약국도 함께 씁니다. 가게마다 기사를 따로 두지 않아도 됩니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 120" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="170" y="14" width="120" height="30" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="230" y="33.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">도시락</text>
+<rect x="320" y="14" width="120" height="30" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="380" y="33.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">꽃집</text>
+<rect x="470" y="14" width="120" height="30" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="530" y="33.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#7a4bb5">약국</text>
+<line x1="230" y1="44" x2="380" y2="68" stroke="#5f6670" stroke-width="1.5"/>
+<line x1="380" y1="44" x2="380" y2="68" stroke="#5f6670" stroke-width="1.5"/>
+<line x1="530" y1="44" x2="380" y2="68" stroke="#5f6670" stroke-width="1.5"/>
+<g><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="1;1;0;0;1" keyTimes="0;0.4;0.5;0.9;1"/><rect x="260" y="68" width="240" height="30" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="380" y="87.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c27a12">배달 대행 A</text></g>
+<g><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.4;0.5;0.9;1"/><rect x="260" y="68" width="240" height="30" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="380" y="87.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">배달 대행 B</text></g>
+<text x="380" y="116" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">아래를 바꿔도 위는 모르고, 위의 여럿이 아래 하나를 함께 씁니다</text>
+</svg>
+<figcaption>움직이는 그림: 아래의 대행이 A에서 B로 바뀝니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — 왜 층인가에 대한 세 답</span>
+<ul class="lec">
+  <li><span class="who">Kurose 1.5</span><b>Protocol layers and Their Service Models</b> · <a href="https://youtu.be/IZ_PnVXtMeY" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/1/" target="_blank" rel="noopener">슬라이드</a><br>"<b>Why layering?</b>"에서 둘을 듭니다. 명시적인 구조가 system의 조각들과 그 관계를 가려내게 해 준다(이야기할 때 쓰는 layered reference model). 그리고 <b>modularization</b>이 system의 유지와 갱신을 쉽게 한다. 한 층의 service 구현을 바꿔도 나머지에게는 <b>transparent</b>합니다. 예: gate의 절차를 바꿔도 나머지 system에는 영향이 없다.</li>
+  <li><span class="who">MIT 6.033 10강</span><b>Layering and Link Layer</b> · <a href="https://youtu.be/r0o9DJmvYNg" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=56">교재 7.2.1절</a><br>layered design이 특히 잘 통했고 거의 모든 network 구현에 어떤 꼴로든 쓰인다고 적습니다. 핵심 생각은 각 층이 <b>아래 층의 동작을 위 층에게서 감추고</b>, 아래 층의 중요한 성질에 대한 <b>제 나름의 해석</b>을 내놓는다는 것입니다. module은 모두 어느 층엔가 속하고, 잇는 것은 <b>이웃한 층 사이로만</b> 합니다. 그림의 예에서 맨 위 층의 module A는 둘째 층의 J, K, L을 부를 수 있지만 셋째 층의 X, Y, Z가 <b>있는지조차 모릅니다</b>.</li>
+</ul>
+<p><b>세 자료가 같은 것을 말하고 힘을 주는 곳이 다릅니다.</b> Kurose의 "transparent"와 Keshav의 "decouples changes"는 같은 말입니다. gate의 절차를 바꾸는 예가 Keshav의 "implementation을 바꿀 수 있다"의 그림입니다.</p>
+<p>Kurose에만 있는 것은 첫째 까닭입니다. 층은 <b>이야기하는 틀</b>이기도 하다는 것. 복잡한 것을 가르치고 의논할 때 "그것은 몇째 층의 일이다"라고 말할 수 있습니다. Keshav의 책이 뒤쪽 장들을 층의 차례로 풀지 않고 기능(switching, scheduling, routing)의 차례로 푼 것과 견줄 만합니다(뒤 문장은 이 노트의 풀이).</p>
+<p>MIT 교재에만 있는 것은 "<b>이웃한 층 사이로만</b>"이라는 규칙입니다. Keshav의 슬라이드 9는 "아래 layer를 쓴다"고만 적었습니다. 교재는 두 층 아래는 있는지도 모른다고 못 박습니다. 이 규칙이 깨지는 것이 다음 절의 layering violation입니다. Keshav에만 있는 것은 <b>reuse</b>입니다. 위의 여럿이 아래 하나를 함께 쓴다는 것은 두 강의의 이 대목에 따로 적혀 있지 않습니다.</p>
+<p class="basis"><b>근거</b>: Kurose 강의 슬라이드 1.5의 "Why layering?" 장과 MIT 교재 7.2.1절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=56">교재 p.7–24</a>)을 읽고 적었습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>나중에 바뀔 것을 갈라 두기. <a class="xlink to-neteng" href="ch06-system-design.html#s6-13">🧭 6.13절 Extensibility</a> · 층을 넘는 값을 구현에서 줄이기. <a class="xlink to-neteng" href="ch16-protocol-implementation.html#s16-6">🧭 16.6절 Rules of Thumb</a></li>
+  <li>어떤 link 위에서나 도는 IP. <a class="xlink to-neteng" href="ch03-internet.html#s3-8">🧭 3.8절</a> · <a class="xlink to-neteng" href="ch15-common-protocols.html#s15-5">🧭 15.5절 IP</a></li>
+  <li>LTE의 무선 protocol stack도 층마다 일을 나눕니다. <a class="xlink to-radio" href="../radio/ch01-introduction.html#s1-5-3">📡 무선 1.5.3절 무선 프로토콜 구조</a></li>
+</ul>
+</div>
+
+<!-- ============================ 5.6 ============================ -->
+<h2 id="s5-6"><span class="num">5.6</span>Layering의 문제 — 숨긴 정보가 아쉬울 때</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=11">슬라이드 11–12</a></span>
+<p><b>Problems with layering (슬라이드 11).</b></p>
+<ul>
+  <li>layering은 정보를 <b>숨깁니다</b>. 숨기지 않으면 한 layer의 변경이 모든 곳의 변경을 요구할 수 있습니다. <b>layering violation</b>.</li>
+  <li>그러나 때로는 숨긴 정보가 <b>performance를 높이는 데</b> 쓰일 수 있습니다.</li>
+  <li>예: flow control protocol은 packet loss가 <b>언제나 network congestion 때문</b>이라고 생각할 수 있습니다. 그런데 loss가 <b>lossy link</b> 때문이라면 flow control이 망가집니다. packet loss의 <b>까닭</b>에 대한 정보를 flow control protocol에게서 숨겼기 때문입니다.</li>
+</ul>
+<p><b>Layering (슬라이드 12).</b> information-hiding(abstraction)과 좋은 performance를 얻는 것 사이에는 <b>tension</b>이 있습니다. <b>protocol design의 art</b>는 좋은 performance를 낼 만큼의 정보를 <b>새어 나오게(leak)</b> 하되, 한 layer의 작은 변경이 다른 layer의 변경을 부를 만큼은 아니게 하는 것입니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 같은 loss, 다른 까닭</span>
+<p class="q">Q. 5.5절은 숨기는 것이 좋다고 했습니다. 슬라이드 11은 숨긴 것이 문제라고 합니다. flow control의 예에서 정확히 무엇이 잘못될까?</p>
+<p><b>증상은 같고 처방이 반대이기 때문입니다.</b> 13.9절의 TCP를 떠올립니다. TCP는 packet을 잃으면 network가 붐빈다고 보고 <b>보내는 속도를 줄입니다</b>. 붐벼서 잃은 것이라면 옳은 처방입니다. 덜 보내야 줄이 줄어듭니다.</p>
+<p>그런데 무선 link에서는 붐비지 않아도 packet이 깨져 사라집니다. 잡음 때문입니다. 이때의 옳은 처방은 <b>그대로, 또는 얼른 다시</b> 보내는 것입니다. 속도를 줄이면 link는 한가한데 sender만 느려집니다. TCP는 둘을 가리지 못합니다. 아래 층이 "packet을 못 날랐다"는 결과만 올려 주고 <b>왜</b>는 숨겼기 때문입니다. 끝의 TCP에게는 둘 다 그저 "답이 안 왔다"입니다.</p>
+<p>풀 길은 셋이고 저마다 값이 있습니다(셋으로 가른 것은 이 노트의 풀이).</p>
+<ul>
+  <li><b>아래가 알려 준다(leak).</b> "이번 loss는 link 탓"이라고 위에 말합니다. TCP가 link의 사정을 알게 되고, 그만큼 서로 묶입니다.</li>
+  <li><b>아래가 스스로 메운다.</b> link layer가 다시 보내서 위에서는 loss가 안 보이게 합니다. 정보를 새지 않고도 됩니다. 대신 link가 다시 보내는 동안 delay가 흔들리고, 위 층의 timer와 엇갈릴 수 있습니다.</li>
+  <li><b>위가 짐작한다.</b> loss의 꼴(delay가 먼저 늘었는가)로 까닭을 가늠합니다. 층은 지키지만 짐작은 틀릴 수 있습니다.</li>
+</ul>
+<p>슬라이드 12가 "<b>art</b>"라는 낱말을 고른 까닭이 여기 있습니다. 얼마나 새게 할지를 셈해 주는 식이 없습니다. 조금 새면 performance를 놓치고, 많이 새면 5.5절에서 얻은 것(바꾸기 쉬움)을 잃습니다. 잘 고른 예가 13.8절의 DECbit입니다. router가 "붐빈다"는 <b>bit 하나</b>만 올려 줍니다. 까닭은 알려 주되 속은 보여 주지 않습니다(DECbit를 예로 든 것은 이 노트의 풀이).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 280" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">아래의 두 까닭이 위에서는 하나로 보인다</text>
+<rect x="250" y="44" width="260" height="40" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="380" y="68.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">flow control (위 층)</text>
+<rect x="60" y="112" width="640" height="10" fill="#5f6670" fill-opacity="0.35"/>
+<text x="70" y="106" font-weight="700" font-size="11" fill="#5f6670">층의 경계: "왜"는 넘어가지 못함</text>
+<rect x="90" y="160" width="230" height="40" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="205" y="184.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c27a12">congestion: 줄이 넘침</text>
+<rect x="440" y="160" width="230" height="40" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="555" y="184.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">lossy link: 잡음에 깨짐</text>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.15;1;1;0.15;0.15" keyTimes="0;0.1;0.4;0.5;1"/><line x1="205" y1="158" x2="340" y2="88" stroke="#c27a12" stroke-width="2"/><polygon points="340,88 331.0,88.3 334.6,95.2" fill="#c27a12"/></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.15;0.15;1;1;0.15" keyTimes="0;0.5;0.6;0.9;1"/><line x1="555" y1="158" x2="420" y2="88" stroke="#c0392b" stroke-width="2"/><polygon points="420,88 425.4,95.2 429.0,88.3" fill="#c0392b"/></g>
+<text x="380" y="140" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">"loss"</text>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;1;1;0;0" keyTimes="0;0.1;0.4;0.5;1"/><text x="530" y="60" font-weight="700" font-size="11.5" fill="#2e8b57">→ 속도를 줄임 (옳음)</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.5;0.6;0.9;1"/><text x="530" y="60" font-weight="700" font-size="11.5" fill="#c0392b">→ 속도를 줄임 (틀림)</text></g>
+<text x="380" y="232" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">위 층은 두 경우에 똑같이 움직입니다</text>
+<text x="380" y="262" text-anchor="middle" font-size="11" fill="#5f6670">flow control과 lossy link의 예는 슬라이드 11의 것이고, 그림은 이 노트의 것입니다</text>
+</svg>
+<figcaption>움직이는 그림: 왼쪽 까닭과 오른쪽 까닭이 번갈아 올라가지만 위 층의 반응은 같습니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>link layer가 스스로 다시 보내 loss를 숨기면, TCP는 그 packet이 "늦게 온" 것으로 봅니다. TCP의 timeout(12.8절)이 그 사이에 터지면 어떤 일이 생깁니까?</li>
+  <li>"한 layer의 작은 변경이 다른 layer의 변경을 부를 만큼은 아니게"의 반례를 생각해 보세요. 위 층이 아래 층의 frame 크기를 알고 그에 맞춰 짰다면, 아래가 바뀔 때 무엇이 깨집니까?</li>
+</ul>
+<p class="basis"><b>근거</b>: layering violation, 숨긴 정보와 performance, flow control과 lossy link의 예는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=11">슬라이드 11</a>에, tension과 "art of protocol design"은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=12">슬라이드 12</a>에 있습니다. TCP의 처방으로 푼 것, 세 길의 갈래, DECbit의 예는 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 층의 독립 조금을 내주고 performance를 얻는다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>performance</b>. 위 층이 아래의 사정을 모른 채 틀린 처방을 합니다(잡음의 loss에 속도를 줄임)</div>
+  <div class="spare"><b>남는 것</b>층 사이의 독립(아직 넉넉히 남아 있는 만큼만)</div>
+  <div class="tech"><b>맞바꾼 방법</b>필요한 정보만 골라 층 사이로 새게 합니다(leak). 까닭은 알리되 속은 보이지 않습니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-2">🧭 6.2절 자원과 제약</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b><b>decoupling</b>. 샌 정보에 위 층이 기대게 되고, 아래를 바꿀 때 위를 살펴야 할 곳이 생깁니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>모르고 하는 틀린 처방</span><div class="g"><i style="--from:80%;--to:20%"></i></div></div>
+  <div class="spare"><span>층 사이의 독립</span><div class="g"><i style="--from:95%;--to:70%"></i></div></div>
+  <div class="paid"><span>함께 고쳐야 할 곳</span><div class="g"><i style="--from:2%;--to:30%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 완전히 숨김 → 조금 새게 함. 길이는 예시입니다.</p>
+<p>5.5절의 맞바꿈을 조금 되돌리는 것입니다. 6.2절의 물음(지금 무엇이 모자라는가)에 따라 답이 달라집니다. 바꾸기 쉬움이 더 아쉬우면 숨기고, performance가 더 아쉬우면 새게 합니다. 슬라이드가 art라고 부른 저울질입니다.</p>
+<p class="basis"><b>근거</b>: tension과 leak은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=12">슬라이드 12</a>에 있습니다. 맞바꿈의 칸으로 옮긴 것은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🍱 일상 비유 — "배달 실패"라는 한마디</span>
+<p>대행이 가게에 "<b>배달 실패</b>"라고만 알립니다. 가게는 "주문이 너무 몰려서 그렇구나" 하고 주문 받는 것을 줄입니다. 그런데 실은 그 골목이 공사로 막혀서였습니다. 주문은 한가했습니다. 가게는 까닭을 몰라 틀린 처방을 했습니다. 대행이 "길이 막혀서"라고 <b>한마디만 더</b> 해 주면 가게는 줄이지 않고 다른 길로 다시 보내 달라고 할 것입니다. 그렇다고 대행의 배차표를 통째로 가게에 보여 주면, 대행이 배차 방식을 바꿀 때마다 가게가 일하는 방식도 바꿔야 합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 120" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="110" y="22" width="150" height="40" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="185" y="46.5" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">대행</text>
+<rect x="500" y="22" width="150" height="40" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="575" y="46.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">가게</text>
+<line x1="264" y1="42" x2="496" y2="42" stroke="#5f6670" stroke-width="2"/><polygon points="496,42 487.9,38.1 487.9,45.9" fill="#5f6670"/>
+<g><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="1;1;0;0;1" keyTimes="0;0.4;0.5;0.9;1"/><text x="380" y="34" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">"배달 실패"</text><text x="575" y="82" text-anchor="middle" font-weight="700" font-size="11" fill="#c0392b">→ 주문을 줄임 (틀림)</text></g>
+<g><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.4;0.5;0.9;1"/><text x="380" y="34" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">"배달 실패: 길 막힘"</text><text x="575" y="82" text-anchor="middle" font-weight="700" font-size="11" fill="#2e8b57">→ 다시 보냄 (옳음)</text></g>
+<text x="380" y="112" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">한마디를 더 새게 하면 처방이 달라집니다</text>
+</svg>
+<figcaption>움직이는 그림: 알림의 말이 바뀌면 가게의 반응이 바뀝니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — 층의 규칙, 그리고 link가 스스로 메우는 길</span>
+<ul class="lec">
+  <li><span class="who">Kurose 6.1</span><b>Introduction to the Link Layer</b> · <a href="https://youtu.be/lMGWJZLTulY" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/6/" target="_blank" rel="noopener">슬라이드</a><br>link layer의 service를 늘어놓다가 "<b>reliable delivery between adjacent nodes</b>"에서 적습니다. bit error가 적은 link에서는 거의 쓰이지 않는다. <b>wireless link는 error rate가 높다</b>. 그리고 묻습니다. "<b>왜 link 수준과 end-end 양쪽에 reliability를 두는가?</b>"</li>
+  <li><span class="who">MIT 6.033 10강</span><b>Layering and Link Layer</b> · <a href="https://youtu.be/r0o9DJmvYNg" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=62">교재 7.2.4절</a><br>층의 한 가지 규칙을 적습니다. 각 층은 위 층이 넘긴 payload를 <b>해석하리라 기대되지 않고, 해석해도 안 되는</b> 정보로 봅니다. network layer는 segment의 안을 들여다보지 않고, link layer는 packet을 <b>불투명한 bit의 줄</b>로 봅니다. 그리고 이 규칙을 어기면 층 사이에 <b>interdependence</b>가 생겨 system의 modularity를 잃는다고 적습니다.</li>
+</ul>
+<p><b>MIT 교재의 규칙이 슬라이드 11의 "layering violation"의 뜻입니다.</b> Keshav는 낱말만 적었고, 교재는 무엇이 violation인지를 적습니다. 아래 층이 payload의 안을 읽는 것. 그리고 그 값이 Keshav의 "모든 곳의 변경"과 같은 말입니다(interdependence). 다만 방향이 다릅니다. 교재의 규칙은 <b>아래가 위를</b> 들여다보지 말라는 것이고, Keshav의 예는 <b>위가 아래를</b> 몰라서 생긴 문제입니다. 층의 벽은 양쪽으로 막혀 있습니다(이 견줌은 이 노트의 풀이).</p>
+<p>Kurose의 물음이 이 절의 둘째 길(아래가 스스로 메운다)입니다. link가 다시 보내 주면 위 층은 lossy link를 겪지 않습니다. Kurose는 답을 적지 않고 물음으로 남겼습니다. 슬라이드 11의 예가 한 가지 답입니다. 끝에서만 메우면 flow control이 잡음을 congestion으로 잘못 읽습니다. 무선에서는 link가 먼저 메워야 위가 속지 않습니다. 5.2절의 🎬에서 본 MIT 교재의 답(frame 하나만 다시 보내면 되는 performance의 이득)과 겹칩니다.</p>
+<p>슬라이드 12의 "leak"과 "art"에 맞닿는 문장은 읽은 강의 자료에서 찾지 못했습니다.</p>
+<p class="basis"><b>근거</b>: MIT 교재 7.2.4절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=61">교재 p.7–29</a>–<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=62">교재 p.7–30</a>)과 Kurose 강의 슬라이드 6.1의 "Link layer: services" 장을 읽고 적었습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>loss를 congestion으로 읽는 TCP와 그 약점. <a class="xlink to-neteng" href="ch13-flow-control.html#s13-9">🧭 13.9절 TCP</a> · bit 하나만 알리기. <a class="xlink to-neteng" href="ch13-flow-control.html#s13-8">🧭 13.8절 DECbit</a></li>
+  <li>LTE는 둘째 길을 갑니다. 무선 구간의 loss를 아래에서 먼저 메웁니다. HARQ가 다시 보내고, 남은 것을 RLC AM이 다시 보냅니다. <a class="xlink to-radio" href="../radio/ch06-mac.html#s6-8">📡 무선 6.8절 HARQ</a> · <a class="xlink to-radio" href="../radio/ch05-rlc.html#s5-4">📡 무선 5.4절 ARQ Operation</a></li>
+  <li>LTE의 PDCP는 위 층의 header를 들여다보고 줄입니다. 층의 벽을 일부러 넘어 무선 자원을 아끼는 예입니다(layering과 견준 것은 이 노트의 풀이). <a class="xlink to-radio" href="../radio/ch04-pdcp.html#s4-2">📡 무선 4.2절 Header Compression</a></li>
+</ul>
+</div>
+
+<!-- ============================ 5.7 ============================ -->
+<h2 id="s5-7"><span class="num">5.7</span>ISO OSI reference model — 일곱 층의 틀</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=13">슬라이드 13–15</a></span>
+<p><b>ISO OSI reference model (슬라이드 13).</b> protocol의 모음이 <b>open</b>하다는 것은 protocol의 세부가 공개되어 있고, 변경을 관리하는 조직의 membership과 transaction이 공중에게 열려 있다는 것입니다. open protocol을 구현한 system이 <b>open system</b>입니다. International Organization for Standards(ISO)가 open system을 잇는 표준을 정합니다. <b>open system interconnect (OSI)</b>. protocol stack에 대한 생각에 큰 영향을 주었습니다.</p>
+<p><b>ISO OSI (슬라이드 14).</b></p>
+<table>
+  <tr><th>세 가지</th><th>슬라이드의 뜻</th></tr>
+  <tr><td><b>reference model</b></td><td>layer, service 같은 말이 무엇을 뜻하는지를 formal하게 정의합니다</td></tr>
+  <tr><td><b>service architecture</b></td><td>각 layer가 주는 service와 service access point를 적습니다</td></tr>
+  <tr><td><b>protocol architecture</b></td><td>service architecture를 구현하는 protocol의 모음입니다. <b>compliant한 service architecture가 non-compliant한 protocol architecture를 쓸 수도 있습니다</b></td></tr>
+</table>
+<p><b>The seven layers (슬라이드 15).</b> 위에서부터 Application, Presentation, Session, Transport, Network, Datalink, Physical.</p>
+<p class="src"><b>이 노트의 풀이</b>: 슬라이드 15의 그림을 내려받아 봤습니다. 양쪽의 End system에는 일곱 층이 모두 있고, 가운데의 Intermediate system에는 Network, Datalink, Physical의 세 층만 있습니다. 같은 층끼리 점선으로 이어져 있고 맨 아래에 "Physical medium for interconnection"이 있습니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 세 겹으로 나눈 까닭</span>
+<p class="q">Q. OSI는 "일곱 층"으로만 기억됩니다. 그런데 슬라이드 14는 OSI가 셋(reference model, service architecture, protocol architecture)이라고 합니다. 왜 세 겹으로 갈랐을까? 그리고 그림에서 가운데 system은 왜 세 층뿐일까?</p>
+<p><b>바뀌는 빠르기가 다른 것을 갈라 둔 것입니다.</b> 맨 위의 reference model은 낱말입니다. layer가 무엇이고 service가 무엇인가. 거의 바뀌지 않습니다. 가운데의 service architecture는 "몇째 층은 무엇을 준다"입니다. 가끔 바뀝니다. 맨 아래의 protocol architecture는 실제의 bit입니다. 기술이 바뀌면 바뀝니다. 5.5절의 "specification과 implementation의 분리"를 표준 자체에 한 번 더 쓴 것입니다.</p>
+<p>슬라이드의 마지막 줄이 그 결과입니다. service architecture는 OSI를 따르면서 protocol은 OSI의 것이 아닐 수 있습니다. 실제로 그렇게 됐습니다. 세상은 OSI가 정한 <b>protocol</b>은 거의 쓰지 않지만 OSI의 <b>낱말과 층의 이름</b>은 누구나 씁니다. "layer 2 switch", "layer 3"라는 말이 그것입니다. 슬라이드 13이 "생각에 큰 영향을 주었다"고 적은 것이 이 뜻입니다(이 문단은 이 노트의 풀이).</p>
+<p><b>가운데가 세 층뿐인 까닭</b>은 5.1절의 peer로 풀립니다. 그림의 점선을 보면 아래 세 층은 <b>바로 옆 system</b>과 이어져 있고, 위 네 층은 가운데를 건너뛰어 <b>끝과 끝</b>이 이어져 있습니다. 아래 셋의 peer는 이웃이고 위 넷의 peer는 맨 끝입니다. router는 packet을 다음으로 넘기는 데 필요한 것만 합니다. 그 위의 일(다시 보내기, 뜻을 풀기)은 끝의 것입니다. 3.8절의 endpoint control이 그림 한 장에 들어 있습니다. hop-by-hop과 end-to-end의 경계가 Network와 Transport 사이입니다(5.12절).</p>
+<p>"open"의 뜻도 눈여겨볼 만합니다. 공개만으로는 모자라고 <b>바꾸는 절차가 열려 있어야</b> 합니다. 한 회사가 공개는 하되 혼자 바꾸는 것은 open이 아닙니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 310" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">끝에는 일곱, 가운데에는 셋</text>
+<text x="130" y="44" text-anchor="middle" font-size="11" fill="#5f6670">End system</text>
+<text x="380" y="144" text-anchor="middle" font-size="11" fill="#5f6670">Intermediate system</text>
+<text x="630" y="44" text-anchor="middle" font-size="11" fill="#5f6670">End system</text>
+<rect x="60" y="52" width="140" height="26" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="130" y="69.5" text-anchor="middle" font-weight="700" font-size="11" fill="#2f6fb3">Application</text><rect x="560" y="52" width="140" height="26" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="630" y="69.5" text-anchor="middle" font-weight="700" font-size="11" fill="#2f6fb3">Application</text>
+<rect x="60" y="82" width="140" height="26" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="130" y="99.5" text-anchor="middle" font-weight="700" font-size="11" fill="#2f6fb3">Presentation</text><rect x="560" y="82" width="140" height="26" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="630" y="99.5" text-anchor="middle" font-weight="700" font-size="11" fill="#2f6fb3">Presentation</text>
+<rect x="60" y="112" width="140" height="26" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="130" y="129.5" text-anchor="middle" font-weight="700" font-size="11" fill="#2f6fb3">Session</text><rect x="560" y="112" width="140" height="26" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="630" y="129.5" text-anchor="middle" font-weight="700" font-size="11" fill="#2f6fb3">Session</text>
+<rect x="60" y="142" width="140" height="26" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="130" y="159.5" text-anchor="middle" font-weight="700" font-size="11" fill="#2e8b57">Transport</text><rect x="560" y="142" width="140" height="26" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="630" y="159.5" text-anchor="middle" font-weight="700" font-size="11" fill="#2e8b57">Transport</text>
+<rect x="60" y="172" width="140" height="26" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="130" y="189.5" text-anchor="middle" font-weight="700" font-size="11" fill="#c27a12">Network</text><rect x="560" y="172" width="140" height="26" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="630" y="189.5" text-anchor="middle" font-weight="700" font-size="11" fill="#c27a12">Network</text>
+<rect x="60" y="202" width="140" height="26" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="130" y="219.5" text-anchor="middle" font-weight="700" font-size="11" fill="#7a4bb5">Datalink</text><rect x="560" y="202" width="140" height="26" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="630" y="219.5" text-anchor="middle" font-weight="700" font-size="11" fill="#7a4bb5">Datalink</text>
+<rect x="60" y="232" width="140" height="26" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="130" y="249.5" text-anchor="middle" font-weight="700" font-size="11" fill="#7a4bb5">Physical</text><rect x="560" y="232" width="140" height="26" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="630" y="249.5" text-anchor="middle" font-weight="700" font-size="11" fill="#7a4bb5">Physical</text>
+<rect x="310" y="172" width="140" height="26" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="380" y="189.5" text-anchor="middle" font-weight="700" font-size="11" fill="#c27a12">Network</text>
+<rect x="310" y="202" width="140" height="26" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="380" y="219.5" text-anchor="middle" font-weight="700" font-size="11" fill="#7a4bb5">Datalink</text>
+<rect x="310" y="232" width="140" height="26" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="380" y="249.5" text-anchor="middle" font-weight="700" font-size="11" fill="#7a4bb5">Physical</text>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.15;1;1;0.15;0.15" keyTimes="0;0.1;0.45;0.55;1"/><line x1="204" y1="65" x2="556" y2="65" stroke="#2f6fb3" stroke-width="1.5" stroke-dasharray="5 4"/></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.15;1;1;0.15;0.15" keyTimes="0;0.1;0.45;0.55;1"/><line x1="204" y1="95" x2="556" y2="95" stroke="#2f6fb3" stroke-width="1.5" stroke-dasharray="5 4"/></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.15;1;1;0.15;0.15" keyTimes="0;0.1;0.45;0.55;1"/><line x1="204" y1="125" x2="556" y2="125" stroke="#2f6fb3" stroke-width="1.5" stroke-dasharray="5 4"/></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.15;1;1;0.15;0.15" keyTimes="0;0.1;0.45;0.55;1"/><line x1="204" y1="155" x2="556" y2="155" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="5 4"/></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.15;0.15;1;1;0.15" keyTimes="0;0.5;0.6;0.95;1"/><line x1="204" y1="185" x2="306" y2="185" stroke="#c27a12" stroke-width="1.5" stroke-dasharray="5 4"/><line x1="454" y1="185" x2="556" y2="185" stroke="#c27a12" stroke-width="1.5" stroke-dasharray="5 4"/></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.15;0.15;1;1;0.15" keyTimes="0;0.5;0.6;0.95;1"/><line x1="204" y1="215" x2="306" y2="215" stroke="#7a4bb5" stroke-width="1.5" stroke-dasharray="5 4"/><line x1="454" y1="215" x2="556" y2="215" stroke="#7a4bb5" stroke-width="1.5" stroke-dasharray="5 4"/></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.15;0.15;1;1;0.15" keyTimes="0;0.5;0.6;0.95;1"/><line x1="204" y1="245" x2="306" y2="245" stroke="#7a4bb5" stroke-width="1.5" stroke-dasharray="5 4"/><line x1="454" y1="245" x2="556" y2="245" stroke="#7a4bb5" stroke-width="1.5" stroke-dasharray="5 4"/></g>
+<text x="380" y="84" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">위 넷: 끝과 끝이 peer</text>
+<text x="380" y="274" text-anchor="middle" font-size="11" fill="#5f6670">Physical medium for interconnection</text>
+<line x1="60" y1="264" x2="700" y2="264" stroke="#5f6670" stroke-width="2"/>
+<text x="380" y="298" text-anchor="middle" font-size="11" fill="#5f6670">슬라이드 15의 그림을 본뜬 것입니다. "끝과 끝이 peer"는 이 노트의 풀이입니다</text>
+</svg>
+<figcaption>움직이는 그림: 위 네 층의 점선(끝에서 끝)과 아래 세 층의 점선(이웃끼리)이 번갈아 켜집니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>가운데 system이 둘이면 그림은 어떻게 됩니까? Transport의 점선은 몇 개이고 Datalink의 점선은 몇 개입니까?</li>
+  <li>한 회사가 만든 protocol의 규격이 모두 공개되어 있지만 그 회사만 고칠 수 있습니다. 슬라이드 13의 뜻으로 open입니까?</li>
+</ul>
+<p class="basis"><b>근거</b>: open의 뜻과 OSI는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=13">슬라이드 13</a>에, 세 가지(reference model, service architecture, protocol architecture)는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=14">슬라이드 14</a>에, 일곱 층과 그림은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=15">슬라이드 15</a>에 있습니다. 바뀌는 빠르기로 가른 풀이, 낱말만 남았다는 읽기, peer로 본 세 층의 까닭은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🍱 일상 비유 — 배달 업계의 표준 용어집</span>
+<p>배달 업계가 모여 <b>용어집</b>을 만듭니다. "접수", "집하", "간선", "배송"이 무엇을 뜻하는지 정하고(낱말), 단계마다 무엇을 해 줘야 하는지 정하고(해 줄 일), 마지막으로 실제 송장의 양식을 정했습니다(양식). 세월이 지나 회사마다 제 양식을 씁니다. 그런데 "간선에서 지연됐다"는 말은 어느 회사 사람이든 알아듣습니다. 양식은 흩어졌고 낱말은 남았습니다. 그리고 중간 물류 창고는 상자를 <b>열지 않습니다</b>. 열어 보는 것은 보낸 사람과 받는 사람뿐입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 120" font-family="Malgun Gothic, sans-serif" font-size="13">
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="1;1;1;1;1" keyTimes="0;0.3;0.5;0.9;1"/><rect x="150" y="24" width="140" height="40" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="220" y="48.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">낱말</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="1;1;0.7;0.7;1" keyTimes="0;0.3;0.5;0.9;1"/><rect x="310" y="24" width="140" height="40" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="380" y="48.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">해 줄 일</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="1;1;0.25;0.25;1" keyTimes="0;0.3;0.5;0.9;1"/><rect x="470" y="24" width="140" height="40" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="540" y="48.5" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">양식</text></g>
+<text x="380" y="88" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">오래 남는 것부터 왼쪽에</text>
+<text x="380" y="110" text-anchor="middle" font-size="11" fill="#5f6670">(오른쪽으로 갈수록 흐려지는 것은 "덜 남았다"는 뜻입니다)</text>
+</svg>
+<figcaption>움직이는 그림: 양식 상자가 가장 많이 흐려집니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — 일곱, 다섯, 셋</span>
+<ul class="lec">
+  <li><span class="who">Kurose 1.5</span><b>Protocol layers and Their Service Models</b> · <a href="https://youtu.be/IZ_PnVXtMeY" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/1/" target="_blank" rel="noopener">슬라이드</a><br>"<b>Layered Internet protocol stack</b>"을 <b>다섯 층</b>으로 그립니다. application(HTTP, IMAP, SMTP, DNS), transport(TCP, UDP), network(IP, routing protocol), link(Ethernet, 802.11, PPP), physical(bits "on the wire").</li>
+  <li><span class="who">MIT 6.033 10강</span><b>Layering and Link Layer</b> · <a href="https://youtu.be/r0o9DJmvYNg" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=62">교재 7.2.5절</a><br>교재는 <b>세 층</b>(link, network, end-to-end)의 reference model을 쓰고, 여기에서 OSI와 견줍니다. OSI는 셋이 아니라 일곱입니다. 사소한 차이로 OSI는 link layer를 "data link layer"와 physical layer로 나눕니다. 여러 가지 physical link를 적은 수의 관리 strategy로 다룰 수 있다는 것을 알아본 나눔입니다. <b>훨씬 큰 차이는 위쪽</b>입니다. OSI는 교재의 end-to-end layer를 <b>넷</b>(application, presentation, session, transport)으로 체계적으로 나눕니다.</li>
+</ul>
+<p><b>세 자료가 층의 수를 서로 다르게 셉니다.</b> Keshav 일곱, Kurose 다섯, MIT 교재 셋. 아래쪽은 셋이 거의 같습니다. Kurose는 link와 physical을 가르고, 교재는 둘을 link 하나로 묶으며 그 차이를 "사소하다"고 적습니다. 갈리는 곳은 위쪽입니다. OSI의 위 네 층이 Kurose에서는 둘(application, transport)이고 교재에서는 하나(end-to-end)입니다.</p>
+<p>그래서 슬라이드 15의 그림과 교재의 나눔이 같은 금을 긋습니다. 그림에서 가운데 system에 <b>있는</b> 세 층(Network, Datalink, Physical)이 교재의 network와 link이고, 가운데에 <b>없는</b> 네 층이 교재의 end-to-end입니다. 교재는 그 금을 층의 이름으로 삼았습니다.</p>
+<p>교재는 network와 link layer는 data communication network에서 "거의 universal"이지만 end-to-end layer는 기능이 뒤섞여 있어 어떤 한 가지 layering으로도 쓸모 있게 그리기 어렵다고 적습니다(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=57">교재 p.7–25</a>). Keshav의 슬라이드는 마지막 장(5.12절)에서 같은 곳에 닿습니다. 슬라이드 14의 세 겹(reference model, service architecture, protocol architecture)을 가르는 대목은 읽은 강의 자료에서 찾지 못했습니다.</p>
+<p class="basis"><b>근거</b>: MIT 교재 7.2.1절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=57">교재 p.7–25</a>)과 7.2.5절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=62">교재 p.7–30</a>), Kurose 강의 슬라이드 1.5의 "Layered Internet protocol stack" 장을 읽고 적었습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>세 network의 stack을 나란히. <a class="xlink to-neteng" href="ch15-common-protocols.html#s15-1">🧭 15.1절 세 network의 Protocol Stack</a> · 끝에서 하는 일. <a class="xlink to-neteng" href="ch03-internet.html#s3-8">🧭 3.8절 Endpoint control</a></li>
+  <li>LTE의 그림에서도 같은 꼴을 봅니다. 무선 구간의 층(PDCP, RLC, MAC, PHY)은 UE와 eNB 사이에서 끝나고, 그 위의 IP는 더 멀리까지 갑니다. <a class="xlink to-radio" href="../radio/ch01-introduction.html#s1-5-3">📡 무선 1.5.3절 무선 프로토콜 구조</a></li>
+</ul>
+</div>
+
+<!-- ============================ 5.8 ============================ -->
+<h2 id="s5-8"><span class="num">5.8</span>Physical layer와 Datalink layer — Bit를 옮기고 Frame으로 묶기</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=16">슬라이드 16–18</a></span>
+<p><b>Physical layer (슬라이드 16).</b> 물리적으로 이어진 end-system 사이에 <b>bit를 옮깁니다</b>. 표준이 정하는 것: bit를 나타내는 coding scheme, connector의 모양과 크기, bit-level synchronization. postal network에서는 편지를 한 곳에서 다른 곳으로 옮기는 기술(기차, 비행기, 밴, 자전거, 배…)이고, Internet에서는 wire, wireless link, satellite channel 등에서 bit를 옮기는 기술입니다.</p>
+<p><b>Datalink layer (슬라이드 17).</b></p>
+<ul>
+  <li><b>frame</b>이라는 생각을 들여옵니다. 함께 속하는 bit의 묶음입니다. idle marker는 link가 frame을 나르고 있지 않음을 알리고, begin과 end marker가 frame의 경계를 긋습니다.</li>
+  <li>broadcast link(예: Ethernet)에서는 end-system이 제게 온 bit만 받아야 하므로 <b>datalink-layer address</b>가 필요하고, 누가 다음에 말할지도 정해야 합니다. 이 기능을 <b>Medium Access sublayer (MAC)</b>가 줍니다.</li>
+  <li>어떤 data link는 corrupt된 packet을 다시 보내고, frame을 link에 올리는 rate를 고릅니다. <b>logical link control sublayer</b>의 일이고 MAC sublayer 위에 layer됩니다.</li>
+</ul>
+<p><b>Datalink layer (contd.) (슬라이드 18).</b> datalink layer protocol은 <b>software의 첫 층</b>입니다. 밑의 physical link의 성질에 <b>크게 의존</b>합니다. 보통 physical과 datalink를 host adaptor card에 함께 묶습니다(예: Ethernet). postal service에서는 mail bag이 편지를 "frame"합니다. Internet에는 여러 datalink layer protocol이 있고 가장 흔한 것이 Ethernet이며 그 밖에 FDDI, SONET, HDLC가 있습니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 왜 둘로 나누고, 왜 한 card에 묶나</span>
+<p class="q">Q. physical은 bit를 옮기고 datalink는 그것을 frame으로 묶습니다. 둘을 따로 층으로 세웠는데, 슬라이드 18은 "보통 둘을 한 card에 묶는다"고 합니다. 나눈 것과 묶은 것은 어떻게 함께 참일까?</p>
+<p><b>나눈 것은 생각이고 묶은 것은 물건입니다.</b> 5.7절에서 본 대로 층은 specification의 단위이지 꼭 부품의 단위가 아닙니다. 두 층은 서로 다른 물음에 답합니다.</p>
+<ul>
+  <li><b>physical</b>: "1을 무엇으로 나타내나?" 전압인가, 빛인가, 전파의 꼴인가. 받는 쪽이 bit의 경계를 어떻게 맞추나(bit-level synchronization). 여기까지는 <b>뜻 없는 bit의 줄</b>입니다. 어디에서 시작하고 끝나는지, 누구에게 가는지가 없습니다.</li>
+  <li><b>datalink</b>: 그 줄에 <b>마디</b>를 넣습니다. begin과 end marker로 "여기부터 여기까지가 한 덩이"를 정합니다. 마디가 있어야 그 위의 모든 것(주소, checksum, 다시 보내기)이 "이 덩이"에 대해 말할 수 있습니다. frame은 network가 처음으로 갖는 <b>단위</b>입니다.</li>
+</ul>
+<p>그런데 슬라이드의 줄 "physical link의 성질에 크게 의존한다"가 묶는 까닭입니다. 선 하나를 둘이 쓰는 link라면 누가 말할지 정할 일이 없습니다. 여럿이 함께 쓰는 broadcast link라면 MAC이 필요하고, 그 방법은 매체에 따라 달라집니다(7장). 잡음이 많은 link라면 다시 보내는 일을 여기에 두고, 깨끗한 link라면 두지 않습니다. datalink는 5.6절의 벽을 가장 얇게 세운 곳입니다. 아래를 잘 알아야만 잘 짤 수 있으니 한 회사가 한 card에 함께 만듭니다. 그래도 위로는 "frame을 이웃에게 나른다"는 같은 service를 내놓습니다. 벽을 세울 곳은 그 위입니다.</p>
+<p>datalink 안의 두 sublayer도 같은 생각입니다. <b>MAC</b>은 매체를 얻는 일(누가 말하나, 누구 것인가), <b>logical link control</b>은 얻은 뒤의 일(다시 보내기, 속도 고르기)입니다. LLC가 MAC 위에 놓이니 매체가 바뀌어도 LLC는 그대로 쓸 수 있습니다. "software의 첫 층"이라는 말은 그 아래(physical)는 회로의 일이라는 뜻입니다(이 절의 풀이는 이 노트의 것입니다).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 280" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">bit의 줄에 마디를 넣기</text>
+<text x="40" y="70" font-weight="700" font-size="11.5" fill="#7a4bb5">physical이 보는 것</text>
+<rect x="200" y="66" width="15" height="10" fill="#7a4bb5" fill-opacity="0.5"/>
+<rect x="215" y="56" width="15" height="20" fill="#7a4bb5" fill-opacity="0.5"/>
+<rect x="230" y="66" width="15" height="10" fill="#7a4bb5" fill-opacity="0.5"/>
+<rect x="245" y="66" width="15" height="10" fill="#7a4bb5" fill-opacity="0.5"/>
+<rect x="260" y="56" width="15" height="20" fill="#7a4bb5" fill-opacity="0.5"/>
+<rect x="275" y="66" width="15" height="10" fill="#7a4bb5" fill-opacity="0.5"/>
+<rect x="290" y="56" width="15" height="20" fill="#7a4bb5" fill-opacity="0.5"/>
+<rect x="305" y="66" width="15" height="10" fill="#7a4bb5" fill-opacity="0.5"/>
+<rect x="320" y="66" width="15" height="10" fill="#7a4bb5" fill-opacity="0.5"/>
+<rect x="335" y="56" width="15" height="20" fill="#7a4bb5" fill-opacity="0.5"/>
+<rect x="350" y="66" width="15" height="10" fill="#7a4bb5" fill-opacity="0.5"/>
+<rect x="365" y="56" width="15" height="20" fill="#7a4bb5" fill-opacity="0.5"/>
+<rect x="380" y="66" width="15" height="10" fill="#7a4bb5" fill-opacity="0.5"/>
+<rect x="395" y="66" width="15" height="10" fill="#7a4bb5" fill-opacity="0.5"/>
+<rect x="410" y="56" width="15" height="20" fill="#7a4bb5" fill-opacity="0.5"/>
+<rect x="425" y="66" width="15" height="10" fill="#7a4bb5" fill-opacity="0.5"/>
+<rect x="440" y="56" width="15" height="20" fill="#7a4bb5" fill-opacity="0.5"/>
+<rect x="455" y="66" width="15" height="10" fill="#7a4bb5" fill-opacity="0.5"/>
+<rect x="470" y="66" width="15" height="10" fill="#7a4bb5" fill-opacity="0.5"/>
+<rect x="485" y="56" width="15" height="20" fill="#7a4bb5" fill-opacity="0.5"/>
+<rect x="500" y="66" width="15" height="10" fill="#7a4bb5" fill-opacity="0.5"/>
+<rect x="515" y="56" width="15" height="20" fill="#7a4bb5" fill-opacity="0.5"/>
+<rect x="530" y="66" width="15" height="10" fill="#7a4bb5" fill-opacity="0.5"/>
+<rect x="545" y="66" width="15" height="10" fill="#7a4bb5" fill-opacity="0.5"/>
+<rect x="560" y="56" width="15" height="20" fill="#7a4bb5" fill-opacity="0.5"/>
+<rect x="575" y="66" width="15" height="10" fill="#7a4bb5" fill-opacity="0.5"/>
+<rect x="590" y="56" width="15" height="20" fill="#7a4bb5" fill-opacity="0.5"/>
+<rect x="605" y="66" width="15" height="10" fill="#7a4bb5" fill-opacity="0.5"/>
+<rect x="620" y="66" width="15" height="10" fill="#7a4bb5" fill-opacity="0.5"/>
+<rect x="635" y="56" width="15" height="20" fill="#7a4bb5" fill-opacity="0.5"/>
+<rect x="650" y="66" width="15" height="10" fill="#7a4bb5" fill-opacity="0.5"/>
+<rect x="665" y="56" width="15" height="20" fill="#7a4bb5" fill-opacity="0.5"/>
+<rect x="680" y="66" width="15" height="10" fill="#7a4bb5" fill-opacity="0.5"/>
+<rect x="695" y="66" width="15" height="10" fill="#7a4bb5" fill-opacity="0.5"/>
+<text x="40" y="96" font-size="11" fill="#5f6670">끝없는 bit의 줄</text>
+<text x="40" y="150" font-weight="700" font-size="11.5" fill="#c27a12">datalink가 보는 것</text>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.1;0.16;1"/><rect x="200" y="132" width="40" height="28" rx="3" fill="#5f6670" fill-opacity="0.35" stroke="#5f6670"/><text x="220" y="151" text-anchor="middle" font-weight="700" font-size="11" fill="#23272e">idle</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.18;0.24;1"/><rect x="240" y="132" width="16" height="28" rx="3" fill="#c0392b" fill-opacity="0.8" stroke="#c0392b"/></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.26;0.32;1"/><rect x="256" y="132" width="190" height="28" rx="3" fill="#c27a12" fill-opacity="0.35" stroke="#c27a12"/><text x="351" y="151" text-anchor="middle" font-weight="700" font-size="11" fill="#23272e">frame</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.34;0.4;1"/><rect x="446" y="132" width="16" height="28" rx="3" fill="#c0392b" fill-opacity="0.8" stroke="#c0392b"/></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.42;0.48;1"/><rect x="462" y="132" width="50" height="28" rx="3" fill="#5f6670" fill-opacity="0.35" stroke="#5f6670"/><text x="487" y="151" text-anchor="middle" font-weight="700" font-size="11" fill="#23272e">idle</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.5;0.56;1"/><rect x="512" y="132" width="16" height="28" rx="3" fill="#c0392b" fill-opacity="0.8" stroke="#c0392b"/></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.58;0.64;1"/><rect x="528" y="132" width="150" height="28" rx="3" fill="#c27a12" fill-opacity="0.35" stroke="#c27a12"/><text x="603" y="151" text-anchor="middle" font-weight="700" font-size="11" fill="#23272e">frame</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.66;0.72;1"/><rect x="678" y="132" width="16" height="28" rx="3" fill="#c0392b" fill-opacity="0.8" stroke="#c0392b"/></g>
+<text x="40" y="176" font-weight="700" font-size="11" fill="#c0392b">붉은 칸: begin, end marker</text>
+<rect x="200" y="200" width="200" height="30" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="300" y="219.5" text-anchor="middle" font-weight="700" font-size="10.5" fill="#2e8b57">logical link control: 다시 보내기, rate</text>
+<rect x="420" y="200" width="200" height="30" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="520" y="219.5" text-anchor="middle" font-weight="700" font-size="10.5" fill="#2f6fb3">MAC: 주소, 누가 다음에 말하나</text>
+<text x="40" y="220" font-weight="700" font-size="11.5" fill="#23272e">두 sublayer</text>
+<text x="380" y="262" text-anchor="middle" font-size="11" fill="#5f6670">frame, marker, 두 sublayer는 슬라이드 17의 것이고 그림은 이 노트의 것입니다</text>
+</svg>
+<figcaption>움직이는 그림: 아래 줄에 idle, marker, frame이 차례로 나타납니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>data 안에 우연히 end marker와 같은 bit의 꼴이 들어 있으면 어떻게 됩니까? 막을 방법을 하나 생각해 보세요.</li>
+  <li>두 computer를 선 하나로 바로 이은 link에서는 MAC이 하는 두 가지 일(주소, 차례) 가운데 무엇이 필요 없습니까?</li>
+</ul>
+<p class="basis"><b>근거</b>: physical layer는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=16">슬라이드 16</a>에, frame, marker, MAC과 logical link control은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=17">슬라이드 17</a>에, software의 첫 층, physical link에 대한 의존, host adaptor card, Ethernet 등의 예는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=18">슬라이드 18</a>에 있습니다. 나눔과 묶음의 풀이, 벽이 얇다는 읽기는 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🍱 일상 비유 — 오토바이와 보냉 가방</span>
+<p><b>오토바이</b>는 물건을 한 곳에서 다른 곳으로 옮길 뿐입니다. 무엇을 싣든 모릅니다. <b>보냉 가방</b>이 "여기부터 여기까지가 한 건"이라는 마디를 만듭니다. 가방이 없으면 짐칸에 도시락이 뒤섞여 어디까지가 한 주문인지 알 수 없습니다. 한 엘리베이터를 여러 기사가 함께 쓰는 건물에서는 <b>차례</b>를 정해야 하고, 가방에 층수를 적어야 합니다. 가방은 오토바이의 짐칸 크기에 맞춰 만들어지니, 보통 오토바이와 가방을 한 곳에서 맞춥니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 120" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="110" y="28" width="160" height="40" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="190" y="52.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#7a4bb5">오토바이: 옮기기만</text>
+<g><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.15;0.25;1"/><rect x="360" y="26" width="84" height="44" rx="6" fill="none" stroke="#c27a12" stroke-width="2"/><rect x="370" y="36" width="28" height="24" rx="3" fill="#2e8b57" fill-opacity="0.5" stroke="#2e8b57"/><rect x="404" y="36" width="28" height="24" rx="3" fill="#2e8b57" fill-opacity="0.5" stroke="#2e8b57"/></g>
+<g><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.35;0.45;1"/><rect x="460" y="26" width="84" height="44" rx="6" fill="none" stroke="#c27a12" stroke-width="2"/><rect x="470" y="36" width="28" height="24" rx="3" fill="#2e8b57" fill-opacity="0.5" stroke="#2e8b57"/><rect x="504" y="36" width="28" height="24" rx="3" fill="#2e8b57" fill-opacity="0.5" stroke="#2e8b57"/></g>
+<g><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.55;0.65;1"/><rect x="560" y="26" width="84" height="44" rx="6" fill="none" stroke="#c27a12" stroke-width="2"/><rect x="570" y="36" width="28" height="24" rx="3" fill="#2e8b57" fill-opacity="0.5" stroke="#2e8b57"/><rect x="604" y="36" width="28" height="24" rx="3" fill="#2e8b57" fill-opacity="0.5" stroke="#2e8b57"/></g>
+<text x="500" y="90" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c27a12">가방 하나 = 한 건</text>
+<text x="380" y="114" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">마디가 있어야 "이 건"이라고 말할 수 있습니다</text>
+</svg>
+<figcaption>움직이는 그림: 가방이 하나씩 나타납니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — link layer가 하는 일과 사는 곳</span>
+<ul class="lec">
+  <li><span class="who">Kurose 6.1</span><b>Introduction to the Link Layer</b> · <a href="https://youtu.be/lMGWJZLTulY" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/6/" target="_blank" rel="noopener">슬라이드</a><br>layer-2의 packet을 <b>frame</b>이라 부르고 frame이 datagram을 encapsulate한다고 적습니다. service를 늘어놓습니다. <b>framing</b>(header와 trailer를 붙임), <b>link access</b>(shared medium이면 channel access), frame header의 <b>"MAC" address</b>(IP address와 다름!), 이웃 사이의 reliable delivery, flow control, error detection과 correction. 그리고 "<b>Host link-layer implementation</b>"에서 link layer가 host마다 chip이나 <b>network interface card (NIC)</b>에 구현되고, 그것이 <b>link와 physical layer를 함께</b> 구현하며, hardware, software, firmware의 조합이라고 적습니다.</li>
+  <li><span class="who">MIT 6.033 10강</span><b>Layering and Link Layer</b> · <a href="https://youtu.be/r0o9DJmvYNg" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=58">교재 7.2.2절</a><br>link layer의 목표를 한 줄로 적습니다. packet의 bit를 link 하나 너머로 옮기되, 그에 얽힌 data transmission의 <b>특정한 mechanics를 감춘다</b>. link마다 다른 protocol을 쓸 수 있지만 위 층에는 보통 <b>같은 interface</b>(LINK_SEND)를 내놓습니다. 그리고 physical channel의 특별한 성질을 link layer가 떠맡는다고 적습니다. 잡음에 덜 약하게 encode하고, 더 짧은 frame이 필요하면 나누고, 건너편이 받았다고 할 때까지 되풀이해 보낼 수 있습니다.</li>
+</ul>
+<p><b>슬라이드 18의 "host adaptor card"가 Kurose의 NIC입니다.</b> 둘 다 physical과 link를 한 곳에 묶는다고 적습니다. Kurose는 "hardware, software, firmware의 조합"이라고 한 걸음 더 풉니다. Keshav의 "software의 첫 층"과 맞닿는 말입니다.</p>
+<p>Kurose의 service 목록이 슬라이드 17의 두 sublayer와 겹칩니다. link access와 MAC address가 Keshav의 MAC sublayer이고, reliable delivery와 flow control이 logical link control입니다. Kurose는 sublayer라는 낱말로 가르지 않고 한 줄로 늘어놓습니다. "(IP address와 다름!)"이라는 느낌표가 5.7절의 그림과 닿습니다. datalink의 주소는 이웃 사이의 것이고 network의 주소는 끝과 끝의 것입니다.</p>
+<p>MIT 교재의 "mechanics를 감춘다"와 "같은 interface"는 이 절의 🤔가 말한 것, 곧 아래에는 깊이 의존하면서 위로는 고른 service를 내놓는다는 것을 교재의 말로 적은 것입니다. 교재는 physical을 따로 층으로 세우지 않습니다(5.7절의 🎬). Keshav가 physical의 일로 적은 coding과 synchronization을 교재는 link layer의 장 안에서 다룹니다(7.3절).</p>
+<p class="basis"><b>근거</b>: Kurose 강의 슬라이드 6.1의 "Link layer: introduction", "Link layer: services", "Host link-layer implementation" 장과 MIT 교재 7.2.2절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=57">교재 p.7–25</a>–<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=58">교재 p.7–26</a>)을 읽고 적었습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>누가 다음에 말할지를 정하는 방법들. <a class="xlink to-neteng" href="ch07-multiple-access.html#s7-1">🧭 7.1절 Multiple Access 문제</a> · <a class="xlink to-neteng" href="ch07-multiple-access.html#s7-10">🧭 7.10절 Ethernet</a></li>
+  <li>frame의 오류를 찾기. <a class="xlink to-neteng" href="ch12-error-control.html#s12-1">🧭 12.1절 CRC와 Checksum</a></li>
+  <li>LTE의 MAC도 같은 이름의 층입니다. 무선 자원을 누가 언제 쓸지를 정합니다. <a class="xlink to-radio" href="../radio/ch06-mac.html#s6-1">📡 무선 6.1–6.2절 MAC 기능과 구조</a> · 다시 보내는 일은 그 위의 RLC가 맡습니다. <a class="xlink to-radio" href="../radio/ch05-rlc.html#s5-1">📡 무선 5.1절 RLC 기능과 구조</a></li>
+</ul>
+</div>
+
+<!-- ============================ 5.9 ============================ -->
+<h2 id="s5-9"><span class="num">5.9</span>Network layer — Link를 이어 붙여 끝에서 끝으로</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=19">슬라이드 19–22</a></span>
+<p><b>Network layer (슬라이드 19).</b></p>
+<ul>
+  <li>link들을 <b>logically concatenate</b>하여 <b>end-to-end link</b>라는 abstraction을 만듭니다.</li>
+  <li>둘 사이의 <b>route를 계산</b>하여 end-system이 다른 어느 end-system과도 통신하게 합니다.</li>
+  <li>datalink layer의 <b>idiosyncrasy</b>(저마다의 별난 점)를 감춥니다.</li>
+  <li>network 전체에서 unique한 <b>address</b>를 줍니다.</li>
+  <li><b>end-system과 intermediate system 양쪽에</b> 있습니다. end-system에서는 주로 datalink layer의 세부를 감춥니다(segmentation과 reassembly, error detection).</li>
+</ul>
+<p><b>intermediate system에서 (슬라이드 20).</b> routing protocol에 참여해 routing table을 만들고, packet을 forward하고, packet의 전송 순서를 schedule하고, 어느 packet을 drop할지 고릅니다.</p>
+<p><b>Two types of network layers (슬라이드 21).</b></p>
+<table>
+  <tr><th>network</th><th>network layer가 하는 일</th></tr>
+  <tr><td>datagram network</td><td>routing과 data forwarding을 둘 다 줍니다</td></tr>
+  <tr><td>connection-oriented network</td><td><b>data plane</b>과 <b>control plane</b>을 가릅니다. data plane은 data를 forward하고 schedule할 뿐입니다(<b>모든 byte를 만집니다</b>). control plane은 routing, call-establishment, call-teardown을 맡습니다(<b>data byte를 만지지 않습니다</b>)</td></tr>
+</table>
+<p><b>예 (슬라이드 22).</b> postal network: 안에 routing table을 세우고, 편지를 source에서 destination으로 forward합니다. static routing이고 quality of service가 여럿입니다. Internet: network layer는 <b>Internet Protocol</b>이 줍니다. 모든 end-system과 intermediate system에 있고, end-to-end link의 abstraction을 주며, segmentation과 reassembly, packet-forwarding, routing, scheduling, unique한 IP address를 줍니다. <b>무엇 위에나 layer될 수 있지만 best-effort service뿐</b>입니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — "모든 byte를 만진다"와 "만지지 않는다"</span>
+<p class="q">Q. 슬라이드 21은 connection-oriented network에서만 data plane과 control plane을 가른다고 합니다. 가르는 잣대가 "data byte를 만지는가"입니다. 왜 그것이 잣대일까?</p>
+<p><b>얼마나 자주, 얼마나 빨리 해야 하는 일인가를 가르기 때문입니다.</b> data byte를 만지는 일은 packet마다 일어납니다. 초당 수백만 번. 틈이 없으니 단순해야 하고 hardware로 합니다. data byte를 만지지 않는 일(길을 정하고, call을 세우고 푸는 일)은 call마다 한 번, 또는 topology가 바뀔 때 한 번 일어납니다. 드물고, 복잡해도 되고, software로 합니다. 빠르기가 천 배, 만 배 다른 두 일을 한 덩어리로 두면 느린 쪽이 빠른 쪽의 발목을 잡습니다. 6.12절의 data와 control의 분리입니다.</p>
+<p>connection-oriented network에서 이 금이 또렷한 까닭은 4.5절에 있습니다. call-establishment가 길을 <b>미리</b> 정해 switch에 적어 둡니다. 그 뒤의 data는 적힌 대로 넘기기만 하면 됩니다. 생각하는 일과 나르는 일이 <b>시간으로</b> 갈려 있습니다. 2.8절의 전화망이 그랬고 4장의 ATM이 그랬습니다.</p>
+<p>datagram network에서는 슬라이드가 "둘 다 준다"고만 적습니다. packet마다 주소를 보고 갈 곳을 정하니 forwarding 안에 "어디로"라는 판단이 들어 있습니다. 미리 세우는 단계가 없습니다. 그래도 routing table을 만드는 일(슬라이드 20의 첫 줄)과 그 표를 보고 넘기는 일(둘째 줄)은 빠르기가 다릅니다. 슬라이드 20의 네 줄을 "자주 하는 일"과 "가끔 하는 일"로 다시 갈라 보면 forward, schedule, drop이 앞쪽이고 routing protocol이 뒤쪽입니다(이 문단은 이 노트의 풀이이고, 🎬의 Kurose가 datagram network에도 같은 금을 긋습니다).</p>
+<p>network layer의 첫 줄 "end-to-end link라는 abstraction"도 짚어 둡니다. datalink는 이웃까지만 갑니다. network layer는 그 한 칸짜리 link들을 이어 붙여, 위 층에게 "저 멀리의 상대와 바로 이어진 것 같은" 긴 link 하나를 내놓습니다. 그 사이의 Ethernet, 위성, 전화선의 별난 점은 보이지 않습니다. 그래서 슬라이드 22의 마지막 줄이 나옵니다. IP는 무엇 위에나 얹힙니다. 아래의 무엇에도 기대지 않으려면 아래에 아무것도 바랄 수 없고, 그래서 best-effort뿐입니다(3.8절).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 290" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">한 switch 안의 두 plane</text>
+<rect x="150" y="44" width="460" height="196" rx="10" fill="none" stroke="#5f6670" stroke-width="1.5"/>
+<text x="380" y="62" text-anchor="middle" font-size="11" fill="#5f6670">intermediate system</text>
+<rect x="180" y="76" width="400" height="52" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="380" y="98" text-anchor="middle" font-weight="700" font-size="11.5" fill="#7a4bb5">control plane: routing, call-establishment, call-teardown</text><text x="380" y="115" text-anchor="middle" font-size="11.5" fill="#23272e">data byte를 만지지 않음 · 가끔</text>
+<rect x="180" y="172" width="400" height="52" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="380" y="194" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">data plane: forward, schedule</text><text x="380" y="211" text-anchor="middle" font-size="11.5" fill="#23272e">모든 byte를 만짐 · packet마다</text>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.15;1;1;0.15;0.15" keyTimes="0;0.05;0.2;0.3;1"/><line x1="380" y1="130" x2="380" y2="170" stroke="#7a4bb5" stroke-width="2"/><polygon points="380,170 383.9,161.9 376.1,161.9" fill="#7a4bb5"/><text x="392" y="154" font-weight="700" font-size="11" fill="#7a4bb5">표를 적어 줌 (한 번)</text></g>
+<line x1="40" y1="198" x2="148" y2="198" stroke="#2e8b57" stroke-width="2"/>
+<line x1="612" y1="198" x2="720" y2="198" stroke="#2e8b57" stroke-width="2"/>
+<circle cx="40" cy="198" r="5" fill="#2e8b57"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="40;40;150;610;720;720" keyTimes="0;0.3;0.36;0.42;0.48;1"/><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="198;198;198;198;198;198" keyTimes="0;0.3;0.36;0.42;0.48;1"/></circle>
+<circle cx="40" cy="198" r="5" fill="#2e8b57"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="40;40;150;610;720;720" keyTimes="0;0.4;0.46;0.52;0.58;1"/><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="198;198;198;198;198;198" keyTimes="0;0.4;0.46;0.52;0.58;1"/></circle>
+<circle cx="40" cy="198" r="5" fill="#2e8b57"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="40;40;150;610;720;720" keyTimes="0;0.5;0.56;0.62;0.68;1"/><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="198;198;198;198;198;198" keyTimes="0;0.5;0.56;0.62;0.68;1"/></circle>
+<circle cx="40" cy="198" r="5" fill="#2e8b57"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="40;40;150;610;720;720" keyTimes="0;0.6;0.66;0.72;0.78;1"/><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="198;198;198;198;198;198" keyTimes="0;0.6;0.66;0.72;0.78;1"/></circle>
+<circle cx="40" cy="198" r="5" fill="#2e8b57"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="40;40;150;610;720;720" keyTimes="0;0.7;0.76;0.82;0.88;1"/><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="198;198;198;198;198;198" keyTimes="0;0.7;0.76;0.82;0.88;1"/></circle>
+<text x="380" y="272" text-anchor="middle" font-size="11" fill="#5f6670">두 plane과 "touches every byte", "doesn't touch data bytes"는 슬라이드 21의 것입니다</text>
+</svg>
+<figcaption>움직이는 그림: 위에서 표를 한 번 적어 주고, 그 뒤 아래로 packet이 잇달아 지나갑니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>슬라이드 20의 네 가지 일(routing table 만들기, forward, schedule, drop) 가운데 packet마다 하는 것과 가끔 하는 것을 가르세요. 이 책의 8장, 9장, 11장은 각각 어느 것을 다룹니까?</li>
+  <li>end-system의 network layer가 "datalink의 세부를 감춘다"는 예로 슬라이드는 segmentation과 reassembly를 듭니다. 위 층이 큰 packet을 내려 주고 link가 작은 frame만 받는다면 무엇이 일어나야 합니까?</li>
+</ul>
+<p class="basis"><b>근거</b>: network layer의 일은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=19">슬라이드 19</a>와 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=20">슬라이드 20</a>에, 두 종류와 data plane, control plane은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=21">슬라이드 21</a>에, 우편과 Internet의 예는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=22">슬라이드 22</a>에 있습니다. 빠르기로 가른 풀이, 시간으로 갈린다는 것, datagram network에서의 읽기, best-effort의 까닭은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 한 덩어리의 단순함을 내주고 빠른 길의 속도를 얻는다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>packet마다 쓸 수 있는 시간</b>. 모든 byte를 만지는 길에 복잡한 판단이 끼면 switch가 느려집니다</div>
+  <div class="spare"><b>남는 것</b>미리 일할 시간과 switch의 memory(표)</div>
+  <div class="tech"><b>맞바꾼 방법</b>일을 data plane(나르기)과 control plane(정하기)으로 가릅니다. 정하는 일은 미리, 드물게 하고 그 결과를 표로 적어 둡니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-12">🧭 6.12절 Data와 Control의 분리</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b><b>두 plane을 맞추는 일</b>. 표가 낡거나 control이 끊기면 data plane은 틀린 대로 계속 나릅니다. signaling이라는 protocol이 따로 듭니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>packet마다 하는 판단</span><div class="g"><i style="--from:80%;--to:10%"></i></div></div>
+  <div class="spare"><span>미리 적어 둔 표</span><div class="g"><i style="--from:10%;--to:65%"></i></div></div>
+  <div class="paid"><span>두 plane을 맞추는 일</span><div class="g"><i style="--from:5%;--to:45%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 한 덩어리 → data plane과 control plane. 길이는 예시입니다.</p>
+<p>6.12절의 data와 control의 분리이고, 6.6절의 "흔한 경우를 빠르게"입니다. 흔한 일(넘기기)을 단순하게 만들려고 드문 일(정하기)을 떼어 냅니다. 2.8절, 4.5절에서 같은 맞바꿈을 봤습니다.</p>
+<p class="basis"><b>근거</b>: 두 plane과 그 일은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=21">슬라이드 21</a>에 있습니다. 치른 값으로 든 것(맞추는 일, 낡은 표)은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🍱 일상 비유 — 배차 담당과 기사</span>
+<p>배달 회사에는 <b>기사</b>와 <b>배차 담당</b>이 있습니다. 기사는 모든 봉투를 손으로 만집니다. 생각할 틈이 없으니 "이 동네 표가 붙은 것은 저 선반으로"만 압니다. 배차 담당은 봉투를 만지지 않습니다. 어느 동네를 어느 기사가 맡을지를 가끔 다시 짜서 표로 붙여 둡니다. 큰 단체 주문이 들어오면 배차 담당이 미리 차와 길을 잡아 두고, 그 뒤 기사는 정해진 대로 나르기만 합니다. 기사 한 명과 다음 기사가 봉투를 주고받아 멀리까지 이어 가니, 가게에게는 "집 앞까지 한 번에 가는 배달" 하나로 보입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 120" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="110" y="14" width="200" height="36" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="210" y="36.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#7a4bb5">배차 담당: 표를 짬 (가끔)</text>
+<g><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0.2;1;0.2;0.2" keyTimes="0;0.1;0.25;1"/><line x1="210" y1="52" x2="210" y2="74" stroke="#7a4bb5" stroke-width="2"/><polygon points="210,74 213.9,65.9 206.1,65.9" fill="#7a4bb5"/></g>
+<rect x="110" y="76" width="200" height="30" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="210" y="95.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">기사: 표대로 나름</text>
+<circle cx="340" cy="91" r="6" fill="#c27a12"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="340;340;680;680" keyTimes="0;0.3;0.45;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="91;91;91;91" keyTimes="0;0.3;0.45;1"/></circle>
+<circle cx="340" cy="91" r="6" fill="#c27a12"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="340;340;680;680" keyTimes="0;0.45;0.6;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="91;91;91;91" keyTimes="0;0.45;0.6;1"/></circle>
+<circle cx="340" cy="91" r="6" fill="#c27a12"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="340;340;680;680" keyTimes="0;0.6;0.75;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="91;91;91;91" keyTimes="0;0.6;0.75;1"/></circle>
+<circle cx="340" cy="91" r="6" fill="#c27a12"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="340;340;680;680" keyTimes="0;0.75;0.9;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="91;91;91;91" keyTimes="0;0.75;0.9;1"/></circle>
+<line x1="330" y1="91" x2="690" y2="91" stroke="#5f6670" stroke-width="1.5"/>
+<text x="520" y="60" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">봉투는 기사의 손만 지나갑니다</text>
+</svg>
+<figcaption>움직이는 그림: 표가 한 번 내려오고 봉투가 잇달아 지나갑니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — forwarding과 routing, 그리고 세 번째 층의 일</span>
+<ul class="lec">
+  <li><span class="who">Kurose 4.1</span><b>Network Layer Overview</b> · <a href="https://youtu.be/olbr3WZwrdU" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/4/" target="_blank" rel="noopener">슬라이드</a><br>"<b>Two key network-layer functions</b>"를 여행에 빗댑니다. <b>forwarding</b>은 packet을 router의 input link에서 맞는 output link로 옮기는 일이고 갈림목 하나를 지나는 것과 같습니다. <b>routing</b>은 source에서 destination까지의 길을 정하는 일이고 여행 전체를 짜는 것과 같습니다. 이어서 <b>data plane</b>(router마다의 local한 일)과 <b>control plane</b>(network 전체의 logic)을 가릅니다.</li>
+  <li><span class="who">MIT 6.033 10강</span><b>Layering and Link Layer</b> · <a href="https://youtu.be/r0o9DJmvYNg" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=59">교재 7.2.3절</a><br>network layer의 일을 넷으로 적습니다. network attachment point에 <b>체계적인 이름</b>을 주고, 어느 link들을 지날지 <b>정하고</b>, segment를 담은 <b>packet을 만들고</b>, 그 길로 <b>forward</b>합니다. header의 핵심은 destination의 address입니다. packet switch마다 network layer가 제 표를 보고 나갈 link를 골라 link layer를 부르고, 닿은 쪽의 link layer는 제 header와 trailer를 떼고 <b>upcall</b>로 network layer에 올립니다. 끝에 닿으면 segment를 꺼내 end-to-end layer로 올립니다.</li>
+</ul>
+<p><b>Kurose는 슬라이드 21의 금을 datagram network에도 긋습니다.</b> Keshav(1997)는 data plane과 control plane을 connection-oriented network의 말로 적고 datagram network는 "둘 다 준다"고 했습니다. Kurose(2020)는 Internet의 router를 처음부터 두 plane으로 가릅니다. 4장의 제목이 data plane이고 5장의 제목이 control plane입니다. 잣대도 조금 다릅니다. Keshav는 "byte를 만지는가"로, Kurose는 "<b>router 하나의 일인가, network 전체의 일인가</b>"로 가릅니다.</p>
+<p>control plane에 넣는 것도 다릅니다. Keshav는 routing과 함께 call-establishment와 call-teardown을 넣습니다. 연결을 세우고 푸는 일입니다. Kurose의 control plane에는 그것이 없습니다. Internet의 network layer에는 call이 없기 때문입니다(4.5절의 🎬).</p>
+<p>MIT 교재의 네 가지 일은 슬라이드 19와 거의 겹칩니다(주소, route, forward). 교재에 있고 슬라이드에 없는 것은 <b>층이 실제로 맞물리는 모습</b>입니다. 내려갈 때는 부르고(LINK_SEND) 올라올 때는 upcall로 올린다는 것. 16.4절에서 본 그 upcall입니다. 슬라이드 20의 scheduling과 drop은 교재의 이 대목에 없습니다.</p>
+<p class="basis"><b>근거</b>: Kurose 강의 슬라이드 4.1의 "Two key network-layer functions"와 data plane, control plane 장, MIT 교재 7.2.3절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=59">교재 p.7–27</a>–<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=60">교재 p.7–28</a>)을 읽고 적었습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>network layer의 일을 하나씩 다룬 장. <a class="xlink to-neteng" href="ch08-switching.html#s8-1">🧭 8.1절 Switching</a> · <a class="xlink to-neteng" href="ch09-scheduling.html#s9-1">🧭 9.1절 Scheduling</a> · <a class="xlink to-neteng" href="ch10-naming-addressing.html#s10-1">🧭 10.1절</a> · <a class="xlink to-neteng" href="ch11-routing.html#s11-1">🧭 11.1절</a></li>
+  <li>data와 control을 가르기. <a class="xlink to-neteng" href="ch06-system-design.html#s6-12">🧭 6.12절</a> · <a class="xlink to-neteng" href="ch02-telephone.html#s2-8">🧭 2.8절 Signaling</a> · <a class="xlink to-neteng" href="ch04-atm.html#s4-5">🧭 4.5절</a> · 올려 보내는 방법. <a class="xlink to-neteng" href="ch16-protocol-implementation.html#s16-4">🧭 16.4절 Upcalls</a></li>
+  <li>LTE도 Control Plane과 User Plane을 가르고 protocol stack을 따로 그립니다. <a class="xlink to-radio" href="../radio/ch01-introduction.html#s1-5-3">📡 무선 1.5.3절 무선 프로토콜 구조</a></li>
+</ul>
+</div>
+
+<!-- ============================ 5.10 ============================ -->
+<h2 id="s5-10"><span class="num">5.10</span>Transport layer — 거친 길 위에 쓸 만한 Link 만들기</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=23">슬라이드 23–25</a></span>
+<p><b>Transport layer (슬라이드 23).</b> network는 <b>"raw"한 end-to-end service</b>를 줍니다. transport layer는 그 위에 <b>error-controlled, flow-controlled, multiplexed</b>된 end-to-end link라는 abstraction을 만듭니다.</p>
+<table>
+  <tr><th>일</th><th>슬라이드의 풀이</th></tr>
+  <tr><td><b>error control</b></td><td>packet의 loss, corruption, duplication에도 message가 destination에 닿습니다. 잃은 packet을 다시 보내고, corrupt된 packet을 찾아 버리고 다시 보내며, duplicate를 찾아 버립니다</td></tr>
+  <tr><td><b>flow control</b></td><td>전송 rate를 destination까지의 path가, 그리고 destination 스스로가 지금 견딜 수 있는 rate에 맞춥니다</td></tr>
+  <tr><td><b>multiplexing</b> (슬라이드 24)</td><td>여러 application을 같은 end-to-end connection에 싣습니다. application마다의 identifier(<b>port number</b>)를 붙여, 받는 end-system이 들어온 packet을 맞는 application에 건네게 합니다</td></tr>
+</table>
+<p>어떤 transport layer는 더 적은 service를 줍니다. 예: 단순한 error detection만 하고 flow control도 retransmission도 없는 <b>lightweight transport layer</b>.</p>
+<p><b>예 (슬라이드 25).</b> postal system에는 transport layer가 <b>없습니다</b>. 한다면 customer가 합니다. 잃은 편지를 알아채고<b>(how?)</b> 다시 보냅니다. Internet의 두 흔한 protocol은 TCP와 UDP입니다. <b>TCP</b>는 error control, flow control, multiplexing을 주고 <b>UDP</b>는 multiplexing만 줍니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — "우편에는 transport layer가 없다"</span>
+<p class="q">Q. 슬라이드 25는 postal system에 transport layer가 없다고 하고, 있다면 customer가 한다고 합니다. 우체국이 등기처럼 확인해 주면 될 텐데, 왜 이 일이 "끝의 것"일까? 그리고 "잃은 편지를 어떻게 알아채나?"의 답은?</p>
+<p><b>끝만이 "다 왔는가"를 알기 때문입니다.</b> 우체국이 구간마다 아무리 꼼꼼히 확인해도, 받는 사람의 책상에서 편지가 사라지면 우체국은 모릅니다. 편지가 닿았다는 것을 끝까지 확인할 수 있는 것은 받는 사람뿐이고, 그 답을 듣고 다시 보낼 수 있는 것은 보낸 사람뿐입니다. 5.7절의 그림에서 Transport부터 위가 가운데 system에 없는 것이 이 까닭입니다. 5.2절의 🎬에서 MIT 교재가 한 말과 같습니다. 아래 층의 확인은 다시 보내는 양을 줄여 줄 뿐, 끝의 확인을 없애지 못합니다.</p>
+<p><b>"(how?)"의 답</b>: 편지에 <b>번호</b>를 매깁니다. 3번 다음에 5번이 오면 받는 사람이 4번이 빠진 것을 압니다. 또는 받는 사람이 "받았다"는 <b>답장</b>을 쓰고, 보낸 사람이 얼마 동안 답장이 없으면 잃었다고 봅니다. 12.3절의 sequence number와 12.7절의 timeout입니다(슬라이드에는 물음만 있고 이 답은 <b>이 노트의 풀이</b>입니다).</p>
+<p>슬라이드 23의 낱말 "<b>raw</b>"가 이 층의 자리를 말해 줍니다. network layer는 끝에서 끝까지 닿는 길을 주지만 그 길은 거칩니다. 잃고, 깨뜨리고, 두 번 주고, 속도를 알려 주지 않고, 그 computer의 <b>어느 program</b>에게 온 것인지도 모릅니다. transport는 그 거친 길을 application이 쓸 만한 것으로 다듬습니다. 세 가지 일이 세 가지 거침에 맞습니다.</p>
+<p>그런데 다듬는 데는 값이 듭니다. 다시 보내면 늦어지고, 순서를 맞추려면 기다립니다. 모든 application이 그 값을 치르고 싶지는 않습니다. 목소리는 늦은 것보다 빠진 것이 낫습니다. 그래서 <b>lightweight transport</b>가 있습니다. UDP는 셋 가운데 꼭 있어야 하는 하나, multiplexing만 줍니다. "어느 program에게"는 누구에게나 필요하고, 나머지는 application이 고릅니다. 5.12절의 물음(기능을 어느 층에 둘까)의 한 가지 답입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 290" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">거친 길 세 가지와 다듬는 일 세 가지</text>
+<rect x="60" y="44" width="300" height="30" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="210" y="63.5" text-anchor="middle" font-weight="700" font-size="12" fill="#c0392b">network가 주는 "raw"한 길</text>
+<rect x="400" y="44" width="300" height="30" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="550" y="63.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">transport가 다듬은 것</text>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1" keyTimes="0;0.1;0.2;1"/><rect x="60" y="88" width="300" height="32" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="210" y="108.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">잃고, 깨뜨리고, 두 번 줌</text><line x1="362" y1="104" x2="398" y2="104" stroke="#5f6670" stroke-width="2"/><polygon points="398,104 389.9,100.1 389.9,107.9" fill="#5f6670"/><rect x="400" y="88" width="300" height="32" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="550" y="108.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">error control</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1" keyTimes="0;0.32;0.42;1"/><rect x="60" y="130" width="300" height="32" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="210" y="150.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">얼마나 빨리 보내도 되는지 모름</text><line x1="362" y1="146" x2="398" y2="146" stroke="#5f6670" stroke-width="2"/><polygon points="398,146 389.9,142.1 389.9,149.9" fill="#5f6670"/><rect x="400" y="130" width="300" height="32" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="550" y="150.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">flow control</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.25;0.25;1;1" keyTimes="0;0.54;0.64;1"/><rect x="60" y="172" width="300" height="32" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="210" y="192.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">어느 application의 것인지 모름</text><line x1="362" y1="188" x2="398" y2="188" stroke="#5f6670" stroke-width="2"/><polygon points="398,188 389.9,184.1 389.9,191.9" fill="#5f6670"/><rect x="400" y="172" width="300" height="32" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="550" y="192.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">multiplexing (port number)</text></g>
+<rect x="392" y="166" width="316" height="44" rx="6" fill="none" stroke="#c27a12" stroke-width="2" stroke-dasharray="6 4"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.8;0.9;1"/></rect>
+<text x="400" y="232" font-weight="700" font-size="11.5" fill="#c27a12">UDP는 이 하나만, TCP는 셋 다</text>
+<text x="380" y="270" text-anchor="middle" font-size="11" fill="#5f6670">세 가지 일과 TCP, UDP는 슬라이드 23–25의 것이고, 왼쪽 칸의 짝은 이 노트의 풀이입니다</text>
+</svg>
+<figcaption>움직이는 그림: 세 줄이 차례로 켜지고 마지막에 맨 아래 줄에 테두리가 생깁니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>우체국이 구간마다 수령 확인을 받는데도 받는 사람이 편지를 못 받는 경우를 둘 들어 보세요.</li>
+  <li>flow control은 "path가 견딜 수 있는 rate"와 "destination이 견딜 수 있는 rate" 둘에 맞춘다고 했습니다. 둘은 어떻게 다릅니까? 13장에서 각각을 찾아보세요.</li>
+</ul>
+<p class="basis"><b>근거</b>: transport layer의 세 일은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=23">슬라이드 23</a>와 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=24">슬라이드 24</a>에, lightweight transport는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=24">슬라이드 24</a>에, 우편과 TCP, UDP는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=25">슬라이드 25</a>에 있습니다. 끝만이 안다는 풀이, "(how?)"의 답, 세 거침과의 짝, UDP가 하나만 남긴 까닭은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 가운데의 확인을 덜고 끝에 일을 준다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>가운데 system의 일손</b>, 그리고 "정말 다 왔는가"를 가운데에서는 끝내 알 수 없다는 한계</div>
+  <div class="spare"><b>남는 것</b>끝의 computer의 CPU와 memory</div>
+  <div class="tech"><b>맞바꾼 방법</b>error control과 flow control을 끝의 transport layer에 둡니다. 가운데는 raw한 service만 줍니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-3">🧭 6.3절 Bottleneck</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b><b>늦게 알아챔</b>. 가운데의 한 link에서 잃은 것을 끝에 닿을 때까지 모르고, 다시 보낼 때는 길 전체를 다시 지납니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>가운데가 하는 확인</span><div class="g"><i style="--from:75%;--to:10%"></i></div></div>
+  <div class="spare"><span>끝이 하는 일</span><div class="g"><i style="--from:15%;--to:70%"></i></div></div>
+  <div class="paid"><span>loss를 알아채기까지의 시간</span><div class="g"><i style="--from:10%;--to:50%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: hop마다 확인 → 끝에서 확인. 길이는 예시입니다.</p>
+<p>6.3절의 물음입니다. 무엇이 system 전체를 묶는가를 보고 일을 옮깁니다. 가운데(많은 flow가 지나가는 곳)의 일을 끝(제 flow만 보는 곳)으로 옮기면 가운데가 가벼워집니다. 3.8절의 endpoint control이고, 5.6절에서 본 대로 무선처럼 한 link가 유난히 나쁠 때는 그 link에서 먼저 메워 값을 줄입니다.</p>
+<p class="basis"><b>근거</b>: network가 raw한 service를 주고 transport가 그 위에 error control과 flow control을 만든다는 것은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=23">슬라이드 23</a>에 있습니다. 치른 값(늦게 알아챔)은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🍱 일상 비유 — 받는 집의 문 앞에서</span>
+<p>배달은 <b>건물 현관</b>까지입니다. 그 건물의 <b>몇 호</b>에 줄지는 봉투에 적힌 호수를 보고 경비실이 가릅니다. 배달 회사는 "가끔 못 갈 수도 있다"고만 약속합니다. 중요한 주문이면 가게가 손님에게 <b>문자로 확인</b>하고, 답이 없으면 다시 보냅니다. 떡볶이 한 그릇이면 확인하지 않습니다. 다시 보내 봐야 불어 있기 때문입니다. 호수는 누구에게나 필요하고, 확인은 필요한 가게만 합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 120" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="90" y="30" width="150" height="40" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="165" y="54.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c27a12">배달: 현관까지</text>
+<line x1="244" y1="50" x2="316" y2="50" stroke="#5f6670" stroke-width="2"/><polygon points="316,50 307.9,46.1 307.9,53.9" fill="#5f6670"/>
+<rect x="320" y="30" width="120" height="40" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="380" y="46" text-anchor="middle" font-weight="700" font-size="11" fill="#2e8b57">경비실</text><text x="380" y="63" text-anchor="middle" font-size="11" fill="#23272e">호수를 봄</text>
+<rect x="540" y="10" width="100" height="26" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="590" y="27.5" text-anchor="middle" font-weight="700" font-size="11" fill="#2f6fb3">101호</text><g><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0.15;0.15;1;1;0.15;0.15" keyTimes="0;0.1;0.15;0.3;0.35;1"/><line x1="444" y1="50" x2="536" y2="23" stroke="#2e8b57" stroke-width="2"/><polygon points="536,23 527.1,21.5 529.3,29.0" fill="#2e8b57"/></g>
+<rect x="540" y="44" width="100" height="26" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="590" y="61.5" text-anchor="middle" font-weight="700" font-size="11" fill="#2f6fb3">201호</text><g><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0.15;0.15;1;1;0.15;0.15" keyTimes="0;0.35;0.4;0.55;0.6;1"/><line x1="444" y1="50" x2="536" y2="57" stroke="#2e8b57" stroke-width="2"/><polygon points="536,57 528.2,52.5 527.6,60.3" fill="#2e8b57"/></g>
+<rect x="540" y="78" width="100" height="26" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="590" y="95.5" text-anchor="middle" font-weight="700" font-size="11" fill="#2f6fb3">301호</text><g><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0.15;0.15;1;1;0.15;0.15" keyTimes="0;0.6;0.65;0.8;0.85;1"/><line x1="444" y1="50" x2="536" y2="91" stroke="#2e8b57" stroke-width="2"/><polygon points="536,91 530.2,84.1 527.0,91.3" fill="#2e8b57"/></g>
+<text x="300" y="104" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">호수(port number)가 있어야 맞는 집에 갑니다</text>
+</svg>
+<figcaption>움직이는 그림: 경비실에서 세 집으로 화살표가 번갈아 켜집니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — 집과 아이들, 그리고 끝의 층</span>
+<ul class="lec">
+  <li><span class="who">Kurose 3.1</span><b>Introduction and Transport-layer Services</b> · <a href="https://youtu.be/lAvhH0XJLNE" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/3/" target="_blank" rel="noopener">슬라이드</a><br>"<b>Transport vs. network layer</b>"를 집에 빗댑니다. Ann의 집 아이 12명이 Bill의 집 아이 12명에게 편지를 보냅니다. host가 집, process가 아이, application message가 봉투 속의 편지, transport protocol이 집 안에서 형제들에게 편지를 나눠 주는 <b>Ann과 Bill</b>, network-layer protocol이 <b>postal service</b>입니다. network layer는 <b>host 사이</b>의, transport layer는 <b>process 사이</b>의 logical communication이라고 적습니다.</li>
+  <li><span class="who">Kurose 3.2</span><b>Multiplexing and Demultiplexing</b> · <a href="https://youtu.be/CekW6ipRrGA" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/3/" target="_blank" rel="noopener">슬라이드</a><br>demultiplexing이 어떻게 되는지를 적습니다. segment마다 source와 destination의 <b>port number</b>가 있고, host는 IP address와 port number로 segment를 맞는 socket에 건넵니다.</li>
+  <li><span class="who">MIT 6.033 10강</span><b>Layering and Link Layer</b> · <a href="https://youtu.be/r0o9DJmvYNg" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=61">교재 7.2.4절</a><br>network와 link layer가 함께 <b>best-effort network</b>를 주고 그것은 application에게 곤란한 성질들을 갖는다고 적습니다. end-to-end layer의 구실은 application에게 <b>덜 "interesting"하고 쓰기 쉬운</b> interface를 만드는 것입니다. 그 service를 셋으로 듭니다. presentation service, <b>transport service</b>(stream과 message를 segment로 나누고, 잃거나 겹치거나 순서가 바뀐 segment를 다룸), session service. application에 따라 end-to-end layer의 구현은 이 가운데 <b>전부, 일부, 또는 아무것도</b> 주지 않을 수 있다고 적습니다.</li>
+</ul>
+<p><b>Kurose의 비유가 Keshav의 우편 예와 같은 그림입니다.</b> 둘 다 우체국을 network layer에 놓습니다. Keshav는 "우편에는 transport layer가 없고 customer가 한다"고 했고, Kurose는 그 customer에게 이름을 줍니다. 집 안에서 편지를 나누는 Ann과 Bill이 transport입니다. Kurose의 비유가 짚는 것은 세 일 가운데 <b>multiplexing</b>입니다. 집(host)까지는 우체국이, 아이(process)까지는 Ann이. port number가 아이의 이름입니다.</p>
+<p>MIT 교재의 "덜 interesting한"은 슬라이드 23의 "raw"를 뒤집은 말입니다. network가 주는 것은 재미있는(곤란한) 성질이 가득하고, 끝의 층이 그것을 심심하게(쓰기 쉽게) 만듭니다. 그리고 교재의 "전부, 일부, 또는 아무것도"가 Keshav의 lightweight transport입니다. Keshav는 그것을 TCP와 UDP라는 두 protocol로, 교재는 application이 골라 쓰는 여러 service로 적습니다.</p>
+<p>교재의 transport service에는 flow control이 이 대목에 따로 나오지 않고, Keshav가 셋째로 든 multiplexing도 여기가 아니라 뒤의 7.5.1절에서 다룹니다. 세 일을 한 줄에 세운 것은 Keshav의 정리입니다.</p>
+<p class="basis"><b>근거</b>: Kurose 강의 슬라이드 3.1의 "Transport vs. network layer services and protocols" 장과 3.2의 "How demultiplexing works" 장, MIT 교재 7.2.4절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=60">교재 p.7–28</a>–<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=61">교재 p.7–29</a>)을 읽고 적었습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>transport layer의 두 일을 다룬 장. <a class="xlink to-neteng" href="ch12-error-control.html#s12-3">🧭 12.3절 Sequence Number</a> · <a class="xlink to-neteng" href="ch12-error-control.html#s12-7">🧭 12.7절 NACK과 Timeout</a> · <a class="xlink to-neteng" href="ch13-flow-control.html#s13-1">🧭 13.1절 Flow Control 문제</a> · TCP의 header. <a class="xlink to-neteng" href="ch15-common-protocols.html#s15-8">🧭 15.8절 TCP</a></li>
+  <li>무엇이 전체를 묶는가. <a class="xlink to-neteng" href="ch06-system-design.html#s6-3">🧭 6.3절 Bottleneck</a></li>
+  <li>LTE의 RLC도 mode에 따라 다시 보내기를 하거나 하지 않습니다. 필요한 만큼만 다듬는다는 같은 생각입니다(TCP, UDP와 견준 것은 이 노트의 풀이). <a class="xlink to-radio" href="../radio/ch05-rlc.html#s5-1">📡 무선 5.1절 RLC 기능과 구조 — 세 가지 모드</a></li>
+</ul>
+</div>
+
+<!-- ============================ 5.11 ============================ -->
+<h2 id="s5-11"><span class="num">5.11</span>Session, Presentation, Application — 위쪽의 세 층</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=26">슬라이드 26–29</a></span>
+<p><b>Session layer (슬라이드 26).</b> <b>흔하지 않습니다</b>. full-duplex service, expedited data delivery, session synchronization을 줍니다.</p>
+<ul>
+  <li><b>duplex</b>: transport layer가 simplex이면 transport endpoint 둘을 이어 붙입니다.</li>
+  <li><b>expedited data delivery</b>: 따로 둔 low-delay transport endpoint를 써서 어떤 message가 end-system의 queue에서 앞질러 가게 합니다.</li>
+  <li><b>synchronization</b>: user가 data stream에 mark를 두고, 미리 정한 mark로 roll back하게 합니다.</li>
+</ul>
+<p><b>예 (슬라이드 27).</b> postal network: 회사에 shipping clerk과 receiving clerk이 따로 있다면 <b>chief clerk</b>이 둘을 관리해 duplex service의 abstraction을 줍니다. 어떤 message는 courier로 보내고(expedited), message 한 묶음을 모두 한꺼번에 배달하거나 아예 안 하게 주선할 수 있습니다. Internet에는 <b>표준 session layer가 없습니다</b>.</p>
+<p><b>Presentation layer (슬라이드 28).</b> header를 다루는 다른 layer와 달리 <b>application data를 만집니다</b>. application 사이의 data representation의 차이(예: endian-ness)를 감춥니다. data를 encrypt할 수도 있습니다. 보통 ad hoc입니다. postal network에서는 translator가 내용을 번역해 chief clerk에게 줍니다. Internet에는 표준 presentation layer가 없고, 2 byte와 4 byte 정수의 <b>network byte order</b>만 정합니다.</p>
+<p><b>Application layer (슬라이드 29).</b> network를 쓰는 application들의 모음입니다. <b>다른 어느 layer에도 service를 주지 않습니다</b>. 우편의 예로 전체를 다시 봅니다.</p>
+<table>
+  <tr><th>층</th><th>우편의 예 (슬라이드 29)</th></tr>
+  <tr><td>application</td><td>우편을 쓰는 사람. manager가 recall letter 한 묶음을 보내려 합니다</td></tr>
+  <tr><td>presentation</td><td>translator가 외국으로 가는 편지를 번역합니다</td></tr>
+  <tr><td>session</td><td>chief clerk이 일부는 priority mail로, 일부는 regular mail로 보냅니다</td></tr>
+  <tr><td>transport</td><td>mail clerk이 message를 보내고, ack가 없으면 다시 보냅니다</td></tr>
+  <tr><td>network</td><td>postal system이 route를 계산하고 편지를 forward합니다</td></tr>
+  <tr><td>datalink</td><td>편지가 비행기, 기차, 자동차로 실려 갑니다</td></tr>
+  <tr><td>physical</td><td>편지 그 자체</td></tr>
+</table>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — "흔하지 않다", "ad hoc", "표준이 없다"</span>
+<p class="q">Q. 아래 네 층에는 Ethernet, IP, TCP처럼 누구나 아는 이름이 있습니다. 위의 두 층(session, presentation)에 대해 슬라이드는 "not common", "usually ad hoc", "Internet에는 표준이 없다"고 적습니다. 왜 위쪽에서는 층이 굳지 않았을까?</p>
+<p><b>application마다 바라는 것이 달라서 한 가지로 묶이지 않기 때문입니다.</b> 아래쪽 층의 일은 누구에게나 같습니다. bit를 옮기고, 이웃에게 frame을 주고, 끝까지 packet을 나르는 것. web이든 전화든 다르지 않습니다. 그래서 한 번 잘 만들어 모두가 씁니다(5.5절의 reuse).</p>
+<p>위로 갈수록 일이 application의 뜻과 엮입니다. 슬라이드의 세 가지 session service를 봅니다. roll back할 mark를 어디에 둘지는 data의 <b>뜻</b>을 알아야 정합니다. 어떤 message가 급한지도 application만 압니다. presentation도 같습니다. 정수의 byte 순서는 기계적으로 바꿀 수 있지만, "이 4 byte가 정수인지 글자 넷인지"는 application이 알려 줘야 합니다. 슬라이드 28의 한 줄이 그것을 말합니다. 이 층은 header가 아니라 <b>application data를 만집니다</b>. 5.6절에서 본 벽(아래는 payload를 들여다보지 않는다)을 넘어야만 할 수 있는 일입니다.</p>
+<p>그래서 실제로는 application이 이 일들을 <b>제 안에서</b> 합니다. 필요한 것만, 제게 맞는 순서로. 슬라이드의 "ad hoc"이 그 뜻입니다. Internet이 정한 것은 network byte order 하나뿐입니다. 누구나 header를 읽어야 하니 header 안의 정수만은 순서를 맞춰야 했습니다(이 문단은 이 노트의 풀이).</p>
+<p>슬라이드 29의 표는 이 장의 우편 예를 한 번에 꿰어 줍니다. 한 가지 눈에 띄는 줄이 있습니다. physical이 "편지 그 자체"이고 datalink가 "비행기, 기차"입니다. 슬라이드 16에서는 기차와 비행기가 physical의 예였습니다. 비유가 층마다 딱 맞게 떨어지지는 않습니다. 층의 금을 어디에 긋느냐가 보는 이에 따라 조금씩 움직인다는 것의 작은 증거이고, 5.12절의 마지막 줄("기능을 다른 layer에 둘 수 있다")과 통합니다(이 문단은 이 노트의 읽기).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 300" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">아래는 누구에게나 같고, 위는 저마다 다르다</text>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.25;0.25;1;1" keyTimes="0;0.74;0.8;1"/><rect x="175" y="46" width="150" height="24" rx="4" fill="#2f6fb3" fill-opacity="0.12" stroke="#2f6fb3" stroke-dasharray="5 4"/><text x="250" y="63" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">Application</text></g>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.25;0.25;1;1" keyTimes="0;0.63;0.69;1"/><rect x="155" y="76" width="190" height="24" rx="4" fill="#2f6fb3" fill-opacity="0.12" stroke="#2f6fb3" stroke-dasharray="5 4"/><text x="250" y="93" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">Presentation</text></g>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.25;0.25;1;1" keyTimes="0;0.52;0.58;1"/><rect x="135" y="106" width="230" height="24" rx="4" fill="#2f6fb3" fill-opacity="0.12" stroke="#2f6fb3" stroke-dasharray="5 4"/><text x="250" y="123" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">Session</text></g>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.25;0.25;1;1" keyTimes="0;0.41;0.47;1"/><rect x="100" y="136" width="300" height="24" rx="4" fill="#2e8b57" fill-opacity="0.3" stroke="#2e8b57" /><text x="250" y="153" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">Transport</text></g>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.25;0.25;1;1" keyTimes="0;0.3;0.36;1"/><rect x="60" y="166" width="380" height="24" rx="4" fill="#c27a12" fill-opacity="0.3" stroke="#c27a12" /><text x="250" y="183" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">Network</text></g>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.25;0.25;1;1" keyTimes="0;0.19;0.25;1"/><rect x="60" y="196" width="380" height="24" rx="4" fill="#7a4bb5" fill-opacity="0.3" stroke="#7a4bb5" /><text x="250" y="213" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">Datalink</text></g>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.25;0.25;1;1" keyTimes="0;0.08;0.14;1"/><rect x="60" y="226" width="380" height="24" rx="4" fill="#7a4bb5" fill-opacity="0.3" stroke="#7a4bb5" /><text x="250" y="243" text-anchor="middle" font-weight="700" font-size="11.5" fill="#23272e">Physical</text></g>
+<text x="470" y="62" font-weight="700" font-size="11.5" fill="#2f6fb3">application이 스스로</text>
+<text x="470" y="92" font-weight="700" font-size="11.5" fill="#2f6fb3">보통 ad hoc</text>
+<text x="470" y="122" font-weight="700" font-size="11.5" fill="#2f6fb3">흔하지 않음</text>
+<text x="470" y="152" font-weight="700" font-size="11.5" fill="#2e8b57">TCP, UDP</text>
+<text x="470" y="182" font-weight="700" font-size="11.5" fill="#c27a12">IP</text>
+<text x="470" y="212" font-weight="700" font-size="11.5" fill="#7a4bb5">Ethernet 등</text>
+<text x="470" y="242" font-weight="700" font-size="11.5" fill="#7a4bb5">wire, wireless, satellite</text>
+<text x="380" y="284" text-anchor="middle" font-size="11" fill="#5f6670">오른쪽의 말은 슬라이드 16–28의 것이고, 점선과 폭(얼마나 굳었나)은 이 노트의 풀이입니다</text>
+</svg>
+<figcaption>움직이는 그림: 아래 층부터 차례로 켜집니다. 위의 세 층은 점선입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>file을 받다가 끊겼을 때 처음부터가 아니라 끊긴 곳부터 이어 받는 기능은 슬라이드 26의 세 service 가운데 무엇입니까? 그것을 transport layer에 둘 수 없는 까닭은 무엇입니까?</li>
+  <li>암호화를 presentation layer에서 하면 그 아래 층들은 무엇을 볼 수 있고 무엇을 볼 수 없습니까? network layer에서 하면 어떻게 달라집니까?</li>
+</ul>
+<p class="basis"><b>근거</b>: session layer는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=26">슬라이드 26</a>와 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=27">슬라이드 27</a>에, presentation layer는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=28">슬라이드 28</a>에, application layer와 우편의 일곱 줄은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=29">슬라이드 29</a>에 있습니다. 위쪽이 굳지 않은 까닭, network byte order의 풀이, 비유가 어긋나는 곳의 읽기는 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🍱 일상 비유 — 가게마다 다른 포장</span>
+<p>배달 대행은 어느 가게의 것이든 똑같이 나릅니다. 그런데 <b>포장</b>은 가게마다 다릅니다. 국물이 있으면 랩을 씌우고, 케이크는 세워서 고정하고, 약은 봉인합니다. 무엇이 들었는지 아는 사람만 포장을 정할 수 있습니다. "모든 가게를 위한 표준 포장 부서"를 만들어 봐야 가게마다 "우리 것은 그렇게 싸면 안 된다"고 할 것입니다. 그래서 포장은 가게가 스스로 합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 120" font-family="Malgun Gothic, sans-serif" font-size="13">
+<g><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3;0.3" keyTimes="0;0.02;0.1;0.25;0.33;1"/><rect x="150" y="14" width="140" height="32" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="220" y="34.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">국물: 랩</text></g>
+<g><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3;0.3" keyTimes="0;0.32;0.4;0.55;0.63;1"/><rect x="310" y="14" width="140" height="32" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="380" y="34.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">케이크: 세워서</text></g>
+<g><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3;0.3" keyTimes="0;0.62;0.7;0.85;0.93;1"/><rect x="470" y="14" width="140" height="32" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="540" y="34.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#7a4bb5">약: 봉인</text></g>
+<rect x="150" y="62" width="460" height="28" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="380" y="80.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c27a12">배달 대행: 어느 것이든 똑같이</text>
+<text x="380" y="112" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">위는 저마다, 아래는 한 가지</text>
+</svg>
+<figcaption>움직이는 그림: 세 가게의 포장이 번갈아 켜집니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — 한 줄로 세울 수 없는 것들</span>
+<ul class="lec">
+  <li><span class="who">Kurose 1.5</span><b>Protocol layers and Their Service Models</b> · <a href="https://youtu.be/IZ_PnVXtMeY" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/1/" target="_blank" rel="noopener">슬라이드</a><br>Internet protocol stack을 다섯 층으로 그립니다. application 바로 밑이 transport이고, 그 사이에 session과 presentation은 없습니다.</li>
+  <li><span class="who">MIT 6.033 10강</span><b>Layering and Link Layer</b> · <a href="https://youtu.be/r0o9DJmvYNg" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=62">교재 7.2.5절</a><br>OSI가 end-to-end layer를 넷으로 나눈 것을 따르지 않는 까닭을 적습니다. application마다 transport, session, presentation service에 대한 요구가 <b>근본적으로 다르고</b>, 그것들을 적용해야 할 <b>순서조차 다를 수 있습니다</b>. layering은 ordering을 뜻하므로 한 가지 layering을 내놓기 어렵습니다. 예를 듭니다. printer로 보내는 file은 빠짐도 겹침도 없이 순서대로 가야 하고, file transfer는 block의 순서는 상관없이 결국 다 닿으면 되고, digital telephone은 순서는 맞아야 하지만 sample 몇 개가 빠져도 됩니다. 그래서 교재의 end-to-end layer는 application의 programmer가 골라 짜 맞추는 <b>service module의 unstructured library</b>입니다.</li>
+</ul>
+<p><b>MIT 교재가 슬라이드의 "not common"과 "ad hoc"에 까닭을 줍니다.</b> Keshav는 위의 두 층이 흔하지 않다고만 적었습니다. 교재의 한 문장이 그 까닭입니다. "layering은 ordering을 뜻한다". 층으로 쌓는다는 것은 늘 같은 차례로 한다는 뜻인데, 위쪽의 일들은 application에 따라 차례가 달라집니다. 암호화를 먼저 하고 누를 것인가, 누르고 나서 암호화할 것인가. 한 줄로 세울 수 없으니 층이 되지 못하고 library가 됩니다.</p>
+<p>교재의 세 예(printer, file transfer, telephone)는 5.10절의 lightweight transport와도 닿습니다. 세 application이 순서, 빠짐, 겹침에 대해 바라는 것이 다 다릅니다. 아래 층이 미리 한 가지로 정해 버리면 누군가에게는 맞지 않습니다.</p>
+<p>교재는 presentation의 예로 RPC의 stub을 듭니다(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=55">교재 p.7–23</a>). stub이 data format과 semantics를 그 computer가 좋아하는 꼴로 옮깁니다. Keshav의 translator와 같은 구실입니다. 교재의 session service는 Keshav의 것과 내용이 다릅니다. 교재는 service를 찾고 handshake하고 binding하는 일을 들고(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=61">교재 p.7–29</a>), Keshav는 duplex, expedited delivery, synchronization을 듭니다. 같은 이름의 층에 무엇을 넣는지조차 책마다 다르다는 것이 "ad hoc"의 한 가지 증거입니다(마지막 문장은 이 노트의 풀이).</p>
+<p class="basis"><b>근거</b>: MIT 교재 7.2.1절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=55">교재 p.7–23</a>), 7.2.4절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=61">교재 p.7–29</a>), 7.2.5절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=62">교재 p.7–30</a>)과 Kurose 강의 슬라이드 1.5의 "Layered Internet protocol stack" 장을 읽고 적었습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>application layer의 protocol 하나. <a class="xlink to-neteng" href="ch15-common-protocols.html#s15-9">🧭 15.9절 HTTP</a></li>
+  <li>LTE는 암호화를 PDCP에 둡니다. 슬라이드 28이 presentation의 일로 든 것을 무선 구간의 한 층이 맡은 것이고, 기능을 다른 층에 둘 수 있다는 예입니다(이 견줌은 이 노트의 풀이). <a class="xlink to-radio" href="../radio/ch04-pdcp.html#s4-3">📡 무선 4.3절 Security와 COUNT</a></li>
+  <li>LTE의 보안 전체. <a class="xlink to-security" href="../security/index.html">🔐 LTE Security 트랙</a></li>
+</ul>
+</div>
+
+<!-- ============================ 5.12 ============================ -->
+<h2 id="s5-12"><span class="num">5.12</span>왜 일곱 층인가 — 층의 수를 세어 보기</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=30">슬라이드 30–31</a></span>
+<p><b>Layering (슬라이드 30).</b> 복잡한 문제를 더 작고 단순한 조각으로 나눴습니다. application에게 sophisticated한 service를 줍니다. 각 layer가 위 layer에게 clean한 abstraction을 줍니다.</p>
+<p><b>Why seven layers? (슬라이드 31).</b></p>
+<ul>
+  <li>top과 bottom이 필요합니다. <b>2</b>.</li>
+  <li>physical link를 감춰야 하니 datalink가 필요합니다. <b>3</b>.</li>
+  <li>end-to-end의 action과 hop-by-hop의 action이 둘 다 필요하니 적어도 network와 transport layer가 필요합니다. <b>5</b>.</li>
+  <li>session과 presentation layer는 그리 중요하지 않고 자주 무시됩니다.</li>
+  <li>그래서 <b>적어도 5</b>가 필요하고, <b>7은 지나쳐 보입니다</b>.</li>
+  <li>기능을 <b>다른 layer에 둘 수 있다</b>는 점에 주의합니다.</li>
+</ul>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 2, 3, 5, 그리고 7</span>
+<p class="q">Q. 슬라이드 31은 층을 하나씩 더해 가며 셉니다. 2, 3, 5. 층을 하나 더할 때마다 대는 까닭이 다릅니다. 층은 무엇이 있을 때 생겨야 할까?</p>
+<p><b>감춰야 할 서로 다른 것이 있을 때입니다.</b> 슬라이드의 셈을 따라갑니다.</p>
+<ul>
+  <li><b>2</b>: 쓰는 사람(application)과 bit를 옮기는 것(physical). 맨 위와 맨 아래는 없을 수 없습니다.</li>
+  <li><b>3</b>: physical link는 종류가 많고 별납니다. 그것을 "이웃에게 frame을 준다"는 한 가지 꼴로 감추는 datalink가 듭니다. <b>link의 다름</b>을 감춥니다.</li>
+  <li><b>5</b>: 여기에서 둘이 한꺼번에 늡니다. 까닭이 "hop-by-hop과 end-to-end가 둘 다 필요해서"입니다. network layer는 hop마다 일하며 <b>길의 다름</b>(몇 hop인지, 어느 link들인지)을 감춥니다. transport layer는 끝에서만 일하며 <b>길의 거침</b>(loss, 순서)을 감춥니다. 5.7절의 그림에서 가운데 system에 있고 없고가 갈리는 금이 이 둘 사이입니다. 일하는 <b>자리</b>가 다르니 한 층일 수 없습니다.</li>
+</ul>
+<p>session과 presentation에는 이런 까닭이 약합니다. 5.11절에서 본 대로 그것들이 감추는 것은 application마다 다르고, application이 스스로 하는 편이 낫습니다. 그래서 "적어도 5, 7은 지나치다"입니다.</p>
+<p>마지막 줄이 이 장의 맺음입니다. <b>기능과 층은 한 몸이 아닙니다.</b> error를 고치는 일은 datalink에 둘 수도 있고(5.8절의 logical link control) transport에 둘 수도 있고(5.10절) 둘 다에 둘 수도 있습니다. 암호화는 presentation에도, network에도, datalink에도 둘 수 있습니다. 층의 그림은 "어디에 둘 <b>수 있는가</b>"를 보여 주는 지도이고, "어디에 둘 <b>것인가</b>"는 설계자가 그때의 모자람을 보고 정합니다. 5.6절의 tension과 6장의 맞바꿈이 그 판단의 도구입니다.</p>
+<p>슬라이드 30의 세 줄이 이 장 전체의 요약입니다. 나눴고, 쌓아서 좋은 service를 만들었고, 층마다 깔끔한 abstraction을 줍니다. 그리고 슬라이드 11–12가 그 값을 적었습니다(이 절의 풀이는 이 노트의 것입니다).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 290" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">층을 하나씩 더해 가는 셈</text>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.12;0.12;1;1" keyTimes="0;0.08;0.16;1"/><rect x="120" y="46" width="220" height="28" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="230" y="64.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">Application</text><text x="360" y="65" font-weight="700" font-size="11.5" fill="#23272e">2: top</text></g>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.12;0.12;1;1" keyTimes="0;0.52;0.6;1"/><rect x="120" y="82" width="220" height="28" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="230" y="100.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">Transport</text><text x="360" y="101" font-weight="700" font-size="11.5" fill="#23272e">5: end-to-end의 일</text></g>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.12;0.12;1;1" keyTimes="0;0.52;0.6;1"/><rect x="120" y="118" width="220" height="28" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="230" y="136.5" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">Network</text><text x="360" y="137" font-weight="700" font-size="11.5" fill="#23272e">5: hop-by-hop의 일</text></g>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.12;0.12;1;1" keyTimes="0;0.3;0.38;1"/><rect x="120" y="154" width="220" height="28" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="230" y="172.5" text-anchor="middle" font-weight="700" font-size="12" fill="#7a4bb5">Datalink</text><text x="360" y="173" font-weight="700" font-size="11.5" fill="#23272e">3: physical link를 감춤</text></g>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.12;0.12;1;1" keyTimes="0;0.08;0.16;1"/><rect x="120" y="190" width="220" height="28" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="230" y="208.5" text-anchor="middle" font-weight="700" font-size="12" fill="#7a4bb5">Physical</text><text x="360" y="209" font-weight="700" font-size="11.5" fill="#23272e">2: bottom</text></g>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;0.8;0.8" keyTimes="0;0.72;0.82;1"/><rect x="560" y="46" width="160" height="60" rx="6" fill="none" stroke="#5f6670" stroke-dasharray="5 4"/><text x="640" y="70" text-anchor="middle" font-size="11.5" fill="#5f6670">Session</text><text x="640" y="92" text-anchor="middle" font-size="11.5" fill="#5f6670">Presentation</text><text x="640" y="126" text-anchor="middle" font-size="11" fill="#5f6670">자주 무시됨</text></g>
+<text x="380" y="244" text-anchor="middle" font-weight="700" font-size="12.5" fill="#23272e">적어도 5, 7은 지나쳐 보인다</text>
+<text x="380" y="272" text-anchor="middle" font-size="11" fill="#5f6670">2, 3, 5의 셈과 그 까닭은 슬라이드 31의 것입니다</text>
+</svg>
+<figcaption>움직이는 그림: 맨 위와 맨 아래(2), datalink(3), network와 transport(5)가 차례로 켜지고, 마지막에 점선의 두 층이 나타납니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>4.5절의 ATM switch는 연결마다 state를 두고 QoS를 다룹니다. 그것은 이 셈에서 hop-by-hop의 일입니까, end-to-end의 일입니까? ATM의 층은 Internet의 다섯 층에 어떻게 맞춰집니까(15.1절)?</li>
+  <li>"기능을 다른 layer에 둘 수 있다"의 예를 이 장에서 셋 찾아보세요. 각각 아래에 두면 무엇이 좋고 위에 두면 무엇이 좋습니까?</li>
+</ul>
+<p class="basis"><b>근거</b>: 맺음의 세 줄은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=30">슬라이드 30</a>에, 2, 3, 5의 셈과 "7 seems to be excessive", 기능을 다른 layer에 둘 수 있다는 것은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=31">슬라이드 31</a>에 있습니다. 감춰야 할 것으로 푼 것, 일하는 자리가 다르다는 것, 기능과 층이 한 몸이 아니라는 읽기는 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 층을 더할 때마다 얻는 것과 치르는 것</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>감추지 못한 다름</b>. 층이 적으면 한 층이 여러 가지 다름(link의 종류, 길, 거침)을 한꺼번에 떠안아 복잡해집니다</div>
+  <div class="spare"><b>남는 것</b>header의 bit와 층을 넘기는 처리</div>
+  <div class="tech"><b>맞바꾼 방법</b>감출 것이 뚜렷이 다르고 일하는 자리가 다를 때에만 층을 세웁니다. 5층이 그 금이고, 그 위는 application에 맡깁니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-7">🧭 6.7절 Hierarchy</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b><b>층마다의 값</b>. header가 하나 더 붙고, 넘기는 일이 한 번 더 들고, 숨겨지는 정보가 한 겹 더 생깁니다. 쓰이지 않는 층은 값만 치릅니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>한 층이 떠안는 다름</span><div class="g"><i style="--from:85%;--to:20%"></i></div></div>
+  <div class="spare"><span>packet마다의 header</span><div class="g"><i style="--from:5%;--to:35%"></i></div></div>
+  <div class="paid"><span>층을 넘기는 횟수</span><div class="g"><i style="--from:10%;--to:50%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 층 2개 → 5개. 길이는 예시입니다.</p>
+<p>6.7절의 hierarchy가 층의 수를 고를 때 하는 저울질과 같습니다. 층이 많을수록 한 층이 단순해지고 넘는 값이 늘어납니다. 7이 지나쳐 보인다는 것은 여섯째와 일곱째 층이 값만큼 감춰 주지 못한다는 뜻입니다.</p>
+<p class="basis"><b>근거</b>: 5가 필요하고 7이 지나쳐 보인다는 것은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=31">슬라이드 31</a>에 있습니다. 층마다의 값으로 푼 것은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🍱 일상 비유 — 몇 단계를 거칠 것인가</span>
+<p>가게에서 손님까지 몇 손을 거칠지 정합니다. 주방과 손님은 꼭 있어야 합니다(둘). 길이 저마다 다르니 그것을 아는 <b>기사</b>가 듭니다(셋). 먼 곳은 기사 한 명으로 안 되니 <b>구간을 잇는 배차</b>와, 끝에서 "잘 받았는지" <b>확인하는 일</b>이 듭니다(다섯). 여기에 "포장 검수 담당"과 "주문 묶음 담당"을 층으로 더 세울 수도 있지만, 가게마다 하는 방식이 달라 대부분 가게 안에서 알아서 합니다. 손이 하나 늘 때마다 넘겨주는 시간과 장부가 하나씩 늡니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 120" font-family="Malgun Gothic, sans-serif" font-size="13">
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.2;0.2;1;1" keyTimes="0;0.05;0.12;1"/><rect x="110" y="30" width="96" height="36" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="158" y="52.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">주방</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.2;0.2;1;1" keyTimes="0;0.55;0.62;1"/><rect x="222" y="30" width="96" height="36" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="270" y="52.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">확인</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.2;0.2;1;1" keyTimes="0;0.55;0.62;1"/><rect x="334" y="30" width="96" height="36" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="382" y="52.5" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">배차</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.2;0.2;1;1" keyTimes="0;0.3;0.37;1"/><rect x="446" y="30" width="96" height="36" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="494" y="52.5" text-anchor="middle" font-weight="700" font-size="12" fill="#7a4bb5">기사</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.2;0.2;1;1" keyTimes="0;0.05;0.12;1"/><rect x="558" y="30" width="96" height="36" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="606" y="52.5" text-anchor="middle" font-weight="700" font-size="12" fill="#7a4bb5">길</text></g>
+<text x="380" y="96" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">꼭 있어야 하는 것부터 놓으면 다섯에서 멈춥니다</text>
+</svg>
+<figcaption>움직이는 그림: 양 끝, 기사, 가운데 둘의 순서로 켜집니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — "application이 가장 잘 안다"</span>
+<ul class="lec">
+  <li><span class="who">Kurose 4.5</span><b>Middleboxes and Summary</b> · <a href="https://youtu.be/kKZlPeyef0k" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/4/" target="_blank" rel="noopener">슬라이드</a><br>"<b>The IP hourglass</b>"를 그립니다. 위에는 HTTP, SMTP, QUIC, DASH, RTP와 TCP, UDP가, 아래에는 Ethernet, WiFi, Bluetooth, PPP, PDCP와 copper, radio, fiber가 있고, 가운데의 좁은 허리에 <b>IP 하나</b>가 있습니다. Internet의 "thin waist"입니다. network layer protocol은 하나이고 수십억 대의 장치가 모두 구현해야 하며, physical, link, transport, application layer에는 protocol이 많습니다.</li>
+  <li><span class="who">MIT 6.033 10강</span><b>Layering and Link Layer</b> · <a href="https://youtu.be/r0o9DJmvYNg" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=63">교재 7.2.5절</a><br>층을 더 세우지 않는 까닭을 design principle로 적습니다. <b>The end-to-end argument: the application knows best.</b> application이 제게 정말 필요한 통신이 무엇인지 가장 잘 알고, 아래의 network layer가 data를 나르는 것 말고 다른 기능을 구현하려 들면 application이 바란 것과 꼭 맞지 않을 위험이 있으며, 맞지 않으면 application이 <b>어차피 다시 구현</b>해야 합니다. 예는 file transfer입니다. 끝에서 checksum을 확인하는 일은 link layer에 checksum이 있어도 없앨 수 없습니다. 그렇다고 link의 checksum이 쓸모없는 것은 아니고, 그것은 correctness가 아니라 <b>performance enhancement</b>입니다. 이 argument는 절대적인 결정 기법이 아니라 다른 argument와 견줘 볼 것이라고 맺습니다.</li>
+</ul>
+<p><b>슬라이드 31의 "적어도 5"와 "기능을 다른 layer에 둘 수 있다"에 MIT 교재가 원칙의 이름을 붙입니다.</b> Keshav는 session과 presentation이 "그리 중요하지 않다"고만 했습니다. 교재는 왜 그런지를 한 줄로 말합니다. application이 가장 잘 안다. 그리고 "둘 수 있다"에 판단의 잣대를 줍니다. 아래에 두는 것은 correctness를 위해서가 아니라 performance를 위해서이고, 그 이득이 값보다 클 때만 둡니다. 5.6절과 5.10절의 맞바꿈을 한 원칙으로 묶은 것입니다.</p>
+<p>교재의 file transfer 예는 5.2절의 Keshav의 예와 같은 application입니다. Keshav는 그것으로 "protocol이 무엇인가"를 보였고, 교재는 "어느 층에 둘 것인가"를 보입니다. 한 예를 장의 처음과 끝에서 다시 만난 셈입니다.</p>
+<p>Kurose의 hourglass는 슬라이드 31의 셈을 다른 쪽에서 봅니다. Keshav는 층이 <b>몇 개</b>여야 하는지를 세고, Kurose는 층마다 protocol이 <b>몇 가지</b>인지를 셉니다. 위와 아래는 많고 가운데(network)만 하나입니다. 5.5절의 decouple이 가장 잘 드러나는 그림입니다. 허리가 하나이니 그 위와 아래가 서로를 모르고 따로 자랍니다. Kurose는 다음 장에서 그 허리에 middlebox가 붙어 굵어지고 있다고 덧붙입니다. 3.8절의 🎬에서 본 것입니다. 아래쪽 목록에 LTE의 PDCP가 link의 하나로 들어 있다는 것도 눈에 띕니다.</p>
+<p class="basis"><b>근거</b>: MIT 교재 7.2.5절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=62">교재 p.7–30</a>–<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=63">교재 p.7–31</a>)과 Kurose 강의 슬라이드 4.5의 "The IP hourglass" 두 장을 읽고 적었습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>층의 수를 고르는 저울. <a class="xlink to-neteng" href="ch06-system-design.html#s6-7">🧭 6.7절 Hierarchy</a> · 끝에 맡기는 철학. <a class="xlink to-neteng" href="ch03-internet.html#s3-8">🧭 3.8절 Endpoint control</a></li>
+  <li>세 network의 층을 나란히 놓고 보기. <a class="xlink to-neteng" href="ch15-common-protocols.html#s15-1">🧭 15.1절 세 network의 Protocol Stack</a></li>
+  <li>LTE는 datalink에 해당하는 자리를 PDCP, RLC, MAC의 셋으로 더 나눴습니다. 무선 link가 유난히 별나서 감출 것이 많기 때문으로 읽을 수 있습니다(이 문장은 이 노트의 풀이). <a class="xlink to-radio" href="../radio/ch01-introduction.html#s1-5-3">📡 무선 1.5.3절 무선 프로토콜 구조</a></li>
+</ul>
+</div>
+
+<h2 id="map"><span class="num">＋</span>일곱 층 한눈에 보기</h2>
+<p>슬라이드 16–29의 내용을 한 표로 모았습니다. 괄호 안은 슬라이드 번호입니다. 맨 오른쪽 두 칸(Kurose와 MIT 교재가 그 층을 무엇이라 부르는가)은 강의 자료에서 읽은 것입니다.</p>
+<table>
+  <tr><th>층</th><th>하는 일</th><th>우편의 예</th><th>Internet의 예</th><th>Kurose의 다섯 층</th><th>MIT 교재의 세 층</th></tr>
+  <tr><td>Application</td><td>network를 쓰는 application. 다른 layer에 service를 주지 않음 <span class="src">(29)</span></td><td>우편을 쓰는 사람 <span class="src">(29)</span></td><td>(HTTP 등. 슬라이드 10)</td><td>application</td><td rowspan="4">end-to-end</td></tr>
+  <tr><td>Presentation</td><td>application data를 만짐. data representation의 차이를 감춤. encrypt <span class="src">(28)</span></td><td>translator <span class="src">(28)</span></td><td>표준 없음. network byte order만 <span class="src">(28)</span></td><td>(없음)</td></tr>
+  <tr><td>Session</td><td>duplex, expedited data delivery, synchronization <span class="src">(26)</span></td><td>chief clerk <span class="src">(27)</span></td><td>표준 없음 <span class="src">(27)</span></td><td>(없음)</td></tr>
+  <tr><td>Transport</td><td>error control, flow control, multiplexing <span class="src">(23)</span>, <span class="src">(24)</span></td><td>없음. 한다면 customer가 <span class="src">(25)</span></td><td>TCP, UDP <span class="src">(25)</span></td><td>transport</td></tr>
+  <tr><td>Network</td><td>link를 이어 end-to-end link를 만듦. route, address, forward, schedule, drop <span class="src">(19)</span>, <span class="src">(20)</span></td><td>routing table, forward, static routing <span class="src">(22)</span></td><td>IP. 무엇 위에나, best-effort만 <span class="src">(22)</span></td><td>network</td><td>network</td></tr>
+  <tr><td>Datalink</td><td>frame. MAC과 logical link control <span class="src">(17)</span></td><td>mail bag이 편지를 "frame" <span class="src">(18)</span></td><td>Ethernet, FDDI, SONET, HDLC <span class="src">(18)</span></td><td>link</td><td rowspan="2">link</td></tr>
+  <tr><td>Physical</td><td>bit를 옮김. coding, connector, bit-level synchronization <span class="src">(16)</span></td><td>기차, 비행기, 밴, 자전거, 배 <span class="src">(16)</span></td><td>wire, wireless link, satellite channel <span class="src">(16)</span></td><td>physical</td></tr>
+</table>
+<table>
+  <tr><th>이 장의 낱말</th><th>뜻</th><th>어디에서</th></tr>
+  <tr><td>peer entity</td><td>같은 높이에서 서로 통신하는 둘 (customer A와 B, postal worker A와 B)</td><td><a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=2">슬라이드 2</a></td></tr>
+  <tr><td>protocol</td><td>peer 사이의 communication을 다스리는 rule과 format의 모음. syntax, semantics, actions를 말해 줌</td><td><a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=3">슬라이드 3</a>, <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=5">슬라이드 5</a></td></tr>
+  <tr><td>service</td><td>peer들이 protocol을 써서 higher-level peer에게 주는 것</td><td><a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=6">슬라이드 6</a></td></tr>
+  <tr><td>layering</td><td>protocol A가 제 실행의 한 step으로 protocol B를 쓰는 dependency</td><td><a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=7">슬라이드 7</a></td></tr>
+  <tr><td>SAP</td><td>upper layer와 lower layer 사이의 interface</td><td><a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=8">슬라이드 8</a></td></tr>
+  <tr><td>PDU, SDU</td><td>peer 사이에 주고받는 packet, upper layer가 건네준 packet. PDU = SDU + header 또는 trailer</td><td><a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=8">슬라이드 8</a></td></tr>
+  <tr><td>layering violation</td><td>정보를 숨기지 않아 한 layer의 변경이 모든 곳의 변경을 부르는 것</td><td><a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=11">슬라이드 11</a></td></tr>
+  <tr><td>data plane, control plane</td><td>모든 byte를 만지며 forward하고 schedule하는 쪽, data byte를 만지지 않고 routing과 call을 맡는 쪽</td><td><a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=21">슬라이드 21</a></td></tr>
+</table>
+
+<h2 id="summary"><span class="num">✔</span>핵심 정리 · 셀프 퀴즈</h2>
+<div class="key">
+  <b class="t">5장을 한 문단으로</b>
+  같은 높이에서 통신하는 둘이 <b>peer</b>이고, peer 사이의 rule과 format의 모음이 <b>protocol</b>입니다. protocol은 message의 syntax, semantics, 받았을 때의 action을 말해 줍니다. 서툰 file transfer protocol의 예가 보이듯, 잘못될 때의 경우까지 빠짐없이 정해야 합니다. protocol은 위에서 보면 <b>service</b>입니다. protocol A가 제 실행의 한 step으로 protocol B를 쓰는 것이 <b>layering</b>이고 subroutine과 같습니다. 층 사이의 interface가 SAP, 위에서 받은 것이 SDU, peer에게 보내는 것이 PDU이며 PDU = SDU + header입니다. 층의 key idea는 <b>information hiding</b>입니다. service만 정하면 구현을 몰라도 되어 변경이 decouple되고, 문제가 작은 조각으로 나뉘며, 아래 층을 여럿이 reuse합니다. 그러나 숨긴 정보가 performance에 필요할 때가 있습니다. flow control이 lossy link의 loss를 congestion으로 잘못 읽는 것이 그 예입니다. protocol design의 art는 performance에 필요한 만큼만 정보를 새게 하는 것입니다. <b>ISO OSI</b>는 reference model, service architecture, protocol architecture의 세 겹이고 일곱 층을 둡니다. physical은 bit를 옮기고, datalink는 frame으로 묶으며 MAC과 logical link control을 둡니다. network는 link를 이어 end-to-end link를 만들고 route와 address를 주며, connection-oriented network에서는 data plane과 control plane을 가릅니다. transport는 raw한 service 위에 error control, flow control, multiplexing을 얹습니다(TCP는 셋 다, UDP는 multiplexing만). session과 presentation은 흔하지 않고 Internet에는 표준이 없습니다. 층의 수를 세어 보면 top과 bottom으로 2, datalink로 3, hop-by-hop과 end-to-end로 5입니다. <b>적어도 5가 필요하고 7은 지나쳐 보이며, 기능은 다른 layer에 둘 수 있습니다.</b>
+</div>
+
+<details class="quiz"><summary>Q1. peer entity란? protocol이란?</summary>
+customer A와 B, postal worker A와 B처럼 같은 높이에서 통신하는 둘이 peer입니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=2">슬라이드 2</a>). protocol은 통신하는 peer 사이의 communication을 다스리는 rule과 format의 모음이고(valid message의 집합, message마다의 meaning), peer 사이의 cooperation이 필요한 function에는 어느 것에나 필요합니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=3">슬라이드 3</a>).</details>
+<details class="quiz"><summary>Q2. 슬라이드 4의 단순한 file transfer protocol의 세 문제는?</summary>
+bit 하나의 corruption에 file 전체를 다시 보내야 합니다. link가 죽으면 어떻게 되는지가 없습니다. not-OK message 자체가 corrupt되면 어떻게 되는지가 없습니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=4">슬라이드 4</a>).</details>
+<details class="quiz"><summary>Q3. protocol이 말해 주는 세 가지는?</summary>
+message의 syntax(어떤 field가 어떤 format으로 있나), semantics(message가 무엇을 뜻하나), 그리고 message를 받았을 때 할 action입니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=5">슬라이드 5</a>).</details>
+<details class="quiz"><summary>Q4. protocol을 service로 본다는 것은? layering이란?</summary>
+peer entity들이 protocol을 써서 higher-level peer entity에게 service를 준다는 것입니다. postal worker들은 customer에게 unreliable letter transfer service라는 abstraction을 줍니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=6">슬라이드 6</a>). protocol A가 제 실행의 한 step으로 protocol B를 쓰는 dependency가 layering이고 subroutine과 같습니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=7">슬라이드 7</a>).</details>
+<details class="quiz"><summary>Q5. SAP, PDU, SDU의 뜻과 셋의 관계는? 우편의 예에서 SDU header는 무엇인가?</summary>
+SAP는 upper layer와 lower layer 사이의 interface, PDU는 peer entity 사이에 주고받는 packet, SDU는 upper layer가 건네준 packet이고 PDU = SDU + optional header or trailer입니다. 우편에서 customer의 PDU이자 postal service의 SDU가 letter이고 postal service의 PDU가 mailbag입니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=8">슬라이드 8</a>). SDU header에 대한 답은 슬라이드에 없고, mailbag에 달린 꼬리표(어느 우체국에서 어느 우체국으로)라는 것은 이 노트의 풀이입니다.</details>
+<details class="quiz"><summary>Q6. protocol stack의 key idea와 layering의 세 가지 좋은 점은?</summary>
+layer가 주는 service를 정하고 나면 구현의 세부를 더 알 필요가 없다는 것, 곧 information hiding이고 변경을 decouple합니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=9">슬라이드 9</a>). 좋은 점은 복잡한 문제를 작은 조각으로 나눔, 구현 세부의 abstraction(service interface만 지키면 implementation을 바꿀 수 있음), 기능의 reuse입니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=10">슬라이드 10</a>).</details>
+<details class="quiz"><summary>Q7. layering의 문제는? 슬라이드의 예는?</summary>
+layering은 정보를 숨기는데, 때로는 숨긴 정보가 performance를 높이는 데 쓰일 수 있습니다. flow control protocol이 packet loss를 언제나 congestion 때문이라고 생각하면, loss가 lossy link 때문일 때 망가집니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=11">슬라이드 11</a>). protocol design의 art는 좋은 performance를 낼 만큼만 정보를 leak하되 한 layer의 작은 변경이 다른 layer의 변경을 부르지 않게 하는 것입니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=12">슬라이드 12</a>).</details>
+<details class="quiz"><summary>Q8. protocol이 open하다는 것은? OSI의 세 겹은?</summary>
+protocol의 세부가 공개되어 있고, 변경을 관리하는 조직의 membership과 transaction이 공중에게 열려 있다는 것입니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=13">슬라이드 13</a>). 세 겹은 reference model(layer, service 등의 formal한 정의), service architecture(각 layer의 service와 SAP), protocol architecture(그것을 구현하는 protocol의 모음)입니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=14">슬라이드 14</a>).</details>
+<details class="quiz"><summary>Q9. datalink layer가 들여오는 것과 두 sublayer는?</summary>
+frame(함께 속하는 bit의 묶음)이라는 생각을 들여오고 begin과 end marker로 경계를 긋습니다. broadcast link에서 주소와 차례를 맡는 것이 Medium Access sublayer(MAC)이고, corrupt된 packet을 다시 보내고 rate를 고르는 것이 그 위의 logical link control sublayer입니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=17">슬라이드 17</a>). datalink는 software의 첫 층이고 physical link의 성질에 크게 의존합니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=18">슬라이드 18</a>).</details>
+<details class="quiz"><summary>Q10. network layer의 일은? 두 종류의 network layer는 어떻게 다른가?</summary>
+link를 logically concatenate해 end-to-end link의 abstraction을 만들고, route를 계산하고, datalink의 별난 점을 감추고, unique한 address를 줍니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=19">슬라이드 19</a>). intermediate system에서는 routing table 만들기, forward, schedule, drop을 합니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=20">슬라이드 20</a>). datagram network에서는 routing과 forwarding을 둘 다 주고, connection-oriented network에서는 모든 byte를 만지는 data plane과 data byte를 만지지 않는 control plane(routing, call-establishment, call-teardown)을 가릅니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=21">슬라이드 21</a>).</details>
+<details class="quiz"><summary>Q11. transport layer의 세 일은? TCP와 UDP는 각각 무엇을 주는가?</summary>
+network의 raw한 end-to-end service 위에 error control, flow control(<a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=23">슬라이드 23</a>), multiplexing(port number, <a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=24">슬라이드 24</a>)을 얹습니다. TCP는 error control, flow control, multiplexing을 주고 UDP는 multiplexing만 줍니다. postal system에는 transport layer가 없고 한다면 customer가 합니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=25">슬라이드 25</a>).</details>
+<details class="quiz"><summary>Q12. session layer와 presentation layer가 하는 일은? Internet에서는?</summary>
+session layer는 duplex, expedited data delivery, synchronization을 주지만 흔하지 않고(<a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=26">슬라이드 26</a>) Internet에는 표준이 없습니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=27">슬라이드 27</a>). presentation layer는 header가 아니라 application data를 만지며 data representation의 차이(예: endian-ness)를 감추고 encrypt할 수 있습니다. Internet은 2 byte와 4 byte 정수의 network byte order만 정합니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=28">슬라이드 28</a>).</details>
+<details class="quiz"><summary>Q13. "왜 일곱 층인가"에 대한 슬라이드의 셈은?</summary>
+top과 bottom이 필요해 2, physical link를 감출 datalink가 필요해 3, end-to-end와 hop-by-hop의 action이 둘 다 필요하니 network와 transport가 들어 5입니다. session과 presentation은 그리 중요하지 않고 자주 무시됩니다. 그래서 적어도 5가 필요하고 7은 지나쳐 보입니다. 기능을 다른 layer에 둘 수 있다는 점도 적습니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/protocol_layering/protocol_layering.pdf#page=31">슬라이드 31</a>).</details>
+
+<div class="pager">
+  <a href="ch04-atm.html">← 4장 ATM Networks</a>
+  <a href="ch06-system-design.html">6장 System Design →</a>
+</div>
+</main>
+</div>
+</body>
+</html>
