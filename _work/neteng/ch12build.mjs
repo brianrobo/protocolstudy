@@ -89,7 +89,7 @@ ${q('Q10. ack가 (cumulative, 일으킨 packet)으로 (3, 5), (3, 6), (3, 7)이 
 
 <div class="pager">
   <a href="ch11-routing.html">← 11장 Routing</a>
-  <a href="index.html">13장 Flow Control (예정) →</a>
+  <a href="ch13-flow-control.html">13장 Flow Control →</a>
 </div>
 </main>
 </div>
