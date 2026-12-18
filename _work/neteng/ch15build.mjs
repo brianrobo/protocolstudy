@@ -104,7 +104,7 @@ ${q('Q15. holding time problem이란? 슬라이드가 권하는 풀이는?', `IP
 
 <div class="pager">
   <a href="ch14-traffic-management.html">← 14장 Traffic Management</a>
-  <a href="index.html">16장 Protocol Implementation (예정) →</a>
+  <a href="ch16-protocol-implementation.html">16장 Protocol Implementation →</a>
 </div>
 </main>
 </div>

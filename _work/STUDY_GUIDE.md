@@ -247,7 +247,7 @@ bash _work/mobile.sh radio/ch03-rrc.html light 7000   # 390px 폭 화면을 2배
 | 🔐 LTE Security | `study/security/` | LTE Security 2nd ed. (참고 D와 같은 책) | 청록 | **16장 모두 완료** (2026-12-17, 20절) |
 | 🌙 Idle Mode | `study/idle/` | TS 36.304 원문 (14절) | 보라 | **10단원 완료** |
 | 🛰️ NTN | `study/ntn/` | TS 38.300 §16.14 + TR 38.821/38.811 (15절) | 자주 | 목차만 있음 |
-| 🧭 네트워크 공학 | `study/neteng/` | Keshav, An Engineering Approach to Computer Networking 슬라이드 (16장) | 갈색 | 6장, 7장, 8장, 9장, 10장, 11장, 12장, 13장, 14장, 15장 완료 (10 / 16) |
+| 🧭 네트워크 공학 | `study/neteng/` | Keshav, An Engineering Approach to Computer Networking 슬라이드 (16장) | 갈색 | 6장, 7장, 8장, 9장, 10장, 11장, 12장, 13장, 14장, 15장, 16장 완료 (11 / 16) |
 
 트랙 순서(사용자 지정): 무선 프로토콜 → Idle Mode → LTE Security → NTN → 네트워크 공학. 홈 카드와 맨 위 이동 줄 모두 이 순서입니다.
 
@@ -327,6 +327,7 @@ bash _work/mobile.sh radio/ch03-rrc.html light 7000   # 390px 폭 화면을 2배
 - 진행(2026-12-18): **13장 Flow Control 완료** (`study/neteng/ch13-flow-control.html`, 11절, 비유 = 고속도로, 원본 `_work/neteng/ch13*.mjs`). Kurose 3.5(rwnd), 3.6, 3.7(AIMD, slow start, delay-based, ECN), 1.3과 MIT 교재 7.5.6, 7.6.2–7.6.5절, Sidebar 7.9를 썼습니다. Keshav는 congestion control까지 flow control이라고 부릅니다(13.1절에 적음). 이 장은 원본 그림이 1, 50–57쪽만 서버에 있어 슬라이드 5, 16, 17, 19, 38, 44, 48의 그림은 보지 못했고 본문에 그렇게 적었습니다. descriptor와 leaky bucket(13.3–13.5절)은 맞는 강의가 없어 `novideo()`입니다. 다음은 14장 Traffic Management.
 - 진행(2026-12-18): **14장 Traffic Management 완료** (14절, 비유 항공사, ⚖️ 7개, 🎬 Kurose 4.1·4.2·1.3·1.4·2.1·2.6 + MIT 9강·13강, RSVP 절은 맞는 강의 없음). 다음은 15장 Common Protocols → 16장 → Part 1(1–5장). 6·7장 🎬 블록 추가는 남음.
 - 진행(2026-12-18): **15장 Common Protocols 완료** (14절, 비유 철도, ⚖️ 8개, 🎬 Kurose 1.3·1.4·1.5·2.2·3.4·3.5·4.3·4.5·5.6 + MIT 9–12강, ATM 쪽 절은 맞는 강의 없음). 다음은 16장 Protocol Implementation → Part 1(1–5장). 6·7장 🎬 블록 추가는 남음.
+- 진행(2026-12-18): **16장 Protocol Implementation 완료** (6절, 비유 식당의 주방과 홀, ⚖️ 3개). Part 2(6–16장) 끝. 다음은 Part 1의 1장 Atoms, Bits, Networks
 
 ### 17.1 🎬 "강의로 보기" 블록 (사용자 지시, 2026-12-18)
 
