@@ -97,7 +97,7 @@ ${q('Q9. knockout principle은 무엇에 기대고 무엇을 내주나?', `input
 
 <div class="pager">
   <a href="ch07-multiple-access.html">← 7장 Multiple Access</a>
-  <a href="ch11-routing.html">11장 Routing →</a>
+  <a href="ch09-scheduling.html">9장 Scheduling →</a>
 </div>
 </main>
 </div>
