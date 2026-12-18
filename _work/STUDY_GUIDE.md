@@ -333,6 +333,7 @@ bash _work/mobile.sh radio/ch03-rrc.html light 7000   # 390px 폭 화면을 2배
 - 진행(2026-12-18): **3장 The Internet 완료** (9절, ⚖️ 5개, 🎬 전 절, 퀴즈 12). 다음은 4장 ATM Networks → 5장 Protocol Layering → 6·7장에 🎬 블록 추가.
 - 진행(2026-12-18): **4장 ATM Networks 완료** (9절, ⚖️ 5개, 🎬 7절 + novideo 2절, 퀴즈 13). 다음은 5장 Protocol Layering → 6·7장에 🎬 블록 추가.
 - 진행(2026-12-18): **5장 Protocol Layering 완료** (12절, ⚖️ 6개, 🎬 전 절, 퀴즈 13). 이로써 16장 모두 노트가 있음. 남은 것은 6·7장에 🎬 블록 추가. 같은 날 움직이는 그림의 keyTimes 문제를 전 트랙에서 고침(`_work/check-anim.mjs`).
+- 진행(2026-12-18): **6장·7장에 🎬 블록 추가 완료** (각 13절: 6장 🎬 12 + novideo 1(hysteresis), 7장 🎬 11 + novideo 2(FDD/TDD, CSMA/CA)). 손으로 쓴 두 장은 build script가 없어서 `_work/neteng/ch06video.mjs`, `ch07video.mjs`가 `vinsert.mjs`로 절마다 📚 블록 앞에 끼워 넣습니다(여러 번 돌려도 같음, `<!--video:sN-M-->` 표시). 슬라이드 번호는 pdftotext의 쪽 순서로 세어 확인할 것(6장에서 짐작으로 적었다가 고침). 이로써 네트워크 공학 16장 모두 🎬 블록이 있음. Kurose 7장(무선) 슬라이드와 6.5(MPLS)는 여전히 읽지 못함.
 
 ### 17.1 🎬 "강의로 보기" 블록 (사용자 지시, 2026-12-18)
 
