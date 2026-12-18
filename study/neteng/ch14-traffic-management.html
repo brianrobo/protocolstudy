@@ -1,0 +1,1506 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ch.14 Traffic Management — 네트워크 공학 학습 노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav class="toc">
+  <a class="home" href="index.html">← 네트워크 공학 목차</a>
+  <ol>
+    <li><a href="#s14-1">14.1 Traffic management란</a></li>
+    <li><a href="#s14-2">14.2 Utility와 social welfare</a></li>
+    <li><a href="#s14-3">14.3 경제 원리와 두 진영</a></li>
+    <li><a href="#s14-4">14.4 Traffic model</a></li>
+    <li><a href="#s14-5">14.5 Traffic class</a></li>
+    <li><a href="#s14-6">14.6 Subclass: ATM Forum과 IETF</a></li>
+    <li><a href="#s14-7">14.7 Time scale</a></li>
+    <li><a href="#s14-8">14.8 Renegotiation과 RCBR</a></li>
+    <li><a href="#s14-9">14.9 Signaling</a></li>
+    <li><a href="#s14-10">14.10 RSVP</a></li>
+    <li><a href="#s14-11">14.11 Admission control</a></li>
+    <li><a href="#s14-12">14.12 Peak load pricing</a></li>
+    <li><a href="#s14-13">14.13 Capacity planning</a></li>
+    <li><a href="#s14-14">14.14 Open problem</a></li>
+    <li><a href="#map">＋ Time scale별 장치 한눈에 보기</a></li>
+    <li><a href="#summary">핵심 정리 · 셀프 퀴즈</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="chapter-head">
+  <div class="kicker">CHAPTER 14 · 슬라이드 90장</div>
+  <h1>Traffic Management — 모자란 것을 누구에게 얼마나</h1>
+  <p>9장(scheduling), 11장(routing), 12장(error control), 13장(flow control)은 저마다 한 가지 장치였습니다. 14장은 그것들을 <b>한 틀에 놓는</b> 장입니다. 물음은 하나입니다. 바라는 것이 서로 다른 user들에게 모자란 자원을 어떻게 나눠 <b>만족의 합</b>을 가장 크게 할까. 답은 경제학의 말(utility, 값)로 시작해, traffic을 등급으로 나누고, <b>빠르기가 다른 다섯 층</b>의 장치(scheduling에서 capacity planning까지)로 내려갑니다. 그리고 끝에서 저자는 스스로 묻습니다. 이 모든 것이 정말 필요한가, link를 더 깔면 되지 않는가. 이 장의 비유는 <b>항공사</b>입니다.</p>
+  <div class="legend">
+    <span class="l-book">📖 슬라이드 내용</span>
+    <span class="l-why">🤔 왜 이렇게 만들었을까</span>
+    <span class="l-trade">⚖️ 무엇이 모자라서 무엇을 내줬나</span>
+    <span class="l-analogy">✈️ 일상 비유</span>
+    <span class="l-video">🎬 강의로 보기</span>
+    <span class="l-ref">📚 LTE에서는 이렇게 쓰였다</span>
+  </div>
+</header>
+
+<div class="block spec"><span class="tag">📜 이 장에서 쓰는 자료</span>
+<table>
+  <tr><th>자료</th><th>내용</th><th>역할</th></tr>
+  <tr><td><a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf">Keshav 슬라이드 14장</a></td><td>Traffic Management, 90장</td><td>이 장의 <b>교재</b>입니다. "슬라이드 N"은 이 PDF의 N쪽입니다.</td></tr>
+  <tr><td><a href="https://gaia.cs.umass.edu/kurose_ross/videos/4/" target="_blank" rel="noopener">Kurose 강의 4장</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/1/" target="_blank" rel="noopener">1장</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/2/" target="_blank" rel="noopener">2장</a></td><td>4.1 Network Layer Overview(service model의 표, best-effort에 대한 돌아봄), 4.2(network neutrality), 1.3(circuit과 packet switching), 1.4(traffic intensity), 2.1(app이 바라는 것), 2.6(DASH)</td><td>🎬 블록의 첫째 자료입니다. 이 노트는 <b>강의 슬라이드를 읽고</b> 적었습니다.</td></tr>
+  <tr><td><a href="https://www.youtube.com/playlist?list=PL6535748F59DCA484" target="_blank" rel="noopener">MIT 6.033 (2005년 봄)</a></td><td>9강 Introduction to Networks, 13강 Congestion Control</td><td>🎬 블록의 둘째 자료입니다(CC BY-NC-SA).</td></tr>
+  <tr><td><a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf" target="_blank" rel="noopener">Saltzer · Kaashoek 교재 7장</a></td><td>7.1.1–7.1.2절(busy signal, queuing), 7.6.4–7.6.5절(Sidebar 7.8 tragedy of the commons, overprovisioning, pricing, Sidebar 7.10 invisible hand)</td><td>6.033의 읽을거리입니다(CC BY-NC-SA). MIT 쪽 설명은 <b>이 교재를 읽고</b> 적었습니다.</td></tr>
+  <tr><td><a href="ch06-system-design.html">🧭 6장 System Design</a></td><td>맞바꿈의 기법들</td><td>⚖️ 블록이 기대는 곳입니다.</td></tr>
+</table>
+<p class="src">Keshav 책의 본문은 폴더에 없습니다. 슬라이드는 1997년 것이라 ATM Forum과 IETF의 service class가 한창 논의되던 때의 내용이고, 값과 숫자(T1의 값, user당 50 Kbps)도 그때의 것입니다. <b>강의 영상은 보지 못했습니다.</b> 🎬 블록의 설명은 강의 슬라이드와 교재에 적힌 것만 옮겼습니다. 이 장의 주제 가운데 여럿(RSVP, signaling의 안쪽, equivalent bandwidth, Erlang의 공식)은 두 강의에 나오지 않아, 그런 절에는 그 사실을 적었습니다. 슬라이드의 그림은 원본 그림 파일로 45(multicast reservation의 다섯 방식), 55·56(admission의 두 곡선), 63(cyclic demand), 76(Erlang curves)을 봤고, 나머지는 PDF의 글자를 읽었습니다. 이 노트의 그림은 슬라이드의 글을 이 노트가 새로 그린 것입니다.</p>
+</div>
+
+<!-- ============================ 14.1 ============================ -->
+<h2 id="s14-1"><span class="num">14.1</span>Traffic Management란 — 다양함과 효율 사이</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=2">슬라이드 2–6</a></span>
+<p><b>예 (슬라이드 2–3).</b> 한 임원이 세계 곳곳을 잇는 videoconference에 참석합니다. 회의는 녹화되어 archive에 저장되고, 편집되어 Web site에 오르고, 나중에 다른 사람들이 봅니다. 회의 중에 임원은 비서에게 email을 보내고, 잠깐 빠져나와 voice call을 받습니다. 이것이 요구하는 것:</p>
+<table>
+  <tr><th>무엇에</th><th>요구</th></tr>
+  <tr><td>video</td><td>적어도 64 kbps의 <b>지속되는 bandwidth</b>, 낮은 loss rate</td></tr>
+  <tr><td>voice</td><td>적어도 8 kbps의 지속되는 bandwidth, 낮은 loss rate</td></tr>
+  <tr><td>interactive communication</td><td>낮은 <b>delay</b> (한 방향 100 ms 미만)</td></tr>
+  <tr><td>playback</td><td>낮은 <b>delay jitter</b></td></tr>
+  <tr><td>email과 archiving</td><td><b>reliable</b> bulk transport</td></tr>
+</table>
+<p><b>만약 (슬라이드 4).</b> 임원 백만 명이 동시에 network를 쓴다면? trunk마다 capacity는 얼마여야 하나? packet을 어떻게 route해야 하나(다른 길로 load를 나눌 수 있나)? traffic 종류마다 어떻게 다른 service를 받게 하나? endpoint는 자기 load를 어떻게 regulate해야 하나? network의 값은 어떻게 매겨야 하나? 이런 물음이 network 설계와 운영의 한가운데에 있고, traffic management의 바탕입니다.</p>
+<p><b>Traffic management (슬라이드 5).</b> network가 <b>다양한 service 요청을 효율적으로 만족</b>시키게 하는 policy와 mechanism의 모음입니다. 긴장은 <b>diversity와 efficiency 사이</b>에 있습니다. Quality of Service (QoS)를 주려면 traffic management가 필요합니다. congestion control을 품습니다(congestion = efficiency의 손실).</p>
+<p><b>왜 중요한가 (슬라이드 6).</b> networking에서 가장 어려운 open problem 가운데 하나입니다. 상업적으로 중요합니다(AOL의 "burnout", 믿을 만하다는 인식, capacity sizing이 손익에 곧바로 닿음). 다음 세대 data network의 한가운데에 있습니다. <b>Traffic management = Connectivity + Quality of Service</b>.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 다 똑같이 대하면 왜 안 되나</span>
+<p class="q">Q. network가 모든 packet을 똑같이 대하면 가장 단순합니다. 9장의 scheduler도, 13장의 descriptor도 필요 없습니다. 임원의 예에서 무엇이 그 단순함을 깨뜨릴까?</p>
+<p>요구가 <b>서로 다른 방향</b>을 보기 때문입니다. voice는 8 kbps면 되지만 100 ms 안에 닿아야 합니다. 늦게 온 음성은 쓸모가 없습니다. email은 반대입니다. 한 시간 뒤에 닿아도 되지만 한 bit도 빠지면 안 됩니다. 둘을 똑같이 대하면 둘 가운데 하나는 손해를 봅니다. 모두에게 voice의 요구(낮은 delay)를 맞춰 주려면 link를 늘 한가하게 비워 둬야 하고, 그 값은 email이 필요로 하지도 않는 것입니다. 모두에게 email처럼 대하면(꽉 채워 쓰고 queue에서 기다리게 하면) voice가 무너집니다.</p>
+<p>슬라이드 5의 "diversity와 efficiency 사이의 긴장"이 이것입니다. 다양한 요구를 다 들어주려면 종류마다 따로 다뤄야 하고(diversity), 따로 다루면 장치가 복잡해지고 자원이 칸막이로 나뉩니다. 한 덩어리로 다루면 싸고 꽉 채워 쓸 수 있지만(efficiency) 누군가의 요구를 못 맞춥니다. 이 장은 그 사이에서 자리를 잡는 방법의 목록입니다. 6장부터 13장까지 본 것(scheduling, routing, flow control)이 여기에서 하나의 그림으로 묶입니다. 그래서 슬라이드가 수식보다 <b>경제의 말</b>(utility, welfare, 값)로 시작합니다. "누구에게 무엇을 얼마나 줄 것인가"는 기술만의 물음이 아니기 때문입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">한 사람의 traffic, 다섯 가지 요구</text>
+<rect x="30" y="80" width="110" height="60" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="85" y="114.5" text-anchor="middle" font-weight="700" font-size="12" fill="#5f6670">임원 한 명</text>
+<line x1="140" y1="110" x2="196" y2="54" stroke="#5f6670" stroke-width="2"/><polygon points="196,54 187.5,57.0 193.0,62.5" fill="#5f6670"/>
+<rect x="200" y="38" width="120" height="32" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="260" y="58.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">video</text>
+<text x="332" y="58" font-size="11.5" fill="#2f6fb3">64 kbps +, 낮은 loss</text>
+<rect x="490" y="46" width="20" height="16" rx="3" fill="#2f6fb3"><animate attributeName="x" dur="1.2s" repeatCount="indefinite" values="490;700"/></rect>
+<line x1="140" y1="110" x2="196" y2="92" stroke="#5f6670" stroke-width="2"/><polygon points="196,92 187.1,90.8 189.5,98.2" fill="#5f6670"/>
+<rect x="200" y="76" width="120" height="32" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="260" y="96.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">voice</text>
+<text x="332" y="96" font-size="11.5" fill="#2e8b57">8 kbps +, 낮은 loss</text>
+<rect x="490" y="84" width="20" height="16" rx="3" fill="#2e8b57"><animate attributeName="x" dur="1.2s" repeatCount="indefinite" values="490;700"/></rect>
+<line x1="140" y1="110" x2="196" y2="130" stroke="#5f6670" stroke-width="2"/><polygon points="196,130 189.7,123.6 187.1,131.0" fill="#5f6670"/>
+<rect x="200" y="114" width="120" height="32" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="260" y="134.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">대화</text>
+<text x="332" y="134" font-size="11.5" fill="#c0392b">delay &lt; 100 ms</text>
+<rect x="490" y="122" width="20" height="16" rx="3" fill="#c0392b"><animate attributeName="x" dur="1.2s" repeatCount="indefinite" values="490;700"/></rect>
+<line x1="140" y1="110" x2="196" y2="168" stroke="#5f6670" stroke-width="2"/><polygon points="196,168 193.2,159.5 187.6,164.9" fill="#5f6670"/>
+<rect x="200" y="152" width="120" height="32" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="260" y="172.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#7a4bb5">playback</text>
+<text x="332" y="172" font-size="11.5" fill="#7a4bb5">낮은 jitter</text>
+<rect x="490" y="160" width="20" height="16" rx="3" fill="#7a4bb5"><animate attributeName="x" dur="2.4s" repeatCount="indefinite" values="490;700"/></rect>
+<line x1="140" y1="110" x2="196" y2="206" stroke="#5f6670" stroke-width="2"/><polygon points="196,206 195.3,197.0 188.5,201.0" fill="#5f6670"/>
+<rect x="200" y="190" width="120" height="32" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="260" y="210.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c27a12">email, archive</text>
+<text x="332" y="210" font-size="11.5" fill="#c27a12">reliable, 늦어도 됨</text>
+<rect x="490" y="198" width="20" height="16" rx="3" fill="#c27a12"><animate attributeName="x" dur="6s" repeatCount="indefinite" values="490;700"/></rect>
+<line x1="486" y1="30" x2="486" y2="230" stroke="#5f6670" stroke-width="1.5" stroke-dasharray="4 4"/>
+<line x1="724" y1="30" x2="724" y2="230" stroke="#5f6670" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="605" y="40" text-anchor="middle" font-weight="700" font-size="11.5" fill="#5f6670">같은 link</text>
+<text x="380" y="244" text-anchor="middle" font-size="11" fill="#5f6670">급한 것은 빨리, 늦어도 되는 것은 천천히. 속도의 차이는 이 노트의 예입니다</text>
+</svg>
+<figcaption>움직이는 그림: 다섯 가지 packet이 같은 link를 다른 급함으로 지나갑니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>슬라이드 4의 다섯 물음은 각각 이 책의 어느 장에 해당할까요? (capacity, routing, 다른 service, regulate, 값)</li>
+  <li>"congestion = efficiency의 손실"(슬라이드 5)은 13.1절에서 본 무엇을 가리킬까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 예와 다섯 요구는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=2">슬라이드 2</a>, <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=3">슬라이드 3</a>에, 다섯 물음은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=4">슬라이드 4</a>에, 정의와 긴장은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=5">슬라이드 5</a>에, 중요성은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=6">슬라이드 6</a>에 있습니다. voice와 email을 맞세운 설명과 "칸막이"는 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">✈️ 일상 비유 — 한 비행기, 여러 손님</span>
+<p>이 장의 비유는 <b>항공사</b>입니다(슬라이드 21이 직접 "예약하고 타기와 standby로 타기"에 견줍니다). 같은 비행기에 여러 손님이 탑니다. 내일 아침 회의에 가야 하는 사람, 값만 싸면 언제 가도 되는 사람, 깨지면 안 되는 화물을 부치는 사람. 모두를 똑같이 대하면 단순하지만 누군가는 불만입니다. 급한 사람에게 맞추면 자리를 늘 비워 둬야 하고, 싼 사람에게 맞추면 급한 사람이 못 탑니다. 항공사는 <b>좌석 등급</b>을 나누고, <b>예약</b>을 받고, <b>성수기 요금</b>을 매기고, 몇 달 앞서 <b>노선과 기재</b>를 정합니다. 이 장의 차례와 같습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 150" font-family="Malgun Gothic, sans-serif" font-size="13">
+<g><animate attributeName="opacity" dur="3s" repeatCount="indefinite" values="0.4;1;0.4"/><rect x="40" y="40" width="200" height="56" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="140" y="64" text-anchor="middle" font-weight="700" font-size="12" fill="#c0392b">급한 손님</text><text x="140" y="81" text-anchor="middle" font-size="12" fill="#23272e">시각이 중요</text></g>
+<g><animate attributeName="opacity" dur="4s" repeatCount="indefinite" values="0.4;1;0.4"/><rect x="280" y="40" width="200" height="56" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="380" y="64" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">싼 표 손님</text><text x="380" y="81" text-anchor="middle" font-size="12" fill="#23272e">값이 중요</text></g>
+<g><animate attributeName="opacity" dur="5s" repeatCount="indefinite" values="0.4;1;0.4"/><rect x="520" y="40" width="200" height="56" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="620" y="64" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">화물</text><text x="620" y="81" text-anchor="middle" font-size="12" fill="#23272e">안 깨지는 것이 중요</text></g>
+<text x="380" y="124" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">한 비행기에 태우되 다르게 대합니다</text>
+<text x="380" y="144" text-anchor="middle" font-size="11.5" fill="#5f6670">등급, 예약, 요금, 노선 계획이 그 방법입니다</text>
+</svg>
+<figcaption>움직이는 그림: 세 손님이 번갈아 밝아집니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — application이 바라는 것</span>
+<ul class="lec">
+  <li><span class="who">Kurose 2.1</span><b>Principles of Network Applications</b> · <a href="https://youtu.be/abeupgK5z48" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/2/" target="_blank" rel="noopener">슬라이드</a><br>Keshav의 표를 <b>application 쪽에서</b> 그립니다. app이 transport에 바라는 것을 넷으로 가릅니다. data integrity(file transfer는 100% reliable, audio는 얼마간의 loss를 견딤), timing(Internet telephony와 interactive game은 낮은 delay), throughput(multimedia는 최소량이 필요하고, "<b>elastic app</b>"은 얻는 만큼 씀), security. 이어 app별 표: file transfer는 no loss, elastic, 시간에 둔감. real-time audio/video는 loss-tolerant, audio 5 kbps–1 Mbps, "10's msec". 그리고 결론: TCP도 UDP도 timing과 최소 throughput 보장은 <b>주지 않는다</b>.</li>
+
+</ul>
+<p><b>같은 표, 다른 결론.</b> Keshav 슬라이드 3과 Kurose 2.1절의 표는 같은 것을 적습니다(bandwidth, loss, delay). Keshav는 여기에서 "그러니 network가 종류마다 다른 service를 줘야 한다"로 가고, 이 장 전체가 그 방법입니다. Kurose는 "Internet의 transport는 timing과 throughput을 보장하지 않는다"로 가고, app이 그 위에서 견디는 법으로 넘어갑니다. 이 갈림이 14.3절의 "두 진영"입니다.</p>
+<p>Kurose의 "elastic"이라는 말이 유용합니다. 얻는 만큼 쓰는 app은 덜 줘도 조금 느려질 뿐이고, 그렇지 않은 app은 문턱 아래로 떨어지면 쓸모가 없어집니다. 다음 절의 utility function이 이 차이를 식으로 적습니다. MIT 6.033 교재 7장은 app의 요구를 이런 표로 나누지 않습니다.</p>
+<p class="basis"><b>근거</b>: Kurose 강의 슬라이드 2.1의 "What transport service does an app need?", "Transport service requirements: common apps", "Internet transport protocols services"를 읽고 적었습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>LTE는 이 물음에 bearer로 답합니다. 서비스마다 요구가 달라 흐름을 서로 다른 bearer에 싣고, bearer가 QoS 제어의 단위입니다. <a class="xlink to-radio" href="../radio/ch01-introduction.html#s1-5-2">📡 무선 1.5.2절</a></li>
+  <li>voice에 낮은 delay를 주는 LTE의 방법. <a class="xlink to-radio" href="../radio/ch08-volte.html#s8-2-1">📡 무선 8.2.1절</a></li>
+</ul>
+</div>
+
+<!-- ============================ 14.2 ============================ -->
+<h2 id="s14-2"><span class="num">14.2</span>Utility와 Social Welfare — 만족을 숫자로</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=8">슬라이드 8–11</a></span>
+<p><b>Utility function (슬라이드 8).</b> user는 주어진 quality of service를 만족의 정도, 곧 <b>utility</b>로 옮기는 utility function을 가진다고 가정합니다. utility function은 <b>사적인 정보</b>입니다. user 사이에 utility function을 <b>견줄 수 없습니다</b>. 합리적인 user는 자기 utility를 가장 크게 하는 행동을 합니다. 무엇을 더 좋아하는지를 지켜보면 utility function을 알아낼 수 있습니다.</p>
+<p><b>예 (슬라이드 9).</b> <b>u = S − a t</b>. u는 file transfer에서 얻는 utility, S는 transfer가 한없이 빠를 때의 만족, t는 transfer time, a는 시간에 따라 만족이 줄어드는 rate입니다. transfer time이 늘면 utility가 줄어듭니다. <b>t &gt; S/a이면 user는 오히려 손해</b>입니다(낭비한 시간). utility가 linear하게 줄어든다고 가정한 것입니다. S와 a는 실험으로 정할 수 있습니다.</p>
+<p><b>Social welfare (슬라이드 10).</b> network 관리자가 모든 user의 utility function을 안다고 합시다. utility function들의 어떤 조합(예: 합)이 가장 클 때 <b>social welfare</b>가 가장 큽니다. 한 user의 utility를 올리려면 반드시 다른 user의 utility를 내려야 할 때 그 경제(network)는 <b>efficient</b>합니다. 어떤 user도 다른 user와 자리를 바꾸고 싶어 하지 않으면 <b>envy-free</b>합니다(더 좋은 성능은 값도 더 듭니다). 목표는 efficiency, envy-freeness, 이익을 지키면서 social welfare를 가장 크게 하는 것입니다.</p>
+<p><b>예 (슬라이드 11).</b> switch 하나, user마다 load 0.4. A의 utility는 4 − d, B의 utility는 8 − 2d입니다(d는 delay).</p>
+<table>
+  <tr><th>나누는 법</th><th>A의 delay</th><th>B의 delay</th><th>utility의 합</th></tr>
+  <tr><td>둘에게 같은 delay</td><td>1.25 C</td><td>1.25 C</td><td>12 − 3.75 C</td></tr>
+  <tr><td>B의 delay를 줄임</td><td>2 C</td><td>0.5 C</td><td>12 − 3 C</td></tr>
+</table>
+<p><b>conservation law</b>(0.4 d + 0.4 d = C)에서 나온 값입니다. social welfare가 늘어도 <b>모두가 득을 보는 것은 아닙니다</b>. A는 utility를 잃지만, service에 값을 덜 낼 수도 있습니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — delay를 똑같이 나누는 것이 왜 최선이 아닌가</span>
+<p class="q">Q. 슬라이드 11에서 둘에게 같은 delay를 주는 것이 가장 공평해 보입니다. 그런데 B의 delay를 줄이고 A의 delay를 늘렸더니 utility의 합이 커졌습니다. 왜일까?</p>
+<p>delay는 <b>없앨 수 없고 옮길 수만 있기</b> 때문입니다. 슬라이드 11의 conservation law가 말하는 것이 그것입니다. switch가 일을 쉬지 않는 한, 누군가의 delay를 줄이면 다른 누군가의 delay가 꼭 그만큼(load로 잰 무게만큼) 늘어납니다. 슬라이드의 식 0.4 d<sub>A</sub> + 0.4 d<sub>B</sub> = C가 그 저울입니다. 저울 전체의 무게 C는 바뀌지 않습니다.</p>
+<p>그렇다면 물음은 "누구에게 실을 것인가"입니다. B는 delay 1에 utility 2를 잃고, A는 1을 잃습니다. B가 delay를 <b>두 배 아파합니다</b>. 그러니 같은 양의 delay를 B에게서 덜어 A에게 옮기면, B가 얻는 것이 A가 잃는 것보다 큽니다. 합이 늘어납니다. 똑같이 나누는 것은 "delay가 모두에게 똑같이 아프다"고 가정할 때만 최선입니다. 요구가 다르면 다르게 대하는 것이 전체로는 낫습니다. 14.1절의 물음에 대한 첫 답입니다. 다만 슬라이드의 마지막 줄을 놓치면 안 됩니다. A는 실제로 <b>손해를 봤습니다</b>. 그래서 값이 따라옵니다. B가 더 내고 A가 덜 내야 A도 받아들일 수 있습니다(envy-free). 등급을 나누는 일과 값을 매기는 일이 한 묶음인 까닭입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 260" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">delay를 옮기면 합이 바뀐다 (C = 1일 때)</text>
+<text x="200" y="50" text-anchor="middle" font-weight="700" font-size="12.5" fill="#5f6670">똑같이 나눔</text>
+<text x="60" y="82" font-weight="700" font-size="12" fill="#2f6fb3">A</text>
+<rect x="84" y="70" width="75" height="16" rx="3" fill="#9aa3ad"/>
+<text x="165" y="83" font-size="11" fill="#5f6670">delay 1.25</text>
+<rect x="84" y="92" width="82.5" height="16" rx="3" fill="#2f6fb3"><animate attributeName="width" dur="6s" repeatCount="indefinite" values="0;82.5;82.5" keyTimes="0;0.4;1"/></rect>
+<text x="172.5" y="105" font-weight="700" font-size="11" fill="#2f6fb3">utility 2.75</text>
+<text x="60" y="142" font-weight="700" font-size="12" fill="#c27a12">B</text>
+<rect x="84" y="130" width="75" height="16" rx="3" fill="#9aa3ad"/>
+<text x="165" y="143" font-size="11" fill="#5f6670">delay 1.25</text>
+<rect x="84" y="152" width="165" height="16" rx="3" fill="#c27a12"><animate attributeName="width" dur="6s" repeatCount="indefinite" values="0;165;165" keyTimes="0;0.4;1"/></rect>
+<text x="255" y="165" font-weight="700" font-size="11" fill="#c27a12">utility 5.5</text>
+<text x="200" y="200" text-anchor="middle" font-weight="700" font-size="13" fill="#23272e">합 = 8.25</text>
+<text x="560" y="50" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2e8b57">B를 먼저</text>
+<text x="420" y="82" font-weight="700" font-size="12" fill="#2f6fb3">A</text>
+<rect x="444" y="70" width="120" height="16" rx="3" fill="#9aa3ad"/>
+<text x="570" y="83" font-size="11" fill="#5f6670">delay 2</text>
+<rect x="444" y="92" width="60" height="16" rx="3" fill="#2f6fb3"><animate attributeName="width" dur="6s" repeatCount="indefinite" values="0;60;60" keyTimes="0;0.4;1"/></rect>
+<text x="510" y="105" font-weight="700" font-size="11" fill="#2f6fb3">utility 2</text>
+<text x="420" y="142" font-weight="700" font-size="12" fill="#c27a12">B</text>
+<rect x="444" y="130" width="30" height="16" rx="3" fill="#9aa3ad"/>
+<text x="480" y="143" font-size="11" fill="#5f6670">delay 0.5</text>
+<rect x="444" y="152" width="210" height="16" rx="3" fill="#c27a12"><animate attributeName="width" dur="6s" repeatCount="indefinite" values="0;210;210" keyTimes="0;0.4;1"/></rect>
+<text x="660" y="165" font-weight="700" font-size="11" fill="#c27a12">utility 7</text>
+<text x="560" y="200" text-anchor="middle" font-weight="700" font-size="13" fill="#2e8b57">합 = 9</text>
+<line x1="380" y1="44" x2="380" y2="206" stroke="#5f6670" stroke-width="1" stroke-dasharray="4 4"/>
+<text x="380" y="232" text-anchor="middle" font-size="11.5" fill="#5f6670">A: 4 − d, B: 8 − 2d. B가 delay를 두 배 아파하므로 B의 delay를 덜면 합이 큽니다</text>
+<text x="380" y="250" text-anchor="middle" font-size="11" fill="#5f6670">식은 슬라이드 11의 것이고, C = 1을 넣은 계산은 이 노트의 것입니다</text>
+</svg>
+<figcaption>움직이는 그림: 막대가 자라며 오른쪽의 합(9)이 왼쪽(8.25)보다 큽니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>슬라이드 8은 "user 사이에 utility function을 견줄 수 없다"고 합니다. 그런데 슬라이드 10은 utility의 합을 구합니다. 이 둘은 어떻게 함께 설 수 있을까요? 값(돈)이 어떤 구실을 할까요?</li>
+  <li>u = S − a t에서 a가 아주 큰 user와 아주 작은 user는 각각 어떤 app을 쓰고 있을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: utility function의 성질은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=8">슬라이드 8</a>에, u = S − a t는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=9">슬라이드 9</a>에, social welfare, efficient, envy-free는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=10">슬라이드 10</a>에, 두 나눔의 숫자는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=11">슬라이드 11</a>에 있습니다. "delay는 옮길 수만 있다", "두 배 아파한다"는 설명과 C = 1을 넣은 숫자(8.25, 9)는 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">✈️ 일상 비유 — 누구를 먼저 태울까</span>
+<p>비행기가 한 시간 늦게 뜹니다. 그 한 시간을 <b>누가 기다릴지</b>는 항공사가 정할 수 있습니다(먼저 태우는 순서, 먼저 내리는 순서, 환승 연결). 모두가 똑같이 기다리게 할 수도 있습니다. 그런데 환승 비행기를 놓치게 생긴 손님에게 10분은 하루를 잃는 일이고, 휴가 가는 손님에게 10분은 10분입니다. 급한 손님의 10분을 덜어 휴가 손님에게 얹으면 <b>기내 전체의 불만은 줄어듭니다</b>. 휴가 손님은 조금 손해를 봤습니다. 그래서 그 손님의 표는 쌉니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 150" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="40" y="40" width="300" height="56" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="190" y="64" text-anchor="middle" font-weight="700" font-size="12" fill="#c0392b">환승 손님</text><text x="190" y="81" text-anchor="middle" font-size="12" fill="#23272e">10분이 하루</text>
+<rect x="420" y="40" width="300" height="56" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="570" y="64" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">휴가 손님</text><text x="570" y="81" text-anchor="middle" font-size="12" fill="#23272e">10분은 10분. 표가 쌈</text>
+<rect x="60" y="104" width="120" height="8" rx="4" fill="#c0392b"><animate attributeName="width" dur="6s" repeatCount="indefinite" values="120;40;40" keyTimes="0;0.5;1"/></rect>
+<rect x="440" y="104" width="120" height="8" rx="4" fill="#2e8b57"><animate attributeName="width" dur="6s" repeatCount="indefinite" values="120;200;200" keyTimes="0;0.5;1"/></rect>
+<text x="380" y="136" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">기다림을 옮겼습니다. 없앤 것이 아닙니다</text>
+</svg>
+<figcaption>움직이는 그림: 왼쪽 막대(기다림)가 줄고 오른쪽 막대가 그만큼 늘어납니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — 저마다의 이익과 모두의 이익</span>
+<ul class="lec">
+
+  <li><span class="who">MIT 6.033 13강</span><b>Congestion Control</b> · <a href="https://youtu.be/HxOA8HrVzPg" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=125">교재 7.6.4절 Sidebar 7.8</a><br>utility라는 말을 <b>반대쪽 이야기</b>로 씁니다. Hardin의 "<b>tragedy of the commons</b>"를 옮깁니다. 목동은 묻습니다. "한 마리를 더 넣으면 내게 utility가 얼마인가?" 판 값은 다 내 것이니 거의 +1, 지나친 방목의 해는 모두가 나누니 −1의 한 조각. 그래서 합리적인 목동은 한 마리를 더 넣고, 또 넣습니다. 모든 목동이 그렇게 합니다. network로 옮기면: 저마다 최대 속도로 보내는 것이 이득이면 모두가 그렇게 하고, congestion으로 모두가 손해를 봅니다.</li>
+</ul>
+<p><b>Keshav는 관리자의 눈으로, MIT 교재는 목동의 눈으로 봅니다.</b> Keshav 슬라이드 10은 "관리자가 모든 user의 utility function을 안다면"으로 시작해 합을 가장 크게 하는 나눔을 찾습니다. MIT 교재의 Sidebar는 그 가정이 없을 때를 그립니다. 저마다 자기 utility만 가장 크게 하면(슬라이드 8의 "rational user") 합은 가장 커지기는커녕 무너집니다.</p>
+<p>두 이야기가 만나는 곳이 값입니다. Keshav는 슬라이드 11의 끝에서 "A는 값을 덜 낼 수도 있다"고 하고, 14.12절에서 값으로 행동을 바꿉니다. MIT 교재도 7.6.5절에서 같은 길(pricing, "invisible hand")을 꺼냅니다. 저마다의 이익이 모두의 이익과 <b>같은 쪽을 보도록 규칙을 고치는 것</b>입니다.</p>
+<p>Kurose 강의 슬라이드에는 utility function과 social welfare가 나오지 않습니다. 가까운 것은 14.1절에서 본 "elastic app"입니다.</p>
+<p class="basis"><b>근거</b>: MIT 교재 7.6.4절과 Sidebar 7.8(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=125">교재 p.7–93</a>)을 읽고 적었습니다. Kurose 강의 슬라이드 1–6장에서는 utility, welfare를 찾지 못했습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>누구를 먼저 보낼지 정해 delay를 옮기는 장치. <a class="xlink to-neteng" href="ch09-scheduling.html#s9-4">🧭 9.4절 Priority</a></li>
+  <li>LTE의 QCI 표가 "누가 delay를 얼마나 아파하는가"를 등급으로 적은 것입니다. 등급마다 priority와 견딜 수 있는 delay(PDB), loss(PELR)가 정해져 있습니다. <a class="xlink to-radio" href="../radio/ch01-introduction.html#s1-5-2">📡 무선 1.5.2절</a></li>
+  <li>효율과 공평 사이에서 scheduler가 고르는 문제. <a class="xlink to-radio" href="../radio/ch06-mac.html#s6-4">📡 무선 6.4절 스케줄링</a></li>
+</ul>
+</div>
+
+<!-- ============================ 14.3 ============================ -->
+<h2 id="s14-3"><span class="num">14.3</span>경제 원리와 두 진영 — Small and Smart 대 Big and Dumb</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=12">슬라이드 12–14</a></span>
+<p><b>몇 가지 경제 원리 (슬라이드 12).</b></p>
+<ul>
+  <li><b>heterogeneous QoS를 주는 network 하나</b>가 QoS마다 따로 둔 network 여럿보다 낫습니다. 쓰지 않는 capacity를 다른 쪽이 쓸 수 있습니다.</li>
+  <li>delay에 민감한 traffic의 delay를 낮추면 welfare가 늘었습니다. service menu를 user의 요구에 <b>맞추면</b> welfare를 늘릴 수 있습니다. <b>그러나</b> user가 무엇을 바라는지 알아야 합니다(signaling).</li>
+  <li>흔한 utility function에서는 capacity가 늘 때 welfare가 <b>linear보다 더</b> 늘어납니다. user 하나하나가 겪는 흔들림이 작아집니다. capacity를 늘려 welfare를 늘릴 수 있습니다.</li>
+</ul>
+<p><b>원리의 적용 (슬라이드 13).</b></p>
+<ul>
+  <li>voice와 data를 함께 나르는 선 하나가 따로 둔 선 둘보다 efficient합니다. ADSL, IP Phone.</li>
+  <li>20% 찬 10 Mbps Ethernet에서 20% 찬 100 Mbps Ethernet으로 옮겨도 social welfare는 여전히 나아집니다. 할 수 있을 때마다 capacity를 늘리세요.</li>
+  <li>모든 traffic에 낮은 delay를 주는 것보다 <b>5%의 traffic에 더 낮은 delay</b>를 주는 것이 낫습니다. 낮은 delay의 traffic을 어떻게든 표시하고 떼어 놓아야 합니다.</li>
+</ul>
+<p><b>두 진영 (슬라이드 14).</b> welfare를 늘리는 길은 둘입니다. service를 user의 요구에 <b>맞추거나</b>, capacity를 <b>무턱대고 늘리거나</b>. 어느 쪽이 쌀까요? <b>아무도 확실히 모릅니다!</b> <b>small and smart</b> 대 <b>big and dumb</b>. 더 똑똑한 쪽이 나을 것 같습니다. 아니면 일부 traffic에 낮은 delay를 주려고, 필요하지도 않은 모든 traffic에 낮은 delay를 줘야 하니까요. 하지만 어쩌면 traffic management에 쓸 돈으로 capacity를 늘릴 수 있을지도 모릅니다. 우리는 traffic management가 <b>중요하다고 가정하고</b> 공부합니다!</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 그냥 굵은 선을 깔면 안 되나</span>
+<p class="q">Q. link가 충분히 한가하면 queue가 생기지 않고, 모든 traffic이 낮은 delay를 얻습니다. 등급도 scheduler도 signaling도 필요 없습니다. 슬라이드는 왜 이 길(big and dumb)을 물리치지 못하고 "아무도 모른다"고 할까?</p>
+<p>두 길의 <b>값이 다른 곳에서 나오고, 그 값이 해마다 바뀌기</b> 때문입니다. big and dumb의 값은 쓰이지 않는 capacity입니다. voice에 100 ms를 맞추려고 link를 20%만 채워 쓴다면 나머지 80%는 voice의 짧은 순간을 위해 비워 둔 것입니다. small and smart의 값은 복잡함입니다. traffic을 가르고, 요구를 묻고(signaling), 받을지 정하고(admission), 순서를 바꾸고(scheduling), 감시하고(policing), 값을 다르게 매겨야 합니다. 장비와 사람과 고장이 늡니다.</p>
+<p>어느 쪽이 싼지는 <b>capacity의 값과 복잡함의 값 가운데 무엇이 더 빨리 떨어지는가</b>에 달려 있습니다. 광섬유가 싸지면 big and dumb이 이기고, capacity를 늘릴 수 없는 곳(전파가 한정된 무선 구간, 가입자 집까지의 마지막 선)에서는 small and smart가 이깁니다. 슬라이드 12의 첫 원리가 smart 쪽의 논거이고(한 network에 섞어 나르면 남는 자리를 서로 쓴다), 셋째 원리가 big 쪽의 논거입니다(capacity를 늘리면 welfare가 linear보다 더 는다). 슬라이드는 둘 다 적어 놓고 판정을 미룹니다. 그리고 책은 한쪽을 "가정하고" 나아갑니다. 정직한 태도입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">같은 welfare에 닿는 두 길</text>
+<rect x="40" y="50" width="320" height="150" rx="8" fill="#eef4fb" stroke="#2f6fb3"/>
+<text x="200" y="72" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">small and smart</text>
+<rect x="70" y="92" width="260" height="30" rx="4" fill="#9aa3ad" opacity="0.3"/>
+<rect x="70" y="92" width="200" height="30" rx="4" fill="#2f6fb3" opacity="0.6"/>
+<rect x="70" y="92" width="34" height="30" rx="4" fill="#c0392b"><animate attributeName="x" dur="4s" repeatCount="indefinite" values="70;236;70"/></rect>
+<text x="70" y="142" font-size="11.5" fill="#5f6670">가는 link를 꽉 채워 씀</text>
+<text x="70" y="160" font-weight="700" font-size="11.5" fill="#c0392b">급한 5%(빨강)를 가려 먼저 보냄</text>
+<text x="70" y="184" font-weight="700" font-size="11.5" fill="#2f6fb3">값: 가르고, 묻고, 감시하는 장치</text>
+<rect x="400" y="50" width="320" height="150" rx="8" fill="#fdf5e7" stroke="#c27a12"/>
+<text x="560" y="72" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c27a12">big and dumb</text>
+<rect x="430" y="84" width="260" height="46" rx="4" fill="#9aa3ad" opacity="0.3"/>
+<rect x="430" y="84" width="60" height="46" rx="4" fill="#c27a12" opacity="0.6"/>
+<rect x="430" y="98" width="20" height="18" rx="3" fill="#c0392b"><animate attributeName="x" dur="2.4s" repeatCount="indefinite" values="430;670;430"/></rect>
+<text x="430" y="150" font-size="11.5" fill="#5f6670">굵은 link를 조금만 채워 씀</text>
+<text x="430" y="168" font-weight="700" font-size="11.5" fill="#c0392b">가리지 않아도 모두 빠름</text>
+<text x="430" y="190" font-weight="700" font-size="11.5" fill="#c27a12">값: 비어 있는 capacity</text>
+<text x="380" y="226" text-anchor="middle" font-size="11" fill="#5f6670">어느 쪽이 싼가는 capacity의 값과 복잡함의 값에 달려 있습니다. 그림은 이 노트의 풀이입니다</text>
+</svg>
+<figcaption>움직이는 그림: 왼쪽은 꽉 찬 link에서 빨간 것만 먼저, 오른쪽은 빈 link에서 모두 빠르게 갑니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>"20% 찬 10 Mbps에서 20% 찬 100 Mbps로 옮겨도 welfare가 나아진다"(슬라이드 13)는 왜일까요? 채운 비율이 같은데 무엇이 달라집니까? 슬라이드 12의 "흔들림이 작아진다"와 이어 보세요.</li>
+  <li>무선 구간은 두 진영 가운데 어느 쪽에 설 수밖에 없을까요? 왜 그런가요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 세 원리는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=12">슬라이드 12</a>에, 세 적용은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=13">슬라이드 13</a>에, 두 진영과 "no one is really sure!"는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=14">슬라이드 14</a>에 있습니다. 두 길의 값을 capacity와 복잡함으로 나눈 설명, "값이 해마다 바뀐다", 무선과 가입자 선의 예는 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 복잡함을 내주고 capacity를 아낀다 (또는 그 반대)</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>낮은 delay</b>(일부 traffic에)</div>
+  <div class="spare"><b>남는 것</b>smart: 장비의 계산과 control. big: 돈으로 살 수 있는 capacity</div>
+  <div class="tech"><b>맞바꾼 방법</b>smart: traffic을 등급으로 가르고 급한 것을 먼저 보냅니다. big: 모든 traffic이 기다리지 않을 만큼 link를 키웁니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-2">🧭 6.2절 자원과 제약</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>smart는 <b>복잡함</b>(signaling, admission, scheduling, policing, pricing). big은 <b>놀고 있는 capacity</b></div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>급한 traffic의 delay</span><div class="g"><i style="--from:80%;--to:15%"></i></div></div>
+  <div class="spare"><span>link를 채워 쓰는 비율 (smart)</span><div class="g"><i style="--from:20%;--to:85%"></i></div></div>
+  <div class="paid"><span>장치의 복잡함 (smart)</span><div class="g"><i style="--from:5%;--to:70%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: big and dumb → small and smart. 길이는 예시입니다.</p>
+<p>6.2절이 말한 대로 무엇이 귀한가에 따라 답이 달라집니다. capacity가 귀하면 계산을 써서 아끼고, 계산과 관리가 귀하면 capacity를 써서 덮습니다. 이 장은 14.14절에서 이 물음으로 되돌아옵니다.</p>
+<p class="basis"><b>근거</b>: 두 길과 "어느 쪽이 싼가"는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=14">슬라이드 14</a>에 있습니다. 6.2절의 자원과 제약으로 읽은 것은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">✈️ 일상 비유 — 큰 비행기냐, 좌석 등급이냐</span>
+<p>급한 손님을 꼭 태우는 방법이 둘입니다. 하나는 <b>좌석 등급과 예약</b>입니다. 급한 손님용 자리를 따로 두고, 표를 다르게 팔고, 누가 어느 등급인지 확인합니다. 작은 비행기를 꽉 채워 띄울 수 있지만 예약 시스템과 직원이 필요합니다. 다른 하나는 <b>큰 비행기를 텅텅 비워 띄우기</b>입니다. 자리가 늘 남으니 누구든 오는 대로 탑니다. 등급도 예약도 필요 없습니다. 연료와 비행기 값이 쌀 때는 이쪽이 속 편합니다. 어느 쪽이 싼지는 비행기 값과 직원 값에 달려 있고, 그것은 해마다 바뀝니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 150" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="40" y="36" width="300" height="60" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="190" y="62" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">작은 비행기 + 등급과 예약</text><text x="190" y="79" text-anchor="middle" font-size="12" fill="#23272e">꽉 채움. 시스템이 필요</text>
+<rect x="420" y="36" width="300" height="60" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="570" y="62" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">큰 비행기를 비워서</text><text x="570" y="79" text-anchor="middle" font-size="12" fill="#23272e">아무나 탐. 빈자리가 값</text>
+<rect x="60" y="106" width="20" height="12" rx="2" fill="#c0392b"/>
+<rect x="86" y="106" width="20" height="12" rx="2" fill="#c0392b"/>
+<rect x="112" y="106" width="20" height="12" rx="2" fill="#2f6fb3"/>
+<rect x="138" y="106" width="20" height="12" rx="2" fill="#2f6fb3"/>
+<rect x="164" y="106" width="20" height="12" rx="2" fill="#2f6fb3"/>
+<rect x="190" y="106" width="20" height="12" rx="2" fill="#2f6fb3"/>
+<rect x="216" y="106" width="20" height="12" rx="2" fill="#2f6fb3"/>
+<rect x="242" y="106" width="20" height="12" rx="2" fill="#2f6fb3"/>
+<rect x="268" y="106" width="20" height="12" rx="2" fill="#2f6fb3"/>
+<rect x="294" y="106" width="20" height="12" rx="2" fill="#2f6fb3"/>
+<rect x="440" y="106" width="20" height="12" rx="2" fill="#c27a12" opacity="1"><animate attributeName="opacity" dur="2s" repeatCount="indefinite" values="1;0.5;1"/></rect>
+<rect x="466" y="106" width="20" height="12" rx="2" fill="#c27a12" opacity="1"><animate attributeName="opacity" dur="3s" repeatCount="indefinite" values="1;0.5;1"/></rect>
+<rect x="492" y="106" width="20" height="12" rx="2" fill="#c27a12" opacity="1"><animate attributeName="opacity" dur="4s" repeatCount="indefinite" values="1;0.5;1"/></rect>
+<rect x="518" y="106" width="20" height="12" rx="2" fill="#9aa3ad" opacity="0.35"></rect>
+<rect x="544" y="106" width="20" height="12" rx="2" fill="#9aa3ad" opacity="0.35"></rect>
+<rect x="570" y="106" width="20" height="12" rx="2" fill="#9aa3ad" opacity="0.35"></rect>
+<rect x="596" y="106" width="20" height="12" rx="2" fill="#9aa3ad" opacity="0.35"></rect>
+<rect x="622" y="106" width="20" height="12" rx="2" fill="#9aa3ad" opacity="0.35"></rect>
+<rect x="648" y="106" width="20" height="12" rx="2" fill="#9aa3ad" opacity="0.35"></rect>
+<rect x="674" y="106" width="20" height="12" rx="2" fill="#9aa3ad" opacity="0.35"></rect>
+<text x="380" y="140" text-anchor="middle" font-size="11.5" fill="#5f6670">왼쪽: 빨강 두 자리가 급한 손님 몫. 오른쪽: 옅은 칸이 빈자리</text>
+</svg>
+<figcaption>움직이는 그림: 오른쪽 비행기는 대부분 비어 있습니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — best effort의 성공을 어떻게 볼 것인가</span>
+<ul class="lec">
+  <li><span class="who">Kurose 4.1</span><b>Network Layer Overview</b> · <a href="https://youtu.be/olbr3WZwrdU" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/4/" target="_blank" rel="noopener">슬라이드</a><br>network service model의 표를 보인 뒤 "<b>best-effort service에 대한 돌아봄</b>"을 적습니다. ① mechanism이 단순해서 Internet이 널리 깔릴 수 있었다. ② bandwidth를 <b>충분히 provisioning</b>하면 real-time app(interactive voice, video)의 성능이 "대부분의 시간에 충분히 좋다". ③ 복제된 application 계층의 분산 service(datacenter, CDN)가 client 가까이에서 service한다. ④ "elastic" service의 congestion control이 돕는다. 결론: "<b>best-effort service model의 성공에 토를 달기는 어렵다.</b>"</li>
+  <li><span class="who">MIT 6.033 13강</span><b>Congestion Control</b> · <a href="https://youtu.be/HxOA8HrVzPg" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=126">교재 7.6.5절</a><br>big and dumb의 이름이 여기서는 <b>overprovisioning</b>입니다. 가장 바쁜 때의 load의 125%(또는 150%, 200%)로 link를 둡니다. backbone provider가 대개 이렇게 한다고 적고, 한계도 적습니다. 드문 사건(지진, 허리케인)이 통계적 독립을 깨뜨리고, 한 link를 넉넉히 하면 congestion이 다른 link로 옮겨 가고, <b>망의 가장자리</b>에서는 통계적 평균이 통하지 않고, 용량을 늘리면 수요가 따라 늡니다(Los Angeles의 freeway).</li>
+</ul>
+<p><b>20여 년 뒤의 중간 점수.</b> Keshav의 슬라이드(1997년)는 "아무도 모른다"고 했습니다. Kurose의 강의(2020년)는 big and dumb 쪽의 손을 들어 줍니다. 넉넉한 provisioning과 CDN으로 best effort가 "충분히 좋았다"고. 슬라이드 14의 마지막 줄("어쩌면 그 돈으로 capacity를 늘릴 수 있을지도")이 실제로 일어난 일이 된 셈입니다.</p>
+<p>하지만 MIT 교재의 단서가 Keshav 쪽의 자리를 남깁니다. overprovisioning은 <b>backbone에서</b> 통하고 가장자리에서는 통하지 않습니다. Kurose도 "대부분의 시간에"라고 적습니다. capacity를 마음대로 늘릴 수 없는 곳에서는 여전히 smart가 필요합니다. LTE의 무선 구간이 그런 곳입니다(아래 LTE 블록).</p>
+<p class="basis"><b>근거</b>: Kurose는 강의 슬라이드 4.1의 "Network-layer service model", "Reflections on best-effort service"를, MIT는 교재 7.6.5절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=126">교재 p.7–94</a>, 97)을 읽고 적었습니다. "손을 들어 준다", "중간 점수"는 이 노트의 풀이입니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>LTE의 무선 구간은 small and smart의 자리입니다. 전파는 늘릴 수 없으니 bearer를 가르고(QCI), eNB가 1 ms마다 누구에게 줄지 정합니다. <a class="xlink to-radio" href="../radio/ch01-introduction.html#s1-5-2">📡 무선 1.5.2절</a> · <a class="xlink to-radio" href="../radio/ch06-mac.html#s6-4">📡 6.4절 스케줄링</a></li>
+  <li>섞어 나르면 남는 자리를 서로 쓴다(첫 원리). <a class="xlink to-neteng" href="ch06-system-design.html#s6-4">🧭 6.4절 Statistical Multiplexing</a></li>
+  <li>무엇이 귀한가에 따라 답이 달라진다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-2">🧭 6.2절 자원과 제약</a></li>
+</ul>
+</div>
+
+<!-- ============================ 14.4 ============================ -->
+<h2 id="s14-4"><span class="num">14.4</span>Traffic Model — user는 어떻게 행동하나</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=15">슬라이드 15–18</a></span>
+<p><b>Traffic model (슬라이드 15).</b> service를 맞추려면 user나 user의 무리가 어떻게 행동하는지 얼마간 알아야 합니다. 그것이 traffic model입니다(예: user가 modem을 얼마나 오래 쓰나, file transfer의 평균 크기). model은 network의 쓰임에 따라 <b>바뀝니다</b>. 앞날은 짐작할 수 있을 뿐입니다. model은 두 가지입니다. <b>measurement</b>와 <b>educated guess</b>.</p>
+<p><b>Telephone traffic model (슬라이드 16).</b></p>
+<table>
+  <tr><th>물음</th><th>model</th></tr>
+  <tr><td>call이 어떻게 걸리나</td><td>call 사이의 시간이 <b>exponential distribution</b>에서 나옵니다. 그래서 call arrival process는 <b>Poisson</b>입니다. <b>memoryless</b>: 지난 call에서 얼마가 지났는지가 다음 call까지의 시간에 대해 아무것도 말해 주지 않습니다.</td></tr>
+  <tr><td>call이 얼마나 길게 이어지나</td><td>보통 exponential로 model합니다. 그러나 measurement는 <b>heavy tailed</b>임을 보입니다. 꽤 많은 call이 아주 오래 이어진다는 뜻입니다.</td></tr>
+</table>
+<p><b>Internet traffic modeling (슬라이드 17).</b> app 몇 개가 traffic의 대부분을 차지합니다(WWW, FTP, telnet). 흔한 방법은 app을 model하는 것입니다(destination의 분포는 무시). app을 부르는 사이의 시간, connection의 길이, 보낸 byte 수, packet interarrival의 분포. model에 대한 합의는 거의 없습니다.</p>
+<p><b>두 가지 특징 (슬라이드 18).</b></p>
+<ul>
+  <li>LAN connection은 WAN connection과 다릅니다. bandwidth가 높고(call마다 byte가 더 많음) holding time이 깁니다.</li>
+  <li>여러 parameter가 <b>heavy-tailed</b>입니다(call의 byte 수, call의 길이). <b>call 몇 개가 traffic의 대부분</b>을 차지한다는 뜻입니다. 이 call들을 잘 다뤄야 합니다. 또 call이 많이 모인 aggregate조차 <b>매끄럽지 않다</b>는 뜻입니다. 긴 burst가 있을 수 있습니다.</li>
+</ul>
+<p>빠르게 바뀌는 traffic mix를 따라 새 model이 늘 나옵니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — heavy tail이 왜 그렇게 큰일인가</span>
+<p class="q">Q. call의 길이가 exponential이든 heavy-tailed든, 평균이 같다면 network가 준비할 것은 같지 않을까? 슬라이드는 왜 이 차이를 "중요한 특징"으로 꼽을까?</p>
+<p>"많이 모으면 매끄러워진다"는 믿음이 <b>heavy tail에서는 깨지기</b> 때문입니다. network 설계는 이 믿음에 크게 기댑니다. source 하나는 들쭉날쭉해도 천 개를 모으면 합은 평균 근처에서 조금만 흔들릴 것이고, 그러니 평균보다 조금만 넉넉하게 준비하면 된다(6.4절의 statistical multiplexing). exponential처럼 꼬리가 빨리 사라지는 분포에서는 이것이 맞습니다. 아주 큰 값이 거의 나오지 않으므로, 어느 하나가 합을 흔들지 못합니다.</p>
+<p>heavy tail에서는 <b>아주 큰 것이 드물지 않게</b> 나옵니다. 그리고 그 하나가 나머지 수백 개를 합친 것만큼 큽니다. 슬라이드의 말로 "call 몇 개가 traffic의 대부분"입니다. 그러면 천 개를 모아도 합은 그 몇 개에 끌려다닙니다. 큰 것 하나가 시작되면 긴 burst가 생기고, 끝날 때까지 이어집니다. 평균을 보고 준비한 link는 그동안 넘칩니다. 슬라이드 18의 두 결론이 여기에서 나옵니다. 그 몇 개를 <b>따로 잘 다뤄야</b> 하고, aggregate가 매끄러울 것이라고 <b>믿어서는 안 됩니다</b>. 14.11절의 statistical admission control이 "source들이 서로 무관하다"는 가정에 기대는데, 그 가정이 어디에서 흔들리는지가 이 절입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 270" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">100개를 모았을 때의 합</text>
+<line x1="70" y1="110" x2="720" y2="110" stroke="#5f6670" stroke-width="1.5"/>
+<text x="20" y="56" font-weight="700" font-size="12" fill="#2e8b57">꼬리가 짧음</text>
+<polyline points="70,84 110,80 150,86 190,82 230,85 270,81 310,84 350,80 390,86 430,82 470,84 510,81 550,85 590,82 630,84 670,81 710,84" fill="none" stroke="#2e8b57" stroke-width="2.5" stroke-dasharray="800" stroke-dashoffset="800"><animate attributeName="stroke-dashoffset" dur="8s" repeatCount="indefinite" values="800;0;0" keyTimes="0;0.7;1"/></polyline>
+<line x1="70" y1="70" x2="720" y2="70" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="600" y="62" font-weight="700" font-size="11" fill="#c0392b">평균 + 조금 = capacity</text>
+<text x="400" y="104" font-weight="700" font-size="11.5" fill="#2e8b57">합이 매끄럽다</text>
+<line x1="70" y1="220" x2="720" y2="220" stroke="#5f6670" stroke-width="1.5"/>
+<text x="20" y="150" font-weight="700" font-size="12" fill="#c27a12">heavy tail</text>
+<polyline points="70,200 110,198 150,202 190,199 230,150 270,148 310,146 350,150 390,198 430,200 470,202 510,160 550,128 590,130 630,132 670,199 710,201" fill="none" stroke="#c27a12" stroke-width="2.5" stroke-dasharray="1000" stroke-dashoffset="1000"><animate attributeName="stroke-dashoffset" dur="8s" repeatCount="indefinite" values="1000;0;0" keyTimes="0;0.7;1"/></polyline>
+<line x1="70" y1="178" x2="720" y2="178" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="240" y="140" font-weight="700" font-size="11" fill="#c27a12">큰 call 하나</text>
+<text x="560" y="120" font-weight="700" font-size="11" fill="#c27a12">또 하나</text>
+<g><animate attributeName="opacity" dur="2s" repeatCount="indefinite" values="0.2;1;0.2"/><text x="400" y="168" font-weight="700" font-size="11.5" fill="#c0392b">넘침</text></g>
+<text x="395" y="248" text-anchor="middle" font-size="11" fill="#5f6670">위: 어느 하나도 합을 흔들지 못합니다. 아래: 몇 개가 합을 끌고 다닙니다. 곡선은 이 노트의 예입니다</text>
+</svg>
+<figcaption>움직이는 그림: 위의 선은 잔잔하고, 아래의 선은 큰 call이 있는 동안 capacity를 넘습니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>"memoryless"는 무슨 뜻일까요? 5분 동안 전화가 한 통도 안 왔다면 다음 1분 안에 올 확률은 높아질까요? Poisson에서는요?</li>
+  <li>model은 measurement나 educated guess라고 합니다. 새로운 app(1997년의 WWW)이 traffic mix를 바꾸면 어제 잰 model은 무엇을 놓치게 될까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: traffic model의 뜻과 두 종류는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=15">슬라이드 15</a>에, telephone의 두 model은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=16">슬라이드 16</a>에, Internet의 app별 model은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=17">슬라이드 17</a>에, 두 특징과 heavy tail의 뜻은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=18">슬라이드 18</a>에 있습니다. "많이 모으면 매끄러워진다는 믿음이 깨진다"는 설명과 그림은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">✈️ 일상 비유 — 승객 수를 어림하기</span>
+<p>항공사는 내년에 몇 명이 탈지 알아야 비행기를 준비합니다. 손님 대부분은 <b>가방 하나</b>를 들고 옵니다. 가끔 가방 다섯 개인 손님이 있지만, 300명을 모으면 짐의 무게는 해마다 거의 같습니다. 그런데 어느 날 <b>이삿짐 2톤</b>을 부치는 손님이 옵니다. 이런 손님은 드물지만 "거의 없다"고 할 만큼 드물지는 않고, 한 명이 다른 300명의 짐을 합친 것보다 무겁습니다. 이 손님이 있는 날과 없는 날은 전혀 다른 날입니다. 평균 무게로 화물칸을 잡은 항공사는 그날 짐을 다 싣지 못합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 150" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="50" y="92" width="18" height="18" rx="3" fill="#2f6fb3"/>
+<rect x="76" y="88" width="18" height="22" rx="3" fill="#2f6fb3"/>
+<rect x="102" y="84" width="18" height="26" rx="3" fill="#2f6fb3"/>
+<rect x="128" y="92" width="18" height="18" rx="3" fill="#2f6fb3"/>
+<rect x="154" y="88" width="18" height="22" rx="3" fill="#2f6fb3"/>
+<rect x="180" y="84" width="18" height="26" rx="3" fill="#2f6fb3"/>
+<rect x="206" y="92" width="18" height="18" rx="3" fill="#2f6fb3"/>
+<rect x="232" y="88" width="18" height="22" rx="3" fill="#2f6fb3"/>
+<rect x="258" y="84" width="18" height="26" rx="3" fill="#2f6fb3"/>
+<rect x="284" y="92" width="18" height="18" rx="3" fill="#2f6fb3"/>
+<rect x="310" y="88" width="18" height="22" rx="3" fill="#2f6fb3"/>
+<rect x="336" y="84" width="18" height="26" rx="3" fill="#2f6fb3"/>
+<rect x="362" y="92" width="18" height="18" rx="3" fill="#2f6fb3"/>
+<rect x="388" y="88" width="18" height="22" rx="3" fill="#2f6fb3"/>
+<rect x="414" y="84" width="18" height="26" rx="3" fill="#2f6fb3"/>
+<rect x="440" y="92" width="18" height="18" rx="3" fill="#2f6fb3"/>
+<rect x="500" y="30" width="110" height="84" rx="6" fill="#c27a12"><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.4;0.45;0.9;1"/></rect>
+<g><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.4;0.45;0.9;1"/><text x="555" y="78" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">이삿짐 2톤</text></g>
+<text x="250" y="134" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">가방들: 모으면 늘 비슷</text>
+<text x="555" y="134" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c27a12">하나가 전체를 바꿈</text>
+</svg>
+<figcaption>움직이는 그림: 큰 짐 하나가 나타났다 사라집니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — queueing 이론은 쓸모가 있는가</span>
+<ul class="lec">
+  <li><span class="who">Kurose 1.4</span><b>Performance</b> · <a href="https://youtu.be/hm1y4LsphQQ" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/1/" target="_blank" rel="noopener">슬라이드</a><br>arrival의 model을 delay에 잇습니다. a는 평균 packet arrival rate, L은 packet 길이, R은 link의 rate. <b>traffic intensity = La/R</b>. 0에 가까우면 평균 queueing delay가 작고, 1에 다가가면 커지고, 1을 넘으면 들어오는 "일"이 처리할 수 있는 것보다 많아 평균 delay가 무한대입니다.</li>
+  <li><span class="who">MIT 6.033 9강</span><b>Introduction to Networks</b> · <a href="https://youtu.be/uKYAcK2JXo0" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=43">교재 7.1.2절</a><br>Keshav의 telephone model과 같은 가정에서 출발합니다. packet이 random하고 <b>memoryless</b>한 process로 닿으면(Poisson) 평균 queueing delay는 1/(1 − ρ)입니다. ρ가 100%에 다가가면 delay가 가파르게 오릅니다. 그리고 곧 단서를 답니다. packet이 memoryless하게 오지 않으면(예: <b>긴 convoy</b>로 오면) 이 model은 더는 맞지 않습니다. 이어 한 줄로 잘라 말합니다. queueing 이론이 network의 행동을 예측하는 데 쓸모 있는 것처럼 말했지만 "<b>그렇지 않다</b>". 실제 network는 queue의 크기를 묶고 arrival을 조절해서 delay를 묶습니다.</li>
+</ul>
+<p><b>세 자료가 같은 model을 다르게 믿습니다.</b> Kurose는 traffic intensity로 "1에 다가가면 delay가 커진다"는 직관을 주는 데 씁니다. Keshav는 telephone에서는 Poisson이 맞지만 holding time은 재 보니 heavy-tailed였고 Internet에서는 합의가 거의 없다고 적습니다. MIT 교재가 가장 멀리 갑니다. model이 깨지는 까닭(convoy)을 들고, 그래서 실제 network는 model로 예측하는 대신 <b>arrival을 조절한다</b>고 합니다. 13장의 flow control과 이 장의 admission control이 그 조절입니다.</p>
+<p>MIT 교재의 "long convoy"와 Keshav의 "long burst"는 같은 것을 가리킵니다. model이 가정하는 독립이 실제 traffic에는 없다는 것. Keshav의 "model은 measurement이거나 educated guess"라는 말이 겸손하게 들리는 까닭입니다.</p>
+<p class="basis"><b>근거</b>: Kurose는 강의 슬라이드 1.4의 "Packet queueing delay (revisited)"를, MIT는 교재 7.1.2절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=43">교재 p.7–11</a>–12)을 읽고 적었습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>나눠 쓰기가 기대는 가정(source들이 한꺼번에 몰리지 않는다). <a class="xlink to-neteng" href="ch06-system-design.html#s6-4">🧭 6.4절 Statistical Multiplexing</a></li>
+  <li>도착을 Poisson으로 가정하고 계산하는 예(ALOHA의 .18). <a class="xlink to-neteng" href="ch07-multiple-access.html#s7-13">🧭 7.13절</a></li>
+  <li>LTE에서 단말이 얼마를 보낼지 eNB가 model로 짐작하지 않고 직접 묻는 까닭. <a class="xlink to-radio" href="../radio/ch06-mac.html#s6-5">📡 무선 6.5절 BSR · SR · PHR</a></li>
+</ul>
+</div>
+
+<!-- ============================ 14.5 ============================ -->
+<h2 id="s14-5"><span class="num">14.5</span>Traffic Class — Guaranteed Service와 Best Effort</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=20">슬라이드 20–22</a></span>
+<p><b>Traffic class (슬라이드 20).</b> network는 내놓는 service를 source의 요구에 맞춰야 합니다(utility function에 대응). 예: telnet은 낮은 bandwidth와 낮은 delay를 요구합니다. delay가 줄면 utility가 늡니다. network는 low-delay service를 내놓아야 합니다. 달리 말해 telnet은 low-delay <b>traffic class</b>에 속합니다. traffic class는 <b>user의 요구와 network가 내놓는 service를 둘 다</b> 아우릅니다.</p>
+<p><b>기본 나눔 (슬라이드 21).</b> <b>guaranteed service</b>와 <b>best effort</b>. 예약하고 타는 것과 standby로 타는 것 같습니다.</p>
+<table>
+  <tr><th></th><th>guaranteed service (GS)</th><th>best effort (BE)</th></tr>
+  <tr><td>utility</td><td>app이 <b>최소 수준</b>의 service quality(bandwidth, delay, loss)를 얻지 못하면 <b>0</b></td><td>"send and pray"</td></tr>
+  <tr><td>flow control</td><td>admission control이 딸린 <b>open-loop</b></td><td><b>closed-loop</b></td></tr>
+  <tr><td>예</td><td>telephony, remote sensing, interactive multiplayer game</td><td>email, net news</td></tr>
+</table>
+<p><b>GS 대 BE, 이어서 (슬라이드 22).</b></p>
+<table>
+  <tr><th></th><th>GS</th><th>BE</th></tr>
+  <tr><td><b>degree of synchrony</b><br>peer endpoint가 서로 주고받는 time scale</td><td>보통 synchronous, interactive. round trip time의 time scale로 주고받음(전화 통화, telnet)</td><td>보통 asynchronous, non-interactive. 더 긴 time scale(email)</td></tr>
+  <tr><td><b>시간과 delay에 대한 민감함</b></td><td>real-time. 성능이 wall clock에 달려 있음</td><td>보통 real time에 무심함. overload 때 저절로 물러남</td></tr>
+</table>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 왜 하필 둘로 나누나</span>
+<p class="q">Q. app의 요구는 가지각색입니다. 그런데 슬라이드는 "기본 나눔"으로 딱 둘, guaranteed와 best effort를 듭니다. 이 선은 무엇을 기준으로 그은 것일까?</p>
+<p>utility function의 <b>모양</b>이 둘로 갈리기 때문입니다. 한쪽은 <b>문턱</b>이 있습니다. 전화는 8 kbps를 100 ms 안에 받으면 쓸 만하고, 그 아래로는 못 씁니다. 7 kbps를 받는 전화는 8 kbps의 87%만큼 좋은 것이 아니라 쓸모가 없습니다. 슬라이드의 말로 "최소 수준을 얻지 못하면 utility는 0"입니다. 다른 쪽은 문턱이 없습니다. email은 느리면 조금 덜 좋을 뿐입니다. 절반의 bandwidth를 받으면 두 배 걸리고, 그래도 닿습니다.</p>
+<p>이 모양의 차이가 network가 할 일을 정합니다. 문턱이 있는 app에게는 <b>약속</b>이 필요합니다. "받거나 못 받거나"이므로, 받을 수 없으면 차라리 처음에 거절하는 것이 낫습니다. 그래서 open loop과 admission control입니다(13.2절). 붐빌 때 조금씩 덜 주는 것은 모두를 문턱 아래로 떨어뜨려 모두를 쓸모없게 만듭니다. 문턱이 없는 app에게는 약속이 필요 없습니다. 붐비면 모두가 조금씩 물러나면 됩니다. closed loop입니다. 슬라이드 22의 두 기준(synchrony, 시간에 대한 민감함)은 같은 것을 다른 쪽에서 본 것입니다. 사람이 RTT의 time scale로 주고받는 app은 기다릴 수 없고, 그래서 문턱이 생깁니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">utility function의 두 모양</text>
+<line x1="60" y1="190" x2="350" y2="190" stroke="#5f6670" stroke-width="1.5"/>
+<line x1="60" y1="190" x2="60" y2="50" stroke="#5f6670" stroke-width="1.5"/>
+<text x="66" y="58" font-size="11" fill="#5f6670">utility</text>
+<text x="260" y="208" font-size="11" fill="#5f6670">받은 bandwidth</text>
+<text x="205" y="40" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c0392b">guaranteed service</text>
+<line x1="420" y1="190" x2="710" y2="190" stroke="#5f6670" stroke-width="1.5"/>
+<line x1="420" y1="190" x2="420" y2="50" stroke="#5f6670" stroke-width="1.5"/>
+<text x="426" y="58" font-size="11" fill="#5f6670">utility</text>
+<text x="620" y="208" font-size="11" fill="#5f6670">받은 bandwidth</text>
+<text x="565" y="40" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2e8b57">best effort</text>
+<polyline points="60,190 180,190 180,80 350,74" fill="none" stroke="#c0392b" stroke-width="3" stroke-dasharray="500" stroke-dashoffset="500"><animate attributeName="stroke-dashoffset" dur="6s" repeatCount="indefinite" values="500;0;0" keyTimes="0;0.6;1"/></polyline>
+<line x1="180" y1="190" x2="180" y2="200" stroke="#c0392b" stroke-width="2"/>
+<text x="180" y="214" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">문턱</text>
+<text x="76" y="180" font-size="11" fill="#c0392b">쓸모없음 (0)</text>
+<text x="200" y="100" font-size="11" fill="#c0392b">쓸 만함</text>
+<path d="M 420 190 Q 480 100 710 76" fill="none" stroke="#2e8b57" stroke-width="3" stroke-dasharray="500" stroke-dashoffset="500"><animate attributeName="stroke-dashoffset" dur="6s" repeatCount="indefinite" values="500;0;0" keyTimes="0;0.6;1"/></path>
+<text x="520" y="140" font-size="11" fill="#2e8b57">덜 받으면 조금 덜 좋음</text>
+<text x="380" y="238" text-anchor="middle" font-size="11" fill="#5f6670">왼쪽은 약속(admission)이 필요하고, 오른쪽은 나눠 쓰면 됩니다. 곡선의 모양은 이 노트의 풀이입니다</text>
+</svg>
+<figcaption>움직이는 그림: 왼쪽은 문턱에서 껑충 뛰고, 오른쪽은 완만하게 오릅니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>"BE app은 overload 때 저절로 물러난다"(슬라이드 22)는 13장의 무엇을 가리킵니까? GS app이 물러나지 못하는 까닭은 무엇일까요?</li>
+  <li>streaming video는 어느 쪽일까요? 몇 초를 buffer에 담아 둘 수 있다면 문턱은 어디로 옮겨 갈까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: traffic class의 뜻은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=20">슬라이드 20</a>에, 기본 나눔과 "utility is zero unless..."는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=21">슬라이드 21</a>에, 두 기준은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=22">슬라이드 22</a>에 있습니다. utility function의 모양(문턱)으로 푼 설명과 그림은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 빈자리를 내주고 문턱을 지킨다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>문턱 위의 quality</b>. GS app은 최소 수준 아래에서 utility가 0입니다</div>
+  <div class="spare"><b>남는 것</b>bandwidth(reserve할 만큼), call setup의 시간</div>
+  <div class="tech"><b>맞바꾼 방법</b>admission control로 받을 수 있는 만큼만 받고, 받은 call에는 자원을 reserve합니다. 못 받는 call은 처음에 거절합니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-4">🧭 6.4절 Statistical Multiplexing</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>reserve해 두고 <b>쓰이지 않는 자리</b>, 거절당하는 call, signaling</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>문턱 아래로 떨어질 위험</span><div class="g"><i style="--from:75%;--to:5%"></i></div></div>
+  <div class="spare"><span>나눠 쓸 수 있는 자리</span><div class="g"><i style="--from:80%;--to:35%"></i></div></div>
+  <div class="paid"><span>거절되는 call</span><div class="g"><i style="--from:0%;--to:20%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 모두 best effort → 일부를 guaranteed service로. 길이는 예시입니다.</p>
+<p>붐빌 때 "모두 조금씩 덜"과 "몇은 거절, 나머지는 온전히" 가운데 고르는 일입니다. 문턱이 있는 app에는 뒤쪽이 낫습니다. 13.2절의 open loop 맞바꿈과 같습니다.</p>
+<p class="basis"><b>근거</b>: GS의 utility와 admission control이 딸린 open loop는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=21">슬라이드 21</a>에 있습니다. "모두 조금씩 덜"과의 견줌은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">✈️ 일상 비유 — 예약석과 standby</span>
+<p>슬라이드 21의 비유 그대로입니다. <b>예약한 손님</b>은 자리를 약속받았습니다. 내일 아침 회의에 꼭 가야 하는 사람은 "탈 수도 있고 못 탈 수도 있는" 표로는 쓸모가 없습니다. 탈 수 없다면 예약할 때 "만석입니다"를 듣는 편이 낫습니다. 다른 길을 찾을 수 있으니까요. <b>standby 손님</b>은 자리가 남으면 탑니다. 남지 않으면 다음 비행기를 기다립니다. 급하지 않으니 괜찮고, 대신 표가 쌉니다. 항공사는 예약석이 비면 standby 손님을 태워 자리를 채웁니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 150" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="40" y="36" width="300" height="60" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="190" y="62" text-anchor="middle" font-weight="700" font-size="12" fill="#c0392b">예약 (guaranteed service)</text><text x="190" y="79" text-anchor="middle" font-size="12" fill="#23272e">자리 약속. 못 주면 처음에 거절</text>
+<rect x="420" y="36" width="300" height="60" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="570" y="62" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">standby (best effort)</text><text x="570" y="79" text-anchor="middle" font-size="12" fill="#23272e">남으면 탐. 없으면 기다림</text>
+<rect x="250" y="108" width="26" height="14" rx="3" fill="#c0392b"></rect>
+<rect x="284" y="108" width="26" height="14" rx="3" fill="#c0392b"></rect>
+<rect x="318" y="108" width="26" height="14" rx="3" fill="#c0392b"></rect>
+<rect x="352" y="108" width="26" height="14" rx="3" fill="#c0392b"></rect>
+<rect x="386" y="108" width="26" height="14" rx="3" fill="#c0392b"></rect>
+<rect x="420" y="108" width="26" height="14" rx="3" fill="#2e8b57"><animate attributeName="opacity" dur="3.5s" repeatCount="indefinite" values="0.2;1;0.2"/></rect>
+<rect x="454" y="108" width="26" height="14" rx="3" fill="#2e8b57"><animate attributeName="opacity" dur="3.8s" repeatCount="indefinite" values="0.2;1;0.2"/></rect>
+<rect x="488" y="108" width="26" height="14" rx="3" fill="#2e8b57"><animate attributeName="opacity" dur="4.1s" repeatCount="indefinite" values="0.2;1;0.2"/></rect>
+<text x="380" y="142" text-anchor="middle" font-size="11.5" fill="#5f6670">빨강 = 예약석, 초록 = 남는 자리에 탄 standby</text>
+</svg>
+<figcaption>움직이는 그림: 초록 자리는 채워졌다 비워졌다 합니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — network가 내놓는 service의 표</span>
+<ul class="lec">
+  <li><span class="who">Kurose 4.1</span><b>Network Layer Overview</b> · <a href="https://youtu.be/olbr3WZwrdU" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/4/" target="_blank" rel="noopener">슬라이드</a><br>Keshav의 두 class를 <b>network architecture별 표</b>로 보입니다. 행은 Internet best effort, ATM Constant Bit Rate, ATM Available Bit Rate, Internet Intserv Guaranteed(RFC 1633), Internet Diffserv(RFC 2475). 열은 bandwidth, loss, order, timing의 보장. best effort는 넷 다 "없음", ATM CBR은 constant rate에 넷 다 "있음", ATM ABR은 guaranteed minimum에 timing은 없음. Internet의 best effort가 보장하지 <b>않는</b> 것: 목적지에 닿는 것, 시각과 순서, end-end flow가 쓸 bandwidth.</li>
+  <li><span class="who">Kurose 2.1</span><b>Principles of Network Applications</b> · <a href="https://youtu.be/abeupgK5z48" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/2/" target="_blank" rel="noopener">슬라이드</a><br>app 쪽의 같은 나눔입니다. 최소 throughput이 있어야 "effective"한 app과, 얻는 만큼 쓰는 <b>elastic</b> app.</li>
+
+</ul>
+<p><b>Keshav의 GS와 BE가 Kurose의 표에서는 양 끝입니다.</b> ATM CBR과 Intserv Guaranteed가 guaranteed service, Internet best effort가 best effort이고, 그 사이에 ATM ABR(최소만 보장)과 Diffserv("possible")가 있습니다. 다음 절의 subclass가 이 사이를 채웁니다.</p>
+<p>Keshav가 더하는 것은 <b>왜 둘로 갈리는가</b>입니다(utility가 0이 되는 문턱, synchrony). Kurose가 더하는 것은 표 아래의 물음표입니다. "Quality of Service (QoS) Guarantees ?" 그리고 14.3절에서 본 대로, Internet은 표의 맨 윗줄(best effort)로 성공했다고 답합니다. MIT 6.033 교재 7장은 service class를 이렇게 나누지 않습니다.</p>
+<p class="basis"><b>근거</b>: Kurose 강의 슬라이드 4.1의 "Network service model", "Network-layer service model" 두 장과 2.1의 "What transport service does an app need?"를 읽고 적었습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>LTE의 bearer가 같은 선으로 갈립니다. GBR bearer(속도를 약속받음)와 Non-GBR bearer. QCI 표의 Type 칸이 그것입니다. <a class="xlink to-radio" href="../radio/ch01-introduction.html#s1-5-2">📡 무선 1.5.2절</a></li>
+  <li>음성(QCI 1)이 GBR인 까닭. <a class="xlink to-radio" href="../radio/ch08-volte.html#s8-2-1">📡 무선 8.2.1절</a></li>
+  <li>두 class를 위한 scheduling. <a class="xlink to-neteng" href="ch09-scheduling.html#s9-6">🧭 9.6절 (best effort)</a> · <a class="xlink to-neteng" href="ch09-scheduling.html#s9-9">🧭 9.9절 (guaranteed)</a></li>
+  <li>open loop과 closed loop. <a class="xlink to-neteng" href="ch13-flow-control.html#s13-2">🧭 13.2절</a></li>
+</ul>
+</div>
+
+<!-- ============================ 14.6 ============================ -->
+<h2 id="s14-6"><span class="num">14.6</span>Subclass — ATM Forum과 IETF의 나눔</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=23">슬라이드 23–28</a></span>
+<p><b>Roadmap (슬라이드 23).</b> 두 단체가 GS와 BE를 다시 나눕니다. ATM Forum은 <b>bandwidth에 대한 민감함</b>을, IETF는 <b>delay에 대한 민감함</b>을 기준으로 삼습니다.</p>
+<table>
+  <tr><th></th><th>ATM Forum</th><th>IETF</th></tr>
+  <tr><td>GS</td><td>CBR, VBR</td><td>intolerant, tolerant</td></tr>
+  <tr><td>BE</td><td>ABR, UBR</td><td>interactive burst, interactive bulk, asynchronous bulk</td></tr>
+</table>
+<p><b>ATM Forum의 GS (슬라이드 24).</b></p>
+<table>
+  <tr><th>subclass</th><th>traffic</th><th>예</th></tr>
+  <tr><td><b>Constant Bit Rate (CBR)</b></td><td>일정하고 cell 단위로 매끄러움. mean rate와 peak rate가 같음</td><td>고르게 sample하고 압축하지 않은 전화. <b>bandwidth가 일정, quality가 변함</b></td></tr>
+  <tr><td><b>Variable Bit Rate (VBR)</b></td><td>long term average에 가끔 burst. delay를 가장 작게 하려 함. CBR보다 loss와 더 큰 delay를 견딤</td><td>압축한 video나 audio. <b>quality가 일정, bandwidth가 변함</b></td></tr>
+</table>
+<p><b>ATM Forum의 BE (슬라이드 25).</b></p>
+<table>
+  <tr><th>subclass</th><th>내용</th></tr>
+  <tr><td><b>Available Bit Rate (ABR)</b></td><td>user는 남는 만큼을 얻습니다. network의 신호(RM cell)를 <b>따르면 loss가 0</b>입니다. delay와 bandwidth의 보장은 없습니다.</td></tr>
+  <tr><td><b>Unspecified Bit Rate (UBR)</b></td><td>ABR 같지만 <b>feedback이 없습니다</b>. loss의 보장이 없습니다. 아마 더 쌉니다.</td></tr>
+</table>
+<p><b>IETF의 GS (슬라이드 26).</b></p>
+<table>
+  <tr><th>subclass</th><th>내용</th></tr>
+  <tr><td><b>tolerant GS</b></td><td>nominal mean delay가 있지만 "가끔의" 변동을 견딥니다. 이것이 정확히 무슨 뜻인지는 <b>정해져 있지 않습니다</b>. controlled-load service를 씁니다(책은 옛 용어 predictive를 씀). "높은 load"에서도 admission control이 source에게 service가 "나빠지지 않는다"고 보장합니다. <b>정말 이만큼 흐릿합니다!</b></td></tr>
+  <tr><td><b>intolerant GS</b></td><td><b>worst case delay bound</b>가 필요합니다. ATM Forum model의 CBR + VBR에 해당합니다.</td></tr>
+</table>
+<p><b>IETF의 BE (슬라이드 27).</b></p>
+<table>
+  <tr><th>subclass</th><th>내용</th><th>예</th></tr>
+  <tr><td><b>interactive burst</b></td><td>묶인(bounded) asynchronous service. bound는 qualitative하지만 꽤 빡빡함</td><td>paging, messaging, email</td></tr>
+  <tr><td><b>interactive bulk</b></td><td>bulk이지만 사람이 결과를 기다림</td><td>FTP</td></tr>
+  <tr><td><b>asynchronous bulk</b></td><td>junk traffic</td><td>netnews</td></tr>
+</table>
+<p><b>생각해 볼 점 (슬라이드 28).</b> 지금 실제로 있는 것은 <b>CBR과 asynchronous bulk뿐</b>입니다! 이것들은 application의 요구입니다. 조직의 요구(link sharing)도 있습니다. user는 다른 것에도 QoS가 필요합니다. billing, privacy, reliability와 availability.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 등급을 몇 개로 나눠야 하나</span>
+<p class="q">Q. utility function은 user마다 다릅니다. 가장 잘 맞추려면 user마다 등급을 하나씩 줘야 합니다. 그런데 두 단체는 왜 네다섯 개의 subclass로 묶었고, 그것마저 슬라이드 28은 "실제로 있는 것은 둘뿐"이라고 할까?</p>
+<p>등급 하나하나가 <b>network가 지켜야 할 약속</b>이기 때문입니다. 등급이 하나 늘면 switch는 그 등급을 가려내고, 따로 줄 세우고, 따로 받을지 정하고, 따로 값을 매겨야 합니다. 길 위의 모든 switch와 모든 사업자가 그 뜻에 합의해야 합니다. user마다 다른 등급이라면 그것은 등급이 아니라 call마다의 협상이고, 13.3절에서 본 대로 network는 그런 것을 계산에 쓸 수 없습니다. 그래서 요구가 <b>비슷한 것끼리 묶습니다</b>. 묶음 안에서는 조금씩 안 맞지만, 약속의 가짓수가 줄어듭니다.</p>
+<p>무엇을 기준으로 묶느냐에 두 단체의 뿌리가 보입니다. ATM Forum은 전화망에서 왔고 <b>bandwidth</b>를 봅니다(일정한가, 변하는가, 남는 것을 쓰는가). IETF는 data망에서 왔고 <b>delay</b>를 봅니다(bound가 꼭 필요한가, 가끔 어겨도 되는가, 사람이 기다리는가). 그리고 등급을 정하는 것과 그것이 <b>깔리는 것</b>은 다른 일입니다. 슬라이드 26의 "정말 이만큼 흐릿하다!"와 28의 "CBR과 asynchronous bulk뿐"은 같은 말을 합니다. 가운데 등급들은 뜻을 정하기도, 지키기도 어렵습니다. 양 끝(완전히 약속하거나, 아무것도 약속하지 않거나)이 가장 만들기 쉽습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 260" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">두 단체의 subclass를 한 줄에 놓으면</text>
+<line x1="60" y1="130" x2="720" y2="130" stroke="#5f6670" stroke-width="2"/>
+<text x="60" y="150" font-size="11" fill="#5f6670">많이 약속함</text>
+<text x="660" y="150" font-size="11" fill="#5f6670">약속 없음</text>
+<text x="20" y="74" font-weight="700" font-size="12" fill="#2f6fb3">ATM Forum</text>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;1;1;0.35" keyTimes="0;0.05;0.2;1"/><rect x="110" y="54" width="90" height="32" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="155" y="74.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">CBR</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;1;1;0.35" keyTimes="0;0.25;0.4;1"/><rect x="250" y="54" width="90" height="32" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="295" y="74.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">VBR</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;1;1;0.35" keyTimes="0;0.45;0.6000000000000001;1"/><rect x="470" y="54" width="90" height="32" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="515" y="74.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">ABR</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;1;1;0.35" keyTimes="0;0.6500000000000001;0.8;1"/><rect x="630" y="54" width="90" height="32" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="675" y="74.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">UBR</text></g>
+<text x="20" y="198" font-weight="700" font-size="12" fill="#c27a12">IETF</text>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;1;1;0.35" keyTimes="0;0.05;0.2;1"/><rect x="110" y="178" width="150" height="32" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="185" y="198.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c27a12">intolerant</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;1;1;0.35" keyTimes="0;0.25;0.4;1"/><rect x="290" y="178" width="110" height="32" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="345" y="198.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c27a12">tolerant</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;1;1;0.35" keyTimes="0;0.45;0.6000000000000001;1"/><rect x="430" y="178" width="110" height="32" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="485" y="198.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c27a12">interactive burst</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;1;1;0.35" keyTimes="0;0.6500000000000001;0.8;1"/><rect x="570" y="178" width="110" height="32" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="625" y="198.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c27a12">bulk 둘</text></g>
+<line x1="400" y1="44" x2="400" y2="220" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="250" y="118" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">guaranteed service</text>
+<text x="560" y="118" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">best effort</text>
+<text x="380" y="244" text-anchor="middle" font-size="11" fill="#5f6670">위아래 칸의 자리는 대략입니다. 슬라이드가 짝지은 것은 intolerant = CBR + VBR 하나뿐입니다</text>
+</svg>
+<figcaption>움직이는 그림: 왼쪽(많이 약속)에서 오른쪽(약속 없음)으로 차례로 밝아집니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>CBR은 "bandwidth가 일정, quality가 변함", VBR은 "quality가 일정, bandwidth가 변함"입니다. 장면이 빠르게 바뀌는 영상을 CBR로 보내면 무엇이 변합니까?</li>
+  <li>ABR과 UBR의 차이는 feedback입니다. 13.11절의 RM cell을 떠올리면, ABR이 "신호를 따르면 loss가 0"이라고 약속할 수 있는 까닭은 무엇일까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 두 기준과 나눔은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=23">슬라이드 23</a>에, CBR과 VBR은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=24">슬라이드 24</a>에, ABR과 UBR은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=25">슬라이드 25</a>에, tolerant와 intolerant는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=26">슬라이드 26</a>에, IETF의 BE 셋은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=27">슬라이드 27</a>에, "The only thing out there..."는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=28">슬라이드 28</a>에 있습니다. 등급이 약속이라는 설명, 두 단체의 뿌리, 양 끝이 만들기 쉽다는 판단은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">✈️ 일상 비유 — 좌석 등급표</span>
+<p>항공사마다 등급표가 다릅니다. 어떤 항공사는 <b>자리의 넓이</b>로 나눕니다(일등석, 비즈니스, 이코노미). 다른 항공사는 <b>표의 조건</b>으로 나눕니다(날짜를 못 바꾸는 표, 바꿀 수 있는 표, 빈자리가 나면 타는 표). 손님 한 명 한 명에게 딱 맞는 표를 만들 수는 없습니다. 승무원도, 예약 시스템도, 제휴 항공사도 그것을 다룰 수 없으니까요. 그래서 몇 가지로 묶습니다. 그리고 등급표에 일곱 가지가 적혀 있어도, 실제로 손님이 많이 사는 것은 "가장 확실한 표"와 "가장 싼 표" 둘입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 150" font-family="Malgun Gothic, sans-serif" font-size="13">
+<g opacity="1"><animate attributeName="opacity" dur="2.5s" repeatCount="indefinite" values="0.6;1;0.6"/><rect x="40" y="44" width="140" height="50" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="110" y="73.5" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c0392b">일등석</text></g>
+<g opacity="0.5"><rect x="220" y="44" width="140" height="50" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="290" y="73.5" text-anchor="middle" font-weight="700" font-size="12.5" fill="#5f6670">비즈니스</text></g>
+<g opacity="0.5"><rect x="400" y="44" width="140" height="50" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="470" y="73.5" text-anchor="middle" font-weight="700" font-size="12.5" fill="#5f6670">이코노미</text></g>
+<g opacity="1"><animate attributeName="opacity" dur="2.5s" repeatCount="indefinite" values="0.6;1;0.6"/><rect x="580" y="44" width="140" height="50" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="650" y="73.5" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2e8b57">대기표</text></g>
+<text x="380" y="124" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">등급표에는 여럿이 있어도 양 끝이 가장 많이 팔립니다</text>
+<text x="380" y="144" text-anchor="middle" font-size="11" fill="#5f6670">(슬라이드 28: 실제로 있는 것은 CBR과 asynchronous bulk뿐)</text>
+</svg>
+<figcaption>움직이는 그림: 양 끝의 두 등급만 밝게 깜박입니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — 같은 등급, 20년 뒤의 표</span>
+<ul class="lec">
+  <li><span class="who">Kurose 4.1</span><b>Network Layer Overview</b> · <a href="https://youtu.be/olbr3WZwrdU" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/4/" target="_blank" rel="noopener">슬라이드</a><br>network service model의 표에 Keshav의 등급 가운데 <b>둘</b>이 그대로 나옵니다. ATM <b>Constant Bit Rate</b>(bandwidth: constant rate, loss·order·timing 모두 보장)와 ATM <b>Available Bit Rate</b>(bandwidth: guaranteed min, loss 보장 없음, order 보장, timing 보장 없음). IETF 쪽은 이름이 바뀌어 <b>Intserv Guaranteed</b>(RFC 1633)와 <b>Diffserv</b>(RFC 2475)로 나옵니다.</li>
+
+</ul>
+<p><b>남은 것과 사라진 것.</b> Kurose의 표(2020년)에는 CBR과 ABR이 남아 있고 VBR과 UBR은 없습니다. IETF의 tolerant, intolerant, interactive burst 같은 이름도 없습니다. 대신 Intserv Guaranteed가 Keshav의 intolerant GS 자리에 있습니다(둘 다 bandwidth와 timing을 보장). Diffserv는 Keshav의 슬라이드(1997년)에 나오지 않는 이름입니다.</p>
+<p>슬라이드 28의 "실제로 있는 것은 CBR과 asynchronous bulk뿐"이라는 관찰은 Kurose의 표에서 한 줄 더 줄어듭니다. 표의 맨 위, Internet의 <b>best effort</b>. Kurose는 그 줄을 붉게 강조하고 "아무것도 보장하지 않는다"를 풀어 적습니다. 등급을 촘촘히 나누려던 두 단체의 노력과, 맨 윗줄 하나로 버틴 Internet을 나란히 보는 것이 이 절의 🎬입니다.</p>
+<p>ABR에 대해 Kurose의 표는 "guaranteed min"이라고 적고, Keshav의 슬라이드 25는 "bandwidth의 보장이 없다"고 적습니다. 최소 rate를 약속받을 수 있는 선택 사항을 어느 쪽으로 적었느냐의 차이로 보입니다(이 문장은 이 노트의 짐작입니다).</p>
+<p class="basis"><b>근거</b>: Kurose 강의 슬라이드 4.1의 "Network-layer service model" 두 장을 읽고 적었습니다. MIT 6.033 교재 7장에는 ATM Forum이나 IETF의 service class가 나오지 않습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>LTE는 등급을 번호로 표준화했습니다(QCI). 제조사가 달라도 같은 QCI면 같은 대우를 받도록 하려는 것입니다. 등급마다 Type(GBR이냐 아니냐), priority, PDB, PELR이 정해져 있습니다. <a class="xlink to-radio" href="../radio/ch01-introduction.html#s1-5-2">📡 무선 1.5.2절</a></li>
+  <li>ABR의 feedback(RM cell). <a class="xlink to-neteng" href="ch13-flow-control.html#s13-11">🧭 13.11절 ATM Forum EERC</a></li>
+  <li>"조직의 요구(link sharing)"를 위한 scheduling. <a class="xlink to-neteng" href="ch09-scheduling.html#s9-5">🧭 9.5절 Aggregation</a></li>
+</ul>
+</div>
+
+<!-- ============================ 14.7 ============================ -->
+<h2 id="s14-7"><span class="num">14.7</span>Time Scale — 언제 하는 일인가</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=30">슬라이드 30–32</a></span>
+<p><b>Time scale (슬라이드 30).</b> 어떤 일은 <b>call마다 한 번</b> 합니다. network에 traffic의 특성을 알리고 자원을 청하기, ATM network에서 source에서 destination까지의 길 찾기. 다른 일은 call 동안 <b>몇 round trip time마다</b> 합니다. feedback flow control. 또 다른 일은 data transfer 동안 <b>아주 빠르게</b> 합니다. scheduling, policing과 regulation. traffic management mechanism은 여러 traffic class를 여러 time scale에서 다뤄야 합니다.</p>
+<p><b>Time scale별 mechanism (슬라이드 31–32).</b></p>
+<table>
+  <tr><th>time scale</th><th>mechanism</th></tr>
+  <tr><td><b>한 round-trip-time보다 짧음</b> (cell-level)</td><td>scheduling과 buffer management, regulation과 policing, policy routing(datagram network)</td></tr>
+  <tr><td><b>한 round-trip-time 또는 그 이상</b> (burst-level)</td><td>feedback flow control, retransmission, renegotiation</td></tr>
+  <tr><td><b>session</b> (call-level)</td><td>signaling, admission control, service pricing, routing(connection-oriented network)</td></tr>
+  <tr><td><b>day</b></td><td>peak load pricing</td></tr>
+  <tr><td><b>weeks or months</b></td><td>capacity planning</td></tr>
+</table>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 왜 한 가지 장치로 안 되나</span>
+<p class="q">Q. congestion을 다루는 장치가 다섯 time scale에 걸쳐 열 가지가 넘습니다. 가장 빠른 scheduling이 모든 것을 그때그때 풀면 될 텐데, 왜 느린 장치들이 따로 있어야 할까?</p>
+<p>빠른 장치는 <b>가진 것을 나눌 뿐, 가진 것을 늘리지 못하기</b> 때문입니다. scheduler는 지금 queue에 있는 packet 가운데 무엇을 먼저 보낼지 정합니다. 보낼 수 있는 양은 link가 정해 놓았습니다. 들어오는 양이 그보다 많으면 scheduler가 아무리 잘해도 누군가는 기다리거나 버려집니다. 그것을 고치려면 <b>들어오는 양</b>을 줄여야 하고(flow control, RTT의 time scale), 그래도 안 되면 <b>받는 call의 수</b>를 줄여야 하고(admission control, session의 time scale), 그래도 안 되면 <b>사람들이 쓰는 시간대</b>를 옮겨야 하고(pricing, day), 그래도 안 되면 <b>link를 더 깔아야</b> 합니다(capacity planning, month).</p>
+<p>거꾸로, 느린 장치는 빠른 변화를 보지 못합니다. capacity planning은 다음 1 ms에 packet 두 개가 겹치는 것을 막지 못합니다. 그래서 층이 생깁니다. 느린 층이 <b>평균</b>을 맞추고, 빠른 층이 그 평균 둘레의 <b>흔들림</b>을 받아 냅니다. 한 층이 일을 잘할수록 아래층의 일이 쉬워집니다. capacity가 넉넉하면 admission이 거절할 일이 없고, admission이 잘 걸러 주면 scheduler가 버릴 일이 없습니다. 14.3절의 big and dumb은 "맨 위층(capacity)을 넉넉히 해서 아래층들을 없애자"는 말이고, small and smart는 "아래층들이 잘해서 위층을 아끼자"는 말입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 280" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">느린 층이 평균을, 빠른 층이 흔들림을</text>
+<text x="20" y="64" font-weight="700" font-size="12" fill="#7a4bb5">weeks – months</text>
+<rect x="150" y="44" width="600" height="30" rx="5" fill="#7a4bb5" opacity="0.22"/>
+<rect x="150" y="44" width="24" height="30" rx="5" fill="#7a4bb5"><animate attributeName="x" dur="14s" repeatCount="indefinite" values="150;726;150"/></rect>
+<text x="186" y="64" font-size="11.5" fill="#23272e">capacity planning</text>
+<text x="20" y="108" font-weight="700" font-size="12" fill="#c27a12">day</text>
+<rect x="150" y="88" width="500" height="30" rx="5" fill="#c27a12" opacity="0.22"/>
+<rect x="150" y="88" width="24" height="30" rx="5" fill="#c27a12"><animate attributeName="x" dur="9s" repeatCount="indefinite" values="150;626;150"/></rect>
+<text x="186" y="108" font-size="11.5" fill="#23272e">peak load pricing</text>
+<text x="20" y="152" font-weight="700" font-size="12" fill="#2f6fb3">session</text>
+<rect x="150" y="132" width="400" height="30" rx="5" fill="#2f6fb3" opacity="0.22"/>
+<rect x="150" y="132" width="24" height="30" rx="5" fill="#2f6fb3"><animate attributeName="x" dur="6s" repeatCount="indefinite" values="150;526;150"/></rect>
+<text x="186" y="152" font-size="11.5" fill="#23272e">signaling, admission, routing</text>
+<text x="20" y="196" font-weight="700" font-size="12" fill="#2e8b57">RTT</text>
+<rect x="150" y="176" width="300" height="30" rx="5" fill="#2e8b57" opacity="0.22"/>
+<rect x="150" y="176" width="24" height="30" rx="5" fill="#2e8b57"><animate attributeName="x" dur="3.5s" repeatCount="indefinite" values="150;426;150"/></rect>
+<text x="186" y="196" font-size="11.5" fill="#23272e">feedback flow control, renegotiation</text>
+<text x="20" y="240" font-weight="700" font-size="12" fill="#c0392b">&lt; RTT</text>
+<rect x="150" y="220" width="200" height="30" rx="5" fill="#c0392b" opacity="0.22"/>
+<rect x="150" y="220" width="24" height="30" rx="5" fill="#c0392b"><animate attributeName="x" dur="1.5s" repeatCount="indefinite" values="150;326;150"/></rect>
+<text x="186" y="240" font-size="11.5" fill="#23272e">scheduling, policing</text>
+<text x="380" y="270" text-anchor="middle" font-size="11" fill="#5f6670">위로 갈수록 느리게, 넓게 움직입니다. 아래로 갈수록 빠르게, 좁게 움직입니다. 속도는 이 노트의 예입니다</text>
+</svg>
+<figcaption>움직이는 그림: 다섯 층의 표시가 저마다 다른 빠르기로 오갑니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>renegotiation은 왜 burst-level(RTT 이상)에 놓였을까요? session-level의 signaling과 무엇이 다릅니까? (다음 절)</li>
+  <li>routing이 표에 두 번 나옵니다. datagram network에서는 RTT보다 짧은 층에, connection-oriented network에서는 session 층에. 왜 층이 다를까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 세 가지 빠르기와 예는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=30">슬라이드 30</a>에, 다섯 time scale과 mechanism은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=31">슬라이드 31</a>, <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=32">슬라이드 32</a>에 있습니다. "빠른 장치는 나눌 뿐 늘리지 못한다", 평균과 흔들림, 층 사이의 관계는 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">✈️ 일상 비유 — 탑승구에서 노선 계획까지</span>
+<p>비행기가 꽉 차는 문제를 항공사는 여러 시계로 다룹니다. <b>탑승구</b>에서는 지금 줄 선 손님 가운데 누구를 먼저 태울지 정합니다(초). <b>출발 전</b>에는 자리가 모자라면 다음 편으로 옮길 사람을 찾습니다(분). <b>예약 때</b>는 표를 팔지 말지 정합니다(예약마다). <b>계절마다</b> 성수기 요금을 올려 손님을 비수기로 옮깁니다(달). <b>해마다</b> 노선에 더 큰 비행기를 넣을지 정합니다. 탑승구 직원이 아무리 일을 잘해도 300석 비행기에 400명을 태울 수는 없습니다. 그것은 다른 시계의 일입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 150" font-family="Malgun Gothic, sans-serif" font-size="13">
+<g><animate attributeName="opacity" dur="1s" repeatCount="indefinite" values="0.3;1;0.3"/><rect x="40" y="44" width="104" height="54" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="92" y="67" text-anchor="middle" font-weight="700" font-size="12" fill="#c0392b">탑승구</text><text x="92" y="84" text-anchor="middle" font-size="12" fill="#23272e">초</text></g>
+<g><animate attributeName="opacity" dur="2.5s" repeatCount="indefinite" values="0.3;1;0.3"/><rect x="184" y="44" width="104" height="54" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="236" y="67" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">출발 전</text><text x="236" y="84" text-anchor="middle" font-size="12" fill="#23272e">분</text></g>
+<g><animate attributeName="opacity" dur="4s" repeatCount="indefinite" values="0.3;1;0.3"/><rect x="328" y="44" width="104" height="54" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="380" y="67" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">예약</text><text x="380" y="84" text-anchor="middle" font-size="12" fill="#23272e">예약마다</text></g>
+<g><animate attributeName="opacity" dur="5.5s" repeatCount="indefinite" values="0.3;1;0.3"/><rect x="472" y="44" width="104" height="54" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="524" y="67" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">요금</text><text x="524" y="84" text-anchor="middle" font-size="12" fill="#23272e">계절</text></g>
+<g><animate attributeName="opacity" dur="7s" repeatCount="indefinite" values="0.3;1;0.3"/><rect x="616" y="44" width="104" height="54" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="668" y="67" text-anchor="middle" font-weight="700" font-size="12" fill="#7a4bb5">노선</text><text x="668" y="84" text-anchor="middle" font-size="12" fill="#23272e">해</text></g>
+<text x="380" y="126" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">빠른 시계는 줄을 세우고, 느린 시계는 자리를 늘립니다</text>
+</svg>
+<figcaption>움직이는 그림: 왼쪽일수록 빠르게, 오른쪽일수록 느리게 깜박입니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — 값은 어느 시계로 움직이나</span>
+<ul class="lec">
+
+  <li><span class="who">MIT 6.033 13강</span><b>Congestion Control</b> · <a href="https://youtu.be/HxOA8HrVzPg" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=129">교재 7.6.5절</a><br>time scale을 pricing에 대어 봅니다. network 자원도 상품이니 값으로 congestion을 다스릴 수 있을 것 같지만, congestion의 <b>짧은 time scale</b>에서 값이 움직이게 하기는 어렵고, 짧은 기간에는 비용을 예측할 수 있어야 한다는 요구와도 부딪힙니다. 그러나 <b>긴 기간의 전략</b>으로는 값이 수요와 공급을 맞추는 꽤 쓸 만한 장치라고 적습니다.</li>
+</ul>
+<p><b>이 표는 Keshav의 것입니다.</b> 다섯 time scale에 mechanism을 늘어놓은 표는 이 노트가 읽은 Kurose 강의 슬라이드와 MIT 교재 7장에 나오지 않습니다. 두 자료는 표의 아래 두 줄(RTT보다 짧은 층과 RTT 층)을 깊게 다루고 위쪽은 거의 다루지 않습니다.</p>
+<p>MIT 교재의 pricing 문단이 표의 생각을 한 장치에 대어 보인 예입니다. 같은 장치(값)가 <b>빠른 층에서는 통하지 않고 느린 층에서는 통한다</b>는 것. Keshav가 pricing을 session 층("service pricing")과 day 층("peak load pricing")에만 두고 그 아래에는 두지 않은 것과 맞습니다.</p>
+<p>표의 줄마다 이 책의 어디에 있는지 적어 둡니다. scheduling은 9장, regulation과 policing은 13.3–13.5절, feedback flow control은 13.6–13.11절, retransmission은 12장, routing은 11장이고, 나머지(renegotiation, signaling, admission control, pricing, capacity planning)가 이 장의 뒤쪽입니다.</p>
+<p class="basis"><b>근거</b>: MIT 교재 7.6.5절의 pricing 문단(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=129">교재 p.7–97</a>–98)을 읽고 적었습니다. Kurose 강의 슬라이드 1–6장에서는 time scale별 분류를 찾지 못했습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>LTE에서도 층이 보입니다. 가장 빠른 층: eNB가 1 ms마다 누구에게 줄지 정합니다. <a class="xlink to-radio" href="../radio/ch06-mac.html#s6-4">📡 무선 6.4절 스케줄링</a></li>
+  <li>session 층: bearer를 만들 때 RRC 메시지로 설정을 내려 줍니다. <a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-6">📡 무선 3.6절 RRC Connection Reconfiguration</a></li>
+  <li>망이 붐빌 때 접속 시도 자체를 줄이는 장치. <a class="xlink to-idle" href="../idle/u07-reservation-access.html#s5">🌙 Idle 7.5절 Access barring check</a></li>
+</ul>
+</div>
+
+<!-- ============================ 14.8 ============================ -->
+<h2 id="s14-8"><span class="num">14.8</span>Renegotiation과 RCBR — 약속을 고쳐 가며 쓰기</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=35">슬라이드 35–37</a></span>
+<p><b>Renegotiation (슬라이드 35).</b> guaranteed-service traffic을 위한 한 가지 길입니다. <b>static descriptor</b>는 실제 traffic source 여럿에 맞지 않습니다(interactive video). <b>multiple-time-scale traffic</b>: 크기 B의 burst가 시간 T 동안 이어집니다. loss가 0이려면 descriptor는 (P, 0)이거나 (A, B)입니다(P = peak rate, A = average). T가 크면 P보다 조금만 낮게 serve해도 <b>buffer가 아주 많이</b> 필요합니다. 한 번 정하고 마는(one-shot) descriptor로는 모자랍니다.</p>
+<p><b>Renegotiation, 이어서 (슬라이드 36).</b> renegotiation은 <b>service rate를 traffic에 맞춥니다</b>. service rate를 <b>10초에 한 번쯤</b> renegotiate하면 bandwidth 요구를 거의 average rate까지 줄이는 데 충분합니다. optimal smoothing과 함께 쓰면 잘 통합니다. fast buffer reservation도 비슷합니다(data의 burst마다 앞에 reservation을 둠). renegotiation은 공짜가 아닙니다. signaling overhead. call admission은? 아마 measurement-based admission control.</p>
+<p><b>RCBR (슬라이드 37).</b> 극단적인 관점입니다. <b>모든 traffic을 CBR로</b> 보냅니다. 필요하면 CBR rate를 renegotiate합니다. <b>복잡한 scheduling이 필요 없습니다!</b> buffer는 network의 가장자리에 둡니다(훨씬 쌉니다). 값을 매기기 쉽습니다. open question: 언제 renegotiate하나? 얼마를 청하나? admission control은? renegotiation이 실패하면 무엇을 하나?</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — descriptor 하나로는 왜 안 되나</span>
+<p class="q">Q. 13.5절의 LBAP는 숫자 둘(r, s)로 traffic을 묶었습니다. 슬라이드 35는 그런 one-shot descriptor가 "모자라다"고 합니다. 어떤 traffic이 숫자 둘에 담기지 않을까?</p>
+<p><b>오래 이어지는 burst</b>가 있는 traffic입니다. 영화 한 편을 생각해 봅시다. 조용한 대화 장면이 5분, 폭발 장면이 2분, 다시 조용한 장면. 폭발 장면 동안의 rate는 평균의 몇 배이고 그것이 <b>몇 분</b> 갑니다. 이 traffic을 (r, s)에 담는 길은 둘뿐입니다. r을 peak로 잡으면(P, 0) 조용한 5분 동안 그 자리가 놉니다. r을 평균으로 잡으면(A, B) burst B가 2분어치의 초과분이어야 하고, 그만큼의 buffer와 delay가 필요합니다. 13.5절의 knee가 없는 곡선입니다. 어느 쪽으로 가도 비쌉니다.</p>
+<p>문제는 숫자가 모자라서가 아니라 <b>숫자가 고정이어서</b>입니다. 조용한 장면의 traffic과 폭발 장면의 traffic은 서로 다른 source나 마찬가지인데, 하나의 descriptor로 call 전체를 묶으려 했습니다. renegotiation은 약속을 고칩니다. 조용할 때는 낮은 rate를 약속받고, 장면이 바뀌면 "이제 더 주세요"라고 다시 청합니다. 슬라이드의 숫자로 10초에 한 번이면 거의 평균만큼만 reserve해도 됩니다. RCBR은 이것을 끝까지 밉니다. 어차피 rate를 고쳐 가며 쓸 것이라면 그 사이사이는 <b>일정한 rate</b>(CBR)로 보내면 되고, 일정한 rate끼리는 scheduling이 쉽습니다. 복잡함이 network 한가운데(scheduler)에서 가장자리(buffer)와 signaling으로 옮겨 갑니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 260" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">오래 가는 burst와 세 가지 약속</text>
+<line x1="70" y1="200" x2="720" y2="200" stroke="#5f6670" stroke-width="1.5"/>
+<line x1="70" y1="200" x2="70" y2="46" stroke="#5f6670" stroke-width="1.5"/>
+<text x="76" y="54" font-size="11" fill="#5f6670">rate</text>
+<text x="690" y="216" font-size="11" fill="#5f6670">시간</text>
+<polyline points="70,170 100,166 130,172 160,168 190,170 220,166 250,170 280,90 310,84 340,92 370,86 400,90 430,86 460,170 490,166 520,172 550,168 580,170 610,166 640,170 670,168 710,170" fill="none" stroke="#2f6fb3" stroke-width="2.5"/>
+<text x="290" y="124" font-weight="700" font-size="11" fill="#2f6fb3">burst (크기 B, 시간 T)</text>
+<line x1="70" y1="80" x2="720" y2="80" stroke="#c0392b" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="560" y="72" font-weight="700" font-size="11" fill="#c0392b">peak P로 reserve: 놀림</text>
+<line x1="70" y1="146" x2="720" y2="146" stroke="#c27a12" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="560" y="140" font-weight="700" font-size="11" fill="#c27a12">평균 A로: buffer B</text>
+<polyline points="70,160 265,160 265,78 445,78 445,160 720,160" fill="none" stroke="#2e8b57" stroke-width="3.5" stroke-dasharray="1100" stroke-dashoffset="1100"><animate attributeName="stroke-dashoffset" dur="8s" repeatCount="indefinite" values="1100;0;0" keyTimes="0;0.7;1"/></polyline>
+<text x="84" y="120" font-weight="700" font-size="11.5" fill="#2e8b57">renegotiation: 계단 (RCBR)</text>
+<text x="395" y="240" text-anchor="middle" font-size="11" fill="#5f6670">고정된 선 하나로는 놀리거나 쌓입니다. 계단은 traffic을 따라갑니다. 곡선은 이 노트의 예입니다</text>
+</svg>
+<figcaption>움직이는 그림: 초록 계단이 파란 traffic을 따라 올라갔다 내려옵니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>renegotiation이 실패하면(network가 "더 못 줍니다"라고 하면) source는 무엇을 할 수 있을까요? guaranteed service라는 약속은 그때 어떻게 됩니까?</li>
+  <li>RCBR이 "buffer를 가장자리에 두면 훨씬 싸다"고 하는 까닭은 무엇일까요? network 한가운데의 switch와 가장자리의 장비는 무엇이 다릅니까?</li>
+</ul>
+<p class="basis"><b>근거</b>: static descriptor의 한계와 (P, 0), (A, B)는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=35">슬라이드 35</a>에, 10초에 한 번과 overhead는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=36">슬라이드 36</a>에, RCBR의 좋은 점과 open question은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=37">슬라이드 37</a>에 있습니다. 영화의 예, "숫자가 고정이어서"라는 설명, 복잡함이 옮겨 간다는 판단은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — signaling을 내주고 놀리는 bandwidth를 줄인다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>bandwidth</b>. peak로 reserve하면 조용한 동안 놀고, 평균으로 reserve하면 큰 buffer가 듭니다</div>
+  <div class="spare"><b>남는 것</b>signaling의 여유(10초에 한 번쯤은 견딜 만함)</div>
+  <div class="tech"><b>맞바꾼 방법</b>call 도중에 service rate를 다시 협상합니다. traffic이 바뀌면 약속도 바꿉니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-5">🧭 6.5절 Batching</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b><b>signaling overhead</b>, renegotiation마다 다시 하는 admission 판단, 실패할 수 있다는 불확실함</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>reserve해 두고 놀리는 bandwidth</span><div class="g"><i style="--from:80%;--to:20%"></i></div></div>
+  <div class="spare"><span>한 call에 쓰는 signaling</span><div class="g"><i style="--from:8%;--to:55%"></i></div></div>
+  <div class="paid"><span>약속이 깨질 위험</span><div class="g"><i style="--from:0%;--to:25%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: one-shot descriptor → renegotiation. 길이는 예시입니다.</p>
+<p>한 번에 크게 약속하던 것을 여러 번에 작게 나눴습니다. 나눌수록 딱 맞지만 협상하는 횟수가 늡니다. 6.5절이 다룬 "얼마나 묶어서 할 것인가"의 맞바꿈과 같은 꼴입니다.</p>
+<p class="basis"><b>근거</b>: 10초에 한 번으로 거의 평균까지 줄어든다는 것과 signaling overhead는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=36">슬라이드 36</a>에 있습니다. 6.5절과 이은 것은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">✈️ 일상 비유 — 전세기를 구간마다 다시 계약하기</span>
+<p>회사가 직원 출장용으로 좌석을 <b>통째로 계약</b>합니다. 한 해 내내 "날마다 50석"으로 계약하면 박람회가 있는 주에는 모자라고 나머지 주에는 남습니다. "날마다 200석"으로 계약하면 박람회 주에는 맞지만 한 해의 대부분을 빈자리 값으로 냅니다. 그래서 <b>다달이 다시 계약</b>합니다. 보통 달에는 50석, 박람회 달에는 200석. 계약서를 다달이 쓰는 수고가 들고, 박람회 달에 항공사가 "200석은 안 됩니다"라고 할 수도 있습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 150" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="70" y="84" width="40" height="22" rx="3" fill="#2f6fb3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.2;0.2;1;1" keyTimes="0;0.04;0.08;1"/></rect>
+<rect x="122" y="84" width="40" height="22" rx="3" fill="#2f6fb3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.2;0.2;1;1" keyTimes="0;0.1;0.14;1"/></rect>
+<rect x="174" y="84" width="40" height="22" rx="3" fill="#2f6fb3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.2;0.2;1;1" keyTimes="0;0.16;0.2;1"/></rect>
+<rect x="226" y="84" width="40" height="22" rx="3" fill="#2f6fb3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.2;0.2;1;1" keyTimes="0;0.22;0.26;1"/></rect>
+<rect x="278" y="84" width="40" height="22" rx="3" fill="#2f6fb3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.2;0.2;1;1" keyTimes="0;0.27999999999999997;0.32;1"/></rect>
+<rect x="330" y="84" width="40" height="22" rx="3" fill="#2f6fb3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.2;0.2;1;1" keyTimes="0;0.33999999999999997;0.38;1"/></rect>
+<rect x="382" y="40" width="40" height="66" rx="3" fill="#c27a12"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.2;0.2;1;1" keyTimes="0;0.39999999999999997;0.44;1"/></rect>
+<rect x="434" y="40" width="40" height="66" rx="3" fill="#c27a12"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.2;0.2;1;1" keyTimes="0;0.45999999999999996;0.5;1"/></rect>
+<rect x="486" y="84" width="40" height="22" rx="3" fill="#2f6fb3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.2;0.2;1;1" keyTimes="0;0.52;0.5599999999999999;1"/></rect>
+<rect x="538" y="84" width="40" height="22" rx="3" fill="#2f6fb3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.2;0.2;1;1" keyTimes="0;0.5800000000000001;0.62;1"/></rect>
+<rect x="590" y="84" width="40" height="22" rx="3" fill="#2f6fb3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.2;0.2;1;1" keyTimes="0;0.64;0.6799999999999999;1"/></rect>
+<rect x="642" y="84" width="40" height="22" rx="3" fill="#2f6fb3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.2;0.2;1;1" keyTimes="0;0.7;0.7399999999999999;1"/></rect>
+<line x1="60" y1="108" x2="700" y2="108" stroke="#5f6670" stroke-width="1.5"/>
+<text x="380" y="128" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">다달이 다시 계약: 필요한 달에만 크게</text>
+<text x="380" y="146" text-anchor="middle" font-size="11.5" fill="#5f6670">계약서를 열두 번 씁니다</text>
+</svg>
+<figcaption>움직이는 그림: 열두 달의 막대가 차례로 서고, 두 달만 높습니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — network가 아니라 app이 rate를 고친다</span>
+<ul class="lec">
+  <li><span class="who">Kurose 2.6</span><b>Video Streaming and Content Distribution Networks</b> · <a href="https://youtu.be/ak5bbb-xHLI" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/2/" target="_blank" rel="noopener">슬라이드</a><br>renegotiation과 <b>방향이 반대인</b> 답이 나옵니다. DASH(Dynamic, Adaptive Streaming over HTTP). server는 video를 chunk로 나누고 chunk마다 <b>여러 rate로 encode</b>해 둡니다. client는 server에서 자기까지의 bandwidth를 주기적으로 어림하고, 지금의 bandwidth가 버틸 수 있는 <b>가장 높은 coding rate</b>의 chunk를 하나씩 청합니다. 슬라이드의 말로 "intelligence"가 client에 있습니다.</li>
+
+</ul>
+<p><b>두 자료가 같은 문제를 반대쪽에서 풉니다.</b> 문제는 같습니다. video의 rate는 장면마다 바뀌고 network가 줄 수 있는 rate도 바뀝니다. Keshav의 renegotiation은 traffic이 바뀌면 <b>network에게 약속을 고쳐 달라고</b> 합니다. Kurose의 DASH는 network에게 아무것도 청하지 않고 <b>app이 자기 rate를 고칩니다</b>. 14.3절의 두 진영으로 말하면 앞의 것이 small and smart, 뒤의 것이 big and dumb 쪽의 답입니다.</p>
+<p>닮은 점도 있습니다. 둘 다 한 번에 길게 정하지 않고 <b>짧은 조각마다 다시 정합니다</b>(renegotiation은 10초쯤마다, DASH는 chunk마다). 그리고 RCBR의 "buffer를 network의 가장자리에 둔다"는 생각은 DASH의 client가 가진 playout buffer와 통합니다. 다른 점은 실패했을 때입니다. renegotiation이 거절되면 무엇을 할지가 open question이지만(슬라이드 37), DASH에는 거절이 없습니다. 화질이 내려갈 뿐입니다(이 문단의 견줌은 이 노트의 풀이입니다).</p>
+<p>renegotiation과 RCBR 자체는 Kurose 강의 슬라이드 1–6장과 MIT 6.033 교재 7장에 나오지 않습니다.</p>
+<p class="basis"><b>근거</b>: Kurose 강의 슬라이드 2.6의 "Streaming multimedia: DASH" 두 장을 읽고 적었습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>LTE에서 약속을 고치는 길. 이미 있는 연결의 설정을 RRC 메시지 하나로 바꿉니다(bearer를 더하고, 고치고, 지움). <a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-6">📡 무선 3.6절 RRC Connection Reconfiguration</a></li>
+  <li>한 번 정하고 마는 descriptor(LBAP)와 그 한계("여러 time scale의 traffic"). <a class="xlink to-neteng" href="ch13-flow-control.html#s13-5">🧭 13.5절</a></li>
+  <li>얼마나 묶어서 할 것인가. <a class="xlink to-neteng" href="ch06-system-design.html#s6-5">🧭 6.5절 Pipelining과 Batching</a></li>
+</ul>
+</div>
+
+<!-- ============================ 14.9 ============================ -->
+<h2 id="s14-9"><span class="num">14.9</span>Signaling — network에게 바라는 것을 말하기</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=40">슬라이드 40–43, 50</a></span>
+<p><b>Signaling (슬라이드 40).</b> source가 network에게 자기 <b>utility function을 알리는</b> 방법입니다. 두 부분이 있습니다. message를 어떻게 나르나(<b>transport</b>), 그것을 어떻게 풀이하나(<b>semantics</b>). 이 둘을 <b>떼어 놓는 것</b>이 쓸모 있습니다.</p>
+<p><b>Signaling semantics (슬라이드 41).</b> 고전적인 방식은 <b>sender initiated</b>입니다. SETUP, SETUP_ACK, SETUP_RESPONSE. admission control. 자원을 <b>임시로 reserve</b>하고 <b>확정</b>하기. simplex setup과 duplex setup. multicast에는 통하지 않습니다.</p>
+<p><b>Resource translation (슬라이드 42).</b> application은 <b>end-to-end</b> quality를 청합니다. 이것을 <b>hop마다의 요구</b>로 어떻게 옮길까요? 예: end-to-end delay bound가 100 ms라면 hop마다의 bound는 얼마여야 하나? <b>two-pass</b>: 가는 길(forward)에는 최대로 잡고(거절될 수 있음!), 오는 길(reverse)에 풉니다(relax). open problem입니다!</p>
+<p><b>Signaling의 transport (슬라이드 43).</b></p>
+<table>
+  <tr><th>network</th><th>signaling</th></tr>
+  <tr><td>telephone network</td><td><b>Signaling System 7 (SS7)</b>. Common Channel Interoffice Signaling (CCIS) network로 나릅니다. CCIS는 <b>datagram network</b>입니다. SS7 protocol stack은 ISO를 느슨하게 본떴습니다(그러나 ISO보다 먼저 나옴).</td></tr>
+  <tr><td>ATM network</td><td><b>Q.2931</b> 표준. User Network Interface (UNI)의 일부. 복잡합니다. SSCOP(reliable transport protocol)와 AAL5 위에 얹힙니다.</td></tr>
+</table>
+<p><b>Signaling은 왜 어려운가 (슬라이드 50).</b> 복잡한 service. <b>feature interaction</b>(call screening + call forwarding). 성능과 reliability 사이의 tradeoff. extensibility와 maintainability.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 가는 길에 넉넉히 잡고 오는 길에 푸는 까닭</span>
+<p class="q">Q. application은 "끝에서 끝까지 100 ms"를 바랍니다. hop이 다섯이면 20 ms씩 나누면 될 것 같습니다. 슬라이드 42는 왜 이것을 "open problem"이라 하고, two-pass라는 번거로운 방법을 적을까?</p>
+<p>hop마다 <b>사정이 다른데, 그 사정을 미리 아는 곳이 없기</b> 때문입니다. 어떤 switch는 한가해서 5 ms도 약속할 수 있고, 어떤 switch는 붐벼서 40 ms가 한계입니다. 똑같이 20 ms씩 나누면 붐비는 switch가 "못 합니다"라고 거절합니다. 한가한 switch가 15 ms를 남겼는데도요. 전체로는 될 수 있었던 call이 나누는 법 때문에 거절됩니다. 알맞게 나누려면 모든 hop의 사정을 알아야 하는데, setup message는 hop을 <b>하나씩 차례로</b> 지나갑니다. 첫 hop을 지날 때는 다섯째 hop의 사정을 모릅니다.</p>
+<p>two-pass는 이 순서의 문제를 두 번 지나가서 풉니다. 가는 길에는 hop마다 <b>줄 수 있는 가장 좋은 것</b>을 임시로 잡아 둡니다(슬라이드 41의 "tentative resource reservation"). 끝에 닿으면 전체가 얼마나 좋은지 압니다. 5 + 10 + 5 + 40 + 10 = 70 ms라면 100 ms까지 30 ms가 남습니다. 오는 길에 그 여유를 hop마다 <b>돌려줍니다</b>(relax). 꼭 필요한 만큼만 남기고 푸는 것입니다. 가는 길에 최대로 잡는 것이 슬라이드의 "(denial!)"을 낳습니다. 잠깐이지만 필요보다 많이 잡으니, 그 사이에 온 다른 call이 거절될 수 있습니다. 그리고 여유를 누구에게 얼마씩 돌려줄지에 정답이 없습니다. 그래서 open problem입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 260" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">two-pass: 가며 넉넉히 잡고, 오며 푼다 (목표 100 ms)</text>
+<rect x="80" y="60" width="90" height="40" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="125" y="84.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#5f6670">switch A</text>
+<g><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.05;0.1;1"/><text x="125" y="124" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">가는 길: 5 ms</text></g>
+<g><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.9;0.95;1"/><text x="125" y="172" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">오는 길: 15 ms</text></g>
+<line x1="170" y1="80" x2="208" y2="80" stroke="#5f6670" stroke-width="2"/><polygon points="208,80 199.9,76.1 199.9,83.9" fill="#5f6670"/>
+<rect x="210" y="60" width="90" height="40" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="255" y="84.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#5f6670">switch B</text>
+<g><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.13;0.18;1"/><text x="255" y="124" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">가는 길: 10 ms</text></g>
+<g><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.8200000000000001;0.87;1"/><text x="255" y="172" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">오는 길: 20 ms</text></g>
+<line x1="300" y1="80" x2="338" y2="80" stroke="#5f6670" stroke-width="2"/><polygon points="338,80 329.9,76.1 329.9,83.9" fill="#5f6670"/>
+<rect x="340" y="60" width="90" height="40" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="385" y="84.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#5f6670">switch C</text>
+<g><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.21000000000000002;0.26;1"/><text x="385" y="124" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">가는 길: 5 ms</text></g>
+<g><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.74;0.7899999999999999;1"/><text x="385" y="172" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">오는 길: 15 ms</text></g>
+<line x1="430" y1="80" x2="468" y2="80" stroke="#5f6670" stroke-width="2"/><polygon points="468,80 459.9,76.1 459.9,83.9" fill="#5f6670"/>
+<rect x="470" y="60" width="90" height="40" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="515" y="84.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">switch D</text>
+<g><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.29;0.33999999999999997;1"/><text x="515" y="124" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">가는 길: 40 ms</text></g>
+<g><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.66;0.71;1"/><text x="515" y="172" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">오는 길: 40 ms</text></g>
+<line x1="560" y1="80" x2="598" y2="80" stroke="#5f6670" stroke-width="2"/><polygon points="598,80 589.9,76.1 589.9,83.9" fill="#5f6670"/>
+<rect x="600" y="60" width="90" height="40" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="645" y="84.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#5f6670">switch E</text>
+<g><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.37;0.42000000000000004;1"/><text x="645" y="124" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">가는 길: 10 ms</text></g>
+<g><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.5800000000000001;0.6299999999999999;1"/><text x="645" y="172" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">오는 길: 10 ms</text></g>
+
+<text x="20" y="128" font-weight="700" font-size="13" fill="#2f6fb3">①</text>
+<text x="20" y="176" font-weight="700" font-size="13" fill="#2e8b57">②</text>
+<g><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.48;0.52;1"/><text x="380" y="148" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">끝에서 보니 합 70 ms. 30 ms가 남음</text></g>
+<text x="380" y="208" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">① hop마다 줄 수 있는 가장 좋은 값을 임시로 잡음  ② 남는 여유를 돌려줌 (합 100 ms)</text>
+<text x="380" y="232" text-anchor="middle" font-size="11" fill="#5f6670">two-pass와 forward, reverse는 슬라이드 42의 것이고 숫자와 나누는 법은 이 노트의 예입니다</text>
+</svg>
+<figcaption>움직이는 그림: 가는 길의 값이 왼쪽부터, 오는 길의 값이 오른쪽부터 켜집니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>슬라이드 40은 transport와 semantics를 떼어 놓으라고 합니다. SS7이 voice와 다른 network(CCIS)로 다니는 것은 6.12절의 무엇에 해당할까요? signaling message를 잃으면 안 되는 까닭과 ATM이 SSCOP를 둔 까닭을 이어 보세요.</li>
+  <li>"feature interaction"의 예(call screening + call forwarding): A가 B의 전화를 막아 두었는데, B가 C에게 건 전화가 A로 forward된다면 무슨 일이 생겨야 할까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: signaling의 두 부분은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=40">슬라이드 40</a>에, sender initiated 방식은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=41">슬라이드 41</a>에, resource translation과 two-pass는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=42">슬라이드 42</a>에, SS7과 Q.2931은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=43">슬라이드 43</a>에, 어려운 까닭 넷은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=50">슬라이드 50</a>에 있습니다. hop마다 사정이 다르다는 설명과 숫자, "(denial!)"의 풀이는 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">✈️ 일상 비유 — 환승 여정을 예약하기</span>
+<p>서울에서 리마까지 "<b>30시간 안에</b>" 가고 싶습니다. 직항이 없어 네 구간을 갈아탑니다. 여행사는 구간마다 항공사에 차례로 묻습니다. 첫 구간 예약 직원은 넷째 구간에 자리가 있는지 모릅니다. 그래서 여행사는 이렇게 합니다. <b>가면서</b> 구간마다 가장 빠른 편을 임시로 잡아 둡니다. 넷째 구간까지 잡고 보니 합이 24시간입니다. 여섯 시간이 남습니다. <b>돌아오면서</b> 값이 비싼 빠른 편 몇 개를 조금 느리고 싼 편으로 바꿉니다. 임시로 잡아 둔 동안 그 자리는 다른 손님이 살 수 없었습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 150" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="40" y="50" width="96" height="38" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="88" y="73.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">서울</text>
+<rect x="186" y="50" width="96" height="38" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="234" y="73.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#5f6670">LA</text>
+<rect x="332" y="50" width="96" height="38" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="380" y="73.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#5f6670">멕시코시티</text>
+<rect x="478" y="50" width="96" height="38" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="526" y="73.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#5f6670">보고타</text>
+<rect x="624" y="50" width="96" height="38" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="672" y="73.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">리마</text>
+<g><line x1="138" y1="62" x2="184" y2="62" stroke="#2f6fb3" stroke-width="2"/><polygon points="184,62 175.9,58.1 175.9,65.9" fill="#2f6fb3"/><g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.8;0.8500000000000001;1"/><line x1="184" y1="78" x2="138" y2="78" stroke="#2e8b57" stroke-width="2" stroke-dasharray="5 4"/><polygon points="138,78 146.1,81.9 146.1,74.1" fill="#2e8b57"/></g></g>
+<g><line x1="284" y1="62" x2="330" y2="62" stroke="#2f6fb3" stroke-width="2"/><polygon points="330,62 321.9,58.1 321.9,65.9" fill="#2f6fb3"/><g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.7;0.75;1"/><line x1="330" y1="78" x2="284" y2="78" stroke="#2e8b57" stroke-width="2" stroke-dasharray="5 4"/><polygon points="284,78 292.1,81.9 292.1,74.1" fill="#2e8b57"/></g></g>
+<g><line x1="430" y1="62" x2="476" y2="62" stroke="#2f6fb3" stroke-width="2"/><polygon points="476,62 467.9,58.1 467.9,65.9" fill="#2f6fb3"/><g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.6;0.65;1"/><line x1="476" y1="78" x2="430" y2="78" stroke="#2e8b57" stroke-width="2" stroke-dasharray="5 4"/><polygon points="430,78 438.1,81.9 438.1,74.1" fill="#2e8b57"/></g></g>
+<g><line x1="576" y1="62" x2="622" y2="62" stroke="#2f6fb3" stroke-width="2"/><polygon points="622,62 613.9,58.1 613.9,65.9" fill="#2f6fb3"/><g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.5;0.55;1"/><line x1="622" y1="78" x2="576" y2="78" stroke="#2e8b57" stroke-width="2" stroke-dasharray="5 4"/><polygon points="576,78 584.1,81.9 584.1,74.1" fill="#2e8b57"/></g></g>
+<text x="380" y="116" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">가면서 임시로 잡고(파랑), 오면서 확정하며 푼다(초록)</text>
+<text x="380" y="138" text-anchor="middle" font-size="11.5" fill="#5f6670">첫 구간 직원은 넷째 구간의 사정을 모릅니다</text>
+</svg>
+<figcaption>움직이는 그림: 초록 화살표가 오른쪽부터 차례로 켜집니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — call setup이라는 값</span>
+<ul class="lec">
+  <li><span class="who">Kurose 1.3</span><b>The Network Core</b> · <a href="https://youtu.be/f1nUcCdQJ8Y" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/1/" target="_blank" rel="noopener">슬라이드</a><br>signaling을 <b>치러야 하는 값</b>으로만 적습니다. circuit switching은 call마다 end-end 자원을 떼어 두어 보장된 성능을 주고, packet switching은 "더 단순하고 <b>call setup이 없다</b>". 그리고 묻습니다. packet switching으로 circuit 같은 행동을 어떻게 줄까? 답은 "<b>복잡하다</b>". packet switching을 되도록 "circuit-like"하게 만들려는 여러 기법을 공부하게 될 것이라고.</li>
+  <li><span class="who">MIT 6.033 9강</span><b>Introduction to Networks</b> · <a href="https://youtu.be/uKYAcK2JXo0" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=37">교재 7.1.1절</a><br>telephone network의 setup을 예로 듭니다. Boston과 Los Angeles 사이의 multiplexed link는 용량이 정해져 있고, 지진이 나서 모두가 한꺼번에 전화를 걸면 어느 순간 다음 사람은 "<b>network is busy</b>"를 듣습니다(빠른 busy signal). setup 때 자리를 확인하고 없으면 거절하는 것입니다.</li>
+</ul>
+<p><b>두 강의는 signaling의 안쪽으로 들어가지 않습니다.</b> SETUP message의 순서, resource translation, SS7, Q.2931은 Kurose 강의 슬라이드 1–6장과 MIT 교재 7장에 없습니다. Internet을 가르치는 강의에서 signaling은 "packet switching에는 없는 것"으로 나옵니다.</p>
+<p>Kurose의 "It's complicated"가 Keshav 슬라이드 50("signaling은 왜 어려운가")의 한 줄 요약입니다. MIT 교재의 busy signal은 signaling이 <b>무엇을 위해 있는지</b>를 보입니다. 보내기 전에 물어야 거절할 수 있습니다. 14.5절에서 본 대로 문턱이 있는 app에게는 "조금씩 나빠지는 것"보다 "처음에 거절당하는 것"이 낫고, 거절하려면 물을 길이 있어야 합니다.</p>
+<p class="basis"><b>근거</b>: Kurose는 강의 슬라이드 1.3의 "Circuit switching", "Packet switching versus circuit switching" 두 장을, MIT는 교재 7.1.1절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=37">교재 p.7–5</a>)을 읽고 적었습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>LTE에서 bearer를 만드는 signaling. eNB는 core(MME)가 준 bearer 목록과 QoS를 보고 radio 쪽 설정을 정해 단말에 내려 줍니다. end-to-end의 요구를 한 구간(무선)의 설정으로 옮기는 일입니다. <a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-6">📡 무선 3.6절 RRC Connection Reconfiguration</a></li>
+  <li>signaling을 나르는 길을 따로 두기. LTE의 SRB는 signaling 전용 bearer입니다. <a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-1">📡 무선 3.1절 RRC 기능과 SRB</a></li>
+  <li>control의 길과 data의 길을 가르는 원리. <a class="xlink to-neteng" href="ch06-system-design.html#s6-12">🧭 6.12절</a></li>
+  <li>hop마다의 delay bound를 직접 주는 scheduling(EDD). <a class="xlink to-neteng" href="ch09-scheduling.html#s9-10">🧭 9.10절</a></li>
+</ul>
+</div>
+
+<!-- ============================ 14.10 ============================ -->
+<h2 id="s14-10"><span class="num">14.10</span>RSVP — 받는 쪽이 예약한다</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=44">슬라이드 44–49</a></span>
+<p><b>Internet의 signaling transport: RSVP (슬라이드 44).</b> 주된 동기는 <b>multipoint multicast를 resource reservation과 함께</b> 효율적으로 지원하는 것입니다. 생각이 나아간 차례: unicast → naïve multicast → intelligent multicast → naïve multipoint multicast → RSVP.</p>
+<p><b>Multicast reservation의 방식들 (슬라이드 45–46).</b></p>
+<table>
+  <tr><th>방식</th><th>어떻게</th><th>문제</th></tr>
+  <tr><td><b>naïve multicast</b> (source initiated)</td><td>source가 receiver를 하나씩 차례로 접촉</td><td>signaling message를 낭비</td></tr>
+  <tr><td><b>intelligent multicast</b> (답을 merge)</td><td>spanning tree의 link마다 message 둘</td><td>source가 모든 receiver와 그들이 받아들일 수 있는 rate를 알아야 함. <b>scale하지 않음</b></td></tr>
+  <tr><td><b>naïve multipoint multicast</b></td><td>source마다, link마다 message 둘</td><td>multicast group 사이에 자원을 나눠 쓸 수 없음</td></tr>
+</table>
+<p><b>RSVP (슬라이드 47).</b></p>
+<ul>
+  <li><b>receiver initiated</b>입니다.</li>
+  <li>reservation state를 connection마다가 아니라 <b>group마다</b> 둡니다.</li>
+  <li><b>PATH</b>와 <b>RESV</b> message. PATH는 source(들) 쪽으로 가는 next hop을 세워 둡니다. RESV가 reservation을 합니다.</li>
+  <li>RESV는 <b>필요한 만큼만</b> 거슬러 올라갑니다.</li>
+  <li>receiver는 성공했는지를 어떻게 알까요?</li>
+</ul>
+<p><b>Filter (슬라이드 48).</b> receiver가 reservation을 가를 수 있게 합니다. <b>fixed filter</b>: 정확히 한 source에서 받음. <b>dynamic filter</b>: 어느 source가 reservation을 쓸지 그때그때 고름.</p>
+<p><b>Soft state (슬라이드 49).</b> switch controller(router)의 state를 <b>주기적으로 refresh</b>합니다. link가 고장 나면 저절로 다른 route를 찾습니다. <b>일시적입니다!</b> 하지만 아마 ATM보다는 낫습니다.</p>
+<p class="src"><b>이 노트의 풀이</b>: 슬라이드 45는 그림만 있고 원본 그림으로 봤습니다. 다섯 그림이 (a) Unicast (b) Naïve multicast (c) Intelligent multicast (d) Naïve multipoint multicast (e) Path와 Resv 화살표가 그려진 그림의 차례로 있고, 범례는 source, destination, source and destination, router입니다. 화살표의 수가 방식마다 늘어나는 것을 보이는 그림입니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 왜 받는 쪽이 예약을 거나</span>
+<p class="q">Q. 14.9절의 고전적인 signaling은 보내는 쪽이 setup을 겁니다. 자기가 얼마를 보낼지 가장 잘 아는 것이 source이니 자연스럽습니다. RSVP는 왜 거꾸로 receiver가 예약하게 했을까?</p>
+<p>multicast에서는 <b>source가 receiver를 모르고, receiver마다 바라는 것이 다르기</b> 때문입니다. 강연을 천 명에게 중계한다고 합시다. source가 예약을 걸려면 천 명이 누구이고 각자의 link가 얼마를 받을 수 있는지 알아야 합니다(슬라이드 46의 "scale하지 않음"). 누가 들어오고 나갈 때마다 source가 다시 계산해야 합니다. 그런데 정작 source는 그것에 관심이 없습니다. 같은 것을 한 번 내보낼 뿐입니다.</p>
+<p>receiver는 자기 사정을 압니다. 빠른 link에 있는 사람은 고화질을, 느린 link의 사람은 저화질을 바랍니다. 그래서 RSVP는 일을 뒤집습니다. source는 PATH message로 "<b>내 data는 이 길로 간다</b>"는 표지만 남깁니다. receiver는 그 표지를 거슬러 올라가며 RESV로 "나는 이만큼 필요하다"고 예약합니다. 그리고 올라가다가 <b>이미 누가 충분히 예약해 둔 곳</b>을 만나면 거기에서 멈춥니다(슬라이드 47의 "필요한 만큼만 거슬러 올라간다"). 같은 group의 다른 receiver가 깔아 둔 예약에 얹히는 것입니다. 천 명이 천 개의 예약을 source까지 끌고 가지 않습니다. tree의 가지에서 합쳐집니다. state가 "connection마다"가 아니라 "group마다"인 까닭입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 280" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">PATH는 내려가며 길을 표시하고, RESV는 올라가다 합쳐진다</text>
+<rect x="330" y="40" width="100" height="36" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="380" y="62.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">source</text>
+<rect x="330" y="110" width="100" height="36" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="380" y="132.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#5f6670">router 1</text>
+<rect x="170" y="180" width="100" height="36" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="220" y="202.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#5f6670">router 2</text>
+<rect x="490" y="180" width="100" height="36" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="540" y="202.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#5f6670">router 3</text>
+<rect x="80" y="240" width="90" height="30" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="125" y="259.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">R1</text>
+<rect x="270" y="240" width="90" height="30" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="315" y="259.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">R2</text>
+<rect x="540" y="240" width="90" height="30" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="585" y="259.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">R3</text>
+<line x1="380" y1="76" x2="380" y2="110" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="360" y1="146" x2="240" y2="180" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="400" y1="146" x2="520" y2="180" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="200" y1="216" x2="130" y2="240" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="240" y1="216" x2="310" y2="240" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="540" y1="216" x2="580" y2="240" stroke="#9aa3ad" stroke-width="2"/>
+<circle r="6" fill="#2f6fb3"><animateMotion dur="10s" repeatCount="indefinite" keyTimes="0;0.25;1" keyPoints="0;1;1" calcMode="linear" path="M 380 76 L 380 128 L 220 198 L 150 232"/></circle>
+<circle r="6" fill="#2f6fb3"><animateMotion dur="10s" repeatCount="indefinite" keyTimes="0;0.25;1" keyPoints="0;1;1" calcMode="linear" path="M 380 76 L 380 128 L 540 198 L 570 232"/></circle>
+<circle r="7" fill="#c0392b" opacity="0"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.3;0.32;0.6;0.62"/><animateMotion dur="10s" repeatCount="indefinite" keyTimes="0;0.3;0.6;1" keyPoints="0;0;1;1" calcMode="linear" path="M 150 232 L 220 198 L 380 128 L 380 76"/></circle>
+<circle r="7" fill="#c27a12" opacity="0"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.65;0.67;0.8;0.82"/><animateMotion dur="10s" repeatCount="indefinite" keyTimes="0;0.65;0.8;1" keyPoints="0;0;1;1" calcMode="linear" path="M 300 234 L 240 216 L 220 198"/></circle>
+<text x="440" y="60" font-weight="700" font-size="11.5" fill="#2f6fb3">파랑: PATH (길 표시)</text>
+<text x="20" y="130" font-weight="700" font-size="11.5" fill="#c0392b">빨강: R1의 RESV</text>
+<text x="20" y="148" font-size="11" fill="#5f6670">source까지 올라감</text>
+<text x="300" y="206" font-weight="700" font-size="11.5" fill="#c27a12">주황: R2의 RESV</text>
+<text x="300" y="222" font-size="11" fill="#5f6670">router 2에서 멈춤</text>
+<text x="600" y="130" font-size="11" fill="#5f6670">router 2 위쪽은 R1이</text>
+<text x="600" y="146" font-size="11" fill="#5f6670">이미 예약해 둠</text>
+</svg>
+<figcaption>움직이는 그림: 파란 점(PATH)이 내려간 뒤, 빨간 점은 끝까지 올라가고 주황 점은 router 2에서 멈춥니다. 그림은 슬라이드 47의 글을 이 노트가 그린 것입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>슬라이드 47의 물음 "receiver는 성공했는지를 어떻게 알까?"를 생각해 보세요. sender initiated 방식에서는 SETUP_RESPONSE가 답이었습니다. RESV가 가다가 거절당하면 누가 누구에게 알려야 합니까?</li>
+  <li>soft state가 "일시적"이라는 것(슬라이드 49)은 무슨 뜻일까요? link가 고장 나서 길이 바뀐 직후, 새 길의 router에는 예약이 있습니까?</li>
+</ul>
+<p class="basis"><b>근거</b>: 동기와 차례는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=44">슬라이드 44</a>에, 세 방식과 그 문제는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=46">슬라이드 46</a>에, RSVP의 다섯 줄은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=47">슬라이드 47</a>에, filter는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=48">슬라이드 48</a>에, soft state는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=49">슬라이드 49</a>에 있습니다. 강연 중계의 예, receiver마다 바라는 것이 다르다는 설명, 가지에서 합쳐진다는 풀이는 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — refresh를 내주고 고장에서 저절로 되살아난다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>state를 지우고 고치는 확실한 길</b>. 길이 바뀌거나 host가 말없이 사라지면 옛 reservation이 남습니다</div>
+  <div class="spare"><b>남는 것</b>bandwidth와 router의 계산(주기적인 PATH, RESV message)</div>
+  <div class="tech"><b>맞바꾼 방법</b>router의 reservation state에 수명을 두고, 끝 host가 주기적으로 refresh합니다. refresh가 끊기면 state가 저절로 사라지고, 길이 바뀌면 다음 refresh가 새 길에 state를 만듭니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-10">🧭 6.10절 Soft State</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>끊임없는 <b>refresh message</b>, 그리고 길이 바뀐 직후의 <b>빈틈</b>(새 길에 아직 예약이 없음)</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>고장 뒤에 남는 낡은 state</span><div class="g"><i style="--from:70%;--to:5%"></i></div></div>
+  <div class="spare"><span>control message에 쓰는 bandwidth</span><div class="g"><i style="--from:5%;--to:40%"></i></div></div>
+  <div class="paid"><span>길이 바뀐 직후의 빈틈</span><div class="g"><i style="--from:0%;--to:25%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: hard state(지울 때 명시적으로 지움) → soft state. 길이는 예시입니다.</p>
+<p>6.10절의 soft state 그대로입니다. 슬라이드 49의 "일시적입니다! 하지만 아마 ATM보다는 낫습니다"는 이 맞바꿈의 양쪽을 한 줄에 적은 것입니다. 보장은 잠깐 깨질 수 있지만, 고장 뒤에 사람이 손댈 일이 없습니다.</p>
+<p class="basis"><b>근거</b>: 주기적인 refresh와 저절로 다른 route를 찾는다는 것, "Transient!"는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=49">슬라이드 49</a>에 있습니다. hard state와의 견줌과 6.10절과 이은 것은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">✈️ 일상 비유 — 단체 관광의 좌석</span>
+<p>가수의 해외 공연에 팬 3천 명이 갑니다. 기획사가 3천 명의 사는 곳을 알아내 한 명씩 표를 잡아 줄 수는 없습니다. 그래서 기획사는 <b>"공연은 이 도시, 이 날짜"</b>라는 안내만 냅니다. 팬들이 <b>각자 자기 동네에서</b> 예약을 겁니다. 부산 팬이 서울행 버스를 예약하려는데, 부산 팬클럽이 이미 <b>전세 버스</b>를 잡아 두었습니다. 그 버스에 타면 됩니다. 서울에서 공연지까지의 비행기도 누군가 이미 단체로 잡아 두었습니다. 예약은 각자의 집에서 시작해, 이미 잡힌 단체석을 만나는 곳까지만 올라갑니다. 그리고 단체석은 <b>매주 다시 확인</b>하지 않으면 풀립니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 160" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="320" y="12" width="120" height="32" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="380" y="32.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">공연지</text>
+<rect x="320" y="58" width="120" height="30" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="380" y="77.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c27a12">단체 항공편</text>
+<rect x="200" y="104" width="120" height="30" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="260" y="123.5" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c27a12">부산 전세 버스</text>
+<rect x="440" y="104" width="120" height="30" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="500" y="123.5" text-anchor="middle" font-weight="700" font-size="11" fill="#5f6670">대구 (아직 없음)</text>
+<line x1="380" y1="44" x2="380" y2="58" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="350" y1="88" x2="270" y2="104" stroke="#9aa3ad" stroke-width="2"/>
+<line x1="410" y1="88" x2="490" y2="104" stroke="#9aa3ad" stroke-width="2"/>
+<circle r="6" fill="#2e8b57"><animateMotion dur="5s" repeatCount="indefinite" path="M 150 142 L 196 124"/></circle>
+<circle r="6" fill="#c0392b"><animateMotion dur="5s" repeatCount="indefinite" path="M 610 142 L 566 120 L 500 96 L 444 76"/></circle>
+<text x="20" y="112" font-weight="700" font-size="11" fill="#2e8b57">부산 팬:</text>
+<text x="20" y="128" font-weight="700" font-size="11" fill="#2e8b57">버스에서 멈춤</text>
+<text x="600" y="112" font-weight="700" font-size="11" fill="#c0392b">대구 팬:</text>
+<text x="600" y="128" font-weight="700" font-size="11" fill="#c0392b">항공편까지 올라감</text>
+</svg>
+<figcaption>움직이는 그림: 초록 점은 가까이에서 멈추고, 빨간 점은 더 위까지 올라갑니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기</span>
+<p><p><b>이 절에 꼭 맞는 강의는 찾지 못했습니다.</b> RSVP는 이 노트가 읽은 Kurose 강의 슬라이드 1–6장에 나오지 않습니다("RSVP", "soft state"로 찾아 0건). MIT 6.033 교재 7장에도 없습니다. Kurose 4.1절의 service model 표에 Intserv Guaranteed(RFC 1633)가 한 칸 있을 뿐, 그 예약을 어떻게 거는지는 다루지 않습니다.</p><p>이 노트 안에서 이어 볼 곳은 둘입니다. 11.11절의 multicast tree(receiver가 join을 위로 보내 tree에 붙는 방식)가 RESV가 "필요한 만큼만 올라가는" 것과 같은 꼴이고, 6.10절이 soft state의 원리입니다. 🎬 대신 그 두 절을 다시 읽는 것을 권합니다.</p></p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>soft state의 원리. 만드는 길은 많은데 지우는 길이 문제라는 데에서 출발합니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-10">🧭 6.10절 Soft State</a></li>
+  <li>receiver가 위로 join을 보내 multicast tree에 붙는 방식. <a class="xlink to-neteng" href="ch11-routing.html#s11-11">🧭 11.11절 Multicast ②</a></li>
+  <li>LTE의 bearer는 반대쪽(hard state)입니다. 망이 시작해서 만들고, 명시적인 메시지로 고치고 지웁니다. <a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-6">📡 무선 3.6절 RRC Connection Reconfiguration</a></li>
+</ul>
+</div>
+
+<!-- ============================ 14.11 ============================ -->
+<h2 id="s14-11"><span class="num">14.11</span>Admission Control — 이 call을 받아도 되나</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=53">슬라이드 53–60</a></span>
+<p><b>Admission control (슬라이드 53).</b> 이 call을 받을 수 있나? <b>CBR</b>의 admission control은 단순합니다. 실패하면 다시 해 보거나, 다른 길로 돌리거나(reroute), 기다리게 합니다(hold). <b>best-effort</b>의 admission control은 할 것이 없습니다(trivial). 최소 bandwidth가 필요하다면 CBR의 test를 씁니다.</p>
+<p><b>VBR admission control (슬라이드 54).</b> peak rate가 average rate와 다릅니다. 이것이 burstiness입니다. peak rate로 reserve하면 bandwidth를 낭비합니다. average rate로 reserve하면 peak 동안 packet을 버릴 수 있습니다. 핵심 결정은 <b>얼마나 overbook할 것인가</b>입니다. 알려진 길은 넷입니다.</p>
+<table>
+  <tr><th>방식</th><th>어떻게</th><th>좋은 점</th><th>나쁜 점</th></tr>
+  <tr><td><b>① peak-rate</b> (슬라이드 55)</td><td>connection의 peak rate로 reserve</td><td>단순함(FIFO scheduling을 써도 됨). (fluid) delay 0, loss 0. source가 적을 때 잘 통함</td><td>bandwidth 낭비. scheduling jitter 때문에 peak rate가 커질 수 있음</td></tr>
+  <tr><td><b>② worst-case</b> (슬라이드 56)</td><td>source를 'average' rate와 burst size로 묘사(LBAP). WFQ나 rate-controlled discipline으로 average rate만큼 reserve</td><td>peak rate보다 bandwidth를 덜 쓸 수 있음. end-to-end delay 보장을 얻음</td><td><b>낮은 delay bound를 바라면 peak rate보다 더 많이 reserve해야 함!</b> 구현이 복잡함</td></tr>
+  <tr><td><b>③ statistical guarantee</b> (슬라이드 57–59)</td><td>source마다 equivalent bandwidth를 매기고, 그 합이 link capacity보다 작으면 받음</td><td>작은 loss 확률을 내주고 reservation을 크게 줄임. 수학적으로 다룰 수 있음. delay bound를 얻을 수 있음</td><td>source들이 uncorrelated라고 가정함. 수학이 험함(hairy)</td></tr>
+  <tr><td><b>④ measurement-based</b> (슬라이드 60)</td><td>'실제' average load를 잼. user는 peak만 알림. <b>peak + average &lt; capacity</b>이면 받음</td><td>자기를 묘사하지 못하는 traffic에도 쓸 수 있음(renegotiate하는 traffic에도)</td><td>과거가 미래를 알려 준다고 가정함. 얼마나 오래 재나? 과거를 언제 잊나?</td></tr>
+</table>
+<p><b>③의 열쇠 (슬라이드 57).</b> call의 수가 늘수록 <b>여러 source가 한꺼번에 burst를 보낼 확률이 줄어듭니다</b>. connection들의 rate의 합은 갈수록 매끄러워집니다. source가 충분히 많으면 source마다 average rate로 온다고 봐도 됩니다. loss의 확률이 낮아지도록 buffer를 넉넉히 둡니다.</p>
+<p><b>Equivalent bandwidth (슬라이드 58).</b> source의 traffic이 크기 B의 buffer로 가고, buffer는 일정한 rate e로 비워진다고 합시다. source가 burst를 보내면 delay가 늘고, burst가 너무 크면 bit를 잃습니다. source의 <b>equivalent bandwidth</b>는 loss의 확률이 l보다 작고 buffer를 떠나는 delay가 d보다 작도록 이 buffer를 비워야 하는 rate입니다. 여러 source가 buffer를 나눠 쓰면 source마다의 equivalent bandwidth가 줄어듭니다(왜?). connection 묶음의 equivalent bandwidth는 각자의 것의 합입니다. source가 오면 그 성능 요구와 지금의 network state를 써서 equivalent bandwidth를 매깁니다(슬라이드 59).</p>
+<p><b>④에서 (슬라이드 60).</b> 시간이 지나면 새 call은 average의 일부가 됩니다.</p>
+<p class="src"><b>이 노트의 풀이</b>: 슬라이드 55와 56의 그림은 원본으로 봤습니다. 둘 다 rate가 시간에 따라 오르내리는 곡선이고, 55는 점선이 곡선의 꼭대기에, 56은 점선이 그보다 낮은 곳(곡선의 꼭대기가 점선 위로 나옴)에 그어져 있습니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 왜 평균보다 높게, peak보다 낮게 잡을 수 있나</span>
+<p class="q">Q. peak로 잡으면 낭비이고 평균으로 잡으면 넘칩니다. ③은 그 사이의 값(equivalent bandwidth)을 매깁니다. 그런데 슬라이드 58은 "여러 source가 나눠 쓰면 source마다의 equivalent bandwidth가 줄어든다(왜?)"고 묻습니다. 왜 줄어들까?</p>
+<p><b>남의 조용한 때가 나의 burst를 받아 주기</b> 때문입니다. source가 하나뿐이면 그 source의 burst를 받아 줄 것은 자기 몫의 buffer와 rate뿐입니다. 그래서 peak 가까이 잡아야 합니다. source가 백이면 사정이 다릅니다. 어느 순간에 burst를 보내는 것은 그 가운데 몇뿐이고 나머지는 조용합니다. 조용한 source들이 쓰지 않는 자리로 burst가 지나갑니다. 합친 traffic은 source 하나의 traffic보다 훨씬 매끄럽습니다(슬라이드 57). 백 개가 한꺼번에 peak에 오를 확률은 아주 작으니, 그 일에 대비해 자리를 잡아 둘 까닭이 없습니다.</p>
+<p>이것이 6.4절의 statistical multiplexing이고, admission control은 그 이득을 <b>얼마나 믿을지</b>를 정하는 일입니다. 네 방식은 믿음의 정도가 다릅니다. ①은 전혀 믿지 않습니다(모두가 한꺼번에 peak여도 됨). ②는 source가 약속(LBAP)을 지킨다는 것만 믿습니다. ③은 source들이 <b>서로 상관없이</b> 움직인다고 믿습니다. ④는 <b>어제와 오늘이 비슷하다</b>고 믿습니다. 뒤로 갈수록 더 많이 받을 수 있고, 믿음이 깨지는 날의 값이 큽니다. ③의 가정이 깨지는 날은 모두가 같은 것을 보는 날입니다(큰 경기의 결정적 장면에서 모든 video source가 한꺼번에 burst를 냅니다).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 270" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">하나의 source와 여럿의 합</text>
+<text x="40" y="52" font-weight="700" font-size="12" fill="#2f6fb3">source 하나: 들쭉날쭉</text>
+<polyline points="40,130 70,130 70,70 100,70 100,130 190,130 190,70 220,70 220,130 300,130 300,70 330,70 330,130 350,130" fill="none" stroke="#2f6fb3" stroke-width="2.5"/>
+<line x1="40" y1="70" x2="350" y2="70" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="240" y="62" font-weight="700" font-size="11" fill="#c0392b">peak</text>
+<line x1="40" y1="112" x2="350" y2="112" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="254" y="106" font-weight="700" font-size="11" fill="#2e8b57">평균</text>
+<text x="420" y="52" font-weight="700" font-size="12" fill="#c27a12">백 개의 합 (÷100): 매끄러움</text>
+<polyline fill="none" stroke="#c27a12" stroke-width="2.5" points="420,112 450,106 480,114 510,104 540,112 570,108 600,116 630,106 660,110 690,104 720,112"><animate attributeName="points" dur="4s" repeatCount="indefinite" values="420,112 450,106 480,114 510,104 540,112 570,108 600,116 630,106 660,110 690,104 720,112;420,108 450,114 480,104 510,112 540,106 570,116 600,106 630,112 660,104 690,114 720,108;420,112 450,106 480,114 510,104 540,112 570,108 600,116 630,106 660,110 690,104 720,112"/></polyline>
+<line x1="420" y1="70" x2="720" y2="70" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="420" y1="112" x2="720" y2="112" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="420" y1="98" x2="720" y2="98" stroke="#7a4bb5" stroke-width="2.5"/>
+<text x="560" y="90" font-weight="700" font-size="11" fill="#7a4bb5">equivalent bandwidth</text>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;1;1;0.35" keyTimes="0;0.05;0.25;1"/><rect x="30" y="168" width="160" height="52" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="110" y="190" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">① peak-rate</text><text x="110" y="207" text-anchor="middle" font-size="11.5" fill="#23272e">아무것도 믿지 않음</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;1;1;0.35" keyTimes="0;0.27;0.47;1"/><rect x="212" y="168" width="160" height="52" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="292" y="190" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c27a12">② worst-case</text><text x="292" y="207" text-anchor="middle" font-size="11.5" fill="#23272e">약속(LBAP)을 믿음</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;1;1;0.35" keyTimes="0;0.49;0.69;1"/><rect x="394" y="168" width="160" height="52" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="474" y="190" text-anchor="middle" font-weight="700" font-size="11.5" fill="#7a4bb5">③ statistical</text><text x="474" y="207" text-anchor="middle" font-size="11.5" fill="#23272e">서로 무관하다고 믿음</text></g>
+<g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.35;1;1;0.35" keyTimes="0;0.7100000000000001;0.91;1"/><rect x="576" y="168" width="160" height="52" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="656" y="190" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">④ measurement</text><text x="656" y="207" text-anchor="middle" font-size="11.5" fill="#23272e">어제와 같다고 믿음</text></g>
+<text x="380" y="250" text-anchor="middle" font-size="11" fill="#5f6670">오른쪽으로 갈수록 더 많이 받고, 믿음이 깨질 때 더 크게 다칩니다. 곡선은 이 노트의 예입니다</text>
+</svg>
+<figcaption>움직이는 그림: 오른쪽 곡선은 조금씩만 출렁이고, 네 방식이 차례로 밝아집니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>②의 나쁜 점 "낮은 delay bound를 바라면 peak rate보다 더 많이 reserve해야 한다!"는 9.9절의 Parekh-Gallager bound로 풀 수 있습니다. delay bound가 대략 burst ÷ reserve한 rate라면, delay를 줄이는 길은 무엇뿐입니까?</li>
+  <li>④에서 "시간이 지나면 새 call은 average의 일부가 된다"고 합니다. 방금 받은 call 열 개가 아직 average에 들지 않았을 때 열한째 call을 판단하면 어떤 잘못을 하게 될까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: CBR과 best-effort는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=53">슬라이드 53</a>에, overbook과 네 방식은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=54">슬라이드 54</a>에, ①–④의 좋은 점과 나쁜 점은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=55">슬라이드 55</a>, <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=56">슬라이드 56</a>, <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=59">슬라이드 59</a>, <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=60">슬라이드 60</a>에, 열쇠가 되는 통찰은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=57">슬라이드 57</a>에, equivalent bandwidth는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=58">슬라이드 58</a>에 있습니다. "(왜?)"의 답, 믿음의 정도로 줄 세운 것, 경기 장면의 예는 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 작은 loss 확률을 내주고 받는 call을 크게 늘린다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>bandwidth</b>. peak rate로 reserve하면 대부분의 시간에 놉니다</div>
+  <div class="spare"><b>남는 것</b>많은 source(여럿이 한꺼번에 burst를 낼 확률이 낮음), 약간의 loss를 견디는 app</div>
+  <div class="tech"><b>맞바꾼 방법</b>peak의 합이 아니라 equivalent bandwidth의 합(또는 잰 평균)으로 판단해 capacity보다 많이 약속합니다. overbooking입니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-4">🧭 6.4절 Statistical Multiplexing</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b><b>작지만 0이 아닌 loss 확률</b>, source가 서로 무관하다는 가정, 험한 수학이나 측정의 어려움</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>놀리는 bandwidth</span><div class="g"><i style="--from:75%;--to:15%"></i></div></div>
+  <div class="spare"><span>받는 call의 수</span><div class="g"><i style="--from:30%;--to:85%"></i></div></div>
+  <div class="paid"><span>약속을 어길 확률</span><div class="g"><i style="--from:0%;--to:12%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: peak-rate admission → statistical / measurement-based. 길이는 예시입니다.</p>
+<p>6.4절의 statistical multiplexing gain을 admission의 규칙으로 옮긴 것입니다. 슬라이드 59의 말 그대로 "작은 loss 확률을 큰 reservation 감소와 맞바꿀 수 있다"입니다.</p>
+<p class="basis"><b>근거</b>: 맞바꿈의 문장과 가정은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=59">슬라이드 59</a>에, overbook이라는 말은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=54">슬라이드 54</a>에 있습니다. 6.4절과 이은 것은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">✈️ 일상 비유 — overbooking</span>
+<p>300석 비행기에 항공사는 표를 몇 장 팔까요? 300장만 팔면 아무도 못 타는 일이 없습니다(peak-rate). 그러나 예약한 손님의 얼마쯤은 늘 나타나지 않고, 그 자리는 빈 채로 날아갑니다. 그래서 항공사는 지난 기록을 보고(measurement-based) 315장을 팝니다. 손님들이 <b>서로 상관없이</b> 안 나타난다면 300명을 넘게 올 확률은 아주 작습니다. 그 가정이 깨지는 날이 있습니다. 315명이 모두 같은 단체의 손님이라면 한 명도 빠지지 않고 다 옵니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 150" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="40" y="40" width="200" height="60" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="140" y="66" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">300석</text><text x="140" y="83" text-anchor="middle" font-size="12" fill="#23272e">300장 판매</text>
+<text x="60" y="124" font-size="11.5" fill="#5f6670">빈자리로 출발</text>
+<rect x="290" y="40" width="200" height="60" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="390" y="66" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">300석</text><text x="390" y="83" text-anchor="middle" font-size="12" fill="#23272e">315장 판매</text>
+<text x="304" y="124" font-weight="700" font-size="11.5" fill="#2e8b57">대부분의 날: 꼭 맞음</text>
+<g><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0.25;0.25;1;1;0.25" keyTimes="0;0.5;0.55;0.95;1"/><rect x="540" y="40" width="190" height="60" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="635" y="66" text-anchor="middle" font-weight="700" font-size="12" fill="#c0392b">단체 손님의 날</text><text x="635" y="83" text-anchor="middle" font-size="12" fill="#23272e">315명이 모두 옴</text><text x="560" y="124" font-weight="700" font-size="11.5" fill="#c0392b">15명이 못 탐</text></g>
+</svg>
+<figcaption>움직이는 그림: 오른쪽의 붉은 상자가 가끔 켜집니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — 10명이냐 35명이냐</span>
+<ul class="lec">
+  <li><span class="who">Kurose 1.3</span><b>The Network Core</b> · <a href="https://youtu.be/f1nUcCdQJ8Y" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/1/" target="_blank" rel="noopener">슬라이드</a><br>admission의 두 극단을 숫자 하나로 견줍니다. 1 Gb/s link, user는 활동할 때 100 Mb/s를 쓰고 <b>시간의 10%만</b> 활동합니다. circuit switching이면 <b>10명</b>. packet switching이면 <b>35명</b>을 받아도 동시에 10명 넘게 활동할 확률이 <b>.0004보다 작습니다</b>. 슬라이드는 "어떻게 .0004가 나왔나?"와 "35명보다 많으면 어떻게 되나?"를 물음으로 남깁니다.</li>
+  <li><span class="who">MIT 6.033 9강</span><b>Introduction to Networks</b> · <a href="https://youtu.be/uKYAcK2JXo0" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=37">교재 7.1.1절</a><br>admission control의 가장 오래된 모습인 <b>busy signal</b>입니다. 지진이 난 날 모두가 한꺼번에 전화를 걸면 다음 사람은 "network is busy"를 듣습니다. 평소에는 모두가 한꺼번에 걸지 않는다는 데에 기대어 link의 크기를 정했고, 그 가정이 깨지는 날이 지진의 날입니다.</li>
+</ul>
+<p><b>Kurose의 35명이 슬라이드 59의 "맞바꿈"입니다.</b> 0.04%의 확률을 내주고 받는 user가 10명에서 35명으로 늘었습니다. Kurose는 이것을 packet switching이 circuit switching보다 나은 까닭으로 보입니다. Keshav는 같은 셈을 <b>guaranteed service 안으로</b> 들여옵니다. reservation을 하되, peak가 아니라 그보다 낮은 값으로 하자는 것입니다. 두 자료가 같은 산수를 하는데 쓰는 곳이 다릅니다.</p>
+<p>MIT 교재의 지진은 ③의 "uncorrelated sources" 가정이 깨지는 날의 예입니다. Keshav의 슬라이드는 가정을 한 줄로 적고 지나가지만, 교재는 그날 무슨 일이 생기는지를 보입니다.</p>
+<p>equivalent bandwidth, LBAP에 기댄 worst-case admission, measurement-based admission은 두 강의에 나오지 않습니다.</p>
+<p class="basis"><b>근거</b>: Kurose는 강의 슬라이드 1.3의 "Packet switching versus circuit switching" 장을, MIT는 교재 7.1.1절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=37">교재 p.7–5</a>)을 읽고 적었습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>LTE에서 새 bearer를 받을지, 붐빌 때 무엇을 끊을지 정하는 순위가 ARP입니다. GBR bearer는 받을 때 자원을 따져야 합니다. <a class="xlink to-radio" href="../radio/ch01-introduction.html#s1-5-2">📡 무선 1.5.2절</a></li>
+  <li>더 앞에서 막기. 망이 붐비면 접속 시도 자체를 확률로 걸러 냅니다. <a class="xlink to-idle" href="../idle/u07-reservation-access.html#s5">🌙 Idle 7.5절 Access barring check</a></li>
+  <li>statistical multiplexing gain. <a class="xlink to-neteng" href="ch06-system-design.html#s6-4">🧭 6.4절</a></li>
+  <li>WFQ의 delay bound와 schedulability. <a class="xlink to-neteng" href="ch09-scheduling.html#s9-9">🧭 9.9절</a> · <a class="xlink to-neteng" href="ch09-scheduling.html#s9-3">🧭 9.3절</a></li>
+</ul>
+</div>
+
+<!-- ============================ 14.12 ============================ -->
+<h2 id="s14-12"><span class="num">14.12</span>Peak Load Pricing — 값으로 수요를 옮기기</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=63">슬라이드 63–67</a></span>
+<p><b>Cyclic demand의 문제 (슬라이드 63).</b> service provider는 overload를 피하고 싶고, 가진 capacity를 다 쓰고 싶습니다. 수요가 주기적으로 오르내리면 둘을 함께 하기 어렵습니다. capacity가 C1이면 capacity를 낭비하고, C2이면 얼마 동안은 overload입니다.</p>
+<p><b>Peak load pricing (슬라이드 64).</b> traffic에는 뚜렷한 하루 주기의 peak가 있습니다. 값으로 수요를 off-peak 시간으로 <b>옮길 수 있습니다</b>. peak 시간에 더 받습니다. 값은 network가 바라는 것을 소비자에게 알리는 <b>신호</b>입니다. network provider와 user를 모두 돕습니다.</p>
+<p><b>예 (슬라이드 65–66).</b> network capacity = C, peak 수요 = 100, off-peak 수요 = 10이라고 합시다. user의 utility = −(낸 값 전체) − overload, network의 utility = revenue − idleness입니다.</p>
+<table>
+  <tr><th>값</th><th>수요 (peak / off-peak)</th><th>C</th><th>revenue</th><th>user의 utility</th><th>network의 utility</th></tr>
+  <tr><td rowspan="2">언제나 1</td><td rowspan="2">100 / 10</td><td>100</td><td>110</td><td>−110 − 0 = <b>−110</b></td><td>110 − 90 = <b>20</b></td></tr>
+  <tr><td>60</td><td>110</td><td>−110 − 40 = <b>−150</b></td><td>110 − 50 = <b>60</b></td></tr>
+  <tr><td>peak 1, off-peak 0.2</td><td>60 / 50</td><td>60</td><td>60 + 10 = 70</td><td><b>−70</b></td><td>70 − 10 = <b>60</b></td></tr>
+</table>
+<p>값이 하나일 때는 user의 utility가 늘면 network의 utility가 그만큼 깎입니다. peak-load pricing을 하면 revenue는 전보다 줄지만(70), peak가 60이니 C = 60으로 잡으면 됩니다. user의 utility는 늘고(−70) network의 utility는 그대로입니다(60). network의 값을 치르지 않고 user의 utility가 늘었습니다. network도 user의 utility를 늘리면서 자기 utility를 조금 늘릴 수 있습니다.</p>
+<p><b>교훈 (슬라이드 67).</b> 값으로 user의 행동을 조절할 수 있습니다. 값을 잘 매기면 user와 network 운영자를 모두 돕습니다. 값은 network가 바라는 것의 신호입니다. <b>합리적인 user는 자기를 도움으로써 system을 돕습니다.</b></p>
+<p class="src"><b>이 노트의 풀이</b>: 슬라이드 63의 그림은 원본으로 봤습니다. 수요가 시간에 따라 오르내리는 곡선에 가로선 둘이 있고, C1은 곡선의 꼭대기 위에, C2는 꼭대기보다 낮은 곳에 그어져 있습니다. 표의 셈(idleness = C − off-peak load, overload = peak − C)은 슬라이드의 식을 그대로 따랐고, 셋째 줄의 network utility 70 − (60 − 50) = 60은 슬라이드의 "same as before"를 이 노트가 풀어 쓴 것입니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 왜 값이 "신호"인가</span>
+<p class="q">Q. network가 붐빌 때 user를 막거나(admission control) packet을 버리면 됩니다. 왜 값이라는 에두른 길을 쓸까? 그리고 슬라이드는 왜 값을 돈이 아니라 "신호"라고 부를까?</p>
+<p>network는 <b>누가 미뤄도 되는 사람인지 모르기</b> 때문입니다. 저녁 8시에 붐빕니다. 그 traffic 가운데 어떤 것은 지금 꼭 해야 하는 화상 통화이고, 어떤 것은 새벽에 해도 되는 backup입니다. network의 눈에는 둘 다 packet입니다. 막거나 버리면 둘이 똑같이 당합니다. 누가 미룰 수 있는지를 아는 것은 <b>user 자신</b>뿐입니다(14.2절의 utility function은 user의 머릿속에 있습니다).</p>
+<p>값은 그 지식을 끌어내는 물음입니다. "지금 보내면 1, 새벽에 보내면 0.2입니다. 어쩌시겠습니까?" 화상 통화를 하는 사람은 1을 내고 지금 합니다. backup을 돌리는 사람은 새벽으로 옮깁니다. network는 누가 누구인지 끝내 모르지만, 미뤄도 되는 traffic이 <b>스스로</b> 빠져나갔습니다. 13.9절의 TCP에서 packet loss가 "줄여라"라는 신호였던 것과 같은 꼴입니다. 다만 loss는 모두에게 똑같이 떨어지고, 값은 각자가 자기 사정에 견줘 답합니다. 그래서 슬라이드 67이 "자기를 도움으로써 system을 돕는다"고 합니다. 14.2절의 social welfare를 누가 계산하지 않아도 각자의 선택이 그쪽으로 밀어 줍니다. 그리고 표의 셋째 줄이 보이듯, peak가 낮아지면 network는 <b>작은 capacity</b>로 버팁니다. 14.7절의 층으로 말하면, day 층의 장치가 month 층(capacity planning)의 일을 덜어 줍니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 260" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">값이 peak를 깎아 골짜기를 메운다</text>
+<line x1="70" y1="200" x2="720" y2="200" stroke="#5f6670" stroke-width="1.5"/>
+<line x1="70" y1="200" x2="70" y2="44" stroke="#5f6670" stroke-width="1.5"/>
+<text x="28" y="60" font-size="11" fill="#5f6670">수요</text>
+<text x="660" y="216" font-size="11" fill="#5f6670">하루의 시간</text>
+<polyline fill="none" stroke="#2f6fb3" stroke-width="3" points="70,180 150,180 230,176 310,150 390,70 470,62 550,90 630,160 720,180"><animate attributeName="points" dur="9s" repeatCount="indefinite" values="70,180 150,180 230,176 310,150 390,70 470,62 550,90 630,160 720,180;70,180 150,180 230,176 310,150 390,70 470,62 550,90 630,160 720,180;70,150 150,146 230,140 310,128 390,108 470,106 550,116 630,138 720,148;70,150 150,146 230,140 310,128 390,108 470,106 550,116 630,138 720,148;70,180 150,180 230,176 310,150 390,70 470,62 550,90 630,160 720,180" keyTimes="0;0.3;0.55;0.9;1"/></polyline>
+<line x1="70" y1="56" x2="720" y2="56" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="7 5"/>
+<text x="84" y="72" font-weight="700" font-size="11.5" fill="#c0392b">C1: 꼭대기에 맞춤 (낭비)</text>
+<line x1="70" y1="104" x2="720" y2="104" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="7 5"/>
+<text x="84" y="120" font-weight="700" font-size="11.5" fill="#2e8b57">C2: 그보다 낮게</text>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.25;0.35;0.9;1"/><text x="540" y="44" font-weight="700" font-size="11.5" fill="#c0392b">peak 값 1</text><text x="84" y="196" font-weight="700" font-size="11.5" fill="#2e8b57">off-peak 값 0.2</text></g>
+<text x="395" y="240" text-anchor="middle" font-size="11" fill="#5f6670">값을 달리 매기면 곡선이 납작해져 C2로도 넘치지 않습니다. C1, C2는 슬라이드 63의 것이고 곡선의 모양은 이 노트의 예입니다</text>
+</svg>
+<figcaption>움직이는 그림: 파란 수요 곡선의 꼭대기가 내려가고 골짜기가 올라옵니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>표의 둘째 줄(값 1, C = 60)에서 network의 utility는 60으로 셋째 줄과 같습니다. network의 처지에서만 보면 peak-load pricing을 할 까닭이 없어 보입니다. user가 다른 provider로 옮길 수 있다면 어떻게 달라집니까?</li>
+  <li>슬라이드 87의 물음: "global network에서 peak time은 무슨 뜻인가?" 서울의 저녁 8시는 뉴욕의 아침 7시입니다. 두 도시를 잇는 link의 peak는 언제입니까?</li>
+</ul>
+<p class="basis"><b>근거</b>: 두 가지 바람과 C1, C2는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=63">슬라이드 63</a>에, 값이 신호라는 말은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=64">슬라이드 64</a>에, 숫자의 예는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=65">슬라이드 65</a>, <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=66">슬라이드 66</a>에, 교훈 넷은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=67">슬라이드 67</a>에 있습니다. network가 누가 미룰 수 있는지 모른다는 설명, TCP의 loss와의 견줌, 층과 이은 것은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — user의 시간을 내주고 capacity를 아낀다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>peak 시간의 capacity</b>. peak에 맞춰 깔면 나머지 시간에 놉니다</div>
+  <div class="spare"><b>남는 것</b>off-peak 시간의 capacity, 미뤄도 되는 traffic을 가진 user의 시간</div>
+  <div class="tech"><b>맞바꾼 방법</b>peak 시간의 값을 올리고 off-peak의 값을 내려, 미룰 수 있는 수요가 스스로 옮겨 가게 합니다. <a class="xlink to-neteng" href="ch06-system-design.html#s6-2">🧭 6.2절 자원과 제약</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b><b>user의 기다림</b>(하고 싶을 때 못 하고 싼 때로 미룸), 값을 재고 매기는 billing의 복잡함</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>peak에 필요한 capacity</span><div class="g"><i style="--from:100%;--to:60%"></i></div></div>
+  <div class="spare"><span>off-peak에 노는 capacity</span><div class="g"><i style="--from:90%;--to:10%"></i></div></div>
+  <div class="paid"><span>미룬 user의 기다림</span><div class="g"><i style="--from:0%;--to:40%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 슬라이드 65–66의 숫자(peak 100 → 60, off-peak 10 → 50, C = 60). 기다림의 길이는 예시입니다.</p>
+<p>6.2절의 물음(무엇이 모자라고 무엇이 남는가)을 시간에 대어 본 것입니다. 같은 link가 저녁에는 모자라고 새벽에는 남습니다. pricing은 수요를 남는 쪽으로 밀어 두 때를 고르게 합니다.</p>
+<p class="basis"><b>근거</b>: 숫자는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=65">슬라이드 65</a>, <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=66">슬라이드 66</a>에 있습니다. 6.2절과 이은 것은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">✈️ 일상 비유 — 성수기 요금</span>
+<p>여름 휴가철의 제주행 비행기는 꽉 차고 11월 평일의 비행기는 텅 빕니다. 항공사가 휴가철에 맞춰 비행기를 사면 나머지 열 달을 빈 비행기로 날립니다. 그래서 값을 달리 매깁니다. 8월 첫 주는 비싸게, 11월 평일은 아주 싸게. 날짜가 정해진 가족은 8월에 비싼 표를 사고, 언제 가도 되는 사람은 11월로 옮깁니다. 항공사는 누가 날짜를 옮길 수 있는 사람인지 물어본 적이 없습니다. 값표를 내걸었을 뿐입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 150" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="86" width="36" rx="3" fill="#2f6fb3" y="92" height="20"><animate attributeName="y" dur="8s" repeatCount="indefinite" values="92;92;72;72;92" keyTimes="0;0.3;0.5;0.9;1"/><animate attributeName="height" dur="8s" repeatCount="indefinite" values="20;20;40;40;20" keyTimes="0;0.3;0.5;0.9;1"/></rect>
+<rect x="136" width="36" rx="3" fill="#2f6fb3" y="92" height="20"><animate attributeName="y" dur="8s" repeatCount="indefinite" values="92;92;72;72;92" keyTimes="0;0.3;0.5;0.9;1"/><animate attributeName="height" dur="8s" repeatCount="indefinite" values="20;20;40;40;20" keyTimes="0;0.3;0.5;0.9;1"/></rect>
+<rect x="186" width="36" rx="3" fill="#2f6fb3" y="84" height="28"><animate attributeName="y" dur="8s" repeatCount="indefinite" values="84;84;70;70;84" keyTimes="0;0.3;0.5;0.9;1"/><animate attributeName="height" dur="8s" repeatCount="indefinite" values="28;28;42;42;28" keyTimes="0;0.3;0.5;0.9;1"/></rect>
+<rect x="236" width="36" rx="3" fill="#2f6fb3" y="78" height="34"><animate attributeName="y" dur="8s" repeatCount="indefinite" values="78;78;68;68;78" keyTimes="0;0.3;0.5;0.9;1"/><animate attributeName="height" dur="8s" repeatCount="indefinite" values="34;34;44;44;34" keyTimes="0;0.3;0.5;0.9;1"/></rect>
+<rect x="286" width="36" rx="3" fill="#2f6fb3" y="72" height="40"><animate attributeName="y" dur="8s" repeatCount="indefinite" values="72;72;66;66;72" keyTimes="0;0.3;0.5;0.9;1"/><animate attributeName="height" dur="8s" repeatCount="indefinite" values="40;40;46;46;40" keyTimes="0;0.3;0.5;0.9;1"/></rect>
+<rect x="336" width="36" rx="3" fill="#2f6fb3" y="62" height="50"><animate attributeName="y" dur="8s" repeatCount="indefinite" values="62;62;62;62;62" keyTimes="0;0.3;0.5;0.9;1"/><animate attributeName="height" dur="8s" repeatCount="indefinite" values="50;50;50;50;50" keyTimes="0;0.3;0.5;0.9;1"/></rect>
+<rect x="386" width="36" rx="3" fill="#c27a12" y="28" height="84"><animate attributeName="y" dur="8s" repeatCount="indefinite" values="28;28;50;50;28" keyTimes="0;0.3;0.5;0.9;1"/><animate attributeName="height" dur="8s" repeatCount="indefinite" values="84;84;62;62;84" keyTimes="0;0.3;0.5;0.9;1"/></rect>
+<rect x="436" width="36" rx="3" fill="#c27a12" y="16" height="96"><animate attributeName="y" dur="8s" repeatCount="indefinite" values="16;16;48;48;16" keyTimes="0;0.3;0.5;0.9;1"/><animate attributeName="height" dur="8s" repeatCount="indefinite" values="96;96;64;64;96" keyTimes="0;0.3;0.5;0.9;1"/></rect>
+<rect x="486" width="36" rx="3" fill="#2f6fb3" y="66" height="46"><animate attributeName="y" dur="8s" repeatCount="indefinite" values="66;66;64;64;66" keyTimes="0;0.3;0.5;0.9;1"/><animate attributeName="height" dur="8s" repeatCount="indefinite" values="46;46;48;48;46" keyTimes="0;0.3;0.5;0.9;1"/></rect>
+<rect x="536" width="36" rx="3" fill="#2f6fb3" y="78" height="34"><animate attributeName="y" dur="8s" repeatCount="indefinite" values="78;78;68;68;78" keyTimes="0;0.3;0.5;0.9;1"/><animate attributeName="height" dur="8s" repeatCount="indefinite" values="34;34;44;44;34" keyTimes="0;0.3;0.5;0.9;1"/></rect>
+<rect x="586" width="36" rx="3" fill="#2f6fb3" y="92" height="20"><animate attributeName="y" dur="8s" repeatCount="indefinite" values="92;92;72;72;92" keyTimes="0;0.3;0.5;0.9;1"/><animate attributeName="height" dur="8s" repeatCount="indefinite" values="20;20;40;40;20" keyTimes="0;0.3;0.5;0.9;1"/></rect>
+<rect x="636" width="36" rx="3" fill="#2f6fb3" y="86" height="26"><animate attributeName="y" dur="8s" repeatCount="indefinite" values="86;86;70;70;86" keyTimes="0;0.3;0.5;0.9;1"/><animate attributeName="height" dur="8s" repeatCount="indefinite" values="26;26;42;42;26" keyTimes="0;0.3;0.5;0.9;1"/></rect>
+<line x1="70" y1="112" x2="700" y2="112" stroke="#5f6670" stroke-width="1.5"/>
+<text x="380" y="132" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">성수기의 손님 일부가 비수기로 옮겨 갑니다</text>
+</svg>
+<figcaption>움직이는 그림: 높은 두 막대가 낮아지고 나머지가 조금씩 올라갑니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — 값은 긴 시간에만 통한다</span>
+<ul class="lec">
+  <li><span class="who">Kurose 4.2</span><b>What's Inside a Router?</b> · <a href="https://youtu.be/NfHR94JAO-s" target="_blank" rel="noopener">영상 1</a> · <a href="https://youtu.be/zfzzz9KQOog" target="_blank" rel="noopener">영상 2</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/4/" target="_blank" rel="noopener">슬라이드</a><br>반대쪽의 목소리가 한 장 있습니다. network neutrality를 다룬 장이 2015년 US FCC의 규칙을 셋으로 적습니다. no blocking, no throttling, <b>no paid prioritization</b>. 돈을 더 낸 traffic을 앞세우지 말라는 것입니다.</li>
+  <li><span class="who">MIT 6.033 13강</span><b>Congestion Control</b> · <a href="https://youtu.be/HxOA8HrVzPg" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=129">교재 7.6.5절 · Sidebar 7.10</a><br>network 자원도 상품이니 값으로 congestion을 다스릴 수 있다는 생각을 따져 봅니다. Sidebar 7.10(invisible hand)이 그 바탕입니다. 각자가 자기 이익을 좇는데 결과가 전체에 좋다는 것. 교재의 판단은 둘로 갈립니다. congestion의 <b>짧은 time scale</b>에서는 값이 움직이게 하기 어렵고 비용을 예측하고 싶어 하는 user의 바람과도 부딪힌다. <b>긴 기간</b>에는 꽤 쓸 만한 장치다.</li>
+</ul>
+<p><b>MIT 교재의 판단이 Keshav의 표와 맞습니다.</b> Keshav는 pricing을 session 층과 day 층에 두었고(14.7절), 교재는 "짧은 time scale에서는 어렵고 긴 기간에는 통한다"고 적습니다. Keshav의 슬라이드 67 "합리적인 user는 자기를 도움으로써 system을 돕는다"와 교재의 Sidebar 7.10은 같은 생각을 다른 말로 적은 것입니다. 교재는 그 앞의 Sidebar 7.8(tragedy of the commons, 14.2절의 🎬)과 짝을 지어, 값이 없으면 각자의 이익이 전체를 망치고 값이 있으면 전체를 돕는다는 양쪽을 보입니다.</p>
+<p>Kurose의 neutrality 장은 이 절의 생각에 <b>정치의 한계</b>를 긋습니다. peak load pricing은 "언제 쓰느냐"로 값을 가르고, paid prioritization은 "누구의 traffic이냐"로 대우를 가릅니다. 14.5절의 traffic class에 값을 붙이는 일은 뒤쪽에 가깝습니다. 기술로 할 수 있는 것과 사회가 받아들이는 것이 다를 수 있다는 것을 Kurose의 강의 슬라이드에서만 볼 수 있습니다(이 견줌은 이 노트의 풀이입니다).</p>
+<p class="basis"><b>근거</b>: MIT는 교재 7.6.5절의 pricing 문단과 Sidebar 7.10(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=129">교재 p.7–97</a>–98)을, Kurose는 강의 슬라이드 4.2의 network neutrality 장을 읽고 적었습니다. Kurose 강의 슬라이드 1–6장에는 peak load pricing이 나오지 않습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>각자의 이익과 전체의 이익. <a class="xlink to-neteng" href="#s14-2">🧭 14.2절 Utility와 Social Welfare</a></li>
+  <li>무엇이 모자라고 무엇이 남는지부터 따지기. <a class="xlink to-neteng" href="ch06-system-design.html#s6-2">🧭 6.2절 자원과 제약</a></li>
+  <li>loss를 신호로 쓰는 TCP. <a class="xlink to-neteng" href="ch13-flow-control.html#s13-9">🧭 13.9절</a></li>
+</ul>
+</div>
+
+<!-- ============================ 14.13 ============================ -->
+<h2 id="s14-13"><span class="num">14.13</span>Capacity Planning — link를 얼마나 깔 것인가</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=70">슬라이드 70–80</a></span>
+<p><b>Capacity planning (슬라이드 70).</b> 가진 자원을 가장 효율적으로 쓰거나 오래가는 congestion을 덜도록 network topology, link capacity, routing을 어떻게 고칠까 하는 일입니다. 보통은 <b>trial and error</b>입니다. 조금 더 체계적인 길은 넷으로 이루어집니다.</p>
+<table>
+  <tr><th>단계</th><th>내용</th></tr>
+  <tr><td><b>① busy hour에 재기</b> (슬라이드 71)</td><td>traffic은 하루와 한 주 동안 밀려왔다 빠집니다. 좋은 rule of thumb은 <b>worst case traffic에 맞춰 짓는 것</b>입니다. 얼마 동안 재고 가장 바쁜 한 시간을 고릅니다. 보통 앞날의 성장을 위해 fudge factor를 얹습니다. endpoint마다 endpoint마다로 보낸 bit를 잽니다.</td></tr>
+  <tr><td><b>② traffic matrix 만들기</b> (슬라이드 72)</td><td>source마다 destination마다 보낸 bit 수입니다. 이 pattern이 앞날을 알려 준다고 가정합니다. 아마 약한 가정입니다(<b>어떤 web site가 갑자기 인기를 얻으면!</b>). 더 짧은 time scale의 traffic은 훨씬 무거울 수 있습니다. endpoint를 새로 더할 때는 통하지 않습니다.</td></tr>
+  <tr><td><b>③ topology 정하기</b> (슬라이드 73)</td><td>세 가지를 따집니다. <b>k-connectivity</b>(node나 link 하나가 고장 나도 두 점 사이에 path가 있어야 함), 지리(어떤 link는 놓기 쉬움), 이미 있는 capacity.</td></tr>
+  <tr><td><b>④ capacity 매기기</b> (슬라이드 74)</td><td>busy hour traffic을 나를 만큼 줍니다. 불행히도 traffic의 실제 path는 routing protocol에 달려 있습니다. capacity와 routing 사이에 <b>돌고 도는 관계</b>가 있습니다. capacity가 큰 link는 routing에게 더 끌리고, 그래서 traffic을 더 나르고, 그래서 capacity가 더 필요하고... routing이 static이고 link가 늘 살아 있으면(전화망처럼) 더 쉽습니다.</td></tr>
+</table>
+<p><b>전화망의 capacity planning (슬라이드 75).</b> call blocking probability가 목표보다 작도록 link의 크기를 어떻게 정할까요? 답은 <b>Erlang(1927)</b>의 것입니다. trunk의 평균 call 수를 안다고 합시다(단위 erlang). 평균 call arrival rate = λ, 평균 call holding time = m이면 <b>call load A = λm</b>입니다. trunk capacity = N, source는 무한히 많다고 합니다. Erlang의 공식이 blocking probability를 줍니다. 예: <b>N = 5, A = 3이면 0.11</b>. load가 정해져 있을 때 N이 늘면 blocking probability는 <b>exponential하게</b> 줄어듭니다.</p>
+<p><b>Capacity allocation (슬라이드 77).</b> path의 blocking probability: link들의 traffic이 독립이라고 가정하면 link마다의 확률의 곱입니다. routing table + traffic matrix가 link의 load를 알려 줍니다. load와 목표 blocking probability로 link마다 capacity를 매깁니다. 아니면 link를 새로 더하고 routing table을 고칩니다.</p>
+<p><b>Internet의 capacity planning (슬라이드 78–79).</b> trial and error입니다. rule of thumb 몇 가지가 돕습니다.</p>
+<ul>
+  <li>측정에 따르면 활동하는 user 한 명의 지속 bandwidth는 약 <b>50 Kbps</b>입니다. fudge factor 2를 얹어 100 Kbps로 봅니다.</li>
+  <li>busy hour에 잠재 user의 약 <b>40%</b>가 활동합니다. 그러니 capacity C인 link는 <b>2.5C / 100 Kbps</b>명을 받칩니다. 예: 100 Mbps FDDI ring은 2500명.</li>
+  <li>campus traffic의 약 <b>10%</b>가 Internet으로 나갑니다. 2500명의 campus는 보통 T1을, 25,000명의 campus는 T3를 씁니다.</li>
+  <li>왜? regional과 backbone provider가 값으로 traffic을 조입니다. Uunet으로의 T1은 한 달에 약 $1500, T3는 약 $50,000입니다. T3는 큰 고객 몇에게만 돌아갑니다.</li>
+  <li>regional과 backbone provider는 살 수 있는 가장 빠른 link를 삽니다. 개별 access link의 <b>10–30배</b>의 speedup을 얻으려 합니다.</li>
+</ul>
+<p><b>Capacity planning의 문제 (슬라이드 80).</b> routing과 link capacity가 서로 얽힙니다. traffic matrix의 측정. survivability.</p>
+<p class="src"><b>이 노트의 풀이</b>: 슬라이드 76(Sample Erlang curves)은 원본 그림으로 봤습니다. 세 축의 입체 그래프로, 세로축이 blocking probability(log 눈금), 두 가로축이 channel capacity(1–19)와 call load(0.1–0.95)입니다. PDF에는 식의 그리스 글자가 깨져 "l", "lm"으로 나오는데 이 노트는 λ, λm으로 읽었습니다. 슬라이드 79는 T1을 "10 Mbps에 가장 가까운", T3를 "100 Mbps에 가까운" link라고 적습니다. 실제 T1은 1.544 Mbps, T3는 44.736 Mbps입니다(이 숫자는 슬라이드에 없는 이 노트의 덧붙임입니다). 슬라이드 77은 path의 blocking probability를 "link마다의 확률의 곱"이라고 적습니다. 곱해지는 것은 link마다 <b>막히지 않을</b> 확률이라고 읽어야 뜻이 통합니다(이 노트의 풀이입니다).</p>
+<p><b>Erlang의 공식으로 셈해 보기.</b> 슬라이드의 예(A = 3)를 N을 바꿔 가며 계산했습니다. 이 표는 슬라이드에 없는 <b>이 노트의 계산</b>입니다(Erlang B 공식의 점화식 B(N) = A·B(N−1) / (N + A·B(N−1)), B(0) = 1).</p>
+<table>
+  <tr><th>N (A = 3)</th><td>3</td><td>4</td><td><b>5</b></td><td>6</td><td>7</td><td>8</td><td>10</td></tr>
+  <tr><th>blocking probability</th><td>0.35</td><td>0.21</td><td><b>0.11</b></td><td>0.052</td><td>0.022</td><td>0.0081</td><td>0.0008</td></tr>
+</table>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 왜 큰 link 하나가 작은 link 둘보다 나은가</span>
+<p class="q">Q. A = 3 erlang을 trunk 5개로 받으면 blocking이 11%입니다. 수요가 두 배(A = 6)가 되면 trunk도 두 배(N = 10)로 늘리면 그대로 11%일 것 같습니다. 실제로는?</p>
+<p><b>4.3%입니다</b>(Erlang B 공식으로 이 노트가 계산). load와 capacity를 똑같이 두 배 했는데 blocking이 절반 아래로 떨어졌습니다. 거꾸로 말하면, 11%를 지키는 데에는 trunk 10개가 다 필요하지 않습니다. 까닭은 14.11절과 같습니다. call이 많아질수록 <b>평균 둘레의 흔들림이 평균에 견줘 작아집니다</b>. 평균 3명이 쓰는 곳에 5명이 몰리는 일은 흔하지만(평균의 1.7배), 평균 6명이 쓰는 곳에 10명이 몰리는 일은 그보다 드뭅니다. 흔들림을 받아 내려고 남겨 두는 여유가 <b>큰 묶음일수록 비율로는 적게</b> 듭니다.</p>
+<p>슬라이드의 여러 줄이 이 한 가지에서 나옵니다. "N이 늘면 blocking이 exponential하게 줄어든다"(75). backbone provider가 "살 수 있는 가장 빠른 link를 사는" 까닭(79). 맨 끝 슬라이드의 "law of large numbers를 이용하라"(90). traffic을 큰 줄기로 모을수록 같은 품질에 드는 여유가 줄어듭니다. 그래서 network는 가장자리에서 가늘고 한가운데에서 굵은 나무 모양이 됩니다. 값은 ③의 k-connectivity와 부딪힌다는 것입니다. 굵은 줄기 하나에 모으면 그 줄기가 끊길 때 모두가 끊깁니다. 효율은 모으라고 하고 survivability(슬라이드 80)는 나누라고 합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">같은 비율로 키웠는데 blocking이 준다</text>
+<rect x="40" y="50" width="300" height="90" rx="8" fill="#eef4fb" stroke="#2f6fb3"/>
+<text x="190" y="70" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">A = 3 erlang, trunk 5개</text>
+<rect x="70" y="84" width="36" height="22" rx="4" fill="#2f6fb3" stroke="#2f6fb3" stroke-width="1.5"></rect>
+<rect x="120" y="84" width="36" height="22" rx="4" fill="#2f6fb3" stroke="#2f6fb3" stroke-width="1.5"></rect>
+<rect x="170" y="84" width="36" height="22" rx="4" fill="#2f6fb3" stroke="#2f6fb3" stroke-width="1.5"></rect>
+<rect x="220" y="84" width="36" height="22" rx="4" fill="#c27a12" stroke="#2f6fb3" stroke-width="1.5"><animate attributeName="fill-opacity" dur="4.1s" repeatCount="indefinite" values="0.08;0.9;0.08"/></rect>
+<rect x="270" y="84" width="36" height="22" rx="4" fill="#c27a12" stroke="#2f6fb3" stroke-width="1.5"><animate attributeName="fill-opacity" dur="4.8s" repeatCount="indefinite" values="0.08;0.9;0.08"/></rect>
+<text x="190" y="128" text-anchor="middle" font-weight="700" font-size="13" fill="#c0392b">blocking 11%</text>
+<rect x="420" y="50" width="310" height="90" rx="8" fill="#edf7f1" stroke="#2e8b57"/>
+<text x="575" y="70" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">A = 6 erlang, trunk 10개</text>
+<rect x="432" y="84" width="22" height="22" rx="4" fill="#2e8b57" stroke="#2e8b57" stroke-width="1.5"></rect>
+<rect x="461" y="84" width="22" height="22" rx="4" fill="#2e8b57" stroke="#2e8b57" stroke-width="1.5"></rect>
+<rect x="490" y="84" width="22" height="22" rx="4" fill="#2e8b57" stroke="#2e8b57" stroke-width="1.5"></rect>
+<rect x="519" y="84" width="22" height="22" rx="4" fill="#2e8b57" stroke="#2e8b57" stroke-width="1.5"></rect>
+<rect x="548" y="84" width="22" height="22" rx="4" fill="#2e8b57" stroke="#2e8b57" stroke-width="1.5"></rect>
+<rect x="577" y="84" width="22" height="22" rx="4" fill="#2e8b57" stroke="#2e8b57" stroke-width="1.5"></rect>
+<rect x="606" y="84" width="22" height="22" rx="4" fill="#c27a12" stroke="#2e8b57" stroke-width="1.5"><animate attributeName="fill-opacity" dur="2.4s" repeatCount="indefinite" values="0.08;0.9;0.08"/></rect>
+<rect x="635" y="84" width="22" height="22" rx="4" fill="#c27a12" stroke="#2e8b57" stroke-width="1.5"><animate attributeName="fill-opacity" dur="3.3s" repeatCount="indefinite" values="0.08;0.9;0.08"/></rect>
+<rect x="664" y="84" width="22" height="22" rx="4" fill="#c27a12" stroke="#2e8b57" stroke-width="1.5"><animate attributeName="fill-opacity" dur="4.2s" repeatCount="indefinite" values="0.08;0.9;0.08"/></rect>
+<rect x="693" y="84" width="22" height="22" rx="4" fill="#c27a12" stroke="#2e8b57" stroke-width="1.5"><animate attributeName="fill-opacity" dur="5.1s" repeatCount="indefinite" values="0.08;0.9;0.08"/></rect>
+<text x="575" y="128" text-anchor="middle" font-weight="700" font-size="13" fill="#2e8b57">blocking 4.3%</text>
+<line x1="345" y1="95" x2="415" y2="95" stroke="#5f6670" stroke-width="2"/><polygon points="415,95 406.9,91.1 406.9,98.9" fill="#5f6670"/>
+<text x="380" y="84" text-anchor="middle" font-weight="700" font-size="12" fill="#5f6670">× 2</text>
+<text x="380" y="176" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">채워진 칸은 평균, 깜박이는 칸은 흔들림을 받는 여유입니다</text>
+<text x="380" y="198" text-anchor="middle" font-size="11" fill="#5f6670">큰 묶음에서는 여유 4칸이 평균 6에 견줘 넉넉합니다. 작은 묶음의 여유 2칸은 평균 3의 흔들림에 자주 모자랍니다</text>
+<text x="380" y="222" text-anchor="middle" font-size="11" fill="#5f6670">0.11은 슬라이드 75의 값, 4.3%는 같은 공식으로 이 노트가 계산한 값입니다</text>
+</svg>
+<figcaption>움직이는 그림: 남는 칸들이 저마다 다른 빠르기로 찼다 비었다 합니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>Internet의 rule of thumb으로 셈해 보세요. 2500명 × 40% × 100 Kbps는 얼마입니까? 그 10%가 Internet으로 나간다면? 슬라이드가 T1을 "10 Mbps에 가장 가까운" 것이라고 한 까닭이 보입니까?</li>
+  <li>④의 "돌고 도는 관계"는 11장의 어떤 현상과 닮았습니까? load에 따라 link의 cost를 바꾸는 routing이 겪던 일을 떠올려 보세요.</li>
+</ul>
+<p class="basis"><b>근거</b>: 네 단계는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=70">슬라이드 70</a>–<a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=74">슬라이드 74</a>에, Erlang과 N = 5, A = 3 → 0.11, exponential하게 줄어든다는 것은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=75">슬라이드 75</a>에, rule of thumb과 "가장 빠른 link"는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=78">슬라이드 78</a>, <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=79">슬라이드 79</a>에, 세 문제는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=80">슬라이드 80</a>에, law of large numbers는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=90">슬라이드 90</a>에 있습니다. A = 6, N = 10의 4.3%, 흔들림이 평균에 견줘 작아진다는 설명, 효율과 survivability의 부딪힘은 <b>이 노트의 계산과 풀이</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 돈을 내주고 나머지 모든 장치의 일을 던다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>busy hour의 bandwidth</b>. 모자라면 아래층의 모든 장치(admission, flow control, scheduling)가 바빠집니다</div>
+  <div class="spare"><b>남는 것</b>돈(link의 값은 해마다 떨어짐), 계획할 시간(주–달)</div>
+  <div class="tech"><b>맞바꾼 방법</b>busy hour를 재고 fudge factor를 얹어 worst case에 맞춰 capacity를 깝니다. backbone은 access link의 10–30배로. <a class="xlink to-neteng" href="ch06-system-design.html#s6-3">🧭 6.3절 Bottleneck</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b><b>대부분의 시간에 노는 capacity</b>(busy hour 밖), 틀린 예측의 값(갑자기 인기를 얻은 site), 그리고 고친 자리 옆에 새로 생기는 bottleneck</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>busy hour의 congestion</span><div class="g"><i style="--from:80%;--to:10%"></i></div></div>
+  <div class="spare"><span>쓴 돈</span><div class="g"><i style="--from:10%;--to:70%"></i></div></div>
+  <div class="paid"><span>평소에 노는 capacity</span><div class="g"><i style="--from:20%;--to:75%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: busy hour에 꼭 맞춘 network → fudge factor를 얹은 network. 길이는 예시입니다.</p>
+<p>6.3절의 bottleneck을 가장 직접 푸는 길입니다. 모자란 것을 사서 채웁니다. 14.3절의 big and dumb이 기대는 장치이고, 슬라이드 74의 "돌고 도는 관계"는 bottleneck을 넓히면 traffic이 그리로 몰려 다시 bottleneck이 된다는 경고입니다.</p>
+<p class="basis"><b>근거</b>: worst case에 맞춰 짓기와 fudge factor는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=71">슬라이드 71</a>에, 10–30배는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=79">슬라이드 79</a>에, 돌고 도는 관계는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=74">슬라이드 74</a>에 있습니다. 6.3절과 이은 것은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">✈️ 일상 비유 — 노선과 비행기를 정하기</span>
+<p>항공사가 한 해의 노선을 짭니다. 먼저 지난해 <b>가장 붐빈 주</b>에 도시마다 도시마다로 몇 명이 탔는지 표를 만듭니다(traffic matrix). 올해도 비슷하리라고 믿습니다. 그 믿음은 약합니다. 어느 도시에서 갑자기 큰 행사가 열리면 표가 다 틀립니다. 다음에 어느 도시끼리 곧바로 이을지 정합니다. 공항 하나가 눈으로 닫혀도 돌아갈 길이 있어야 합니다. 그리고 노선마다 비행기의 크기를 정합니다. 여기에서 일이 꼬입니다. 큰 비행기를 넣은 노선은 표가 싸지고, 그래서 환승 손님이 그 노선으로 몰리고, 그래서 더 큰 비행기가 필요해집니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 160" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="60" y="30" width="260" height="38" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="190" y="53.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">큰 비행기를 넣음</text>
+<rect x="440" y="30" width="260" height="38" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="570" y="53.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">표가 싸짐</text>
+<rect x="440" y="100" width="260" height="38" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="570" y="123.5" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">손님이 몰림</text>
+<rect x="60" y="100" width="260" height="38" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="190" y="123.5" text-anchor="middle" font-weight="700" font-size="12" fill="#c0392b">더 큰 비행기가 필요</text>
+<line x1="322" y1="49" x2="438" y2="49" stroke="#5f6670" stroke-width="2"/><polygon points="438,49 429.9,45.1 429.9,52.9" fill="#5f6670"/>
+<line x1="570" y1="70" x2="570" y2="98" stroke="#5f6670" stroke-width="2"/><polygon points="570,98 573.9,89.9 566.1,89.9" fill="#5f6670"/>
+<line x1="438" y1="119" x2="322" y2="119" stroke="#5f6670" stroke-width="2"/><polygon points="322,119 330.1,122.9 330.1,115.1" fill="#5f6670"/>
+<line x1="190" y1="98" x2="190" y2="70" stroke="#5f6670" stroke-width="2"/><polygon points="190,70 186.1,78.1 193.9,78.1" fill="#5f6670"/>
+<circle r="7" fill="#7a4bb5"><animateMotion dur="6s" repeatCount="indefinite" path="M 190 49 L 570 49 L 570 119 L 190 119 Z"/></circle>
+<text x="380" y="152" text-anchor="middle" font-size="11.5" fill="#5f6670">슬라이드 74의 돌고 도는 관계</text>
+</svg>
+<figcaption>움직이는 그림: 보라색 점이 네 상자를 돌고 돕니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — 넉넉히 까는 것의 네 가지 문제</span>
+<ul class="lec">
+  <li><span class="who">Kurose 4.1</span><b>Network Layer Overview</b> · <a href="https://youtu.be/olbr3WZwrdU" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/4/" target="_blank" rel="noopener">슬라이드</a><br>"Reflections on best-effort service"가 같은 장치를 좋게 봅니다. Internet이 best-effort만으로 버틴 까닭 가운데 하나가 <b>sufficient provisioning of bandwidth</b>이고, 덕분에 실시간 app의 성능이 "대부분의 시간에" "충분히 좋다"고.</li>
+  <li><span class="who">MIT 6.033 13강</span><b>Congestion Control</b> · <a href="https://youtu.be/HxOA8HrVzPg" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=126">교재 7.6.5절</a><br>overprovisioning을 congestion을 다루는 한 가지 길로 놓고 따집니다. 가장 바쁜 1분이나 1시간의 <b>125%, 150%, 200%</b>로 깔자는 생각. 그리고 문제 넷을 적습니다. 드문 사건이 source들의 독립을 깬다(지진, 허리케인). 한 곳을 넓히면 congestion이 <b>다른 곳으로 옮겨 간다</b>. network의 가장자리에서는 어차피 생긴다(인기 있는 site로 몰리는 flash crowd). 넓히면 <b>수요가 따라 자란다</b>(Los Angeles의 freeway).</li>
+</ul>
+<p><b>MIT 교재의 네 문제가 Keshav의 슬라이드와 한 줄씩 맞습니다.</b> "드문 사건"과 "flash crowd"는 슬라이드 72의 "어떤 web site가 갑자기 인기를 얻으면!"입니다. "수요가 따라 자란다"와 "다른 곳으로 옮겨 간다"는 슬라이드 74의 돌고 도는 관계(큰 link가 traffic을 더 끌어온다)와 같은 뿌리입니다. Keshav는 이것을 계획하는 사람의 어려움으로 적고, 교재는 overprovisioning만으로는 congestion control을 없앨 수 없다는 논거로 씁니다.</p>
+<p>Kurose는 같은 장치를 결과에서 봅니다. 실제로 그렇게 해서 통했다는 것. 세 자료를 겹치면 이 절의 자리가 보입니다. capacity planning은 <b>평균을 맞추는</b> 가장 힘센 장치이고(Kurose), 그것만으로는 <b>흔들림과 뜻밖의 일</b>을 막지 못합니다(MIT). 그래서 14.7절의 아래층들이 남습니다.</p>
+<p>Erlang의 공식, traffic matrix, k-connectivity는 두 강의에 나오지 않습니다. MIT 교재 7.1.2절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=43">교재 p.7–11</a>–12)은 queuing theory의 식(평균 delay가 1/(1−ρ)에 비례)을 한 번 보이고는 실제 network에서는 그 가정이 잘 맞지 않는다고 적습니다(14.4절의 🎬). Erlang의 공식이 전화망에서 잘 통한 것은 14.4절에서 본 대로 전화의 traffic model이 잘 맞았기 때문입니다.</p>
+<p class="basis"><b>근거</b>: MIT는 교재 7.6.5절(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=126">교재 p.7–94</a>, 97)을, Kurose는 강의 슬라이드 4.1의 "Reflections on best-effort service" 장을 읽고 적었습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>bottleneck을 찾아 넓히는 원리. <a class="xlink to-neteng" href="ch06-system-design.html#s6-3">🧭 6.3절 Bottleneck</a></li>
+  <li>전화의 traffic model이 잘 맞는 까닭. <a class="xlink to-neteng" href="#s14-4">🧭 14.4절 Traffic Model</a></li>
+  <li>load에 따라 link cost를 바꾸다가 생기는 흔들림. <a class="xlink to-neteng" href="ch11-routing.html#s11-6">🧭 11.6절 Link Cost 고르기</a></li>
+  <li>전화망의 trunk와 switching. <a class="xlink to-neteng" href="ch08-switching.html">🧭 8장 Switching</a></li>
+</ul>
+</div>
+
+<!-- ============================ 14.14 ============================ -->
+<h2 id="s14-14"><span class="num">14.14</span>Open Problem — 아직 답이 없는 것들</h2>
+
+<div class="block book"><span class="tag">📖 슬라이드 내용 · <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=83">슬라이드 83–90</a></span>
+<p><b>여섯 open problem (슬라이드 83).</b></p>
+<table>
+  <tr><th>문제</th><th>물음</th></tr>
+  <tr><td><b>① Resource translation</b> (슬라이드 84)</td><td>application은 bandwidth와 delay로 end-to-end quality를 청합니다. 이것을 network의 자원 요구로 어떻게 옮기나? <b>bandwidth는 비교적 쉽고 delay는 어렵습니다.</b> 한 길은 delay를 equivalent bandwidth로 옮기는 것(worst case delay bound를 써야 하면 비효율적이고, average-case delay에는 source의 강한 특성화가 필요함). 다른 길은 hop마다의 delay bound를 직접 얻는 것(예: EDD scheduling). end-to-end에서 per-hop으로는? two-pass heuristic.</td></tr>
+  <tr><td><b>② Renegotiation</b> (슬라이드 85)</td><td>언제 renegotiate하나? 얼마를 청하나? admission control은? 실패하면 무엇을 하나?</td></tr>
+  <tr><td><b>③ Measurement-based admission</b> (슬라이드 86)</td><td>average를 어느 시간 구간에 걸쳐 재나? source를 어떻게 묘사하나? nonstationary traffic은 어떻게 셈에 넣나? 더 나은 전략이 있나?</td></tr>
+  <tr><td><b>④ Peak load pricing</b> (슬라이드 87)</td><td>peak와 off-peak의 값을 어떻게 고르나? peak hour는 언제 끝나야 하나? global network에서 peak time은 무슨 뜻인가?</td></tr>
+  <tr><td><b>⑤ Capacity planning</b> (슬라이드 88)</td><td>topology, link capacity, routing metric을 한꺼번에 고르기. 그러나 routing과 link capacity는 서로 얽힙니다. traffic matrix를 만들려면 무엇을 재나? routing weight는 어떻게 고르나? heterogeneity는?</td></tr>
+  <tr><td><b>⑥ Metaproblem</b> (슬라이드 89)</td><td>user의 utility는 service alignment로도, overprovisioning으로도 늘릴 수 있습니다. 어느 쪽이 싼가? <b>아무도 정말로는 모릅니다!</b> small and smart 대 big and dumb. 더 똑똑한 것이 더 나아야 할 것 같습니다(예를 들어 telnet에 낮은 delay를 주려면, 필요 없는 traffic까지 모두에게 낮은 delay를 줘야 합니다). 그러나 어쩌면 traffic management에 쓸 돈으로 capacity를 늘릴 수 있습니다! <b>traffic management가 정말 필요한가?</b></td></tr>
+</table>
+<p><b>Macroscopic QoS (슬라이드 90).</b> 세 가지 상황(regime)이 있습니다.</p>
+<table>
+  <tr><th>상황</th><th>대응</th></tr>
+  <tr><td><b>scarcity</b> (모자람)</td><td>micromanagement</td></tr>
+  <tr><td><b>medium</b> (중간)</td><td>generic policy</td></tr>
+  <tr><td><b>plenty</b> (넉넉함)</td><td>우리는 벌써 거기에 왔나?</td></tr>
+</table>
+<p>예: video call. <b>law of large numbers</b>를 이용하라. <b>telephone network에서 배우라.</b></p>
+<p class="src"><b>이 노트의 풀이</b>: 슬라이드 89는 14.3절의 슬라이드 14와 거의 같은 글입니다. 저자는 장의 첫머리에서 던진 물음을 장의 끝에서 답하지 않고 그대로 되풀이합니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 왜 물음으로 끝나나</span>
+<p class="q">Q. 한 장 내내 장치를 열 가지 넘게 배웠는데, 마지막 슬라이드는 "traffic management가 정말 필요한가?"입니다. 저자는 왜 자기가 가르친 것의 쓸모를 스스로 의심하며 끝낼까?</p>
+<p>답이 <b>기술이 아니라 값(price)에 달려 있고, 그 값이 해마다 바뀌기</b> 때문입니다. 14.3절의 물음을 다시 봅시다. 같은 돈으로 똑똑한 switch를 살 것인가, 굵은 link를 살 것인가. bandwidth가 비싸면 아껴 써야 하니 똑똑함이 값을 합니다. bandwidth가 싸지면 그냥 더 깔면 됩니다. 어느 쪽이 싼지는 그해의 link 값과 switch 값이 정하고, 둘 다 빠르게 바뀝니다. 그래서 "아무도 정말로는 모릅니다". 슬라이드 90의 세 regime이 이것을 정리합니다. 모자랄 때는 하나하나 관리하고(micromanagement), 넉넉하면 아무것도 하지 않습니다. 장치는 그대로인데 <b>어느 regime에 있느냐</b>에 따라 쓸모가 달라집니다.</p>
+<p>그리고 한 network 안에 세 regime이 <b>함께</b> 있습니다. 광섬유가 깔린 backbone은 plenty에 가깝고, 전파를 나눠 쓰는 무선 구간은 늘 scarcity입니다. 그래서 이 장의 장치들은 사라지지 않고 <b>자리를 옮겼습니다</b>. 📚 블록에서 보듯 LTE의 무선 구간에는 traffic class(QCI), admission(ARP), 1 ms마다의 scheduling이 다 있습니다. "telephone network에서 배우라"는 마지막 줄은 6.2절의 물음으로 돌아가라는 말로 읽을 수 있습니다. 무엇이 모자란지를 먼저 보고, 모자란 그것에만 똑똑함을 쓰라는 것입니다(이 문단은 이 노트의 풀이입니다).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 240" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">어느 regime에 있느냐가 장치의 쓸모를 정한다</text>
+<rect x="40" y="54" width="200" height="64" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="140" y="82" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c0392b">scarcity</text><text x="140" y="99" text-anchor="middle" font-size="12.5" fill="#23272e">micromanagement</text>
+<rect x="280" y="54" width="200" height="64" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="380" y="82" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c27a12">medium</text><text x="380" y="99" text-anchor="middle" font-size="12.5" fill="#23272e">generic policy</text>
+<rect x="520" y="54" width="200" height="64" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="620" y="82" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2e8b57">plenty</text><text x="620" y="99" text-anchor="middle" font-size="12.5" fill="#23272e">are we there yet?</text>
+<line x1="60" y1="160" x2="700" y2="160" stroke="#5f6670" stroke-width="2"/>
+<text x="60" y="180" font-size="11" fill="#5f6670">bandwidth가 비쌈</text>
+<text x="610" y="180" font-size="11" fill="#5f6670">bandwidth가 쌈</text>
+<g><animate attributeName="transform" dur="12s" repeatCount="indefinite" values="translate(0,0);translate(520,0);translate(0,0)"/><path d="M 100 140 L 112 158 L 88 158 Z" fill="#7a4bb5"/><text x="100" y="134" text-anchor="middle" font-size="11.5" font-weight="700" fill="#7a4bb5">지금?</text></g>
+<text x="380" y="208" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">무선 구간은 왼쪽에, 광섬유 backbone은 오른쪽에 있습니다. 한 network에 세 regime이 함께 있습니다</text>
+<text x="380" y="228" text-anchor="middle" font-size="11" fill="#5f6670">세 regime은 슬라이드 90의 것이고 무선과 backbone의 자리는 이 노트의 풀이입니다</text>
+</svg>
+<figcaption>움직이는 그림: 보라색 표시가 세 regime 사이를 오갑니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>슬라이드 89의 telnet 예: "telnet에 낮은 delay를 주려면 모두에게 낮은 delay를 줘야 한다". 이 문장은 big and dumb 쪽의 비용을 말합니다. traffic class가 있다면 무엇이 달라집니까?</li>
+  <li>여섯 open problem 가운데 ①–⑤는 이 장의 어느 절에서 나왔습니까? 절마다 "아직 모른다"고 남긴 줄을 찾아 짝지어 보세요.</li>
+</ul>
+<p class="basis"><b>근거</b>: 여섯 문제는 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=83">슬라이드 83</a>–<a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=89">슬라이드 89</a>에, 세 regime과 마지막 두 줄은 <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=90">슬라이드 90</a>에 있습니다. 답이 값에 달려 있다는 설명, 한 network에 세 regime이 함께 있다는 것, 장치가 자리를 옮겼다는 판단은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">✈️ 일상 비유 — 더 큰 비행기냐, 더 똑똑한 예약이냐</span>
+<p>항공사 회의에서 두 사람이 다툽니다. 한 사람은 <b>예약 시스템</b>에 돈을 쓰자고 합니다. 등급을 나누고, overbooking을 정밀하게 하고, 날마다 값을 바꾸면 같은 비행기로 더 많은 손님을 만족시킬 수 있습니다. 다른 사람은 그 돈으로 <b>비행기를 한 대 더 사자</b>고 합니다. 자리가 넉넉하면 등급도 overbooking도 필요 없고, 손님은 아무 때나 와서 타면 됩니다. 누가 옳은지는 그해의 비행기 값과 기름 값에 달려 있습니다. 회의는 해마다 다시 열립니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 140" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="60" y="40" width="260" height="54" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="190" y="63" text-anchor="middle" font-weight="700" font-size="12" fill="#7a4bb5">똑똑한 예약 시스템</text><text x="190" y="80" text-anchor="middle" font-size="12" fill="#23272e">small and smart</text>
+<rect x="440" y="40" width="260" height="54" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="570" y="63" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">비행기 한 대 더</text><text x="570" y="80" text-anchor="middle" font-size="12" fill="#23272e">big and dumb</text>
+<g><animate attributeName="transform" dur="5s" repeatCount="indefinite" values="translate(0,0);translate(0,-6);translate(0,0);translate(0,6);translate(0,0)"/><text x="380" y="72" text-anchor="middle" font-weight="700" font-size="30" fill="#c0392b">?</text></g>
+<text x="380" y="122" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">슬라이드 89: "어느 쪽이 싼가? 아무도 정말로는 모릅니다!"</text>
+</svg>
+<figcaption>움직이는 그림: 가운데의 물음표가 위아래로 흔들립니다.</figcaption>
+</figure>
+</div>
+<div class="block video"><span class="tag">🎬 강의로 보기 — 20년 뒤의 중간 답</span>
+<ul class="lec">
+  <li><span class="who">Kurose 4.1</span><b>Network Layer Overview</b> · <a href="https://youtu.be/olbr3WZwrdU" target="_blank" rel="noopener">영상</a> · <a href="https://gaia.cs.umass.edu/kurose_ross/videos/4/" target="_blank" rel="noopener">슬라이드</a><br>"Reflections on best-effort service"가 슬라이드 89의 물음에 대한 <b>뒤의 형편</b>입니다. best-effort model의 단순함 덕에 Internet이 널리 깔렸다. bandwidth를 넉넉히 깔아 실시간 app이 "대부분의 시간에" "충분히 좋다". 복제된 application-layer 분산 service(datacenter, CDN)가 client 가까이에서 service한다. "elastic" service의 congestion control이 돕는다. 그리고 한 줄로 맺습니다. best-effort service model의 <b>성공에 토를 달기는 어렵다</b>.</li>
+  <li><span class="who">MIT 6.033 13강</span><b>Congestion Control</b> · <a href="https://youtu.be/HxOA8HrVzPg" target="_blank" rel="noopener">영상</a> · 읽을거리 <a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=130">교재 7.6.5절</a><br>congestion을 다루는 길들(overprovisioning, pricing, 그리고 7.6절의 feedback)을 다 따진 뒤, network의 congestion control은 <b>결코 다 풀린 문제가 아니라고</b> 적습니다.</li>
+</ul>
+<p><b>세 자료가 서로 다른 해에 같은 물음 앞에 섭니다.</b> Keshav(1997년)는 "plenty에 벌써 왔나?"라고 묻습니다. MIT 교재는 "다 풀린 문제가 아니다"라고 적습니다. Kurose(2020년)는 결과를 보고합니다. big and dumb 쪽이 대체로 이겼고, 그 승리는 link만 굵게 한 덕이 아니라 <b>content를 user 가까이 옮긴 것</b>(CDN)과 app이 스스로 맞추는 것(elastic)이 함께 한 일이라고.</p>
+<p>Kurose의 목록에서 눈여겨볼 것은 CDN입니다. 14.13절의 capacity planning은 traffic matrix가 주어졌다고 보고 link를 깔았습니다. CDN은 <b>traffic matrix 자체를 바꿉니다</b>. 먼 곳에서 오던 traffic을 가까운 곳에서 오게 합니다. Keshav의 다섯 time scale 표(14.7절)에 없던 종류의 장치입니다(이 견줌은 이 노트의 풀이입니다).</p>
+<p>다만 Kurose의 "대부분의 시간에"와 "충분히 좋다"에 달린 따옴표가 남은 문제의 자리입니다. 늘 좋아야 하고 정말 좋아야 하는 곳에서는 이 장의 장치들이 여전히 쓰입니다.</p>
+<p class="basis"><b>근거</b>: Kurose는 강의 슬라이드 4.1의 "Reflections on best-effort service" 장을, MIT는 교재 7.6.5절의 맺는 문단(<a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf#page=130">교재 p.7–98</a>)을 읽고 적었습니다. 영상은 보지 못했습니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 LTE에서는 이렇게 쓰였다</span>
+<ul>
+  <li>무선 구간은 scarcity의 regime입니다. 그래서 LTE에는 이 장의 장치가 거의 다 있습니다. traffic class(QCI)와 GBR, ARP. <a class="xlink to-radio" href="../radio/ch01-introduction.html#s1-5-2">📡 무선 1.5.2절</a></li>
+  <li>1 ms마다의 scheduling. <a class="xlink to-radio" href="../radio/ch06-mac.html#s6-4">📡 무선 6.4절</a> · 단말 안에서 bearer끼리 나누는 token bucket. <a class="xlink to-radio" href="../radio/ch06-mac.html#s6-6">📡 무선 6.6절 LCP</a></li>
+  <li>무엇이 모자란지부터 보라는 원리. <a class="xlink to-neteng" href="ch06-system-design.html#s6-2">🧭 6.2절 자원과 제약</a></li>
+  <li>두 진영의 물음이 처음 나온 곳. <a class="xlink to-neteng" href="#s14-3">🧭 14.3절</a></li>
+</ul>
+</div>
+
+<h2 id="map"><span class="num">＋</span>Time scale별 장치 한눈에 보기</h2>
+<p>슬라이드 31–32의 다섯 층에 이 장과 앞 장들의 절을 달았습니다. 층과 장치의 이름은 슬라이드의 것이고, "무엇을 맞추나"와 "믿는 것" 칸은 이 노트의 풀이입니다.</p>
+<table>
+  <tr><th>time scale</th><th>장치 <span class="src">(31–32)</span></th><th>이 책의 어디</th><th>무엇을 맞추나</th></tr>
+  <tr><td>&lt; 1 RTT (cell-level)</td><td>scheduling과 buffer management, regulation과 policing, policy routing</td><td><a href="ch09-scheduling.html">9장</a>, <a href="ch13-flow-control.html#s13-3">13.3–13.5절</a>, <a href="ch11-routing.html#s11-12">11.12절</a></td><td>지금 queue에 있는 것의 순서</td></tr>
+  <tr><td>≥ 1 RTT (burst-level)</td><td>feedback flow control, retransmission, renegotiation</td><td><a href="ch13-flow-control.html#s13-6">13.6–13.11절</a>, <a href="ch12-error-control.html">12장</a>, <a href="#s14-8">14.8절</a></td><td>들어오는 rate</td></tr>
+  <tr><td>session (call-level)</td><td>signaling, admission control, service pricing, routing</td><td><a href="#s14-9">14.9절</a>, <a href="#s14-10">14.10절</a>, <a href="#s14-11">14.11절</a></td><td>받는 call의 수</td></tr>
+  <tr><td>day</td><td>peak load pricing</td><td><a href="#s14-12">14.12절</a></td><td>user가 쓰는 시간대</td></tr>
+  <tr><td>weeks – months</td><td>capacity planning</td><td><a href="#s14-13">14.13절</a></td><td>link의 크기와 topology</td></tr>
+</table>
+<table>
+  <tr><th>admission 방식</th><th>reserve하는 양</th><th>좋은 점</th><th>나쁜 점</th><th>믿는 것</th></tr>
+  <tr><td><a href="#s14-11">① peak-rate</a></td><td>peak rate <span class="src">(55)</span></td><td>단순, delay 0, loss 0 <span class="src">(55)</span></td><td>bandwidth 낭비 <span class="src">(55)</span></td><td>없음</td></tr>
+  <tr><td><a href="#s14-11">② worst-case</a></td><td>average rate (LBAP + WFQ) <span class="src">(56)</span></td><td>end-to-end delay 보장 <span class="src">(56)</span></td><td>낮은 delay bound에는 peak보다 더 <span class="src">(56)</span></td><td>source가 LBAP를 지킴</td></tr>
+  <tr><td><a href="#s14-11">③ statistical</a></td><td>equivalent bandwidth의 합 <span class="src">(59)</span></td><td>작은 loss 확률로 큰 절약 <span class="src">(59)</span></td><td>uncorrelated 가정, 험한 수학 <span class="src">(59)</span></td><td>source들이 서로 무관함</td></tr>
+  <tr><td><a href="#s14-11">④ measurement-based</a></td><td>peak + 잰 average <span class="src">(60)</span></td><td>자기를 묘사 못 하는 traffic에도 <span class="src">(60)</span></td><td>얼마나 재나, 언제 잊나 <span class="src">(60)</span></td><td>과거가 미래와 비슷함</td></tr>
+</table>
+<table>
+  <tr><th></th><th>ATM Forum (bandwidth를 봄) <span class="src">(23)</span></th><th>IETF (delay를 봄) <span class="src">(23)</span></th></tr>
+  <tr><td>guaranteed service</td><td>CBR, VBR <span class="src">(24)</span></td><td>intolerant, tolerant <span class="src">(26)</span></td></tr>
+  <tr><td>best effort</td><td>ABR, UBR <span class="src">(25)</span></td><td>interactive burst, interactive bulk, asynchronous bulk <span class="src">(27)</span></td></tr>
+</table>
+
+<h2 id="summary"><span class="num">✔</span>핵심 정리 · 셀프 퀴즈</h2>
+<div class="key">
+  <b class="t">14장을 한 문단으로</b>
+  traffic management는 바라는 것이 다른 user들에게 자원을 나눠 <b>utility의 합(social welfare)</b>을 크게 하는 일입니다. user마다의 utility function을 다 알 수 없으니 traffic을 등급으로 묶습니다. 크게는 <b>guaranteed service</b>와 <b>best effort</b>, 잘게는 ATM Forum의 CBR·VBR·ABR·UBR과 IETF의 tolerant·intolerant 등입니다. 장치는 <b>다섯 time scale</b>에 걸쳐 있습니다. RTT보다 짧은 층의 scheduling과 policing, RTT 층의 flow control과 <b>renegotiation</b>, session 층의 <b>signaling</b>(sender initiated의 SETUP, receiver initiated이고 soft state인 <b>RSVP</b>)과 <b>admission control</b>(peak-rate, worst-case, statistical, measurement-based), day 층의 <b>peak load pricing</b>, month 층의 <b>capacity planning</b>(traffic matrix, Erlang의 공식). 느린 층이 평균을 맞추고 빠른 층이 흔들림을 받습니다. 그리고 물음이 남습니다. 이 장치들에 돈을 쓸 것인가(small and smart), 그 돈으로 link를 더 깔 것인가(big and dumb). 답은 무엇이 얼마나 모자란가에 달려 있습니다.
+</div>
+
+<details class="quiz"><summary>Q1. Keshav는 traffic class를 크게 어떻게 나누고, ATM Forum과 IETF는 각각 무엇을 기준으로 다시 나누는가?</summary>
+guaranteed service와 best effort로 나눕니다. ATM Forum은 bandwidth에 대한 민감함으로(GS: CBR, VBR / BE: ABR, UBR), IETF는 delay에 대한 민감함으로(GS: intolerant, tolerant / BE: interactive burst, interactive bulk, asynchronous bulk) 나눕니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=23">슬라이드 23</a>).</details>
+<details class="quiz"><summary>Q2. CBR과 VBR을 "일정한 것"과 "변하는 것"으로 말하면?</summary>
+CBR은 bandwidth가 일정하고 quality가 변합니다. VBR은 quality가 일정하고 bandwidth가 변합니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=24">슬라이드 24</a>).</details>
+<details class="quiz"><summary>Q3. ABR과 UBR의 차이는?</summary>
+ABR은 network의 신호(RM cell)를 따르면 loss가 0입니다. delay와 bandwidth의 보장은 없습니다. UBR은 ABR 같지만 feedback이 없고 loss의 보장이 없으며, 아마 더 쌉니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=25">슬라이드 25</a>).</details>
+<details class="quiz"><summary>Q4. 다섯 time scale과 층마다의 장치를 하나씩 들면?</summary>
+RTT보다 짧음: scheduling, policing. RTT 이상: feedback flow control, retransmission, renegotiation. session: signaling, admission control. day: peak load pricing. weeks or months: capacity planning(<a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=31">슬라이드 31</a>, <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=32">슬라이드 32</a>).</details>
+<details class="quiz"><summary>Q5. static descriptor가 multiple-time-scale traffic에 모자란 까닭과 renegotiation의 답은?</summary>
+크기 B의 burst가 시간 T 동안 이어지면 loss가 0이려면 (P, 0)이나 (A, B)로 묘사해야 하고, T가 크면 P보다 조금만 낮게 serve해도 buffer가 아주 많이 필요합니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=35">슬라이드 35</a>). renegotiation은 service rate를 traffic에 맞춥니다. 10초에 한 번쯤이면 bandwidth 요구가 거의 average rate까지 줄어듭니다. 값은 signaling overhead입니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=36">슬라이드 36</a>).</details>
+<details class="quiz"><summary>Q6. resource translation이란? two-pass는 어떻게 하나?</summary>
+application이 청한 end-to-end quality를 hop마다의 요구로 옮기는 일입니다. two-pass는 가는 길(forward)에 최대로 잡고(거절될 수 있음), 오는 길(reverse)에 풉니다. open problem입니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=42">슬라이드 42</a>).</details>
+<details class="quiz"><summary>Q7. RSVP의 특징 넷은?</summary>
+receiver initiated입니다. reservation state를 connection마다가 아니라 group마다 둡니다. PATH가 source 쪽으로의 next hop을 세우고 RESV가 reservation을 하며, RESV는 필요한 만큼만 거슬러 올라갑니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=47">슬라이드 47</a>). router의 state는 주기적으로 refresh하는 soft state입니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=49">슬라이드 49</a>).</details>
+<details class="quiz"><summary>Q8. VBR admission control의 네 방식은? ③의 열쇠가 되는 통찰은?</summary>
+peak-rate, worst-case, statistical guarantee, measurement-based입니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=54">슬라이드 54</a>). call의 수가 늘수록 여러 source가 한꺼번에 burst를 보낼 확률이 줄어 rate의 합이 갈수록 매끄러워진다는 것입니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=57">슬라이드 57</a>).</details>
+<details class="quiz"><summary>Q9. equivalent bandwidth란?</summary>
+source의 traffic이 가는 크기 B의 buffer를, loss의 확률이 l보다 작고 delay가 d보다 작도록 비워야 하는 rate입니다. admission control은 link의 equivalent bandwidth의 합이 capacity보다 작은지를 봅니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=58">슬라이드 58</a>, <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=59">슬라이드 59</a>).</details>
+<details class="quiz"><summary>Q10. peak 수요 100, off-peak 10, 값이 언제나 1일 때 C = 100과 C = 60의 두 utility는? peak 1, off-peak 0.2로 바꿔 수요가 60 / 50이 되면?</summary>
+C = 100: user −110, network 20. C = 60: user −150, network 60(<a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=65">슬라이드 65</a>). 값을 달리하면 revenue 70, C = 60, user −70, network 60입니다. user의 utility가 network의 값을 치르지 않고 늘었습니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=66">슬라이드 66</a>).</details>
+<details class="quiz"><summary>Q11. capacity planning의 네 단계는? ④가 어려운 까닭은?</summary>
+busy hour에 재기, traffic matrix 만들기, topology 정하기, capacity 매기기입니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=70">슬라이드 70</a>). traffic의 실제 path가 routing protocol에 달려 있고, capacity가 큰 link가 routing에게 더 끌려 traffic을 더 날라 capacity가 더 필요해지는 돌고 도는 관계가 있습니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=74">슬라이드 74</a>).</details>
+<details class="quiz"><summary>Q12. Erlang의 공식에서 A는 무엇이고, N = 5, A = 3의 blocking probability는?</summary>
+call load A = λm(평균 call arrival rate × 평균 call holding time)이고 단위는 erlang입니다. N = 5, A = 3이면 0.11입니다. load가 정해져 있을 때 N이 늘면 blocking probability는 exponential하게 줄어듭니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=75">슬라이드 75</a>).</details>
+<details class="quiz"><summary>Q13. 100 Mbps link는 Internet user 몇 명을 받치나? (슬라이드의 rule of thumb)</summary>
+활동하는 user 한 명이 50 Kbps, fudge factor 2로 100 Kbps. busy hour에 40%가 활동하므로 2.5C / 100 Kbps = <b>2500명</b>입니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=78">슬라이드 78</a>).</details>
+<details class="quiz"><summary>Q14. metaproblem은 무엇이고, macroscopic QoS의 세 regime은?</summary>
+user의 utility를 service alignment로 늘릴지 overprovisioning으로 늘릴지, 어느 쪽이 싼지 아무도 정말로는 모른다는 것입니다(small and smart 대 big and dumb, <a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=89">슬라이드 89</a>). 세 regime은 scarcity(micromanagement), medium(generic policy), plenty("우리는 벌써 거기에 왔나?")입니다(<a href="https://www.cs.cornell.edu/skeshav/book/slides/traffic_management/traffic_management.pdf#page=90">슬라이드 90</a>).</details>
+
+<div class="pager">
+  <a href="ch13-flow-control.html">← 13장 Flow Control</a>
+  <a href="index.html">15장 Common Protocols (예정) →</a>
+</div>
+</main>
+</div>
+</body>
+</html>

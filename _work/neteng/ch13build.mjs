@@ -97,7 +97,7 @@ ${q('Q12. ATM Forum EERC가 DECbit보다 나은 점과 문제는?', `source가 �
 
 <div class="pager">
   <a href="ch12-error-control.html">← 12장 Error Control</a>
-  <a href="index.html">14장 Traffic Management (예정) →</a>
+  <a href="ch14-traffic-management.html">14장 Traffic Management →</a>
 </div>
 </main>
 </div>
