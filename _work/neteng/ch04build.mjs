@@ -49,7 +49,7 @@ ${toc.map(([n, t]) => `    <li><a href="#s${n.replace('.', '-')}">${n} ${t}</a><
   <tr><td><a href="https://ocw.mit.edu/courses/res-6-004-principles-of-computer-system-design-an-introduction-spring-2009/mitres6_033_s09_textbook.pdf" target="_blank" rel="noopener">Saltzer · Kaashoek 교재 7장</a></td><td>7.1.1절(isochronous와 asynchronous, connection, packet voice), 7.1.2절(queuing delay), 7.1.3절(best-effort network), 7.5.4절(segment로 나누고 다시 붙이기)</td><td>6.033의 읽을거리입니다(CC BY-NC-SA). MIT 쪽 설명은 <b>이 교재를 읽고</b> 적었습니다.</td></tr>
   <tr><td><a href="ch06-system-design.html">🧭 6장 System Design</a></td><td>맞바꿈의 기법들</td><td>⚖️ 블록이 기대는 곳입니다.</td></tr>
 </table>
-<p class="src">Keshav 책의 본문은 폴더에 없습니다. 슬라이드는 1997년의 것이라 ATM이 아직 "될 수도 있는" 기술로 적혀 있습니다. 그 뒤의 일은 Kurose의 2020년 강의 슬라이드에 적힌 만큼만 🎬 블록에 옮겼습니다. 슬라이드의 "(why?)" 두 곳(4.4절, 4.5절)에는 답이 없어 <b>이 노트의 풀이</b>로 적었고, 숫자의 셈(4.6절–4.8절)은 <b>이 노트의 계산</b>입니다. 그림이 있는 슬라이드 가운데 8의 그림만 내려받아 봤습니다(작은 글자는 읽지 못함). 6, 13 등의 그림은 원본 서버가 응답하지 않아 보지 못했습니다. 두 강의 모두 ATM을 따로 가르치지 않아 4.2절과 4.4절에는 맞는 강의가 없습니다. <b>강의 영상은 보지 못했습니다.</b> 🎬 블록의 설명은 강의 슬라이드와 교재에 적힌 것만 옮겼습니다.</p>
+<p class="src">Keshav 책의 본문은 폴더에 없습니다. 슬라이드는 1997년의 것이라 ATM이 아직 "될 수도 있는" 기술로 적혀 있습니다. 그 뒤의 일은 Kurose의 2020년 강의 슬라이드에 적힌 만큼만 🎬 블록에 옮겼습니다. 슬라이드의 "(why?)" 두 곳(4.4절, 4.5절)에는 답이 없어 <b>이 노트의 풀이</b>로 적었고, 숫자의 셈(4.6절–4.8절)은 <b>이 노트의 계산</b>입니다. 그림이 있는 슬라이드(7, 8, 13, 14)는 원본 그림 파일을 내려받아 봤습니다. 8의 host 옆 작은 글자와 14의 세로축 숫자는 읽지 못했습니다. 두 강의 모두 ATM을 따로 가르치지 않아 4.2절과 4.4절에는 맞는 강의가 없습니다. <b>강의 영상은 보지 못했습니다.</b> 🎬 블록의 설명은 강의 슬라이드와 교재에 적힌 것만 옮겼습니다.</p>
 </div>
 `;
 const map = `
@@ -73,8 +73,9 @@ const map = `
   <tr><td>voice의 byte 하나</td><td>125 µs (8 kHz)</td><td>${sd(12)}</td></tr>
   <tr><td>cell</td><td>48 byte + 5 byte header = 53 byte, 최대 efficiency 90.57%</td><td>${sd(12)}</td></tr>
   <tr><td>cell 하나를 voice로 채우는 시간</td><td>48 × 125 µs = 6 ms</td><td>이 노트의 계산</td></tr>
-  <tr><td>burst의 예</td><td>cell 10개가 1초 간격, burst 사이 100초</td><td>${sd(13)}</td></tr>
-  <tr><td>그 예의 맞바꿈</td><td>초당 1 cell이면 기다림 0, 초당 0.1 cell이면 최대 약 90초</td><td>이 노트의 계산</td></tr>
+  <tr><td>burst의 예</td><td>cell 10개가 1초 간격, burst 사이 100초. input은 넷(그림)</td><td>${sd(13)}</td></tr>
+  <tr><td>그 예의 average와 peak의 합</td><td>4 × 10 / 110 ≈ 초당 0.36 cell, 초당 4 cell</td><td>이 노트의 계산 (0.36은 ${sd(14)}의 그래프 가로축과 맞음)</td></tr>
+  <tr><td>input 하나만 볼 때의 맞바꿈</td><td>초당 1 cell이면 기다림 0, 초당 0.1 cell이면 최대 약 90초</td><td>이 노트의 계산</td></tr>
 </table>
 `;
 const q = (t, a) => `<details class="quiz"><summary>${t}</summary>\n${a}</details>`;
@@ -94,7 +95,7 @@ ${q('Q6. virtual circuit의 성질을 넷 이상 들면?', `모든 packet이 같
 ${q('Q7. setup latency를 줄이는 세 길은?', `path를 따라 VCI의 범위를 미리 떼어 두는 Virtual Path, setup packet과 함께 data cell을 보내기, VCI 하나를 datagram을 나르는 데 바치고 hop마다 reassemble하기입니다(${sd(10)}).`)}
 ${q('Q8. fixed-size packet의 pros와 cons는?', `pros는 buffer hardware가 단순하고, line scheduling이 단순하고(cell마다 같은 덩이의 bandwidth), 큰 parallel packet switch를 만들기 쉽다는 것입니다. cons는 작은 data의 overhead, segmentation과 reassembly의 비용, 마지막의 덜 찬 cell이 버리는 bandwidth입니다(${sd(11)}).`)}
 ${q('Q9. cell이 53 byte가 된 까닭은? voice가 cell 하나를 채우는 데 얼마가 걸리는가?', `8 kHz에서 byte 하나가 125 µs이므로 cell이 작을수록 채우려고 기다리는 packetization delay가 줄지만, 작을수록 header overhead가 커집니다. 표준 단체가 둘을 저울질해 48 byte + 5 byte header로 정했고 최대 efficiency는 90.57%입니다(${sd(12)}). 48 × 125 µs = 6 ms입니다(이 노트의 계산).`)}
-${q('Q10. 슬라이드 13의 burst에서 output을 초당 0.1 cell로 하면?', `10 cell이 1초 간격으로 오고 10초에 하나씩 나가므로, 열째 cell은 9초에 와서 90초에 나가기 시작합니다. 최대 약 90초를 기다리고 선은 peak의 10분의 1이면 됩니다(이 노트의 계산). 슬라이드의 말로는 worst-case delay와 output trunk의 speed를 맞바꾼 것입니다(${sd(14)}).`)}
+${q('Q10. 슬라이드 13의 burst를 내는 input 하나를 초당 0.1 cell의 선으로 내보내면?', `10 cell이 1초 간격으로 오고 10초에 하나씩 나가므로, 열째 cell은 9초에 와서 90초에 나가기 시작합니다. 최대 약 90초를 기다리고 선은 peak의 10분의 1이면 됩니다(이 노트의 계산). 슬라이드의 말로는 worst-case delay와 output trunk의 speed를 맞바꾼 것입니다(${sd(14)}).`)}
 ${q('Q11. statistical multiplexing이 가능한 조건과 그 뜻은?', `long term average rate가 peak와 다르기만 하면 service rate와 delay를 맞바꿀 수 있습니다. 슬라이드는 이것을 QoS가 있는 packet-switched network를 만드는 열쇠라고 적습니다(${sd(14)}).`)}
 ${q('Q12. ATM은 어떻게 integrated service를 주는가?', `많은 bandwidth(hardware-oriented switching)와 서로 다른 traffic type의 지원(signaling, admission control, easier scheduling, resource reservation)으로 줍니다(${sd(15)}).`)}
 ${q('Q13. ATM과 IP의 design philosophy는 어떻게 다른가?', `connectionless 대 connection-oriented, resource reservation 대 best-effort, QoS requirement를 나타내는 방식이 다르고, routing protocol이 다릅니다. 그래서 interoperation이 어렵습니다(${sd(17)}). 그 밖의 숙제는 QoS가 정의됐지만 쓰이지 않는다는 것, scaling의 경험 부족, Fast Ethernet과 FDDI와의 경쟁, 정치적이고 느린 표준화입니다(${sd(16)}).`)}
