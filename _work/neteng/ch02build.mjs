@@ -98,7 +98,7 @@ ${q('Q14. 전화망이 multimedia를 다루지 못하는 세 까닭은?', `bandw
 
 <div class="pager">
   <a href="ch01-atoms-bits-networks.html">← 1장 Atoms, Bits, and Networks</a>
-  <a href="index.html">3장 The Internet (예정) →</a>
+  <a href="ch03-internet.html">3장 The Internet →</a>
 </div>
 </main>
 </div>
