@@ -1,13 +1,21 @@
 // 무선 프로토콜 각 장 끝에 "💡 특허로 파고들 만한 도메인"을 넣습니다:  node _work/add-patent-ideas.mjs
 // 내용은 _work/patent/ideas-*.mjs, 근거 링크는 sources.mjs. 다시 돌리면 같은 자리를 새 내용으로 바꿉니다.
 // 규칙(STUDY_GUIDE §21): 공개된 사실과 열린 질문만. 해결책은 쓰지 않습니다(공개 사이트라 신규성을 잃음).
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { SRC } from './patent/sources.mjs';
 import { A } from './patent/ideas-1-3.mjs';
 import { B } from './patent/ideas-4-6.mjs';
 import { D } from './patent/ideas-7.mjs';
 import { E } from './patent/ideas-8.mjs';
 import { G } from './patent/ideas-9.mjs';
+// 10장부터는 장마다 ideas-NN.mjs(export const P)와 sources-NN.mjs(export const SRC)를 둡니다. 있으면 읽습니다.
+// node _work/add-patent-ideas.mjs ch10-pws 처럼 페이지 이름을 주면 그 페이지만 고칩니다.
+const X = {}, ONLY = process.argv[2];
+for (const n of [10, 11, 12, 13, 14, 15]) {
+  const d = import.meta.dirname.replace(/\\/g, '/') + '/patent/';
+  if (existsSync(d + `sources-${n}.mjs`)) Object.assign(SRC, (await import(`./patent/sources-${n}.mjs`)).SRC);
+  if (existsSync(d + `ideas-${n}.mjs`)) Object.assign(X, (await import(`./patent/ideas-${n}.mjs`)).P);
+}
 const root = import.meta.dirname.replace(/\\/g, '/') + '/../study/radio/';
 const BEG = '<!-- ==== patent ideas (add-patent-ideas.mjs) ==== -->', END = '<!-- ==== /patent ideas ==== -->';
 const no = '①②③④⑤';
@@ -74,7 +82,8 @@ function block(d, i, pick) {
 </div>`;
 }
 
-for (const [page, { pick, list, date }] of Object.entries({ ...A, ...B, ...D, ...E, ...G })) {
+for (const [page, { pick, list, date }] of Object.entries({ ...A, ...B, ...D, ...E, ...G, ...X })) {
+  if (ONLY && page !== ONLY) continue;
   const f = root + page + '.html'; let h = readFileSync(f, 'utf8'); const crlf = h.includes('\r\n'); if (crlf) h = h.replace(/\r\n/g, '\n');
   const ch = +page.match(/ch(\d+)/)[1];
   for (const d of list) if (!h.includes(`id="${d.s[0]}"`)) throw Error(page + ' 앵커 없음 ' + d.s[0]);

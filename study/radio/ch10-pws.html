@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ch.10 Public Warning System — LTE 학습 노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav class="toc">
+  <a class="home" href="index.html">← 무선 프로토콜 목차</a>
+  <ol>
+    <li><a href="#intro">10.0 PWS와 네 나라의 경보</a></li>
+    <li><a href="#s10-1">10.1 망 구조</a></li>
+    <li><a href="#s10-2">10.2 Warning Message</a></li>
+    <li class="sub"><a href="#s10-2-b">10.2 ② 보안 정보</a></li>
+    <li><a href="#s10-3">10.3 망 안에서 전달</a></li>
+    <li class="sub"><a href="#s10-3-2">10.3.2 방송 멈추기</a></li>
+    <li><a href="#s10-4">10.4 무선 구간</a></li>
+    <li class="sub"><a href="#s10-4-1">10.4.1 SIB10, 11, 12</a></li>
+    <li class="sub"><a href="#s10-4-2">10.4.2 Paging 알림</a></li>
+    <li class="sub"><a href="#s10-4-3">10.4.3 Segmentation</a></li>
+    <li><a href="#gen">＋ 세대별 spec 비교</a></li>
+    <li><a href="#summary">핵심 정리 · 셀프 퀴즈</a></li>
+    <li><a href="#patent">💡 특허 도메인</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="chapter-head">
+  <div class="kicker">CHAPTER 10 · 책 p.205–215</div>
+  <h1>Public Warning System (PWS) — 마을 스피커로 울리는 재난 방송</h1>
+  <p>지진이 났을 때 주민 한 사람씩 전화를 걸 수는 없습니다. 마을 스피커로 <b>한 번에</b> 알립니다. 이 장은 그 방송이 재난 상황실(CBE)에서 군청 방송실(CBC), 면사무소(MME), 마을 스피커(eNB)를 거쳐 단말에 닿는 길을 봅니다. 무선에서는 <b>사이렌</b>(Paging의 1 bit)이 먼저 울리고, 방송 내용은 <b>System Information</b>(SIB10, SIB11, SIB12)에 실립니다. 긴 안내문은 잘라서(<b>segmentation</b>) 보내고, 같은 방송을 두 번 띄우지 않도록 <b>번호 두 개</b>(message identifier, serial number)를 붙입니다. 비유는 처음부터 끝까지 <b>마을 재난 방송</b>입니다.</p>
+  <div class="legend">
+    <span class="l-book">📖 책 내용</span>
+    <span class="l-why">🤔 왜 이렇게 만들었을까</span>
+    <span class="l-trade">⚖️ 무엇이 모자라서 무엇을 내줬나</span>
+    <span class="l-analogy">📢 일상 비유</span>
+    <span class="l-ref">📚 다른 책</span>
+    <span class="l-spec">📜 3GPP spec 확인</span>
+    <span class="l-idea">💡 특허 도메인</span>
+  </div>
+</header>
+
+<div class="block spec" style="margin-top:0"><span class="tag">📜 이 장에서 쓰는 spec</span>
+<table>
+  <tr><th>Spec</th><th>내용</th><th>쓰인 절</th></tr>
+  <tr><td><a href="../../specs/4G/ts_122268v100400p.pdf">TS 22.268 v10.4.0</a><br><a href="../../specs/4G/ts_122268v190300p.pdf">TS 22.268 v19.3.0</a></td><td>PWS 요구사항 (ETWS, CMAS, KPAS, EU-ALERT). 책의 참고문헌 [1]</td><td>10.0, 10.2, 10.4</td></tr>
+  <tr><td><a href="../../specs/all_generations/ts_123041v100600p.pdf">TS 23.041 v10.6.0</a><br><a href="../../specs/all_generations/ts_123041v190400p.pdf">TS 23.041 v19.4.0</a></td><td>Cell Broadcast Service의 구현. 경보의 번호, 전달 절차, 중복 검사. 책의 [2]</td><td>모든 절</td></tr>
+  <tr><td><a href="../../specs/4G/ts_129168v100301p.pdf">TS 29.168 v10.3.1</a></td><td>CBC와 MME 사이의 SBc-AP. 책의 [3]</td><td>10.1, 10.3</td></tr>
+  <tr><td><a href="../../specs/4G/ts_136413v100900p.pdf">TS 36.413 v10.9.0</a></td><td>MME와 eNB 사이의 S1AP. Write-Replace Warning, Kill. 책의 [4]</td><td>10.2, 10.3</td></tr>
+  <tr><td><a href="../../specs/4G/ts_136331v102200p.pdf">TS 36.331 v10.22.0</a><br><a href="../../specs/4G/ts_136331v190400p.pdf">TS 36.331 v19.4.0</a></td><td>RRC. Paging, SIB10, SIB11, SIB12, 조각 맞추기. 책의 [5]</td><td>10.2, 10.4</td></tr>
+  <tr><td><a href="../../specs/4G/ts_136300v101200p.pdf">TS 36.300 v10.12.0</a><br><a href="../../specs/4G/ts_136300v190200p.pdf">TS 36.300 v19.2.0</a></td><td>E-UTRAN 전체 설명 (Stage 2)</td><td>10.3, 10.4</td></tr>
+  <tr><td><a href="../../specs/4G/ts_136304v100900p.pdf">TS 36.304 v10.9.0</a><br><a href="../../specs/4G/ts_136306v101500p.pdf">TS 36.306 v10.15.0</a></td><td>limited service에서의 수신, 단말의 선택 기능</td><td>10.4</td></tr>
+  <tr><td><a href="../../specs/all_generations/tr_133969v190000p.pdf">TR 33.969 v19.0.0</a></td><td>PWS 보안 연구 (가짜 경보)</td><td>10.2 ②</td></tr>
+  <tr><td><a href="../../specs/5G/ts_138331v190400p.pdf">TS 38.331 v19.4.0</a><br><a href="../../specs/5G/ts_138300v190400p.pdf">TS 38.300 v19.4.0</a></td><td>NR의 PWS (SIB6, SIB7, SIB8, Short Message)</td><td>세대별 비교</td></tr>
+</table>
+<p>TS 23.041, 29.168, 36.413, 22.268 v19, TR 33.969는 이 장을 쓰면서 ETSI에서 새로 받았습니다. 책이 참고한 것은 Release 10과 11의 초기 판이고, 이 노트는 Release 10의 마지막 판을 기준으로 삼은 뒤 v19에서 바뀐 것을 따로 적습니다.</p>
+</div>
+
+<!-- ============================ 10.0 ============================ -->
+<h2 id="intro"><span class="num">10.0</span>PWS와 네 나라의 경보 — 요구는 넷, 틀은 하나</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=215">p.205–206 (Table 10.1)</a></span>
+<p><b>PWS(Public Warning System)</b>는 지진, 쓰나미, 태풍, 산불 같은 재난과 아동 유괴(AMBER alert)를 이동통신망으로 알리는 틀입니다. 경보는 <b>정확하게, 제때</b> 닿아야 합니다.</p>
+<p>나라마다 경보에 바라는 것이 다릅니다. 그래서 3GPP는 나라의 요청이 올 때마다 시스템을 하나씩 더했습니다. 다만 <b>망 구조와 신호 절차는 함께 씁니다</b>.</p>
+<table>
+  <tr><th>시스템</th><th>지역</th><th>Release</th><th>가장 큰 요구</th></tr>
+  <tr><td><b>ETWS</b> (Earthquake and Tsunami Warning System)</td><td>일본</td><td>8</td><td>경보를 <b>Primary</b>와 <b>Secondary</b> 둘로 보냄. Primary는 붐빌 때도 <b>4초 안에</b></td></tr>
+  <tr><td><b>CMAS</b> (Commercial Mobile Alert Service)</td><td>미국</td><td>9</td><td>경보 <b>여러 개를 동시에</b> 방송. 등급 셋: Presidential, Imminent Threat, Child Abduction Emergency</td></tr>
+  <tr><td><b>KPAS</b> (Korean Public Alert System)</td><td>한국</td><td>10</td><td rowspan="2">CMAS의 절차를 <b>그대로</b> 씀. PWS에 더해진 것은 message identifier 몇 개뿐</td></tr>
+  <tr><td><b>EU-ALERT</b></td><td>유럽</td><td>11</td></tr>
+</table>
+<p>단말이 PWS를 받는 것은 규격으로는 <b>선택</b>입니다. 그러나 나라의 법이 요구하면 구현해야 합니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 나라는 넷인데 무선 길은 둘뿐인 이유</span>
+<p class="q">Q. 나라마다 요구가 다르다면 시스템도 넷을 따로 만들면 될 텐데, 왜 KPAS와 EU-ALERT는 CMAS의 길을 빌려 쓸까?</p>
+<p>나라마다 다른 것은 <b>무엇을 알리는가</b>와 <b>사용자가 끌 수 있는가</b>입니다. 이것은 화면에 띄우는 쪽(application)의 일입니다. 기지국이 전파로 <b>어떻게 나르는가</b>는 두 가지면 충분했습니다. 아주 급한 한마디를 먼저 보내는 길(ETWS)과, 글 여러 개를 함께 방송하는 길(CMAS)입니다.</p>
+<p>나라를 가르는 일은 16 bit짜리 <b>message identifier</b>가 맡습니다. 번호만 새로 주면 새 나라의 경보가 됩니다. <b>이것이 없다면</b> 나라가 늘 때마다 SIB와 Paging의 bit를 새로 만들어야 합니다. 옛 단말은 새 SIB를 모르니 다른 나라에 가면 경보를 받지 못합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 248" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">네 시스템이 무선에서는 두 길로 모입니다</text>
+<rect x="24" y="40" width="200" height="36" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="124" y="63" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c0392b">ETWS · 일본 · Rel-8</text>
+<rect x="24" y="90" width="200" height="36" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="124" y="113" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">CMAS · 미국 · Rel-9</text>
+<rect x="24" y="140" width="200" height="36" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="124" y="163" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2e8b57">KPAS · 한국 · Rel-10</text>
+<rect x="24" y="190" width="200" height="36" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="124" y="213" text-anchor="middle" font-weight="700" font-size="12.5" fill="#7a4bb5">EU-ALERT · 유럽 · Rel-11</text>
+<rect x="476" y="40" width="260" height="52" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="606" y="62" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c0392b">SIB10 + SIB11</text><text x="606" y="80" text-anchor="middle" font-size="12" fill="#23272e">급한 한마디 먼저, 한 번에 하나</text>
+<rect x="476" y="150" width="260" height="52" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="606" y="172" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">SIB12</text><text x="606" y="190" text-anchor="middle" font-size="12" fill="#23272e">글 여러 개를 함께</text>
+<line x1="226" y1="58" x2="474" y2="64" stroke="#c0392b" stroke-width="1.8"/>
+<line x1="226" y1="108" x2="474" y2="170" stroke="#2f6fb3" stroke-width="1.8"/>
+<line x1="226" y1="158" x2="474" y2="176" stroke="#2e8b57" stroke-width="1.8"/>
+<line x1="226" y1="208" x2="474" y2="184" stroke="#7a4bb5" stroke-width="1.8"/>
+<text x="350" y="130" text-anchor="middle" font-size="11.5" fill="#5f6670">가르는 것은</text>
+<text x="350" y="146" text-anchor="middle" font-size="11.5" fill="#5f6670">message identifier</text>
+<circle cx="226" cy="158" r="6" fill="#2e8b57"><animate attributeName="cx" dur="7s" repeatCount="indefinite" values="226;474;474" keyTimes="0;0.5;1"/><animate attributeName="cy" dur="7s" repeatCount="indefinite" values="158;176;176" keyTimes="0;0.5;1"/></circle>
+<circle cx="226" cy="208" r="6" fill="#7a4bb5"><animate attributeName="cx" dur="7s" repeatCount="indefinite" values="226;226;474;474" keyTimes="0;0.3;0.8;1"/><animate attributeName="cy" dur="7s" repeatCount="indefinite" values="208;208;184;184" keyTimes="0;0.3;0.8;1"/></circle>
+</svg>
+<figcaption>움직이는 그림: 한국과 유럽의 경보는 새 길을 내지 않고 CMAS가 쓰는 SIB12로 들어갑니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>다섯 번째 나라가 "소리로 된 경보"를 요구한다면 message identifier만으로 될까요, 새 길이 필요할까요?</li>
+  <li>일본 단말이 미국에 가면 무엇을 받고 무엇을 못 받을까요? (10.4절의 "ETWS capable"과 "CMAS capable"이 따로라는 점을 떠올려 보세요)</li>
+</ul>
+<p class="basis"><b>근거</b>: 네 시스템과 Release, KPAS와 EU-ALERT가 CMAS의 절차를 쓴다는 것은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=215">p.205</a>와 TS 36.300 §23.3.3(<a href="../../specs/4G/ts_136300v101200p.pdf#page=186">PDF p.186</a>)에 있습니다. message identifier가 경보의 출처와 종류를 가른다는 것은 TS 23.041 §9.4.1.2.2(<a href="../../specs/all_generations/ts_123041v100600p.pdf#page=41">PDF p.41</a>)에 있습니다. "나르는 법과 보여 주는 법을 나눴다"는 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 새 길 대신 새 번호</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>새 나라마다 규격을 고치고 단말을 새로 만들 <b>시간</b>, 그리고 모자라는 SIB 종류</div>
+  <div class="spare"><b>남는 것</b>16 bit <b>message identifier</b>의 번호. PWS 몫만 4352~6399로 2천 개가 넘습니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>나르는 길은 그대로 두고 번호만 새로 줍니다. <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-13">🧭 6.13절 Extensibility</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>새 나라의 요구가 <b>이미 있는 길의 틀</b>에 갇힙니다. 글자 수, 동시 방송, 조각 수의 한도를 그대로 물려받습니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>새 시스템에 드는 규격 변경</span><div class="g"><i style="--from:85%;--to:12%"></i></div></div>
+  <div class="spare"><span>쓰인 message identifier</span><div class="g"><i style="--from:5%;--to:20%"></i></div></div>
+  <div class="paid"><span>물려받은 틀의 제약</span><div class="g"><i style="--from:5%;--to:60%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 나라마다 새 SIB를 만들 때 → 번호만 줄 때. 길이는 예시입니다.</p>
+<p>Release 10의 TS 23.041 표를 보면 KPAS는 번호조차 새로 받지 않았습니다. CMAS의 번호 칸에 "KPAS Class 0", "KPAS Class 1"이라는 뜻을 <b>함께 적어</b> 넣었습니다.</p>
+<p class="basis"><b>근거</b>: PWS가 쓰는 번호 범위 4352~6399(1100~18FF hex)와 KPAS가 CMAS와 같은 칸을 쓰는 것은 TS 23.041 v10.6.0 §9.4.1.2.2(<a href="../../specs/all_generations/ts_123041v100600p.pdf#page=41">PDF p.41</a>~<a href="../../specs/all_generations/ts_123041v100600p.pdf#page=42">42</a>)에 있습니다. 맞바꿈으로 읽은 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">📢 일상 비유 — "사이렌, 이장님 한마디, 자세한 안내"</span>
+<p>이 장의 비유는 <b>마을 재난 방송</b> 하나입니다. 마을회관 지붕에 스피커가 있습니다. 큰일이 나면 먼저 <b>사이렌</b>이 울립니다(Paging). 주민은 하던 일을 멈추고 스피커 쪽으로 귀를 엽니다. 이어서 이장님이 <b>"지진입니다!"</b> 한마디를 합니다(ETWS Primary, SIB10). 그다음 <b>"진원은 ○○, 높은 곳으로 가십시오"</b>라는 긴 안내가 나옵니다(ETWS Secondary, SIB11). 폭우 주의와 실종 아동 안내처럼 <b>여러 방송을 번갈아</b> 내보내는 날도 있습니다(CMAS, SIB12).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 190" font-family="Malgun Gothic, sans-serif" font-size="13">
+<line x1="40" y1="150" x2="730" y2="150" stroke="#9aa3ad" stroke-width="2"/><polygon points="730,150 721,145 721,155" fill="#9aa3ad"/>
+<text x="730" y="172" text-anchor="end" font-size="11.5" fill="#5f6670">시간</text>
+<rect x="50" y="52" width="150" height="70" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="125" y="80" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c27a12">사이렌 "삐—"</text><text x="125" y="100" text-anchor="middle" font-size="12" fill="#23272e">Paging의 1 bit</text>
+<rect x="250" y="52" width="170" height="70" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="335" y="80" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c0392b">"지진입니다!"</text><text x="335" y="100" text-anchor="middle" font-size="12" fill="#23272e">Primary · SIB10</text>
+<rect x="470" y="52" width="250" height="70" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="595" y="80" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">"진원은 ○○, 높은 곳으로…"</text><text x="595" y="100" text-anchor="middle" font-size="12" fill="#23272e">Secondary · SIB11</text>
+<text x="125" y="40" text-anchor="middle" font-size="11.5" fill="#5f6670">귀를 열게 함</text>
+<text x="335" y="40" text-anchor="middle" font-size="11.5" fill="#5f6670">몸을 움직이게 함</text>
+<text x="595" y="40" text-anchor="middle" font-size="11.5" fill="#5f6670">어디로 갈지 알려 줌</text>
+<circle cx="50" cy="150" r="7" fill="#c0392b"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="50;125;335;595;720;720" keyTimes="0;0.12;0.35;0.7;0.9;1"/></circle>
+</svg>
+<figcaption>움직이는 그림: 빨간 점이 시간입니다. 사이렌, 한마디, 긴 안내의 순서로 지나갑니다.</figcaption>
+</figure>
+<table>
+  <tr><th>마을 방송</th><th>실제 용어</th></tr>
+  <tr><td>재난 상황실 (경보를 내는 곳)</td><td>CBE</td></tr>
+  <tr><td>군청 방송실 (원고에 번호를 매기고 내보냄)</td><td>CBC</td></tr>
+  <tr><td>면사무소 (어느 마을로 보낼지 가림)</td><td>MME</td></tr>
+  <tr><td>마을회관 스피커와 이장님</td><td>eNB</td></tr>
+  <tr><td>사이렌</td><td>Paging의 etws-Indication, cmas-Indication</td></tr>
+  <tr><td>방송 내용</td><td>SIB10, SIB11, SIB12</td></tr>
+  <tr><td>원고 종류 번호와 판 번호</td><td>message identifier, serial number</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 마을 스피커는 켜 놓으면 누구나 듣습니다. 단말은 다릅니다. 평소에는 SIB10~12를 읽지 않고, <b>사이렌(Paging)을 들은 뒤에야</b> 읽기 시작합니다. 사이렌을 놓친 단말은 방송이 나오고 있어도 모릅니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 다른 책과 노트에서 함께 보기</span>
+<ul>
+  <li><a href="ch07-overview.html#s7-3">7장 7.3절</a>: SMS가 아니라 방송으로 보내는 까닭(🤔)과 "빠르게 하려고 짧게"(⚖️)는 거기서 다뤘습니다. 이 장은 그 뒤의 자세한 절차입니다.</li>
+  <li><b>참고 D</b> <i>LTE Security</i>: 16.1.7 Public Warning System(<a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=325">p.313</a>). 가짜 경보의 위험을 보안 쪽에서 봅니다.</li>
+  <li><a class="xlink to-security" href="../security/ch16-future.html#s16-1-7">🔐 보안 노트 16.1.7절</a> 재난 경보에 서명을 붙이자는 계획</li>
+</ul>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 22.268 §4.2, §5.2, §6.2, §7.2</span>
+<blockquote class="spec-quote">Primary Notification shall be delivered within 4 seconds to the UE in the Notification Area even under congestion situation.
+<span class="cite">— TS 22.268 v10.4.0 §5.2 Duration of delivery time · <a href="../../specs/4G/ts_122268v100400p.pdf#page=10">PDF p.10</a></span></blockquote>
+<p><span class="check ok">일치</span> 책의 "4초, 붐빌 때도"와 같습니다. 책의 참고문헌 [1]이 바로 이 문서입니다.</p>
+<blockquote class="spec-quote">NOTE 3: Primary Notification may not always be generated (i.e. the warning may start with a Secondary Notification).
+<span class="cite">— TS 22.268 v10.4.0 §5.2 · <a href="../../specs/4G/ts_122268v100400p.pdf#page=10">PDF p.10</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> Primary와 Secondary는 <b>늘 짝으로 오지 않습니다</b>. Secondary만 오기도 하고(NOTE 3), Primary만 오기도 합니다(NOTE 2). 4초를 재는 시작점은 재난이 난 때가 아니라 <b>통신사가 경보를 받은 때</b>입니다. 꺼져 있거나 전파가 안 닿는 단말은 셈에 넣지 않습니다(NOTE 1).</p>
+<blockquote class="spec-quote">PWS shall be able to broadcast Warning Notifications to multiple users simultaneously with no acknowledgement required. … PWS shall be able to support concurrent broadcast of multiple Warning Notifications.
+<span class="cite">— TS 22.268 v10.4.0 §4.2 · <a href="../../specs/4G/ts_122268v100400p.pdf#page=7">PDF p.7</a></span></blockquote>
+<p><span class="check diff">책과 spec이 다름</span> 책은 "여러 경보를 동시에"를 <b>CMAS의 요구</b>로 소개합니다. Release 10의 TS 22.268은 이것을 모든 PWS에 걸리는 <b>일반 요구</b>(§4.2)에 적었습니다. 무선에서 실제로 동시에 방송하는 것이 CMAS 쪽(SIB12)뿐이라는 책의 설명은 맞습니다(TS 36.300 §23.3.2, <a href="../../specs/4G/ts_136300v101200p.pdf#page=186">PDF p.186</a>).</p>
+<blockquote class="spec-quote">Three classes of Warning Notifications shall be supported; Presidential, Imminent Threat, and Child Abduction Emergency (e.g. AMBER).
+<span class="cite">— TS 22.268 v10.4.0 §6.2 · <a href="../../specs/4G/ts_122268v100400p.pdf#page=13">PDF p.13</a></span></blockquote>
+<p><span class="check ok">일치</span> CMAS의 세 등급입니다. 같은 절에 Presidential은 <b>끌 수 없고</b> 나머지 둘만 끌 수 있다고 적혀 있습니다. 글은 GSM 7-bit로 영어 <b>90자</b>까지입니다.</p>
+<p><span class="check new">더 알기</span> KPAS는 등급이 둘입니다. class 0은 끌 수 없고 class 1은 끌 수 있습니다. 글은 <b>180 byte(한글 90자)</b>까지입니다(§7.2, <a href="../../specs/4G/ts_122268v100400p.pdf#page=13">PDF p.13</a>). Release 10의 이 문서에는 EU-ALERT 절이 없습니다. 책이 EU-ALERT를 Release 11로 적은 것과 맞습니다.</p>
+<p><span class="check new">그 뒤 바뀜</span> v19.3.0에서는 CMAS의 등급이 다섯으로 늘었고(Public Safety, State/Local WEA Test 추가), 글은 E-UTRAN과 NG-RAN에서 <b>360자</b>까지입니다(§6.2, <a href="../../specs/4G/ts_122268v190300p.pdf#page=15">PDF p.15</a>). EU-ALERT는 7절로 들어왔고 Alert 세 단계 가운데 1단계만 끌 수 없습니다(<a href="../../specs/4G/ts_122268v190300p.pdf#page=16">PDF p.16</a>).</p>
+</div>
+
+<!-- ============================ 10.1 ============================ -->
+<h2 id="s10-1"><span class="num">10.1</span>Warning System Architecture — 옛 방송실에 새 문 하나</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=216">p.206–207 (Fig 10.1, Fig 10.2)</a></span>
+<p>경보가 지나는 길은 다섯 칸입니다.</p>
+<table>
+  <tr><th>장비</th><th>하는 일</th><th>옆 장비와의 연결</th></tr>
+  <tr><td><b>CBE</b> (Cell Broadcast Entity)</td><td>경보의 <b>출처</b>. 경보문을 만들어 CBC에 줌</td><td>—</td></tr>
+  <tr><td><b>CBC</b> (Cell Broadcast Center)</td><td>경보를 <b>관리</b>. serial number를 매기고 MME로 보내 방송을 시작</td><td>MME와 <b>SBc</b> (SBc-AP)</td></tr>
+  <tr><td><b>MME</b></td><td>받은 경보를 알맞은 eNB로 <b>넘김</b></td><td>eNB와 <b>S1</b> (S1AP)</td></tr>
+  <tr><td><b>eNB</b></td><td>control plane으로 <b>방송</b></td><td>단말과 <b>Uu</b> (RRC)</td></tr>
+  <tr><td><b>UE</b></td><td>받아서 사용자에게 보여 줌</td><td></td></tr>
+</table>
+<p>CBE와 CBC는 GSM과 UMTS의 <b>CBS(Cell Broadcast Service)</b>에서 물려받았습니다. 옛날에는 CBC가 BSC와 RNC에 이어졌고, LTE에서는 <b>MME로 가는 문</b>(SBc)이 새로 생겼습니다.</p>
+<p>무선에서는 RRC가 <b>System Information</b>에 경보를 싣습니다. System Information은 BCCH로 가므로 PDCP를 거치지 않고, RLC는 Transparent Mode이고, MAC도 그대로 통과합니다. 그래서 <b>AS 보안이 걸리지 않고 layer 2 header도 붙지 않습니다</b>.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 방송실이 스피커에 직접 줄을 대지 않는 이유</span>
+<p class="q">Q. CBC가 eNB에 바로 보내면 한 칸이 줄어 더 빠를 텐데, 왜 MME를 거칠까?</p>
+<p>eNB는 수만 대입니다. CBC가 직접 보내려면 eNB마다 연결을 하나씩 맺고, <b>어느 eNB가 어느 지역에 있는지</b>도 다 알아야 합니다. eNB가 하나 늘 때마다 CBC의 표를 고쳐야 합니다.</p>
+<p>MME는 이 일을 <b>이미</b> 하고 있습니다. eNB마다 S1 연결이 있고, eNB가 어느 Tracking Area에 속하는지 압니다. CBC는 MME 몇 대에게 "이 Tracking Area들"이라고만 말하면 됩니다. <b>이것이 없다면</b> 경보 한 건에 CBC가 수천 개의 연결로 같은 메시지를 직접 밀어 넣어야 하고, 4초 가운데 큰 몫을 거기서 씁니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">CBC가 직접 펼칠 때와 MME가 펼칠 때</text>
+<rect x="30" y="100" width="70" height="40" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="65" y="125" text-anchor="middle" font-weight="700" font-size="12.5" fill="#7a4bb5">CBC</text>
+<g fill="#fdf5e7" stroke="#c27a12"><rect x="250" y="42" width="52" height="20" rx="4"/><rect x="250" y="68" width="52" height="20" rx="4"/><rect x="250" y="94" width="52" height="20" rx="4"/><rect x="250" y="120" width="52" height="20" rx="4"/><rect x="250" y="146" width="52" height="20" rx="4"/><rect x="250" y="172" width="52" height="20" rx="4"/></g>
+<g stroke="#c0392b" stroke-width="1.2" opacity="0.55"><line x1="102" y1="120" x2="248" y2="52"/><line x1="102" y1="120" x2="248" y2="78"/><line x1="102" y1="120" x2="248" y2="104"/><line x1="102" y1="120" x2="248" y2="130"/><line x1="102" y1="120" x2="248" y2="156"/><line x1="102" y1="120" x2="248" y2="182"/></g>
+<text x="276" y="56.500" text-anchor="middle" font-size="10.5" fill="#c27a12">eNB</text><text x="276" y="82.500" text-anchor="middle" font-size="10.5" fill="#c27a12">eNB</text><text x="276" y="108.500" text-anchor="middle" font-size="10.5" fill="#c27a12">eNB</text><text x="276" y="134.500" text-anchor="middle" font-size="10.5" fill="#c27a12">eNB</text><text x="276" y="160.500" text-anchor="middle" font-size="10.5" fill="#c27a12">eNB</text><text x="276" y="186.500" text-anchor="middle" font-size="10.5" fill="#c27a12">eNB</text>
+<text x="170" y="222" text-anchor="middle" font-weight="700" font-size="12" fill="#c0392b">CBC가 eNB를 모두 알아야 함</text>
+<rect x="400" y="100" width="70" height="40" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="435" y="125" text-anchor="middle" font-weight="700" font-size="12.5" fill="#7a4bb5">CBC</text>
+<rect x="530" y="62" width="70" height="36" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="565" y="85" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">MME</text>
+<rect x="530" y="142" width="70" height="36" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="565" y="165" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">MME</text>
+<g fill="#fdf5e7" stroke="#c27a12"><rect x="680" y="42" width="52" height="20" rx="4"/><rect x="680" y="68" width="52" height="20" rx="4"/><rect x="680" y="94" width="52" height="20" rx="4"/><rect x="680" y="120" width="52" height="20" rx="4"/><rect x="680" y="146" width="52" height="20" rx="4"/><rect x="680" y="172" width="52" height="20" rx="4"/></g>
+<text x="706" y="56.500" text-anchor="middle" font-size="10.5" fill="#c27a12">eNB</text><text x="706" y="82.500" text-anchor="middle" font-size="10.5" fill="#c27a12">eNB</text><text x="706" y="108.500" text-anchor="middle" font-size="10.5" fill="#c27a12">eNB</text><text x="706" y="134.500" text-anchor="middle" font-size="10.5" fill="#c27a12">eNB</text><text x="706" y="160.500" text-anchor="middle" font-size="10.5" fill="#c27a12">eNB</text><text x="706" y="186.500" text-anchor="middle" font-size="10.5" fill="#c27a12">eNB</text>
+<g stroke="#2e8b57" stroke-width="1.8"><line x1="472" y1="114" x2="528" y2="84"/><line x1="472" y1="126" x2="528" y2="158"/><line x1="602" y1="76" x2="678" y2="52"/><line x1="602" y1="80" x2="678" y2="78"/><line x1="602" y1="86" x2="678" y2="104"/><line x1="602" y1="154" x2="678" y2="130"/><line x1="602" y1="160" x2="678" y2="156"/><line x1="602" y1="166" x2="678" y2="182"/></g>
+<text x="500" y="92" text-anchor="middle" font-size="10.5" fill="#5f6670">SBc</text><text x="640" y="122" text-anchor="middle" font-size="10.5" fill="#5f6670">S1</text>
+<text x="565" y="222" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">CBC는 MME와 Tracking Area만 앎</text>
+<circle cx="472" cy="114" r="5" fill="#2e8b57"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="472;528;602;678;678" keyTimes="0;0.25;0.4;0.75;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="114;84;80;78;78" keyTimes="0;0.25;0.4;0.75;1"/></circle>
+<circle cx="472" cy="126" r="5" fill="#2e8b57"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="472;528;602;678;678" keyTimes="0;0.25;0.4;0.75;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="126;158;160;156;156" keyTimes="0;0.25;0.4;0.75;1"/></circle>
+</svg>
+<figcaption>움직이는 그림: 오른쪽에서는 메시지가 MME에서 한 번 갈라져 eNB로 퍼집니다. eNB 수는 예시입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>MME 한 대가 죽으면 그 아래 eNB는 경보를 못 받을까요? (10.3절의 S1-flex와 중복 검사가 이 물음과 이어집니다)</li>
+  <li>5G에서 CBC 자리에 오는 CBCF는 AMF와 HTTP/2로 말합니다. 무엇이 좋아지고 무엇이 걱정될까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: CBC가 SBc로 MME에 이어지고 MME가 Tracking Area로 eNB를 고른다는 것은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=217">p.207</a>, <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=219">p.209</a>와 TS 23.041 §3.3, §9.1.3.4.2(<a href="../../specs/all_generations/ts_123041v100600p.pdf#page=11">PDF p.11</a>, <a href="../../specs/all_generations/ts_123041v100600p.pdf#page=20">p.20</a>)에 있습니다. 연결 수와 시간에 관한 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 한 칸을 더 거쳐 CBC를 가볍게</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>CBC가 맺을 수 있는 <b>연결 수</b>와, eNB 수만 대의 위치를 최신으로 지키는 <b>관리 수고</b></div>
+  <div class="spare"><b>남는 것</b>MME가 이미 가진 <b>S1 연결</b>과 Tracking Area 정보</div>
+  <div class="tech"><b>맞바꾼 방법</b>CBC → MME → eNB의 두 층으로 나눠 퍼뜨립니다. <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-7">🧭 6.7절 Hierarchy</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>칸이 하나 늘어 <b>지연</b>이 붙고, eNB가 여러 MME에 이어져 있으면 같은 경보가 <b>두 번</b> 옵니다. 그래서 eNB에 중복 검사가 필요해집니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>CBC가 알아야 하는 상대</span><div class="g"><i style="--from:90%;--to:10%"></i></div></div>
+  <div class="spare"><span>다시 쓰는 S1 연결</span><div class="g"><i style="--from:5%;--to:85%"></i></div></div>
+  <div class="paid"><span>eNB에 겹쳐 오는 경보</span><div class="g"><i style="--from:0%;--to:40%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: CBC가 eNB에 직접 보낼 때 → MME를 거칠 때. 길이는 예시입니다.</p>
+<p>MME는 경보의 <b>내용을 보지 않습니다</b>. 받은 것을 고른 eNB로 넘길 뿐입니다. 그래서 MME에 드는 일은 작습니다.</p>
+<p class="basis"><b>근거</b>: S1-flex에서 eNB가 같은 경보를 겹쳐 받을 수 있다는 것은 TS 23.041 §9.1.3.4.1(<a href="../../specs/all_generations/ts_123041v100600p.pdf#page=20">PDF p.20</a>)에 있습니다. 맞바꿈으로 읽은 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">📢 일상 비유 — "상황실에서 스피커까지 다섯 칸"</span>
+<p>재난 상황실(CBE)이 "○○군에 호우 경보"라는 원고를 씁니다. <b>군청 방송실</b>(CBC)은 원고에 번호를 매기고 면사무소들에 넘깁니다. <b>면사무소</b>(MME)는 원고를 읽지 않습니다. 자기 면의 어느 마을에 보낼지만 가려 <b>마을회관</b>(eNB)에 넘깁니다. 이장님은 그것을 스피커로 읽습니다. 군청 방송실은 옛날부터 있던 곳이고, 새 면사무소로 가는 <b>문 하나</b>(SBc)만 새로 냈습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 170" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="14" y="50" width="124" height="60" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="76" y="76" text-anchor="middle" font-weight="700" font-size="12.5" fill="#5f6670">재난 상황실</text><text x="76" y="95" text-anchor="middle" font-size="12" fill="#23272e">CBE</text>
+<rect x="166" y="50" width="124" height="60" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="228" y="76" text-anchor="middle" font-weight="700" font-size="12.5" fill="#7a4bb5">군청 방송실</text><text x="228" y="95" text-anchor="middle" font-size="12" fill="#23272e">CBC</text>
+<rect x="318" y="50" width="124" height="60" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="380" y="76" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">면사무소</text><text x="380" y="95" text-anchor="middle" font-size="12" fill="#23272e">MME</text>
+<rect x="470" y="50" width="124" height="60" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="532" y="76" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c27a12">마을 스피커</text><text x="532" y="95" text-anchor="middle" font-size="12" fill="#23272e">eNB</text>
+<rect x="622" y="50" width="124" height="60" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="684" y="76" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2e8b57">주민</text><text x="684" y="95" text-anchor="middle" font-size="12" fill="#23272e">UE</text>
+<g stroke="#9aa3ad" stroke-width="2"><line x1="138" y1="80" x2="166" y2="80"/><line x1="290" y1="80" x2="318" y2="80"/><line x1="442" y1="80" x2="470" y2="80"/></g>
+<path d="M594 80 H622" stroke="#9aa3ad" stroke-width="2" stroke-dasharray="4 3"/>
+<text x="304" y="42" text-anchor="middle" font-size="11.5" fill="#7a4bb5">SBc (새 문)</text>
+<text x="456" y="42" text-anchor="middle" font-size="11.5" fill="#5f6670">S1</text>
+<text x="608" y="42" text-anchor="middle" font-size="11.5" fill="#5f6670">Uu</text>
+<text x="152" y="42" text-anchor="middle" font-size="11.5" fill="#5f6670">3GPP 밖</text>
+<text x="380" y="152" text-anchor="middle" font-size="11.5" fill="#5f6670">원고는 면사무소를 그대로 지나가고, 마을 스피커에서 전파가 됩니다</text>
+<circle cx="76" cy="122" r="6" fill="#c0392b"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="76;228;380;532;684;684" keyTimes="0;0.2;0.4;0.6;0.85;1"/></circle>
+</svg>
+<figcaption>움직이는 그림: 빨간 점(경보)이 다섯 칸을 차례로 지나갑니다.</figcaption>
+</figure>
+<p><b>비유가 깨지는 곳</b>: 면사무소 직원은 원고를 읽어 볼 수 있지만, MME는 경보문을 풀어 보지 않습니다. 또 군청과 면사무소 사이에는 사람이 오가지만, CBC와 MME 사이에는 늘 켜 둔 SCTP 연결이 있습니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 다른 책과 노트에서 함께 보기</span>
+<ul>
+  <li><b>참고 A</b> <i>LTE Signaling</i>: 인터페이스 목록 가운데 SBc(<a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=35">p.17</a>). 이 경보가 망 장비의 고장 알림이 아니라 가입자에게 가는 방송이라는 점을 짚습니다.</li>
+  <li><b>참고 B</b> <i>4G-LTE Design</i>: 1.6.21 SBc Interface(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=58">p.28</a>, Fig 1.26). SBc-AP가 SCTP 위에 놓인 protocol stack을 그림으로 보여 줍니다.</li>
+  <li><a href="ch01-introduction.html#s1-5-1">1장 1.5.1절</a> MME가 처음 나오는 곳, <a href="ch03-rrc.html#s3-2">3장 3.2절</a> System Information이 BCCH로 가는 길</li>
+</ul>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 23.041 §3.3, §5, §9.1.5 · TS 29.168 §4.1.3</span>
+<blockquote class="spec-quote">The cell broadcast centre (CBC) is part of the core network and connected to the MME via the SBc reference point. … The CBE and the interface between CBE and CBC are out of scope of 3GPP specifications.
+<span class="cite">— TS 23.041 v10.6.0 §3.3 EPS Network Architecture · <a href="../../specs/all_generations/ts_123041v100600p.pdf#page=11">PDF p.11</a></span></blockquote>
+<p><span class="check ok">일치</span> Fig 10.1의 구조와 같습니다. CBC가 serial number를 매긴다는 책의 설명도 §5의 "allocation of serial numbers"로 확인됩니다(같은 쪽).</p>
+<p><span class="check diff">책에 빠진 디테일</span> <b>CBE와 CBE–CBC 사이는 3GPP 규격 밖</b>입니다. Fig 10.3에 그려진 "Emergency Broadcast Request"는 3GPP가 정한 메시지가 아닙니다. 나라마다 따로 정합니다.</p>
+<blockquote class="spec-quote">SCTP (see IETF RFC 4960 [4]) shall be supported as the transport layer of SBc-AP messages. Semi-permanent SCTP associations shall be established between MME and CBC, i.e. the SCTP associations shall remain up under normal circumstances.
+<span class="cite">— TS 29.168 v10.3.1 §4.1.3 Transport layer · <a href="../../specs/4G/ts_129168v100301p.pdf#page=9">PDF p.9</a></span></blockquote>
+<p><span class="check new">더 알기</span> Fig 10.2의 "TNL"은 <b>SCTP와 IP</b>입니다. 연결은 평소에도 늘 켜 둡니다. 경보가 온 뒤에 연결을 맺으면 4초를 지키기 어렵기 때문이라고 볼 수 있습니다(이 까닭은 노트의 해석). 연결은 CBC가 먼저 맺고, port 번호는 문서 번호와 같은 29168입니다.</p>
+<blockquote class="spec-quote">Signalling radio bearer: N/A
+RLC-SAP: TM
+Logical channel: PCCH
+Direction: E-UTRAN to UE
+<span class="cite">— TS 36.331 v10.22.0 §6.2.2 Paging · <a href="../../specs/4G/ts_136331v102200p.pdf#page=125">PDF p.125</a></span></blockquote>
+<p><span class="check ok">일치</span> 경보를 알리는 Paging도, 경보를 싣는 System Information도 TM RLC로 갑니다. PDCP가 없으니 암호화도 무결성 보호도 없습니다. 이 사실이 <a href="#s10-2-b">10.2절 ②</a>의 보안 문제로 이어집니다.</p>
+<p><span class="check new">그 뒤 바뀜</span> 5G에서는 CBC가 <b>CBCF</b>가 되고 AMF와 service-based interface(HTTP/2)로 말합니다. 옛 CBC를 그대로 쓰려면 <b>PWS-IWF</b>를 사이에 둡니다(TS 23.041 v19.4.0 §3.4, <a href="../../specs/all_generations/ts_123041v190400p.pdf#page=14">PDF p.14</a>). 자세한 비교는 <a href="#gen">장 끝</a>에 있습니다.</p>
+</div>
+
+<!-- ============================ 10.2 ============================ -->
+<h2 id="s10-2"><span class="num">10.2</span>Warning Messages — 원고에 붙는 번호 두 개</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=217">p.207–208 (Table 10.2)</a></span>
+<p>warning message는 재난의 정보를 담습니다. 단말은 받아서 화면에 띄우는 식으로 사용자에게 알립니다. 들어가는 정보는 다섯 가지입니다.</p>
+<table>
+  <tr><th>정보</th><th>뜻</th><th>ETWS Primary</th><th>ETWS Secondary</th><th>CMAS</th></tr>
+  <tr><td><b>Message Identifier</b></td><td>경보의 <b>출처와 종류</b></td><td>○</td><td>○</td><td>○</td></tr>
+  <tr><td><b>Serial Number</b></td><td>같은 종류 안에서 <b>내용이 바뀌었는지</b></td><td>○</td><td>○</td><td>○</td></tr>
+  <tr><td><b>Warning Type</b></td><td>지진인지 쓰나미인지, 어떻게 보여 줄지</td><td>○</td><td></td><td></td></tr>
+  <tr><td><b>Warning Message Contents</b></td><td>사용자에게 보일 글</td><td></td><td>○</td><td>○</td></tr>
+  <tr><td><b>Data Coding Scheme</b></td><td>글자의 부호화 방식</td><td></td><td>○</td><td>○</td></tr>
+</table>
+<ul>
+  <li><b>Message Identifier + Serial Number</b>가 경보 하나를 가리킵니다. eNB는 같은 경보를 여러 번 방송하므로 단말은 같은 것을 여러 번 받습니다. 두 번호가 같으면 <b>중복</b>입니다.</li>
+  <li>중복을 가려내는 일은 <b>RRC가 하지 않습니다</b>. RRC는 받은 것을 번호와 함께 위 계층에 넘기기만 합니다.</li>
+  <li><b>Warning Type</b>은 ETWS Primary에만 있습니다. Primary는 빨리 닿는 것이 목적이라 자세한 내용이 없습니다.</li>
+  <li>글의 길이는 <b>1~9600 byte</b>입니다. 9600 byte는 한 번에 보내기에 너무 커서 RRC가 <b>잘라</b> 보낼 수 있습니다(<a href="#s10-4-3">10.4.3절</a>).</li>
+</ul>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 번호 하나가 아니라 둘인 이유</span>
+<p class="q">Q. 경보마다 일련번호 하나만 붙여도 중복은 가려낼 수 있을 텐데, 왜 Message Identifier와 Serial Number로 나눴을까?</p>
+<p>단말이 하고 싶은 일이 둘이기 때문입니다. 하나는 <b>"이런 종류는 안 받겠다"</b>입니다. 종류를 가리키는 번호가 따로 있어야 걸러 낼 수 있습니다. 다른 하나는 <b>"아까 본 것과 같은가, 고친 것인가"</b>입니다. 같은 종류 안에서 판이 바뀐 것을 알아야 합니다.</p>
+<p>Serial Number 16 bit는 다시 셋으로 나뉩니다. 지역 범위(<b>Geographical Scope</b>, 2 bit), 사건(<b>Message Code</b>, 10 bit), 판(<b>Update Number</b>, 4 bit)입니다. 내용을 고치면 Update Number만 1 올립니다. <b>이것이 없다면</b> 고친 경보를 새 경보와 가릴 수 없고, "쓰나미 높이 1 m"를 "3 m"로 고쳐 보내도 단말은 중복으로 보고 버릴 수 있습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 236" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">경보 하나를 가리키는 32 bit</text>
+<rect x="60" y="40" width="640" height="36" rx="6" fill="#f4effb" stroke="#7a4bb5"/>
+<text x="380" y="63" text-anchor="middle" font-weight="700" font-size="12.5" fill="#7a4bb5">Message Identifier 16 bit — 무슨 종류인가 (예: 1100 hex = 지진)</text>
+<rect x="60" y="112" width="80" height="40" fill="#fdf5e7" stroke="#c27a12"/>
+<rect x="140" y="112" width="400" height="40" fill="#eef4fb" stroke="#2f6fb3"/>
+<rect x="540" y="112" width="160" height="40" fill="#edf7f1" stroke="#2e8b57"/>
+<g stroke="#9aa3ad" stroke-width="0.6"><line x1="100" y1="112" x2="100" y2="152"/><line x1="180" y1="112" x2="180" y2="152"/><line x1="220" y1="112" x2="220" y2="152"/><line x1="260" y1="112" x2="260" y2="152"/><line x1="300" y1="112" x2="300" y2="152"/><line x1="340" y1="112" x2="340" y2="152"/><line x1="380" y1="112" x2="380" y2="152"/><line x1="420" y1="112" x2="420" y2="152"/><line x1="460" y1="112" x2="460" y2="152"/><line x1="500" y1="112" x2="500" y2="152"/><line x1="580" y1="112" x2="580" y2="152"/><line x1="620" y1="112" x2="620" y2="152"/><line x1="660" y1="112" x2="660" y2="152"/></g>
+<text x="60" y="104" font-weight="700" font-size="12" fill="#23272e">Serial Number 16 bit</text>
+<text x="100" y="172" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c27a12">GS 2 bit</text>
+<text x="100" y="188" text-anchor="middle" font-size="11" fill="#5f6670">어디까지</text>
+<text x="340" y="172" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">Message Code 10 bit</text>
+<text x="340" y="188" text-anchor="middle" font-size="11" fill="#5f6670">어느 사건인가</text>
+<text x="620" y="172" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">Update Number 4 bit</text>
+<text x="620" y="188" text-anchor="middle" font-size="11" fill="#5f6670">몇 번째 판인가</text>
+<text x="620" y="138" text-anchor="middle" font-weight="700" font-size="14" fill="#2e8b57">0 0 1 0<animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="1;1;0;0;1" keyTimes="0;0.45;0.5;0.95;1"/></text>
+<text x="620" y="138" text-anchor="middle" font-weight="700" font-size="14" fill="#c0392b" opacity="0">0 0 1 1<animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.45;0.5;0.95;1"/></text>
+<text x="380" y="222" text-anchor="middle" font-size="12" fill="#23272e">내용을 고치면 Update Number만 1 오릅니다. 단말은 "같은 사건의 새 판"으로 받습니다</text>
+</svg>
+<figcaption>움직이는 그림: 오른쪽 네 칸이 0010에서 0011로 바뀝니다. 앞의 28 bit는 그대로입니다. 값은 예시입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>Update Number는 4 bit라 16판이면 한 바퀴 돕니다. 단말이 오래 꺼져 있다가 켜지면 "새 판"과 "옛 판"을 어떻게 가릴까요?</li>
+  <li>중복 검사를 RRC가 아니라 위 계층에 둔 까닭은 무엇일까요? (GSM, UMTS, LTE로 같은 경보가 올 수 있다는 점을 떠올려 보세요)</li>
+</ul>
+<p class="basis"><b>근거</b>: 두 번호의 뜻과 RRC가 중복을 보지 않는다는 것은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=218">p.208</a>에, Serial Number의 세 칸은 TS 23.041 §9.4.1.2.1(<a href="../../specs/all_generations/ts_123041v100600p.pdf#page=39">PDF p.39</a>)에 있습니다. "단말이 하고 싶은 일이 둘"이라는 설명과 쓰나미 높이의 예는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">📢 일상 비유 — "원고 종류와 판 번호"</span>
+<p>이장님은 같은 방송을 30분마다 되풀이합니다. 주민은 수첩에 <b>"호우 원고, 3판"</b>이라고 적어 둡니다(Message Identifier, Serial Number). 다음 방송이 또 "호우 원고, 3판"이면 받아 적지 않습니다. "호우 원고, <b>4판</b>"이면 내용이 바뀐 것이니 다시 적습니다. 수첩을 보는 것은 귀(RRC)가 아니라 <b>주민 자신</b>(위 계층)입니다. 귀는 들은 대로 넘길 뿐입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 176" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="30" y="40" width="200" height="70" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="130" y="68" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">호우 원고 · 3판</text><text x="130" y="90" text-anchor="middle" font-size="12" fill="#23272e">처음 들음 → 받아 적음</text>
+<rect x="280" y="40" width="200" height="70" rx="8" fill="#f4f6f9" stroke="#9aa3ad"/><text x="380" y="68" text-anchor="middle" font-weight="700" font-size="12.5" fill="#5f6670">호우 원고 · 3판</text><text x="380" y="90" text-anchor="middle" font-size="12" fill="#5f6670">수첩에 있음 → 넘김</text>
+<rect x="530" y="40" width="200" height="70" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="630" y="68" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2e8b57">호우 원고 · 4판</text><text x="630" y="90" text-anchor="middle" font-size="12" fill="#23272e">판이 바뀜 → 다시 적음</text>
+<text x="130" y="30" text-anchor="middle" font-size="11.5" fill="#5f6670">10시</text><text x="380" y="30" text-anchor="middle" font-size="11.5" fill="#5f6670">10시 30분</text><text x="630" y="30" text-anchor="middle" font-size="11.5" fill="#5f6670">11시</text>
+<rect x="30" y="40" width="200" height="70" rx="8" fill="none" stroke="#c0392b" stroke-width="3"><animate attributeName="x" dur="9s" repeatCount="indefinite" values="30;30;280;280;530;530" keyTimes="0;0.3;0.34;0.63;0.67;1"/></rect>
+<text x="380" y="150" text-anchor="middle" font-size="12" fill="#23272e">두 번호가 다 같을 때만 중복입니다</text>
+</svg>
+<figcaption>움직이는 그림: 빨간 테두리가 지금 나오는 방송입니다. 가운데 방송만 넘깁니다. 시각은 예시입니다.</figcaption>
+</figure>
+<p><b>비유가 깨지는 곳</b>: 주민은 내용이 조금 달라도 "아까 그 방송"인 줄 압니다. 단말은 번호만 봅니다. 번호가 같으면 내용이 달라도 버리고, 번호가 다르면 내용이 같아도 다시 띄웁니다. v19 규격은 그래서 내용까지 견주는 것을 단말에 <b>허락</b>했습니다(아래 📜).</p>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.331 §5.2.2.17, §6.3.1 · TS 36.413 §9.2.1.44~53 · TS 23.041 §9.4.1.2.1, §9.1.3.4.2</span>
+<pre class="asn">SystemInformationBlockType10 ::=  <span class="k">SEQUENCE</span> {
+    messageIdentifier        <span class="k">BIT STRING</span> (SIZE (16)),    <span class="c">-- 종류</span>
+    serialNumber             <span class="k">BIT STRING</span> (SIZE (16)),    <span class="c">-- 판</span>
+    warningType              <span class="k">OCTET STRING</span> (SIZE (2)),  <span class="c">-- Primary에만</span>
+    <span class="h">dummy</span>                    <span class="k">OCTET STRING</span> (SIZE (50))    <span class="k">OPTIONAL</span>,  <span class="c">-- 옛 보안 정보 자리 (10.2절 ②)</span>
+    ...
+}</pre>
+<p>출처: TS 36.331 v10.22.0 §6.3.1 · <a href="../../specs/4G/ts_136331v102200p.pdf#page=164">PDF p.164</a>. PDF에서 뽑은 글은 열이 흐트러져 있어 줄을 바로잡아 옮겼습니다.</p>
+<blockquote class="spec-quote">Upon receiving SystemInformationBlockType10, the UE shall: 1&gt; forward the received warningType, messageIdentifier and serialNumber to upper layers;
+<span class="cite">— TS 36.331 v10.22.0 §5.2.2.17 · <a href="../../specs/4G/ts_136331v102200p.pdf#page=33">PDF p.33</a></span></blockquote>
+<p><span class="check ok">일치</span> Table 10.2의 ETWS Primary 세 가지(Message Identifier, Serial Number, Warning Type)가 SIB10의 세 필드와 같습니다. RRC가 번호를 견주지 않고 <b>위로 넘기기만</b> 한다는 책의 설명도 이 한 줄로 확인됩니다.</p>
+<blockquote class="spec-quote">The two octets of the Serial Number field are divided into a 2-bit Geographical Scope (GS) indicator, a 10-bit Message Code and a 4-bit Update Number
+<span class="cite">— TS 23.041 v10.6.0 §9.4.1.2.1 Serial Number · <a href="../../specs/all_generations/ts_123041v100600p.pdf#page=39">PDF p.39</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> 책은 Serial Number를 한 덩어리로 말합니다. 실제로는 세 칸입니다. Update Number의 규칙도 정해져 있습니다. 마지막에 받은 값보다 <b>8 이하로 큰 값</b>(16으로 나눈 나머지로 셈)이면 더 새 것으로 봅니다(<a href="../../specs/all_generations/ts_123041v100600p.pdf#page=41">PDF p.41</a>).</p>
+<blockquote class="spec-quote">UE shall consider a message duplicated if the combination of "message identifier" and "serial number" matches with those of the previous message that was received from the same PLMN. The UE shall ignore the message detected as a duplicated. For ETWS, the UE shall perform duplicate message detection independently for primary and secondary notifications.
+<span class="cite">— TS 23.041 v10.6.0 §9.1.3.4.2 (7단계) · <a href="../../specs/all_generations/ts_123041v100600p.pdf#page=21">PDF p.21</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> 조건이 둘 더 있습니다. ① <b>같은 PLMN</b>에서 받은 것끼리만 견줍니다. ② ETWS는 Primary와 Secondary를 <b>따로</b> 견줍니다. Primary를 이미 봤다고 해서 같은 번호의 Secondary를 버리면 안 되기 때문입니다.</p>
+<p><span class="check new">그 뒤 바뀜</span> v19.4.0은 중복 검사를 §8.2로 따로 뺐습니다. 견주는 기간이 생겼습니다. <b>일본(MCC 440, 441)은 1시간, 그 밖은 24시간</b>입니다. 그 시간이 지난 경보는 번호가 같아도 중복으로 보지 않습니다. 단말은 번호 말고 <b>내용이 같은지도</b> 볼 수 있습니다(<a href="../../specs/all_generations/ts_123041v190400p.pdf#page=20">PDF p.20</a>).</p>
+<table>
+  <tr><th>IE (TS 36.413)</th><th>크기</th><th>책과 비교</th></tr>
+  <tr><td>Message Identifier §9.2.1.44</td><td>BIT STRING (16)</td><td><span class="check ok">일치</span></td></tr>
+  <tr><td>Serial Number §9.2.1.45</td><td>BIT STRING (16)</td><td><span class="check ok">일치</span></td></tr>
+  <tr><td>Warning Type §9.2.1.50</td><td>OCTET STRING (2)</td><td>"이 IE가 있으면 Primary Notification이 들어 있다"는 뜻도 겸함</td></tr>
+  <tr><td>Data Coding Scheme §9.2.1.52</td><td>BIT STRING (8)</td><td><span class="check ok">일치</span></td></tr>
+  <tr><td>Warning Message Contents §9.2.1.53</td><td>OCTET STRING (1..9600)</td><td><span class="check ok">일치</span> "1~9600 byte"</td></tr>
+</table>
+<p>표의 출처: TS 36.413 v10.9.0 · <a href="../../specs/4G/ts_136413v100900p.pdf#page=124">PDF p.124</a>~<a href="../../specs/4G/ts_136413v100900p.pdf#page=126">126</a>.</p>
+<p><span class="check diff">책에 빠진 디테일</span> Warning Type 2 byte는 세 칸입니다. <b>종류 7 bit</b>(earthquake, tsunami, earthquake and tsunami, <b>test</b>, other), <b>emergency user alert 1 bit</b>(소리와 진동), <b>popup 1 bit</b>입니다. 책의 "something else"가 other이고, 책에 없는 <b>test</b>가 하나 더 있습니다. test를 받은 보통 단말은 <b>조용히 버립니다</b>(TS 23.041 §9.3.24, <a href="../../specs/all_generations/ts_123041v100600p.pdf#page=37">PDF p.37</a> · §9.1.3.4.2, <a href="../../specs/all_generations/ts_123041v100600p.pdf#page=21">PDF p.21</a>).</p>
+<p><span class="check diff">책에 빠진 디테일</span> 9600 byte는 S1AP IE의 <b>한도</b>입니다. 그 안에 담는 글의 틀(CB Data)은 82 byte짜리 page를 <b>15장까지</b> 늘어놓은 것입니다(TS 23.041 §9.4.2.2.5, <a href="../../specs/all_generations/ts_123041v100600p.pdf#page=47">PDF p.47</a>~48). 이 틀대로 셈하면 1 + 15 × 83 = <b>1246 byte</b>입니다. 9600과 1246 사이가 어떻게 쓰이는지는 <b>확인하지 못함</b>입니다.</p>
+</div>
+
+<!-- ============================ 10.2 ② ============================ -->
+<h2 id="s10-2-b"><span class="num">10.2 ②</span>Warning Security Information — 있다가 없어진 서명 칸</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=218">p.208–209</a></span>
+<p>ETWS Primary Notification에는 Release 8부터 <b>warning security information</b>을 넣을 수 있었습니다. 경보가 진짜인지 확인하려는 것이었습니다. 그러나 3GPP는 이것을 <b>무효로</b> 하기로 했습니다. 보안 수준이 낮았기 때문입니다. 이제 ETWS Primary에서 이 정보는 쓰이지 않습니다.</p>
+<p>책은 3GPP가 Release 11이나 그 뒤에 <b>더 강한 보안</b>을 넣을 계획이고, 그때는 ETWS Primary뿐 아니라 다른 PWS 경보에도 적용될 것이라고 적었습니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 약한 서명을 고치지 않고 아예 뺀 이유</span>
+<p class="q">Q. 서명이 약하면 더 긴 서명으로 바꾸면 될 텐데, 왜 칸을 비워 두는 쪽을 골랐을까?</p>
+<p>두 가지가 한꺼번에 막혔습니다. 첫째는 <b>자리</b>입니다. Primary는 4초 안에 닿아야 해서 몇 byte만 실을 수 있습니다. 옛 칸은 50 byte였고 그 가운데 서명은 43 byte였습니다. 3GPP의 보안 연구(TR 33.969)는 GSM에서 이 칸을 <b>75 byte</b>까지만 늘릴 수 있다고 봤습니다. 흔한 RSA 서명은 384 byte입니다.</p>
+<p>둘째는 <b>열쇠</b>입니다. 서명을 확인하려면 단말이 진짜 열쇠를 미리 갖고 있어야 합니다. 로밍 온 단말에는 그 나라의 열쇠가 없습니다. 확인 못 한 경보를 <b>버리게 하면</b> 로밍 단말은 진짜 경보를 놓칩니다. <b>보여 주게 하면</b> 공격자는 가짜 기지국을 "보안을 쓰지 않는 외국 망"처럼 꾸며 가짜 경보를 그대로 띄울 수 있습니다(TR 33.969는 이것을 circumvention attack이라 부릅니다). <b>약한 서명을 그대로 두면</b> 단말은 "서명이 있으니 진짜"라고 믿게 되고, 그 믿음이 오히려 위험합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 226" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">서명에 쓸 수 있는 자리와 필요한 자리 (byte)</text>
+<text x="150" y="58" text-anchor="end" font-size="12" fill="#23272e">옛 서명</text>
+<rect x="160" y="44" width="62" height="20" rx="3" fill="#9aa3ad"/><text x="230" y="59" font-weight="700" font-size="12" fill="#5f6670">43</text>
+<text x="150" y="92" text-anchor="end" font-size="12" fill="#23272e">옛 칸 전체</text>
+<rect x="160" y="78" width="72" height="20" rx="3" fill="#9aa3ad"/><text x="240" y="93" font-weight="700" font-size="12" fill="#5f6670">50 (시각 7 + 서명 43)</text>
+<text x="150" y="126" text-anchor="end" font-size="12" fill="#23272e">GSM의 한도</text>
+<rect x="160" y="112" width="108" height="20" rx="3" fill="#c27a12"/><text x="276" y="127" font-weight="700" font-size="12" fill="#c27a12">75</text>
+<text x="150" y="160" text-anchor="end" font-size="12" fill="#23272e">LTE SIB10의 추정</text>
+<rect x="160" y="146" width="302" height="20" rx="3" fill="#2f6fb3"/><text x="470" y="161" font-weight="700" font-size="12" fill="#2f6fb3">210</text>
+<text x="150" y="194" text-anchor="end" font-size="12" fill="#23272e">RSA 서명 (3072 bit)</text>
+<rect x="160" y="180" width="553" height="20" rx="3" fill="#c0392b"/><text x="705" y="195" text-anchor="end" font-weight="700" font-size="12" fill="#ffffff">384</text>
+<line x1="268" y1="38" x2="268" y2="206" stroke="#c27a12" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="274" y="216" font-size="11" fill="#c27a12">4초를 지키는 GSM의 끝</text>
+</svg>
+<figcaption>숫자는 모두 TR 33.969 §6.2.2.3, §6.2.2.4에서 옮겼습니다. 막대 길이는 byte 수에 비례합니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>서명을 Primary에는 못 싣고 Secondary에만 싣는다면 무엇이 지켜지고 무엇이 안 지켜질까요?</li>
+  <li>"서명을 확인 못 한 경보도 일단 보여 준다"와 "버린다" 가운데 어느 쪽이 더 안전할까요? 누구에게 안전한가요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 보안 정보가 무효가 됐다는 것은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=219">p.209</a>에, 50 byte의 짜임은 TS 23.041 §9.3.25(<a href="../../specs/all_generations/ts_123041v100600p.pdf#page=37">PDF p.37</a>)에, 75·210·384 byte와 SIB10의 칸이 dummy로 바뀐 일은 TR 33.969 §6.2.2.3~4(<a href="../../specs/all_generations/tr_133969v190000p.pdf#page=19">PDF p.19</a>~<a href="../../specs/all_generations/tr_133969v190000p.pdf#page=20">20</a>)에, 로밍 단말이 경보를 놓칠 수 있다는 걱정은 같은 문서의 10절(<a href="../../specs/all_generations/tr_133969v190000p.pdf#page=102">PDF p.102</a>)에, circumvention attack은 §6.1.2(<a href="../../specs/all_generations/tr_133969v190000p.pdf#page=15">PDF p.15</a>)에 있습니다. "믿음이 오히려 위험하다"는 말은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 확인을 내주고 닿는 것을 지킴</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>Primary에 실을 <b>byte</b>와, 모든 단말에 미리 나눠 줄 <b>믿을 열쇠</b></div>
+  <div class="spare"><b>남는 것</b>"경보를 방송하는 기지국은 거의 다 진짜"라는 <b>평소의 사정</b></div>
+  <div class="tech"><b>맞바꾼 방법</b>흔한 경우에 맞춰 확인 없이 모두 보여 줍니다. <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-6">🧭 6.6절 Common Case</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b><b>가짜 기지국의 가짜 경보</b>를 단말이 가려낼 수 없습니다. PWS가 없는 나라에서도 가짜 경보가 뜰 수 있습니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>Primary에 붙는 보안 byte</span><div class="g"><i style="--from:55%;--to:0%"></i></div></div>
+  <div class="spare"><span>경보가 닿는 단말 (로밍 포함)</span><div class="g"><i style="--from:60%;--to:95%"></i></div></div>
+  <div class="paid"><span>가짜 경보를 못 가리는 정도</span><div class="g"><i style="--from:40%;--to:90%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 약한 서명을 붙일 때 → 서명 없이 모두 보여 줄 때. 길이는 예시입니다.</p>
+<p>닿지 않는 진짜 경보와 닿아 버린 가짜 경보 가운데 3GPP는 앞의 것을 더 무겁게 봤습니다. 다만 이 선택은 <b>나라의 규제</b>에 맡겨져 있습니다.</p>
+<p class="basis"><b>근거</b>: 단말의 기본 동작이 "진짜인지 몰라도 모두 받는 것"이고 PWS가 없는 나라에서도 가짜 경보가 뜰 수 있다는 것은 TR 33.969 §1(<a href="../../specs/all_generations/tr_133969v190000p.pdf#page=9">PDF p.9</a>)에, 규제가 요구할 때만 보호한다는 것은 TS 22.268 v19.3.0 §4.8(<a href="../../specs/4G/ts_122268v190300p.pdf#page=11">PDF p.11</a>)에 있습니다. 맞바꿈으로 읽은 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">📢 일상 비유 — "확성기 트럭이 '지진이다'라고 외치면"</span>
+<p>스피커 소리에는 <b>도장을 찍을 수 없습니다</b>. 낯선 트럭이 마을 어귀에서 확성기로 "지진입니다, 대피하십시오"라고 외치면 주민은 일단 뜁니다. 방송 끝에 암호를 붙이자는 안이 있었습니다. 그런데 암호가 짧아 금방 흉내 낼 수 있었고, 다른 마을에서 온 손님은 암호를 몰랐습니다. 그래서 암호 칸은 <b>비워 두기로</b> 했습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 180" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="40" y="50" width="170" height="64" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="125" y="78" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c27a12">마을 스피커</text><text x="125" y="98" text-anchor="middle" font-size="12" fill="#23272e">진짜 eNB</text>
+<rect x="550" y="50" width="170" height="64" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="635" y="78" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c0392b">확성기 트럭</text><text x="635" y="98" text-anchor="middle" font-size="12" fill="#23272e">가짜 기지국</text>
+<circle cx="380" cy="82" r="26" fill="#edf7f1" stroke="#2e8b57"/><text x="380" y="87" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2e8b57">주민</text>
+<path d="M214 82 H350" stroke="#c27a12" stroke-width="2" stroke-dasharray="6 5"/>
+<path d="M546 82 H410" stroke="#c0392b" stroke-width="2" stroke-dasharray="6 5"/>
+<text x="282" y="68" text-anchor="middle" font-size="11.5" fill="#c27a12">"지진입니다"</text>
+<text x="478" y="68" text-anchor="middle" font-size="11.5" fill="#c0392b">"지진입니다"</text>
+<circle cx="214" cy="82" r="5" fill="#c27a12"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="214;350;350" keyTimes="0;0.4;1"/></circle>
+<circle cx="546" cy="82" r="5" fill="#c0392b"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="546;546;410;410" keyTimes="0;0.5;0.9;1"/></circle>
+<text x="380" y="150" text-anchor="middle" font-size="12" fill="#23272e">귀에는 두 소리가 똑같이 들립니다. 도장 찍을 자리가 없습니다</text>
+</svg>
+<figcaption>움직이는 그림: 진짜 방송과 가짜 방송이 같은 모양으로 주민에게 닿습니다.</figcaption>
+</figure>
+<p><b>비유가 깨지는 곳</b>: 주민은 트럭을 눈으로 보고 수상하다고 느낄 수 있습니다. 단말은 볼 수 없습니다. 다만 단말은 <b>등록한 망의 기지국인지</b>를 다른 길(NAS 인증)로 알 수 있고, Release 10 규격은 이것을 조건으로 걸었습니다(아래 📜).</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 다른 책과 노트에서 함께 보기</span>
+<ul>
+  <li><b>참고 D</b> <i>LTE Security</i>: 16.1.7 Public Warning System(<a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=325">p.313</a>). 같은 해(2012)에 나온 책이고, PWS 보안이 Release 12의 일감이라고 적었습니다.</li>
+  <li><a class="xlink to-security" href="../security/ch16-future.html#s16-1-7">🔐 보안 노트 16.1.7절</a> 서명 방식과 그 뒤의 결말</li>
+</ul>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.331 §6.3.1 · TS 23.041 §9.3.25, §9.1.3.4.2 · TR 33.969 §6.2.2.3, §10</span>
+<blockquote class="spec-quote">This field is not used in the specification. If received it should be ignored by the UE.
+<span class="cite">— TS 36.331 v10.22.0 §6.3.1 SystemInformationBlockType10 field descriptions, dummy · <a href="../../specs/4G/ts_136331v102200p.pdf#page=164">PDF p.164</a></span></blockquote>
+<p><span class="check ok">일치</span> 책의 "no longer valid"는 SIB10에서 이렇게 보입니다. 50 byte짜리 칸은 지우지 않고 이름만 <b>dummy</b>로 바꿨습니다. 칸을 지우면 옛 단말과 새 기지국의 메시지 모양이 어긋나기 때문이라고 볼 수 있습니다(까닭은 노트의 해석).</p>
+<blockquote class="spec-quote">The security information field in ETWS PRIMARY NOTIFICATION WITH SECURITY (UTRAN) and SIB10 (E-UTRAN) was removed and replaced with a dummy field of the same length.
+<span class="cite">— TR 33.969 v19.0.0 §6.2.2.3 NOTE · <a href="../../specs/all_generations/tr_133969v190000p.pdf#page=20">PDF p.20</a></span></blockquote>
+<blockquote class="spec-quote">This parameter is only set when ETWS primary notification is sent with security. This parameter is 50 bytes in length and contains 7 byte timestamp and 43 byte digital signature.
+<span class="cite">— TS 23.041 v10.6.0 §9.3.25 Warning-Security-Information · <a href="../../specs/all_generations/ts_123041v100600p.pdf#page=37">PDF p.37</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> RRC는 이 칸을 dummy로 바꿨지만 <b>망 쪽 규격에는 Release 10에도 남아 있습니다</b>. S1AP의 Warning Security Information IE(50 byte)가 그대로 있고(TS 36.413 §9.2.1.51, <a href="../../specs/4G/ts_136413v100900p.pdf#page=126">PDF p.126</a>), TS 23.041의 E-UTRAN 절차는 그 대신 "CBC는 digital signature나 timestamp를 넣지 않는다"고 막았습니다(<a href="../../specs/all_generations/ts_123041v100600p.pdf#page=21">PDF p.21</a>).</p>
+<blockquote class="spec-quote">If the UE has been configured to receive warning messages and the UE has authenticated the core network of the eNodeB it is camped on, then the UE proceeds as follows:
+<span class="cite">— TS 23.041 v10.6.0 §9.1.3.4.2 (7단계) · <a href="../../specs/all_generations/ts_123041v100600p.pdf#page=21">PDF p.21</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> Release 10에는 서명 대신 <b>"코어망을 인증한 단말만"</b>이라는 조건이 있었습니다. 단말은 망을 인증했는지를 깃발 하나로 기억합니다(같은 절 0단계). 그런데 이 조건은 책이 10.4절에서 말하는 "limited service에서도 받는다"와 맞부딪칩니다. 등록하지 못한 단말은 망을 인증한 적이 없기 때문입니다.</p>
+<p><span class="check new">그 뒤 바뀜</span> v19.4.0에서는 그 조건이 <b>"그 PLMN의 경보를 받도록 설정되어 있으면"</b>으로 바뀌었습니다(<a href="../../specs/all_generations/ts_123041v190400p.pdf#page=30">PDF p.30</a>). USIM의 설정으로 정합니다. 인증 여부는 조건에서 빠졌습니다.</p>
+<blockquote class="spec-quote">Due to the lack of input from regulators on PWS security in general and on this technical report in particular, there are no specific 3GPP normative recommendations for PWS security.
+<span class="cite">— TR 33.969 v19.0.0 §10 Conclusion · <a href="../../specs/all_generations/tr_133969v190000p.pdf#page=102">PDF p.102</a></span></blockquote>
+<p><span class="check diff">책과 spec이 다름</span> 책은 "Release 11이나 그 뒤에 더 강한 보안을 넣을 계획"이라고 썼습니다. 연구(TR 33.969)는 해결안 일곱 가지를 살폈지만 <b>규격으로 권하는 안은 없이</b> 끝났습니다. 이 노트가 가진 TS 33.401 v19와 TS 33.501 v19에서 PWS, ETWS라는 낱말을 찾아봤으나 나오지 않았습니다. 다른 규격에 들어갔는지는 <b>확인하지 못함</b>입니다.</p>
+</div>
+
+<!-- ============================ 10.3 ============================ -->
+<h2 id="s10-3"><span class="num">10.3</span>Delivery of Warning Messages on a Network — 방송 지시서가 내려가는 길</h2>
+<span id="s10-3-1"></span>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=219">p.209–211 (Fig 10.3)</a></span>
+<p>경보는 CBE에서 CBC, MME를 거쳐 eNB로 내려갑니다. 쓰는 절차는 넷입니다.</p>
+<table>
+  <tr><th>구간</th><th>protocol</th><th>시작하거나 덮어쓰기</th><th>멈추기</th></tr>
+  <tr><td>CBC ↔ MME</td><td>SBc-AP</td><td><b>Write-Replace Warning</b></td><td><b>Stop Warning</b></td></tr>
+  <tr><td>MME ↔ eNB</td><td>S1AP</td><td><b>Write-Replace Warning</b></td><td><b>Kill</b></td></tr>
+</table>
+<h3>10.3.1 Warning Message Delivery Procedure</h3>
+<ol>
+  <li>CBE가 요청하면 CBC가 MME에 <b>Write-Replace Warning Request</b>를 보냅니다. Tracking Area 목록을 넣을 수 있습니다.</li>
+  <li>MME는 목록이 있으면 <b>그 Tracking Area의 eNB</b>에, 없으면 <b>이어진 모든 eNB</b>에 넘깁니다.</li>
+  <li>eNB는 방송을 시작하고 <b>Write-Replace Warning Response</b>로 답합니다. 방송이 잘 된 곳을 <b>Broadcast Completed Area List</b>에 적을 수 있습니다.</li>
+</ol>
+<p>Request에는 Table 10.2의 정보 말고도 CBC가 정한 <b>방송 방법</b>이 들어갑니다.</p>
+<table>
+  <tr><th>IE</th><th>eNB에게 알려 주는 것</th></tr>
+  <tr><td><b>Repetition Period</b></td><td>몇 초마다 되풀이할지</td></tr>
+  <tr><td><b>Number of Broadcasts Requested</b></td><td>몇 번 방송할지</td></tr>
+  <tr><td><b>Warning Area List</b></td><td>어디에 방송할지. 통신사가 정한 <b>emergency area</b>, <b>tracking area</b>, <b>cell</b> 가운데 하나의 목록</td></tr>
+  <tr><td><b>Concurrent Warning Message Indicator</b></td><td>없으면 앞의 경보를 <b>갈아 끼우고</b>, 있으면 앞의 경보와 <b>함께</b> 방송</td></tr>
+</table>
+<p>eNB가 여러 MME에 이어져 있으면 같은 경보를 여러 번 받습니다. eNB는 message identifier와 serial number를 보고 <b>겹친 것은 한 번만</b> 방송합니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — MME가 eNB의 답을 기다리지 않는 이유</span>
+<p class="q">Q. Fig 10.3에서 MME는 eNB에 넘기기도 전에 CBC에 Response를 보낸다. eNB가 정말 방송했는지 확인하고 답하는 편이 맞지 않을까?</p>
+<p>MME 한 대 아래에는 eNB가 수백, 수천 대 있습니다. 모두의 답을 기다렸다가 CBC에 알리면, <b>가장 느린 eNB 하나</b>가 전체 답을 붙잡습니다. 답이 늦으면 CBC는 그 MME가 죽었는지 일하는 중인지 알 수 없습니다.</p>
+<p>그래서 답의 뜻을 바꿨습니다. MME의 Response는 "방송이 끝났다"가 아니라 <b>"받았고, 퍼뜨리기 시작했다"</b>입니다. CBC는 이 답이 제때 안 오면 같은 pool의 다른 MME로 다시 보낼 수 있습니다. <b>이것이 없다면</b> CBC는 죽은 MME를 붙들고 기다리는 동안 4초를 다 씁니다. 실제로 어디에 방송됐는지는 eNB의 Response를 MME가 모아 <b>기록</b>(trace record)으로 남깁니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 356" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="20" font-weight="700" font-size="12.5" fill="#23272e">Warning Message Delivery — 답이 먼저 올라가고 방송은 따로 내려갑니다</text>
+<g font-weight="700" font-size="12.5"><rect x="30" y="32" width="80" height="28" rx="6" fill="#f4f6f9" stroke="#5f6670"/><text x="70" y="51" text-anchor="middle" fill="#5f6670">CBE</text>
+<rect x="190" y="32" width="80" height="28" rx="6" fill="#f4effb" stroke="#7a4bb5"/><text x="230" y="51" text-anchor="middle" fill="#7a4bb5">CBC</text>
+<rect x="350" y="32" width="80" height="28" rx="6" fill="#eef4fb" stroke="#2f6fb3"/><text x="390" y="51" text-anchor="middle" fill="#2f6fb3">MME</text>
+<rect x="510" y="32" width="80" height="28" rx="6" fill="#fdf5e7" stroke="#c27a12"/><text x="550" y="51" text-anchor="middle" fill="#c27a12">eNB</text>
+<rect x="650" y="32" width="80" height="28" rx="6" fill="#edf7f1" stroke="#2e8b57"/><text x="690" y="51" text-anchor="middle" fill="#2e8b57">UE</text></g>
+<g stroke="#9aa3ad" stroke-width="1.2" stroke-dasharray="4 4"><line x1="70" y1="60" x2="70" y2="336"/><line x1="230" y1="60" x2="230" y2="336"/><line x1="390" y1="60" x2="390" y2="336"/><line x1="550" y1="60" x2="550" y2="336"/><line x1="690" y1="60" x2="690" y2="336"/></g>
+<g><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="1;1" keyTimes="0;1"/>
+<line x1="70" y1="92" x2="224" y2="92" stroke="#5f6670" stroke-width="1.8"/><polygon points="230,92 221,87.500 221,96.500" fill="#5f6670"/><text x="150" y="85" text-anchor="middle" font-size="11.5" fill="#5f6670">① 경보 요청 (3GPP 밖)</text></g>
+<g opacity="0.18"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.12;0.16;1"/>
+<line x1="230" y1="128" x2="384" y2="128" stroke="#7a4bb5" stroke-width="1.8"/><polygon points="390,128 381,123.500 381,132.500" fill="#7a4bb5"/><text x="310" y="121" text-anchor="middle" font-size="11.5" fill="#7a4bb5">② W-R Warning Request</text></g>
+<g opacity="0.18"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.26;0.3;1"/>
+<line x1="390" y1="164" x2="236" y2="164" stroke="#2e8b57" stroke-width="1.8"/><polygon points="230,164 239,159.500 239,168.500" fill="#2e8b57"/><text x="310" y="157" text-anchor="middle" font-size="11.5" fill="#2e8b57">③ Response "받았음"</text></g>
+<g opacity="0.18"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.38;0.42;1"/>
+<line x1="230" y1="200" x2="76" y2="200" stroke="#5f6670" stroke-width="1.8"/><polygon points="70,200 79,195.500 79,204.500" fill="#5f6670"/><text x="150" y="193" text-anchor="middle" font-size="11.5" fill="#5f6670">④ 시작했다는 답</text></g>
+<g opacity="0.18"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.5;0.54;1"/>
+<line x1="390" y1="236" x2="544" y2="236" stroke="#2f6fb3" stroke-width="1.8"/><polygon points="550,236 541,231.500 541,240.500" fill="#2f6fb3"/><text x="470" y="229" text-anchor="middle" font-size="11.500" fill="#2f6fb3">⑤ W-R Warning Request</text></g>
+<g opacity="0.18"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.64;0.68;1"/>
+<line x1="550" y1="272" x2="684" y2="272" stroke="#c0392b" stroke-width="2.4"/><polygon points="690,272 681,267.500 681,276.500" fill="#c0392b"/><text x="620" y="265" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">⑥ 방송</text></g>
+<g opacity="0.18"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.78;0.82;1"/>
+<line x1="550" y1="308" x2="396" y2="308" stroke="#c27a12" stroke-width="1.8"/><polygon points="390,308 399,303.500 399,312.500" fill="#c27a12"/><text x="470" y="301" text-anchor="middle" font-size="11.5" fill="#c27a12">⑥ Response (방송한 곳)</text></g>
+<text x="150" y="330" text-anchor="middle" font-size="11" fill="#5f6670">③은 ⑤보다 먼저입니다</text>
+</svg>
+<figcaption>움직이는 그림: ①에서 ⑥까지 차례로 진해집니다. W-R은 Write-Replace를 줄인 것입니다. 순서는 TS 23.041 Fig 9.1.3.4.2-1을 따랐습니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>MME가 "받았음"이라고 답한 뒤 eNB로 넘기다가 죽으면 CBC는 어떻게 알 수 있을까요?</li>
+  <li>방송은 답(ack)이 없는 길입니다. 망 안의 구간만이라도 답을 주고받는 까닭은 무엇일까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 메시지의 순서는 책 Fig 10.3(<a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=220">p.210</a>)과 TS 23.041 §9.1.3.4.2(<a href="../../specs/all_generations/ts_123041v100600p.pdf#page=20">PDF p.20</a>~21)에, MME가 eNB의 답을 기다리지 않고 바로 답한다는 것은 TS 29.168 §4.3.3.2(<a href="../../specs/4G/ts_129168v100301p.pdf#page=10">PDF p.10</a>)에, 답이 없으면 다른 MME로 보낼 수 있다는 것과 trace record는 TS 23.041의 3단계와 8단계에 있습니다. "가장 느린 eNB가 붙잡는다"는 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 지역에 이름을 붙여 목록을 줄임</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>메시지에 실을 수 있는 <b>cell 목록의 길이</b>. 큰 재난이면 cell이 수만 개입니다</div>
+  <div class="spare"><b>남는 것</b>eNB가 미리 갖고 있는 <b>설정</b>. 자기가 어느 구역에 속하는지 압니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>통신사가 구역에 이름(<b>Emergency Area ID</b>)을 붙여 두고 이름만 보냅니다. <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-8">🧭 6.8절 Indirection</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>구역은 <b>미리 정해 둔 모양</b>뿐입니다. 재난이 구역의 반만 덮어도 구역 전체에 방송합니다. 설정이 틀리면 엉뚱한 곳에 울립니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>메시지에 실리는 목록 길이</span><div class="g"><i style="--from:90%;--to:8%"></i></div></div>
+  <div class="spare"><span>eNB 설정에 기대는 정도</span><div class="g"><i style="--from:10%;--to:80%"></i></div></div>
+  <div class="paid"><span>필요 없는 곳에 울리는 방송</span><div class="g"><i style="--from:5%;--to:45%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: cell을 하나씩 적을 때 → 구역 이름으로 보낼 때. 길이는 예시입니다.</p>
+<p>목록이 둘이라는 점도 눈여겨볼 만합니다. <b>Tracking Area 목록</b>은 MME만 보고(어느 eNB에 넘길지), <b>Warning Area</b>는 eNB만 봅니다(어느 cell에서 방송할지). 굵은 체와 가는 체를 차례로 쓰는 셈입니다.</p>
+<p class="basis"><b>근거</b>: Warning Area의 세 가지 꼴, "cell ID의 수는 SBc와 S1-MME의 메시지 크기로 제한된다", 두 목록의 쓰임은 TS 23.041 §9.1.3.4.2의 2단계(<a href="../../specs/all_generations/ts_123041v100600p.pdf#page=20">PDF p.20</a>~21)에 있습니다. 맞바꿈으로 읽은 것과 "반만 덮어도"의 예는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">📢 일상 비유 — "방송 지시서 한 장"</span>
+<p>군청 방송실이 면사무소에 보내는 것은 원고만이 아닙니다. <b>방송 지시서</b>가 함께 갑니다. "30분마다(Repetition Period), 열 번(Number of Broadcasts Requested), 강가 구역에만(Warning Area List), 앞의 방송은 끄지 말고 함께(Concurrent Warning Message Indicator)". 면사무소 두 곳에서 같은 지시서가 겹쳐 오면 이장님은 <b>원고 번호를 보고 한 번만</b> 읽습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 214" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="40" y="20" width="330" height="176" rx="8" fill="#ffffff" stroke="#5f6670"/>
+<text x="205" y="44" text-anchor="middle" font-weight="700" font-size="13" fill="#23272e">방송 지시서</text>
+<line x1="56" y1="54" x2="354" y2="54" stroke="#9aa3ad"/>
+<text x="60" y="78" font-size="12.5" fill="#23272e">간격: 30분마다</text>
+<text x="60" y="108" font-size="12.5" fill="#23272e">횟수: 10번</text>
+<text x="60" y="138" font-size="12.5" fill="#23272e">구역: 강가 구역</text>
+<text x="60" y="168" font-size="12.5" fill="#23272e">앞 방송: 끄지 말고 함께</text>
+<rect x="430" y="62" width="300" height="24" rx="5" fill="#eef4fb" stroke="#2f6fb3"/><text x="580" y="79" text-anchor="middle" font-size="12" fill="#2f6fb3">Repetition Period</text>
+<rect x="430" y="92" width="300" height="24" rx="5" fill="#eef4fb" stroke="#2f6fb3"/><text x="580" y="109" text-anchor="middle" font-size="12" fill="#2f6fb3">Number of Broadcasts Requested</text>
+<rect x="430" y="122" width="300" height="24" rx="5" fill="#eef4fb" stroke="#2f6fb3"/><text x="580" y="139" text-anchor="middle" font-size="12" fill="#2f6fb3">Warning Area List</text>
+<rect x="430" y="152" width="300" height="24" rx="5" fill="#eef4fb" stroke="#2f6fb3"/><text x="580" y="169" text-anchor="middle" font-size="12" fill="#2f6fb3">Concurrent Warning Message Indicator</text>
+<g stroke="#9aa3ad" stroke-width="1.4" stroke-dasharray="4 3"><line x1="250" y1="74" x2="428" y2="74"/><line x1="250" y1="104" x2="428" y2="104"/><line x1="250" y1="134" x2="428" y2="134"/><line x1="250" y1="164" x2="428" y2="164"/></g>
+<circle cx="250" cy="74" r="5" fill="#c0392b"><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="74;74;104;104;134;134;164;164" keyTimes="0;0.2;0.25;0.45;0.5;0.7;0.75;1"/><animate attributeName="cx" dur="2s" repeatCount="indefinite" values="250;428;428" keyTimes="0;0.7;1"/></circle>
+</svg>
+<figcaption>움직이는 그림: 지시서의 네 줄이 Write-Replace Warning Request의 네 IE와 짝을 이룹니다. 숫자는 예시입니다.</figcaption>
+</figure>
+<p><b>비유가 깨지는 곳</b>: 지시서에는 "30분"이라고 쓰지만 IE의 단위는 <b>초</b>입니다. 그리고 이장님은 급하면 지시서를 어기고 한 번 더 읽을 수 있지만, eNB는 적힌 대로만 합니다.</p>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.413 §8.12.1, §9.2.1.46~49, §9.2.1.72 · TS 23.041 §9.1.3.4.2 · TS 29.168 §4.3.3.2</span>
+<blockquote class="spec-quote">The MME shall return a WRITE-REPLACE WARNING RESPONSE to the CBC immediately after the reception of the WRITE-REPLACE WARNING REQUEST message without waiting responses from eNBs.
+<span class="cite">— TS 29.168 v10.3.1 §4.3.3.2 · <a href="../../specs/4G/ts_129168v100301p.pdf#page=10">PDF p.10</a></span></blockquote>
+<p><span class="check ok">일치</span> Fig 10.3의 순서(MME의 답이 eNB로 넘기는 것보다 위에 그려짐)가 맞습니다. Tracking Area 목록이 없으면 이어진 모든 eNB로 넘긴다는 것도 같은 절에 있습니다.</p>
+<blockquote class="spec-quote">Upon receipt of the WRITE-REPLACE WARNING REQUEST, eNB shall prioritise its resources to process the warning message.
+<span class="cite">— TS 36.413 v10.9.0 §8.12.1.2 · <a href="../../specs/4G/ts_136413v100900p.pdf#page=69">PDF p.69</a></span></blockquote>
+<p><span class="check new">더 알기</span> eNB는 이 메시지를 받으면 <b>자원을 먼저 돌려</b> 처리해야 합니다. "붐빌 때도 4초"를 eNB 쪽에서 받치는 문장입니다. 이 절차는 단말 하나에 묶이지 않은 신호(non UE-associated signalling)로 갑니다.</p>
+<blockquote class="spec-quote">If Warning Type IE is included in WRITE-REPLACE WARNING REQUEST message, the eNB shall broadcast the Primary Notification irrespective of the setting of the Repetition Period IE and the Number of Broadcasts Requested IE
+<span class="cite">— TS 36.413 v10.9.0 §8.12.1.2 · <a href="../../specs/4G/ts_136413v100900p.pdf#page=69">PDF p.69</a></span></blockquote>
+<p><span class="check diff">책과 spec이 다름</span> 책은 eNB가 Repetition Period와 Number of Broadcasts Requested에 맞춰 경보를 되풀이한다고만 적습니다. <b>ETWS Primary는 예외</b>입니다. 두 값이 무엇이든 방송합니다. 얼마나 자주, 언제까지 내보낼지는 이 문장에 없습니다.</p>
+<blockquote class="spec-quote">If the eNB receives a WRITE-REPLACE WARNING REQUEST message with Message Identifier IE and Serial Number IE which correspond to one of the warning messages already being broadcast in the eNB, the eNB shall not start a new broadcast or replace an existing one but it shall still reply by sending a WRITE-REPLACE WARNING RESPONSE message
+<span class="cite">— TS 36.413 v10.9.0 §8.12.1.2 · <a href="../../specs/4G/ts_136413v100900p.pdf#page=69">PDF p.69</a></span></blockquote>
+<p><span class="check ok">일치</span> eNB의 중복 검사입니다. 겹쳐 온 요청에도 <b>답은 보냅니다</b>. 답에는 지금 방송 중인 곳을 적습니다. TS 23.041은 "먼저 온 것만 방송한다"고 적습니다(<a href="../../specs/all_generations/ts_123041v100600p.pdf#page=21">PDF p.21</a>).</p>
+<blockquote class="spec-quote">If the Warning Area is absent, it shall be interpreted as "all cells on the eNodeB". The number of cell IDs will be limited by the message size on SBc and S1-MME.
+<span class="cite">— TS 23.041 v10.6.0 §9.1.3.4.2 (2단계) · <a href="../../specs/all_generations/ts_123041v100600p.pdf#page=21">PDF p.21</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> Warning Area List는 <b>없어도 됩니다</b>. 없으면 그 eNB의 모든 cell에서 방송합니다. Emergency Area ID는 3 byte이고 PLMN 안에서 하나뿐입니다(TS 36.413 §9.2.1.47, <a href="../../specs/4G/ts_136413v100900p.pdf#page=125">PDF p.125</a>).</p>
+<table>
+  <tr><th>IE</th><th>값의 범위</th><th>눈여겨볼 점</th></tr>
+  <tr><td>Repetition Period §9.2.1.48</td><td>0..4095, 단위 초</td><td>길어야 약 68분</td></tr>
+  <tr><td>Extended Repetition Period §9.2.1.75</td><td>4096..2<sup>17</sup>−1, 단위 초</td><td>책에 없음. 있으면 Repetition Period는 무시. 최대 약 36시간</td></tr>
+  <tr><td>Number of Broadcasts Requested §9.2.1.49</td><td>0..65535</td><td><b>0</b>의 뜻은 <a href="#s10-3-2">10.3.2절</a></td></tr>
+  <tr><td>Concurrent Warning Message Indicator §9.2.1.72</td><td>ENUMERATED (true)</td><td>값이 아니라 <b>있고 없음</b>이 뜻</td></tr>
+</table>
+<p>표의 출처: TS 36.413 v10.9.0 · <a href="../../specs/4G/ts_136413v100900p.pdf#page=125">PDF p.125</a>, <a href="../../specs/4G/ts_136413v100900p.pdf#page=132">p.132</a>~133.</p>
+<p><b>숫자로 해 보기 (예시)</b>: Repetition Period = 30, Number of Broadcasts Requested = 20이면 30초마다 20번, 곧 <b>10분</b> 동안 방송합니다. 같은 20번을 가장 긴 Repetition Period(4095초)로 하면 4095 × 20 = 81,900초, 약 <b>22시간 45분</b>입니다.</p>
+<p><span class="check diff">책에 빠진 디테일</span> 책은 Concurrent Warning Message Indicator를 "요청마다 넣거나 빼는 것"처럼 설명합니다. TS 23.041은 <b>망이 동시 방송을 지원하면 CBC가 모든 요청에 넣는다</b>고 적습니다. 지원하지 않는 망에서는 급이 낮은 경보가 높은 경보를 밀어내지 않도록 CBE와 CBC가 알아서 챙겨야 합니다(NOTE 3, <a href="../../specs/all_generations/ts_123041v100600p.pdf#page=21">PDF p.21</a>).</p>
+<p><span class="check new">더 알기</span> 이름이 문서마다 조금 다릅니다. CBC와 MME 사이의 답을 책과 TS 29.168은 <b>Response</b>, TS 23.041은 <b>Confirm</b>이라고 부릅니다. 같은 메시지입니다.</p>
+</div>
+
+<!-- ============================ 10.3.2 ============================ -->
+<h2 id="s10-3-2"><span class="num">10.3.2</span>Warning Message Cancel Procedure — 방송을 멈추는 두 가지 길</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=221">p.211 (Fig 10.4)</a></span>
+<p>재난이 가라앉으면 CBE가 CBC에 방송을 멈춰 달라고 할 수 있습니다. 그러면 망은 두 절차를 잇달아 씁니다.</p>
+<ol>
+  <li>CBC → MME: <b>Stop Warning Request</b>, MME → CBC: Stop Warning Response (SBc)</li>
+  <li>MME → eNB: <b>Kill Request</b> (S1)</li>
+  <li>eNB가 방송을 멈추고 <b>Kill Response</b>로 답합니다</li>
+</ol>
+<p>순서의 모양은 10.3.1절과 같습니다. MME가 CBC에 먼저 답하고, 그 뒤 eNB로 내려갑니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 멈추는 길이 둘인 이유</span>
+<p class="q">Q. 방송 횟수를 정해 두면 저절로 끝날 텐데, 왜 Kill이라는 절차를 따로 뒀을까? 거꾸로, Kill이 있는데 왜 횟수를 정할까?</p>
+<p>횟수만 있으면 <b>일찍 끝낼 수 없습니다</b>. 쓰나미 경보를 100번으로 내보냈는데 10분 만에 풀리면, 남은 방송이 사람들을 계속 놀라게 합니다. Kill만 있으면 <b>끝내는 것을 잊을 수</b> 있습니다. Kill이 가는 길(CBC, MME, S1) 가운데 하나라도 끊기면 eNB는 풀린 경보를 끝없이 내보냅니다.</p>
+<p>그래서 둘을 함께 둡니다. 횟수는 "아무도 멈추라고 안 해도 언젠가 끝난다"는 <b>안전판</b>이고, Kill은 "지금 끝낸다"는 <b>손잡이</b>입니다. 끝없이 방송하려면(횟수 0) Concurrent Warning Message Indicator가 있어야만 하고, 그때는 Kill이 유일한 끝입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 232" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">저절로 끝나는 방송과 멈춰야 끝나는 방송</text>
+<text x="30" y="62" font-weight="700" font-size="12" fill="#2f6fb3">횟수 = 5</text>
+<line x1="120" y1="82" x2="730" y2="82" stroke="#9aa3ad" stroke-width="1.5"/>
+<g fill="#2f6fb3"><rect x="130" y="58" width="26" height="24" rx="3"/><rect x="190" y="58" width="26" height="24" rx="3"/><rect x="250" y="58" width="26" height="24" rx="3"/><rect x="310" y="58" width="26" height="24" rx="3"/><rect x="370" y="58" width="26" height="24" rx="3"/></g>
+<text x="420" y="75" font-size="12" fill="#2f6fb3">다섯 번 뒤 스스로 끝</text>
+<text x="30" y="142" font-weight="700" font-size="12" fill="#c0392b">횟수 = 0</text>
+<text x="30" y="158" font-size="11" fill="#5f6670">(끝없이)</text>
+<line x1="120" y1="158" x2="730" y2="158" stroke="#9aa3ad" stroke-width="1.5"/>
+<g fill="#c0392b"><rect x="130" y="134" width="26" height="24" rx="3"/><rect x="190" y="134" width="26" height="24" rx="3"/><rect x="250" y="134" width="26" height="24" rx="3"/><rect x="310" y="134" width="26" height="24" rx="3"/><rect x="370" y="134" width="26" height="24" rx="3"/><rect x="430" y="134" width="26" height="24" rx="3"/><rect x="490" y="134" width="26" height="24" rx="3"/></g>
+<g opacity="0.25" fill="#c0392b"><rect x="550" y="134" width="26" height="24" rx="3"/><rect x="610" y="134" width="26" height="24" rx="3"/><rect x="670" y="134" width="26" height="24" rx="3"/></g>
+<line x1="533" y1="114" x2="533" y2="176" stroke="#23272e" stroke-width="2.5"/>
+<text x="533" y="106" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">Kill Request</text>
+<text x="625" y="192" text-anchor="middle" font-size="11.5" fill="#5f6670">Kill이 없으면 이어졌을 방송</text>
+<rect x="124" y="52" width="38" height="112" rx="5" fill="none" stroke="#c27a12" stroke-width="2.5"><animate attributeName="x" dur="9s" repeatCount="indefinite" values="124;124;184;244;304;364;424;484;484" keyTimes="0;0.08;0.2;0.32;0.44;0.56;0.68;0.8;1"/></rect>
+<text x="380" y="220" text-anchor="middle" font-size="12" fill="#23272e">주황 틀이 지금입니다. 위는 다섯 칸에서 끝나고 아래는 Kill에서 끝납니다</text>
+</svg>
+<figcaption>움직이는 그림: 같은 간격으로 되풀이되는 방송 두 줄입니다. 칸의 수와 간격은 예시입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>eNB가 다시 켜지면(restart) 방송 중이던 경보는 어떻게 될까요? 누가 다시 넣어 줘야 할까요?</li>
+  <li>Kill이 닿기 전에 이미 경보를 받은 단말에게 "풀렸다"는 것은 어떻게 알릴 수 있을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: Stop Warning과 Kill의 순서는 책 Fig 10.4(<a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=221">p.211</a>)와 TS 23.041 §9.1.3.4.3(<a href="../../specs/all_generations/ts_123041v100600p.pdf#page=22">PDF p.22</a>)에, 횟수 0과 Concurrent Warning Message Indicator의 관계는 TS 36.413 §8.12.1.2~3(<a href="../../specs/4G/ts_136413v100900p.pdf#page=69">PDF p.69</a>~70)에 있습니다. "안전판과 손잡이"라는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 횟수가 다하면 스스로 사라지는 방송</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>재난 때 CBC, MME, S1 연결이 <b>끝까지 살아 있으리라는 보장</b></div>
+  <div class="spare"><b>남는 것</b>eNB가 스스로 셀 수 있는 <b>횟수와 시계</b></div>
+  <div class="tech"><b>맞바꾼 방법</b>방송 상태에 수명을 주고(횟수 × 간격), 일찍 끝낼 때만 Kill을 보냅니다. <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-10">🧭 6.10절 Soft State</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>재난이 길어지면 CBC가 <b>다시 넣어 줘야</b> 합니다. 횟수를 넉넉히 잡으면 풀린 뒤에도 Kill이 닿을 때까지 방송이 남습니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>Kill을 놓쳤을 때 남는 방송</span><div class="g"><i style="--from:95%;--to:25%"></i></div></div>
+  <div class="paid"><span>긴 재난에서 다시 보내는 신호</span><div class="g"><i style="--from:5%;--to:50%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: Kill만 있을 때 → 횟수와 Kill을 함께 둘 때. 길이는 예시입니다.</p>
+<p>횟수를 0으로 두면 이 안전판을 스스로 떼는 셈입니다. 규격이 그 경우를 Concurrent Warning Message Indicator가 있을 때로만 묶어 둔 것은 그래서 눈에 띕니다.</p>
+<p class="basis"><b>근거</b>: Number of Broadcasts Requested가 0일 때의 동작은 TS 36.413 §8.12.1.2~3(<a href="../../specs/4G/ts_136413v100900p.pdf#page=69">PDF p.69</a>~70)에 있습니다. soft state로 읽은 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">📢 일상 비유 — "열 번만 읽으세요"와 "이제 그만"</span>
+<p>지시서에 "열 번"이라고 적혀 있으면 이장님은 열 번 읽고 그칩니다. 군청 전화가 끊겨도 방송은 언젠가 끝납니다. 비가 일찍 그치면 군청이 면사무소를 거쳐 <b>"호우 원고 3판, 이제 그만"</b>이라고 알립니다(Stop Warning, Kill). 이장님은 원고 번호를 보고 그 방송만 내립니다. 그런 원고를 읽은 적이 없는 마을은 "우리는 그런 방송 안 했습니다"라고 답합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 150" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="30" y="46" width="150" height="56" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="105" y="70" text-anchor="middle" font-weight="700" font-size="12.5" fill="#7a4bb5">군청 방송실</text><text x="105" y="89" text-anchor="middle" font-size="12" fill="#23272e">CBC</text>
+<rect x="305" y="46" width="150" height="56" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="380" y="70" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">면사무소</text><text x="380" y="89" text-anchor="middle" font-size="12" fill="#23272e">MME</text>
+<rect x="580" y="46" width="150" height="56" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="655" y="70" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c27a12">마을 스피커</text><text x="655" y="89" text-anchor="middle" font-size="12" fill="#23272e">eNB</text>
+<line x1="182" y1="74" x2="297" y2="74" stroke="#7a4bb5" stroke-width="2"/><polygon points="303,74 294,69.500 294,78.500" fill="#7a4bb5"/>
+<line x1="457" y1="74" x2="572" y2="74" stroke="#2f6fb3" stroke-width="2"/><polygon points="578,74 569,69.500 569,78.500" fill="#2f6fb3"/>
+<text x="242" y="64" text-anchor="middle" font-size="11.5" fill="#7a4bb5">Stop Warning</text>
+<text x="516" y="64" text-anchor="middle" font-size="11.5" fill="#2f6fb3">Kill</text>
+<text x="380" y="132" text-anchor="middle" font-size="12" fill="#23272e">"호우 원고 3판, 이제 그만" — 번호로 가리킨 방송만 내립니다</text>
+<circle cx="182" cy="74" r="6" fill="#c0392b"><animate attributeName="cx" dur="7s" repeatCount="indefinite" values="182;303;457;578;578" keyTimes="0;0.3;0.45;0.8;1"/></circle>
+</svg>
+<figcaption>움직이는 그림: 멈추라는 지시도 경보와 같은 길로 내려갑니다.</figcaption>
+</figure>
+<p><b>비유가 깨지는 곳</b>: 이장님은 "방송이 끝났습니다"라고 주민에게 말해 줄 수 있습니다. Kill은 eNB의 방송만 멈춥니다. 이미 받은 단말에게 <b>풀렸다고 알려 주는 절차는 여기에 없습니다</b>. 필요하면 "풀렸다"는 새 경보를 따로 내보내야 합니다(이 문장은 노트의 해석).</p>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.413 §8.12.2, §8.12.1.3 · TS 36.300 §19.2.2.17 · TS 23.041 §9.1.3.4.3</span>
+<blockquote class="spec-quote">If, in a certain area, broadcast of one or more warning messages is already ongoing and the eNB receives a KILL REQUEST message with the same Message Identifier and Serial Number IE from those in any of the warning messages being broadcast, the eNB shall stop broadcasting and discard the warning message, for that area.
+<span class="cite">— TS 36.413 v10.9.0 §8.12.2.2 · <a href="../../specs/4G/ts_136413v100900p.pdf#page=70">PDF p.70</a></span></blockquote>
+<p><span class="check ok">일치</span> Fig 10.4의 Kill입니다. 멈출 경보는 <b>두 번호로</b> 가리킵니다. Warning Area List가 없으면 그 eNB의 모든 cell에서 멈춥니다.</p>
+<blockquote class="spec-quote">CMAS is an example of warning system using this procedure. The ETWS warning system doesn't use this procedure.
+<span class="cite">— TS 36.300 v10.12.0 §19.2.2.17 Kill procedure · <a href="../../specs/4G/ts_136300v101200p.pdf#page=157">PDF p.157</a></span></blockquote>
+<p><span class="check diff">책과 spec이 다름</span> 책은 10.3.2절에서 Kill을 <b>모든 PWS 경보</b>를 멈추는 절차처럼 설명합니다. TS 36.300은 <b>ETWS는 Kill을 쓰지 않는다</b>고 못 박았습니다. v19.2.0에도 같은 문장이 있습니다(<a href="../../specs/4G/ts_136300v190200p.pdf#page=270">PDF p.270</a>). ETWS 방송은 횟수가 다하거나 새 경보가 덮어쓰면 끝난다고 읽을 수 있습니다(노트의 해석). 다만 TS 36.413의 Kill 절차 글에는 ETWS를 빼는 문장이 없습니다. 두 문서의 결이 다른 곳입니다.</p>
+<blockquote class="spec-quote">If an area included in the Warning Area List IE does not appear in the Broadcast Cancelled Area List IE, the MME shall consider that the eNB had no ongoing broadcast to stop for the same Message Identifier and Serial Number in that area.
+<span class="cite">— TS 36.413 v10.9.0 §8.12.2.2 · <a href="../../specs/4G/ts_136413v100900p.pdf#page=70">PDF p.70</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> Kill Response에는 <b>Broadcast Cancelled Area List</b>가 들어갑니다. 여기에 안 나온 구역은 "멈출 방송이 애초에 없었다"는 뜻입니다. 실패가 아닙니다.</p>
+<p><span class="check diff">책에 빠진 디테일</span> Number of Broadcasts Requested = <b>0</b>의 뜻은 Concurrent Warning Message Indicator에 따라 갈립니다(TS 36.413 §8.12.1.2~3, <a href="../../specs/4G/ts_136413v100900p.pdf#page=69">PDF p.69</a>~70).</p>
+<table>
+  <tr><th>Concurrent Warning Message Indicator</th><th>횟수 = 0이면</th></tr>
+  <tr><td>있음</td><td><b>멈추라고 할 때까지 끝없이</b> 방송 (Repetition Period가 0이면 제외)</td></tr>
+  <tr><td>없음</td><td>받은 secondary notification을 <b>방송하지 않음</b> (Abnormal Conditions)</td></tr>
+</table>
+<p><span class="check new">더 알기</span> eNB가 여러 MME에서 같은 Kill Request를 받으면 <b>처음 MME에게만</b> 통계가 든 답을 줍니다. MME는 Kill Response로 "그 경보를 그 구역에서 몇 번 방송했는가" 같은 기록을 만듭니다(TS 23.041 §9.1.3.4.3, <a href="../../specs/all_generations/ts_123041v100600p.pdf#page=22">PDF p.22</a>~23).</p>
+<p><span class="check new">그 뒤 바뀜</span> v19.2.0의 Kill은 경보 하나뿐 아니라 <b>모든 경보</b>를 한꺼번에 멈출 수도 있습니다(<a href="../../specs/4G/ts_136300v190200p.pdf#page=270">PDF p.270</a>). 위 🤔의 첫 물음에 답하는 절차도 생겼습니다. eNB가 다시 켜지면 <b>PWS Restart Indication</b>으로 "경보를 다시 실어 달라"고 알리고, 방송이 실패하면 <b>PWS Failure Indication</b>을 보냅니다(§19.2.2.22~23, <a href="../../specs/4G/ts_136300v190200p.pdf#page=275">PDF p.275</a>).</p>
+</div>
+
+<!-- ============================ 10.4 ============================ -->
+<h2 id="s10-4"><span class="num">10.4</span>Delivery of Warning Messages over the Radio Interface — 누가 들을 수 있나</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=222">p.212–213 (Fig 10.5, Fig 10.6)</a></span>
+<p>eNB는 MME에서 Write-Replace Warning Request를 받으면 무선으로 방송을 시작합니다. 책은 두 가지 예를 그림으로 보입니다.</p>
+<table>
+  <tr><th></th><th>ETWS (Fig 10.5)</th><th>CMAS (Fig 10.6)</th></tr>
+  <tr><td>알림</td><td>Paging [etws-Indication]</td><td>Paging [cmas-Indication]</td></tr>
+  <tr><td>내용</td><td>SIB10 (Primary), 이어서 SIB11 조각들 (Secondary)</td><td>SIB12 조각들. 첫째 경보가 끝난 뒤 둘째 경보</td></tr>
+  <tr><td>단말</td><td colspan="2">조각을 모아 맞춤(assemble)</td></tr>
+</table>
+<ul>
+  <li>PWS를 받을 수 있는 단말은 <b>RRC_IDLE과 RRC_CONNECTED 모두에서</b> 받습니다.</li>
+  <li>RRC_IDLE에서는 suitable cell뿐 아니라 <b>limited service 상태의 acceptable cell</b>에서도 받습니다.</li>
+  <li>ETWS를 받는 능력과 CMAS를 받는 능력은 <b>서로 따로</b>입니다. ETWS capable이어야 ETWS를, CMAS capable이어야 CMAS를 받습니다.</li>
+</ul>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 가입자도 아닌 단말에게 경보를 주는 이유</span>
+<p class="q">Q. 등록도 못 한 단말은 통화도 데이터도 못 쓰는데, 왜 재난 경보는 받게 했을까?</p>
+<p>경보는 <b>사람에게</b> 가는 것이지 가입자에게 가는 것이 아니기 때문입니다. 쓰나미가 오는 바닷가에는 로밍이 안 되는 외국인도, USIM이 없는 단말을 든 사람도 있습니다. 통신사가 다르다는 이유로 대피 방송을 못 듣게 할 수는 없습니다.</p>
+<p>방송이라서 가능한 일이기도 합니다. System Information은 누구나 읽습니다. 암호도 없고 연결도 필요 없습니다. 단말 하나를 더 듣게 해도 cell이 쓰는 자원은 <b>늘지 않습니다</b>. 긴급 전화는 등록 없이도 걸 수 있게 했는데, 같은 까닭이 경보에도 통합니다. <b>이것이 없다면</b> 재난으로 자기 통신사의 기지국이 쓰러진 사람은, 옆에 다른 통신사의 기지국이 멀쩡히 서 있어도 경보를 받지 못합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 226" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="320" y="20" width="120" height="34" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="380" y="42" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c27a12">eNB의 방송</text>
+<rect x="30" y="92" width="320" height="116" rx="8" fill="#eef4fb" stroke="#2f6fb3"/>
+<text x="190" y="114" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">등록한 단말 · suitable cell</text>
+<text x="190" y="132" text-anchor="middle" font-size="11.5" fill="#5f6670">normal service</text>
+<text x="60" y="158" font-size="12.5" fill="#23272e">통화, 데이터</text><text x="320" y="158" text-anchor="end" font-weight="700" font-size="12.5" fill="#2e8b57">됨</text>
+<text x="60" y="178" font-size="12.5" fill="#23272e">긴급 전화</text><text x="320" y="178" text-anchor="end" font-weight="700" font-size="12.5" fill="#2e8b57">됨</text>
+<text x="60" y="198" font-size="12.5" fill="#23272e">재난 경보</text><text x="320" y="198" text-anchor="end" font-weight="700" font-size="12.5" fill="#2e8b57">됨</text>
+<rect x="410" y="92" width="320" height="116" rx="8" fill="#f4f6f9" stroke="#5f6670"/>
+<text x="570" y="114" text-anchor="middle" font-weight="700" font-size="12.5" fill="#5f6670">등록 못 한 단말 · acceptable cell</text>
+<text x="570" y="132" text-anchor="middle" font-size="11.5" fill="#5f6670">limited service</text>
+<text x="440" y="158" font-size="12.5" fill="#23272e">통화, 데이터</text><text x="700" y="158" text-anchor="end" font-weight="700" font-size="12.5" fill="#c0392b">안 됨</text>
+<text x="440" y="178" font-size="12.5" fill="#23272e">긴급 전화</text><text x="700" y="178" text-anchor="end" font-weight="700" font-size="12.5" fill="#2e8b57">됨</text>
+<text x="440" y="198" font-size="12.5" fill="#23272e">재난 경보</text><text x="700" y="198" text-anchor="end" font-weight="700" font-size="12.5" fill="#2e8b57">됨</text>
+<line x1="350" y1="56" x2="210" y2="90" stroke="#c27a12" stroke-width="1.8" stroke-dasharray="5 4"/>
+<line x1="410" y1="56" x2="550" y2="90" stroke="#c27a12" stroke-width="1.8" stroke-dasharray="5 4"/>
+<circle cx="350" cy="56" r="5" fill="#c0392b"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="350;210;210" keyTimes="0;0.5;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="56;90;90" keyTimes="0;0.5;1"/></circle>
+<circle cx="410" cy="56" r="5" fill="#c0392b"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="410;550;550" keyTimes="0;0.5;1"/><animate attributeName="cy" dur="6s" repeatCount="indefinite" values="56;90;90" keyTimes="0;0.5;1"/></circle>
+</svg>
+<figcaption>움직이는 그림: 같은 방송이 두 단말에 똑같이 닿습니다. 다른 것은 표의 첫 줄뿐입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>등록하지 못한 단말은 그 망을 인증한 적이 없습니다. 그 망이 진짜인지 모르는 채로 경보를 믿어도 될까요? (<a href="#s10-2-b">10.2절 ②</a>)</li>
+  <li>ETWS와 CMAS의 능력을 하나로 묶지 않고 따로 둔 까닭은 무엇일까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: IDLE과 CONNECTED, acceptable cell에서의 수신은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=222">p.212</a>와 TS 36.304 §4.3(<a href="../../specs/4G/ts_136304v100900p.pdf#page=14">PDF p.14</a>)에 있습니다. "사람에게 가는 것"이라는 설명과 기지국이 쓰러진 예는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">📢 일상 비유 — "지나가던 나그네도 스피커 소리는 듣는다"</span>
+<p>마을 스피커는 <b>주민 명부를 보지 않습니다</b>. 마을을 지나던 나그네(등록 못 한 단말)도 사이렌과 방송을 듣습니다. 나그네는 마을회관의 전화는 못 빌리지만(통화 안 됨), 위급하면 119는 걸 수 있고(긴급 전화) 대피 방송도 듣습니다. 다만 귀가 두 가지입니다. <b>지진 방송을 알아듣는 귀</b>(ETWS capable)와 <b>일반 재난 방송을 알아듣는 귀</b>(CMAS capable)는 따로이고, 사람마다 가진 귀가 다릅니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 196" font-family="Malgun Gothic, sans-serif" font-size="13">
+<circle cx="380" cy="98" r="24" fill="none" stroke="#c27a12" stroke-width="2" opacity="0.5"><animate attributeName="r" dur="4s" repeatCount="indefinite" values="24;230"/><animate attributeName="opacity" dur="4s" repeatCount="indefinite" values="0.7;0"/></circle>
+<circle cx="380" cy="98" r="110" fill="none" stroke="#c27a12" stroke-width="1.5" stroke-dasharray="4 5" opacity="0.5"/>
+<circle cx="380" cy="98" r="22" fill="#fdf5e7" stroke="#c27a12"/><text x="380" y="102.500" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c27a12">스피커</text>
+<rect x="150" y="60" width="96" height="30" rx="6" fill="#eef4fb" stroke="#2f6fb3"/><text x="198" y="80" text-anchor="middle" font-size="12" fill="#2f6fb3">주민의 집</text>
+<rect x="150" y="110" width="96" height="30" rx="6" fill="#eef4fb" stroke="#2f6fb3"/><text x="198" y="130" text-anchor="middle" font-size="12" fill="#2f6fb3">주민의 집</text>
+<line x1="470" y1="170" x2="740" y2="40" stroke="#9aa3ad" stroke-width="6" opacity="0.5"/>
+<text x="716" y="34" text-anchor="end" font-size="11.5" fill="#5f6670">지나가는 길</text>
+<circle cx="500" cy="155" r="9" fill="#2e8b57"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="500;720;720" keyTimes="0;0.9;1"/><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="155;50;50" keyTimes="0;0.9;1"/></circle>
+<text x="520" y="186" font-weight="700" font-size="12" fill="#2e8b57">나그네도 듣습니다</text>
+<text x="30" y="30" font-size="12" fill="#23272e">소리는 명부를 가리지 않고 퍼집니다</text>
+</svg>
+<figcaption>움직이는 그림: 스피커 소리가 둥글게 퍼지고, 초록 점(나그네)이 길을 따라 지나가며 듣습니다.</figcaption>
+</figure>
+<p><b>비유가 깨지는 곳</b>: 사람의 귀는 늘 열려 있지만 단말은 그렇지 않습니다. 등록 못 한 단말도 <b>그 cell에 camp해서 Paging을 지켜보고 있어야</b> 경보를 받습니다. 어느 cell에도 camp하지 못하고 cell을 찾는 중인 단말은 받을 길이 없습니다(이 문장은 노트의 해석).</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 다른 책과 노트에서 함께 보기</span>
+<ul>
+  <li><a class="xlink to-idle" href="../idle/u02-as-nas-services.html#s4">🌙 Idle 노트 2.4절</a> 세 가지 서비스 수준, <a class="xlink to-idle" href="../idle/u02-as-nas-services.html#s5">🌙 2.5절</a> acceptable cell의 조건. limited service에 재난 경보가 들어 있다는 점을 거기서 짚었습니다.</li>
+  <li><a href="ch02-idle-mode.html#s2-2">2장 2.2절</a> 서비스와 cell의 분류</li>
+  <li><b>참고 B</b> <i>4G-LTE Design</i>: SIB를 소개하는 대목(<a href="../../Design,%20Deployment%20and%20Performance%20of%204G-LTE%20Networks_%20A%20Practical%20Approach%20(%20PDFDrive%20).pdf#page=123">p.93</a>). SIB10과 SIB11을 ETWS용으로 한 줄 소개합니다. SIB12는 나오지 않습니다.</li>
+</ul>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.304 §4.3 · TS 36.306 §6.2 · TS 22.268 §4.6.4 · TS 36.300 §23.3</span>
+<blockquote class="spec-quote">An "acceptable cell" is a cell on which the UE may camp to obtain limited service (originate emergency calls and receive ETWS and CMAS notifications).
+<span class="cite">— TS 36.304 v10.9.0 §4.3 Service types in Idle Mode · <a href="../../specs/4G/ts_136304v100900p.pdf#page=14">PDF p.14</a></span></blockquote>
+<p><span class="check ok">일치</span> acceptable cell에서도 받는다는 책의 설명 그대로입니다.</p>
+<blockquote class="spec-quote">Subject to regional or national regulations, a PWS-UE in limited service state shall be able to receive and display Warning Notifications.
+<span class="cite">— TS 22.268 v10.4.0 §4.6.4 · <a href="../../specs/4G/ts_122268v100400p.pdf#page=9">PDF p.9</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> 요구사항 쪽에는 <b>"나라의 규제에 따라"</b>라는 단서가 붙어 있습니다. limited service에서 경보를 보여 줄지는 나라마다 다를 수 있습니다.</p>
+<blockquote class="spec-quote">It is optional for UE to support ETWS reception as specified in [5]. … It is optional for UE to support CMAS reception as specified in [5].
+<span class="cite">— TS 36.306 v10.15.0 §6.2.1, §6.2.2 · <a href="../../specs/4G/ts_136306v101500p.pdf#page=21">PDF p.21</a></span></blockquote>
+<p><span class="check ok">일치</span> 두 능력이 따로이고 둘 다 선택이라는 책의 설명과 같습니다.</p>
+<p><span class="check diff">책에 빠진 디테일</span> 이 절이 놓인 곳은 6절 <b>"Optional features without UE radio access capability"</b>입니다. 곧 ETWS capable, CMAS capable은 단말이 <b>망에 보고하는 값이 아닙니다</b>. eNB는 cell 안의 단말이 경보를 받을 수 있는지 모른 채 방송합니다. KPAS도 같은 절에 있고, KPAS capable 단말은 CMAS capable 단말의 동작을 모두 해야 합니다(§6.2.3).</p>
+<blockquote class="spec-quote">The E-UTRAN is also responsible for paging the UE to provide indication that the warning notification is being broadcast.
+<span class="cite">— TS 36.300 v10.12.0 §23.3 · <a href="../../specs/4G/ts_136300v101200p.pdf#page=185">PDF p.185</a></span></blockquote>
+<p><span class="check ok">일치</span> Paging으로 알리고 System Information으로 내보낸다는 Fig 10.5, Fig 10.6의 큰 그림과 같습니다. 방송 일정(schedule information)은 CBC에서 내용과 함께 온다고 같은 절에 적혀 있습니다.</p>
+<p><span class="check new">그 뒤 바뀜</span> v19.2.0은 한 문장을 더했습니다. 대역폭이 좁은 단말(BL UE), coverage를 늘려 쓰는 단말, NB-IoT 단말에서는 <b>경보의 요구사항이 지켜지지 않을 수 있다</b>는 것입니다(§23.3.0, <a href="../../specs/4G/ts_136300v190200p.pdf#page=354">PDF p.354</a>). 느리게 여러 번 받아야 하는 단말에게 4초는 버겁습니다.</p>
+</div>
+
+<!-- ============================ 10.4.1 ============================ -->
+<h2 id="s10-4-1"><span class="num">10.4.1</span>PWS Notifications in System Information — 예고 없이 바뀌는 SIB</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=223">p.213–214</a></span>
+<p>경보는 user plane이 아니라 <b>control plane</b>으로 갑니다. E-UTRAN에는 모두에게 함께 보내는 traffic channel이 MBMS용 말고는 없기 때문입니다. 그래서 DL-SCH에 실리는 BCCH, 곧 <b>System Information</b>을 씁니다.</p>
+<table>
+  <tr><th>SIB</th><th>싣는 것</th></tr>
+  <tr><td><b>SystemInformationBlockType10</b></td><td>ETWS Primary Notification</td></tr>
+  <tr><td><b>SystemInformationBlockType11</b></td><td>ETWS Secondary Notification</td></tr>
+  <tr><td><b>SystemInformationBlockType12</b></td><td>CMAS Notification</td></tr>
+</table>
+<p>보통 System Information은 <b>BCCH modification period</b>의 경계에서만 바뀝니다. 그런데 망은 이 구간을 4초보다 길게 잡을 수 있습니다. 그러면 ETWS Primary를 4초 안에 보낼 수 없습니다.</p>
+<p>그래서 SIB10, SIB11, SIB12에는 <b>modification period를 적용하지 않습니다</b>. eNB는 구간 안의 <b>어느 때든</b> 이 셋을 바꿀 수 있습니다. 경보 때문에 SIB1의 value tag를 올리지도 않습니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 경보만 줄을 서지 않는 이유</span>
+<p class="q">Q. modification period를 4초보다 짧게 정해 버리면 예외 규칙이 필요 없을 텐데, 왜 SIB 셋만 따로 뺐을까?</p>
+<p>modification period는 <b>단말의 배터리</b>를 위해 있습니다. 구간이 길수록 단말은 "바뀌었나?"를 덜 자주 확인해도 됩니다. 구간은 modificationPeriodCoeff × defaultPagingCycle로 정해지고, 가장 길면 16 × 2.56초 = <b>40.96초</b>, 가장 짧아도 2 × 0.32초 = <b>0.64초</b>입니다. 바꾸기로 한 뒤 실제로 바뀌기까지는 길면 <b>두 구간 가까이</b> 걸립니다(예고하는 구간 + 다음 구간의 시작).</p>
+<p>모든 cell의 구간을 줄이면 <b>일 년에 몇 번 없는 경보</b> 때문에 모든 단말이 날마다 배터리를 더 씁니다. 그래서 거꾸로 했습니다. 평소의 규칙은 그대로 두고, 급한 SIB 셋만 줄 밖으로 뺐습니다. <b>이 예외가 없다면</b> 구간을 40.96초로 잡은 cell에서 지진 경보는 운이 나쁘면 1분 넘게 늦습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 262" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">같은 순간에 생긴 변경 두 가지 (구간 길이 5.12초는 예시)</text>
+<line x1="60" y1="60" x2="60" y2="222" stroke="#23272e" stroke-width="1.5"/><line x1="390" y1="60" x2="390" y2="222" stroke="#23272e" stroke-width="1.5"/><line x1="720" y1="60" x2="720" y2="222" stroke="#23272e" stroke-width="1.5"/>
+<text x="225" y="54" text-anchor="middle" font-size="11.5" fill="#5f6670">modification period (n)</text>
+<text x="555" y="54" text-anchor="middle" font-size="11.5" fill="#5f6670">modification period (n+1)</text>
+<text x="60" y="240" text-anchor="middle" font-size="11" fill="#5f6670">0초</text><text x="390" y="240" text-anchor="middle" font-size="11" fill="#5f6670">5.12초</text><text x="720" y="240" text-anchor="middle" font-size="11" fill="#5f6670">10.24초</text>
+<text x="66" y="84" font-weight="700" font-size="12" fill="#2f6fb3">보통 SIB</text>
+<rect x="150" y="92" width="240" height="26" rx="4" fill="#fdf5e7" stroke="#c27a12"/><text x="270" y="110" text-anchor="middle" font-size="12" fill="#c27a12">예고만 함 (옛 값 그대로)</text>
+<rect x="390" y="92" width="330" height="26" rx="4" fill="#eef4fb" stroke="#2f6fb3"/><text x="555" y="110" text-anchor="middle" font-size="12" fill="#2f6fb3">새 값 방송</text>
+<text x="66" y="154" font-weight="700" font-size="12" fill="#c0392b">SIB10</text>
+<rect x="158" y="162" width="562" height="26" rx="4" fill="#fde8e4" stroke="#c0392b"/><text x="439" y="180" text-anchor="middle" font-size="12" fill="#c0392b">경계를 기다리지 않고 바로 방송</text>
+<line x1="150" y1="66" x2="150" y2="206" stroke="#7a4bb5" stroke-width="2" stroke-dasharray="5 4"/>
+<text x="150" y="218" text-anchor="middle" font-weight="700" font-size="11.5" fill="#7a4bb5">변경이 생긴 때</text>
+<line x1="60" y1="64" x2="60" y2="204" stroke="#2e8b57" stroke-width="3" opacity="0.8"><animate attributeName="x1" dur="9s" repeatCount="indefinite" values="60;720"/><animate attributeName="x2" dur="9s" repeatCount="indefinite" values="60;720"/></line>
+</svg>
+<figcaption>움직이는 그림: 초록 선이 지금입니다. SIB10은 보라 점선 바로 뒤부터, 보통 SIB는 가운데 경계를 넘은 뒤에야 새 내용이 나옵니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>단말은 SIB1의 value tag로 "내가 가진 SI가 아직 맞는가"를 확인합니다. 경보 때 value tag를 올리지 않는 까닭은 무엇일까요? 올리면 무슨 일이 생길까요?</li>
+  <li>경보가 끝나 SIB10이 일정표에서 빠질 때, 단말에게 알려 줘야 할까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 4초보다 긴 구간이 가능해서 예외를 뒀다는 것은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=224">p.214</a>에, 구간 = modificationPeriodCoeff × defaultPagingCycle과 값의 범위(n2~n16, rf32~rf256)는 TS 36.331 §6.3.2(<a href="../../specs/4G/ts_136331v102200p.pdf#page=187">PDF p.187</a>)에, 예고 뒤 다음 구간에 바꾸는 규칙은 §5.2.1.3(<a href="../../specs/4G/ts_136331v102200p.pdf#page=26">PDF p.26</a>)에 있습니다. 배터리와 얽은 설명, "1분 넘게"라는 셈은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 묶어서 바꾸기를 경보만 포기</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>시간</b>. Primary는 4초 안에 닿아야 하는데 변경은 구간 경계에서만 됩니다</div>
+  <div class="spare"><b>남는 것</b>경보는 <b>드뭅니다</b>. 어쩌다 한 번은 단말이 SIB1을 다시 읽어도 견딜 만합니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>변경을 모아서 한꺼번에 바꾸는 규칙에서 SIB 셋만 뺍니다. <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-5">🧭 6.5절 Batching</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>단말은 이 셋을 <b>미리 저장한 것으로 믿을 수 없고</b>, 알림을 받을 때마다 SIB1부터 다시 읽습니다. value tag로는 경보가 바뀐 것을 알 수 없습니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>경보가 방송되기까지 기다림</span><div class="g"><i style="--from:90%;--to:6%"></i></div></div>
+  <div class="paid"><span>알림 때마다 SIB1 다시 읽기</span><div class="g"><i style="--from:0%;--to:55%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 경보도 구간 경계를 기다릴 때 → 경보만 바로 방송할 때. 길이는 예시입니다.</p>
+<p>Idle 노트에서는 같은 일을 반대쪽에서 봤습니다. 보통 SI가 느리게 바뀌는 값을 치른 것이 바로 이 예외입니다.</p>
+<p class="basis"><b>근거</b>: SIB10~12를 뺀 나머지만 value tag로 무효가 된다는 것은 TS 36.331 §5.2.2.3(<a href="../../specs/4G/ts_136331v102200p.pdf#page=28">PDF p.28</a>)에, 알림을 받으면 SIB1을 곧바로 다시 읽는다는 것은 §5.3.2.3(<a href="../../specs/4G/ts_136331v102200p.pdf#page=39">PDF p.39</a>)에 있습니다. 맞바꿈으로 읽은 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">📢 일상 비유 — "게시판은 매달 1일, 스피커는 아무 때나"</span>
+<p>마을회관 <b>게시판</b>(보통 SIB)은 매달 1일에만 바뀝니다. 바꾸기 전 달에는 "다음 달에 바뀝니다"라는 쪽지가 붙습니다(systemInfoModification). 주민은 한 달에 한 번만 들르면 됩니다. <b>스피커 방송</b>(SIB10~12)은 다릅니다. 지진은 1일을 기다려 주지 않습니다. 사이렌이 울리면 날짜와 상관없이 바로 나옵니다. 게시판 구석의 "몇 판째" 표시(value tag)도 재난 방송 때문에 바뀌지는 않습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 166" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="50" y="30" width="270" height="110" rx="8" fill="#eef4fb" stroke="#2f6fb3"/>
+<text x="185" y="56" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">게시판 · 보통 SIB</text>
+<rect x="76" y="68" width="218" height="26" rx="4" fill="#ffffff" stroke="#9aa3ad"/><text x="185" y="86" text-anchor="middle" font-size="12" fill="#23272e">"다음 달 1일에 바뀝니다"</text>
+<text x="185" y="122" text-anchor="middle" font-size="12" fill="#5f6670">정한 날에만 바뀜</text>
+<rect x="440" y="30" width="270" height="110" rx="8" fill="#fde8e4" stroke="#c0392b"/>
+<text x="575" y="56" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c0392b">스피커 · SIB10, 11, 12</text>
+<circle cx="575" cy="92" r="12" fill="#c0392b"/>
+<circle cx="575" cy="92" r="12" fill="none" stroke="#c0392b" stroke-width="2"><animate attributeName="r" dur="2s" repeatCount="indefinite" values="12;22"/><animate attributeName="opacity" dur="2s" repeatCount="indefinite" values="0.9;0"/></circle>
+<text x="575" y="132" text-anchor="middle" font-size="12" fill="#5f6670">사이렌이 울리면 바로</text>
+</svg>
+<figcaption>움직이는 그림: 게시판은 가만히 있고 스피커만 울립니다.</figcaption>
+</figure>
+<p><b>비유가 깨지는 곳</b>: 게시판과 스피커는 다른 물건이지만, SIB10~12와 보통 SIB는 <b>같은 길</b>(BCCH, DL-SCH, SI-RNTI)로 갑니다. 다른 것은 "언제 바꿀 수 있는가"라는 규칙 하나입니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 다른 책과 노트에서 함께 보기</span>
+<ul>
+  <li><a href="ch03-rrc.html#s3-2-2">3장 3.2.2절</a> System Information 변경: 예고하고 바꾸는 보통의 규칙. 이 절은 그 예외입니다.</li>
+  <li><a class="xlink to-idle" href="../idle/u09-broadcast-paging.html#s1">🌙 Idle 노트 9.1절</a> modification period와 변경 알림. "ETWS와 CMAS는 period를 기다리지 않는다"를 단말 쪽에서 설명했습니다.</li>
+  <li><a href="ch03-rrc.html#s3-2-1">3장 3.2.1절</a> SI message의 일정(schedulingInfoList, SI-window)</li>
+</ul>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.331 §5.2.1.1, §5.2.1.3, §5.2.2.3, §6.3.2 · TS 36.300 §6.1.2.2</span>
+<blockquote class="spec-quote">Change of system information (other than for ETWS and CMAS) only occurs at specific radio frames, i.e. the concept of a modification period is used.
+<span class="cite">— TS 36.331 v10.22.0 §5.2.1.3 · <a href="../../specs/4G/ts_136331v102200p.pdf#page=26">PDF p.26</a></span></blockquote>
+<blockquote class="spec-quote">E-UTRAN may not update systemInfoValueTag upon change of some system information e.g. ETWS information, CMAS information, regularly changing parameters like CDMA2000 system time (see 6.3).
+<span class="cite">— TS 36.331 v10.22.0 §5.2.1.3 · <a href="../../specs/4G/ts_136331v102200p.pdf#page=26">PDF p.26</a></span></blockquote>
+<p><span class="check ok">일치</span> modification period를 적용하지 않는다는 것과 value tag를 올리지 않는다는 것, 둘 다 맞습니다. 다만 spec의 말은 "may not update", 곧 <b>올리지 않아도 된다</b>입니다. 책의 "does not update"보다 느슨합니다.</p>
+<pre class="asn">BCCH-Config ::=  <span class="k">SEQUENCE</span> {
+    modificationPeriodCoeff    <span class="k">ENUMERATED</span> {n2, n4, n8, n16}
+}
+PCCH-Config ::=  <span class="k">SEQUENCE</span> {
+    defaultPagingCycle         <span class="k">ENUMERATED</span> {rf32, rf64, rf128, rf256},   <span class="c">-- 0.32, 0.64, 1.28, 2.56초</span>
+    nB                         <span class="k">ENUMERATED</span> { ... }
+}
+<span class="c">-- modification period = modificationPeriodCoeff × defaultPagingCycle (radio frame)</span></pre>
+<p>출처: TS 36.331 v10.22.0 §6.3.2 RadioResourceConfigCommon · <a href="../../specs/4G/ts_136331v102200p.pdf#page=187">PDF p.187</a>. 줄을 바로잡아 옮겼습니다.</p>
+<p><span class="check ok">일치</span> 책의 "4초보다 긴 구간도 설정할 수 있다"가 확인됩니다. 조합 열여섯 가지 가운데 4초를 넘는 것은 n4 × rf128(5.12초), n8 × rf64(5.12초), n8 × rf128(10.24초), n16 × rf32(5.12초), n16 × rf64(10.24초), n16 × rf128(20.48초), 그리고 rf256과 n2, n4, n8, n16의 네 조합(5.12, 10.24, 20.48, 40.96초)으로 모두 <b>열 가지</b>입니다.</p>
+<blockquote class="spec-quote">consider any stored system information except SystemInformationBlockType10, SystemInformationBlockType11 and systemInformationBlockType12 to be invalid if systemInfoValueTag included in the SystemInformationBlockType1 is different from the one of the stored system information;
+<span class="cite">— TS 36.331 v10.22.0 §5.2.2.3 · <a href="../../specs/4G/ts_136331v102200p.pdf#page=28">PDF p.28</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> value tag의 규칙에서도 이 셋은 빠져 있습니다. 경보 SIB는 "저장해 두고 value tag로 확인하는 정보"가 아니라 <b>알림을 받을 때마다 새로 받는 정보</b>입니다.</p>
+<blockquote class="spec-quote">The physical layer imposes a limit to the maximum size a SIB can take. When DCI format 1C is used the maximum allowed by the physical layer is 1736 bits (217 bytes) while for format 1A the limit is 2216 bits (277 bytes)
+<span class="cite">— TS 36.331 v10.22.0 §5.2.1.1 NOTE 1 · <a href="../../specs/4G/ts_136331v102200p.pdf#page=25">PDF p.25</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> 책은 "9600 byte는 너무 크다"고만 합니다. 실제 한도는 SIB 하나에 <b>217 byte 또는 277 byte</b>입니다. 이 숫자가 <a href="#s10-4-3">10.4.3절</a>의 조각 크기를 정합니다.</p>
+<blockquote class="spec-quote">Traffic channels are used for the transfer of user plane information only. The traffic channels offered by MAC are: - Dedicated Traffic Channel (DTCH) … - Multicast Traffic Channel (MTCH) … This channel is only used by UEs that receive MBMS.
+<span class="cite">— TS 36.300 v10.12.0 §6.1.2.2 Traffic Channels · <a href="../../specs/4G/ts_136300v101200p.pdf#page=51">PDF p.51</a></span></blockquote>
+<p><span class="check ok">일치</span> 모두에게 보내는 traffic channel은 MBMS용 MTCH뿐이라는 책의 설명과 같습니다. 3G에는 CBS용 CTCH가 있었습니다(<a href="#gen">장 끝 비교</a>).</p>
+<p><span class="check diff">책에 빠진 디테일</span> SIB10~12가 지금 방송되는지는 <b>SIB1의 schedulingInfoList</b>에 적힙니다. SIB-Type 목록에 sibType10, sibType11, sibType12-v920이 있습니다(<a href="../../specs/4G/ts_136331v102200p.pdf#page=143">PDF p.143</a>). 경보가 없을 때는 일정표에서 빠집니다. 빠질 때 단말이 Paging을 <b>받을 수도 있고 못 받을 수도 있다</b>고 spec은 적습니다(§5.2.1.4 NOTE, <a href="../../specs/4G/ts_136331v102200p.pdf#page=27">PDF p.27</a>). 위 🤔의 둘째 물음에 대한 spec의 답은 "꼭 알려 주지는 않는다"입니다.</p>
+</div>
+
+<!-- ============================ 10.4.2 ============================ -->
+<h2 id="s10-4-2"><span class="num">10.4.2</span>Indication of PWS Notifications in Paging — 사이렌은 한 bit</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=224">p.214</a></span>
+<p>eNB는 경보가 방송되고 있다는 것을 <b>Paging</b>으로 알립니다. 단말은 Paging에서 표시를 보면 <b>곧바로</b> 경보를 받습니다.</p>
+<table>
+  <tr><th>단말의 상태</th><th>Paging을 언제 보나</th></tr>
+  <tr><td>RRC_IDLE</td><td>paging DRX cycle마다 자기 paging occasion에서</td></tr>
+  <tr><td>RRC_CONNECTED</td><td><b>default paging cycle마다 적어도 한 번</b></td></tr>
+</table>
+<p>그래서 <b>paging cycle의 길이</b>가 사용자가 경보를 얼마나 빨리 받는지를 정합니다.</p>
+<table>
+  <tr><th>표시</th><th>뜻</th><th>누가 움직이나</th></tr>
+  <tr><td><b>etws-Indication</b></td><td>ETWS Primary나 Secondary, 또는 둘 다가 방송 중</td><td>ETWS capable 단말만</td></tr>
+  <tr><td><b>cmas-Indication</b></td><td>CMAS 경보가 방송 중</td><td>CMAS capable 단말만</td></tr>
+</table>
+<p>단말은 다음 modification period를 <b>기다리지 않습니다</b>. Paging을 받는 대로 System Information에서 경보를 읽습니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — Paging에 내용을 싣지 않고 표시만 하는 이유</span>
+<p class="q">Q. Paging에 "지진"이라는 한마디를 바로 실으면 SIB1과 SIB10을 읽는 시간이 줄 텐데, 왜 1 bit짜리 표시만 넣었을까?</p>
+<p>Paging은 <b>모든 paging occasion</b>에 되풀이되어야 합니다. 단말마다 깨어나는 때가 다르기 때문입니다. 한 cycle 안의 모든 occasion에 경보 내용을 실으면 그만큼의 자원이 여러 번 나갑니다. 1 bit는 값이 거의 들지 않습니다. 내용은 SIB에 <b>한 벌만</b> 두고, 깨어난 단말이 스스로 가서 읽게 합니다.</p>
+<p>또 하나는 <b>연결 중인 단말</b>입니다. 통화 중인 단말 하나하나에 RRC 메시지를 보내 알리면, 재난 때 가장 붐비는 순간에 신호가 단말 수만큼 늘어납니다. 그래서 연결 중인 단말에게도 "Paging을 가끔 들여다보라"고 시켰습니다. <b>이것이 없다면</b> eNB는 연결된 단말 수백 대에게 같은 말을 하나씩 해야 합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 372" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="20" font-weight="700" font-size="12.5" fill="#23272e">ETWS 경보를 받는 순서 (spec의 절차대로)</text>
+<rect x="110" y="30" width="80" height="28" rx="6" fill="#edf7f1" stroke="#2e8b57"/><text x="150" y="49" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2e8b57">UE</text>
+<rect x="570" y="30" width="80" height="28" rx="6" fill="#fdf5e7" stroke="#c27a12"/><text x="610" y="49" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c27a12">eNB</text>
+<g stroke="#9aa3ad" stroke-width="1.2" stroke-dasharray="4 4"><line x1="150" y1="58" x2="150" y2="352"/><line x1="610" y1="58" x2="610" y2="352"/></g>
+<g><line x1="610" y1="92" x2="156" y2="92" stroke="#c27a12" stroke-width="2"/><polygon points="150,92 159,87.500 159,96.500" fill="#c27a12"/><text x="380" y="85" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">① Paging [etws-Indication]</text></g>
+<g opacity="0.18"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.14;0.18;1"/>
+<line x1="610" y1="134" x2="156" y2="134" stroke="#5f6670" stroke-width="2"/><polygon points="150,134 159,129.500 159,138.500" fill="#5f6670"/><text x="380" y="127" text-anchor="middle" font-size="12" fill="#5f6670">② SIB1 [schedulingInfoList] — 책 그림에는 없는 단계</text></g>
+<g opacity="0.18"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.28;0.32;1"/>
+<line x1="610" y1="176" x2="156" y2="176" stroke="#c0392b" stroke-width="2.4"/><polygon points="150,176 159,171.500 159,180.500" fill="#c0392b"/><text x="380" y="169" text-anchor="middle" font-weight="700" font-size="12" fill="#c0392b">③ SIB10 [ETWS Primary]</text>
+<text x="140" y="180" text-anchor="end" font-size="11.5" fill="#c0392b">위로: "지진"</text></g>
+<g opacity="0.18"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.44;0.48;1"/>
+<line x1="610" y1="218" x2="156" y2="218" stroke="#2f6fb3" stroke-width="2"/><polygon points="150,218 159,213.500 159,222.500" fill="#2f6fb3"/><text x="380" y="211" text-anchor="middle" font-size="12" fill="#2f6fb3">④ SIB11 [Secondary: segment 0]</text></g>
+<g opacity="0.18"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.58;0.62;1"/>
+<line x1="610" y1="260" x2="156" y2="260" stroke="#2f6fb3" stroke-width="2"/><polygon points="150,260 159,255.500 159,264.500" fill="#2f6fb3"/><text x="380" y="253" text-anchor="middle" font-size="12" fill="#2f6fb3">⑤ SIB11 [Secondary: segment 1, last]</text></g>
+<g opacity="0.18"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.74;0.78;1"/>
+<rect x="60" y="290" width="180" height="46" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="150" y="309" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">⑥ 조각을 맞춤</text><text x="150" y="326" text-anchor="middle" font-size="11.5" fill="#23272e">위로: 긴 안내문</text></g>
+<text x="620" y="310" font-size="11.5" fill="#5f6670">SIB10과 SIB11은</text>
+<text x="620" y="326" font-size="11.5" fill="#5f6670">계속 되풀이됨</text>
+</svg>
+<figcaption>움직이는 그림: ①에서 ⑥까지 차례로 진해집니다. ②는 TS 36.331 §5.3.2.3에 있고 책 Fig 10.5에는 그려지지 않았습니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>eNB는 etws-Indication을 얼마 동안 Paging에 넣어야 cell의 모든 idle 단말이 한 번은 보게 될까요?</li>
+  <li>연결 중인 단말이 Paging을 보려면 무엇을 더 해야 할까요? 그 값은 누가 치르나요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 두 표시와 IDLE, CONNECTED의 규칙은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=224">p.214</a>와 TS 36.331 §5.2.1.3~5, §5.3.2.3(<a href="../../specs/4G/ts_136331v102200p.pdf#page=26">PDF p.26</a>, <a href="../../specs/4G/ts_136331v102200p.pdf#page=39">p.39</a>)에 있습니다. "모든 occasion에 되풀이하니 1 bit가 싸다"와 "단말 수만큼 신호가 는다"는 설명은 <b>이 노트의 공학적 해석</b>입니다. GSM과 UMTS에서는 Paging에 Primary의 내용까지 실었다는 점은 <a href="#gen">장 끝</a>에서 spec으로 확인합니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 연결 중인 단말도 Paging을 엿듣게</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>재난 순간의 <b>신호 자원</b>. 연결된 단말마다 따로 알릴 여유가 없습니다</div>
+  <div class="spare"><b>남는 것</b>이미 cell 전체에 나가고 있는 <b>Paging channel</b>과 그 안의 빈 bit</div>
+  <div class="tech"><b>맞바꾼 방법</b>한 Paging 메시지에 호출, SI 변경, ETWS, CMAS 네 가지 일을 함께 싣습니다. <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-4">🧭 6.4절 Multiplexing</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>연결 중인 단말이 <b>P-RNTI도 지켜봐야</b> 합니다. 알림은 길면 default paging cycle(최대 2.56초)만큼 늦습니다. 4초의 큰 몫입니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>연결 단말에 드는 알림 신호</span><div class="g"><i style="--from:90%;--to:4%"></i></div></div>
+  <div class="spare"><span>Paging 한 통이 맡는 일</span><div class="g"><i style="--from:25%;--to:90%"></i></div></div>
+  <div class="paid"><span>알림을 기다리는 시간</span><div class="g"><i style="--from:5%;--to:64%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 연결 단말에 하나씩 알릴 때 → Paging으로 함께 알릴 때. 셋째 막대의 64%는 2.56초 ÷ 4초이고 나머지 길이는 예시입니다.</p>
+<p><b>숫자로 해 보기 (예시)</b>: defaultPagingCycle이 rf128(1.28초)인 cell을 봅시다. idle 단말은 길면 1.28초 뒤에 Paging을 봅니다. SIB1은 20 ms마다 되풀이되고, SIB10이 든 SI message의 주기를 가장 짧은 rf8(80 ms)로 잡았다면, 무선에서 기다리는 시간은 길어야 1.28 + 0.02 + 0.08 = <b>약 1.4초</b>입니다. rf256이면 약 2.7초입니다. CBC에서 eNB까지 내려오는 시간과 단말의 처리 시간은 이 셈에 없습니다.</p>
+<p class="basis"><b>근거</b>: defaultPagingCycle의 값은 TS 36.331 §6.3.2(<a href="../../specs/4G/ts_136331v102200p.pdf#page=187">PDF p.187</a>), SIB1의 20 ms 되풀이는 §5.2.1.2(<a href="../../specs/4G/ts_136331v102200p.pdf#page=25">PDF p.25</a>), si-Periodicity의 값(rf8~rf512)은 §6.2.2(<a href="../../specs/4G/ts_136331v102200p.pdf#page=143">PDF p.143</a>)에 있습니다. 더한 값과 맞바꿈으로 읽은 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">📢 일상 비유 — "사이렌은 무슨 일인지 말하지 않는다"</span>
+<p>사이렌은 "삐—" 소리뿐입니다. <b>무슨 일인지는 말하지 않습니다</b>. 그래도 주민은 스피커 쪽으로 귀를 돌리고, 거기서 내용을 듣습니다. 사이렌이 내용을 다 말하려면 길어지고, 길어지면 자주 울릴 수 없습니다. 밭에서 일하던 사람(idle)도, 마을회관에서 전화하던 사람(connected)도 <b>같은 사이렌</b>을 듣습니다. 전화하는 사람마다 직원이 찾아가 어깨를 두드리지 않습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 158" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="30" y="26" font-weight="700" font-size="12.5" fill="#23272e">Paging 메시지 한 통이 맡는 네 가지 일</text>
+<rect x="30" y="44" width="700" height="60" rx="8" fill="#ffffff" stroke="#5f6670"/>
+<rect x="40" y="54" width="220" height="40" rx="5" fill="#f4f6f9" stroke="#9aa3ad"/><text x="150" y="72" text-anchor="middle" font-size="12" fill="#23272e">pagingRecordList</text><text x="150" y="88" text-anchor="middle" font-size="11" fill="#5f6670">단말 호출</text>
+<rect x="270" y="54" width="170" height="40" rx="5" fill="#eef4fb" stroke="#2f6fb3"/><text x="355" y="72" text-anchor="middle" font-size="12" fill="#2f6fb3">systemInfoModification</text><text x="355" y="88" text-anchor="middle" font-size="11" fill="#5f6670">게시판이 바뀜</text>
+<rect x="450" y="54" width="130" height="40" rx="5" fill="#fde8e4" stroke="#c0392b"/><text x="515" y="72" text-anchor="middle" font-weight="700" font-size="12" fill="#c0392b">etws-Indication</text><text x="515" y="88" text-anchor="middle" font-size="11" fill="#5f6670">사이렌 1</text>
+<rect x="590" y="54" width="130" height="40" rx="5" fill="#fdf5e7" stroke="#c27a12"/><text x="655" y="72" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">cmas-Indication</text><text x="655" y="88" text-anchor="middle" font-size="11" fill="#5f6670">사이렌 2</text>
+<rect x="447" y="51" width="136" height="46" rx="6" fill="none" stroke="#c0392b" stroke-width="3"><animate attributeName="x" dur="6s" repeatCount="indefinite" values="447;447;587;587" keyTimes="0;0.45;0.5;1"/><animate attributeName="stroke" dur="6s" repeatCount="indefinite" values="#c0392b;#c0392b;#c27a12;#c27a12" keyTimes="0;0.45;0.5;1"/></rect>
+<text x="380" y="134" text-anchor="middle" font-size="12" fill="#23272e">네 칸 모두 OPTIONAL입니다. 사이렌 칸에는 "있음" 한 가지 값만 들어갑니다</text>
+</svg>
+<figcaption>움직이는 그림: 굵은 테두리가 두 사이렌 칸을 번갈아 가리킵니다.</figcaption>
+</figure>
+<p><b>비유가 깨지는 곳</b>: 마을 사이렌은 모두가 같은 순간에 듣습니다. Paging은 단말마다 <b>자기 차례</b>(paging occasion)에만 듣습니다. 그래서 eNB는 사이렌을 한 번이 아니라 모든 차례에 걸쳐 울려야 합니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 다른 책과 노트에서 함께 보기</span>
+<ul>
+  <li><a href="ch02-idle-mode.html#s2-9">2장 2.9절</a> Paging 수신과 DRX</li>
+  <li><a class="xlink to-idle" href="../idle/u09-broadcast-paging.html#s3">🌙 Idle 노트 9.3절</a> Paging 메시지의 네 필드와 PF, PO의 뜻</li>
+  <li><a class="xlink to-idle" href="../idle/u09-broadcast-paging.html#s1">🌙 Idle 노트 9.1절</a> etws-Indication을 받은 단말이 SIB1부터 다시 읽는 순서</li>
+</ul>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.331 §5.2.1.3~5, §5.3.2.3, §6.2.2</span>
+<pre class="asn">Paging ::=  <span class="k">SEQUENCE</span> {
+    pagingRecordList          PagingRecordList      <span class="k">OPTIONAL</span>,   <span class="c">-- Need ON</span>
+    systemInfoModification    <span class="k">ENUMERATED</span> {true}     <span class="k">OPTIONAL</span>,   <span class="c">-- Need ON</span>
+    <span class="h">etws-Indication</span>           <span class="k">ENUMERATED</span> {true}     <span class="k">OPTIONAL</span>,   <span class="c">-- Need ON  (Rel-8)</span>
+    nonCriticalExtension      Paging-v890-IEs       <span class="k">OPTIONAL</span>
+}
+Paging-v920-IEs ::=  <span class="k">SEQUENCE</span> {
+    <span class="h">cmas-Indication-r9</span>        <span class="k">ENUMERATED</span> {true}     <span class="k">OPTIONAL</span>,   <span class="c">-- Need ON  (Rel-9)</span>
+    nonCriticalExtension      <span class="k">SEQUENCE</span> {}           <span class="k">OPTIONAL</span>
+}</pre>
+<p>출처: TS 36.331 v10.22.0 §6.2.2 Paging · <a href="../../specs/4G/ts_136331v102200p.pdf#page=125">PDF p.125</a>. 줄을 바로잡아 옮겼습니다. cmas-Indication은 Release 9에 덧붙인 칸이라 확장 부분(v920)에 들어 있습니다. Table 10.1의 Release 순서가 메시지 모양에 그대로 남았습니다.</p>
+<blockquote class="spec-quote">1&gt; if the etws-Indication is included and the UE is ETWS capable: 2&gt; re-acquire SystemInformationBlockType1 immediately, i.e., without waiting until the next system information modification period boundary; 2&gt; if the schedulingInfoList indicates that SystemInformationBlockType10 is present: 3&gt; acquire SystemInformationBlockType10; 2&gt; if the schedulingInfoList indicates that SystemInformationBlockType11 is present: 3&gt; acquire SystemInformationBlockType11;
+<span class="cite">— TS 36.331 v10.22.0 §5.3.2.3 Reception of the Paging message by the UE · <a href="../../specs/4G/ts_136331v102200p.pdf#page=39">PDF p.39</a></span></blockquote>
+<p><span class="check ok">일치</span> "capable한 단말만", "다음 구간을 기다리지 않고"가 그대로 있습니다.</p>
+<p><span class="check diff">책에 빠진 디테일</span> Fig 10.5는 Paging 바로 뒤에 SIB10을 그렸습니다. spec의 순서는 <b>Paging → SIB1 → SIB10, SIB11</b>입니다. 단말은 먼저 SIB1을 다시 읽어 일정표에 SIB10이나 SIB11이 있는지 봅니다. 있는 것만 받습니다. Primary만 있는 경보라면 SIB11은 일정표에 없습니다.</p>
+<blockquote class="spec-quote">ETWS and/or CMAS capable UEs in RRC_CONNECTED shall attempt to read paging at least once every defaultPagingCycle to check whether ETWS and/or CMAS notification is present or not.
+<span class="cite">— TS 36.331 v10.22.0 §5.2.1.3 · <a href="../../specs/4G/ts_136331v102200p.pdf#page=26">PDF p.26</a></span></blockquote>
+<p><span class="check ok">일치</span> 연결 중인 단말의 규칙입니다. 책의 "at least once every default paging cycle"과 글자까지 같습니다.</p>
+<blockquote class="spec-quote">The UE is not required to periodically check schedulingInfoList contained in SystemInformationBlockType1, but Paging message including the etws-Indication triggers the UE to re-acquire schedulingInfoList contained in SystemInformationBlockType1 for scheduling changes for SystemInformationBlockType10 and SystemInformationBlockType11.
+<span class="cite">— TS 36.331 v10.22.0 §5.2.1.4 NOTE · <a href="../../specs/4G/ts_136331v102200p.pdf#page=27">PDF p.27</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> 단말은 평소에 SIB10~12가 있는지 <b>살피지 않아도 됩니다</b>. 움직이게 하는 것은 Paging뿐입니다. 예외가 하나 있습니다. <b>새 cell에 들어갔을 때</b>(idle의 재선택, handover 성공, 연결 재설정)는 Paging 없이도 SIB1을 보고 SIB10~12가 있으면 받습니다(§5.2.2.4, <a href="../../specs/4G/ts_136331v102200p.pdf#page=29">PDF p.29</a>). 경보가 방송 중인 지역으로 들어온 단말을 위한 규칙입니다.</p>
+<p><span class="check diff">책에 빠진 디테일</span> idle 단말의 "paging DRX cycle"은 <b>단말 고유의 cycle과 defaultPagingCycle 가운데 짧은 쪽</b>입니다(§5.2.2.9, <a href="../../specs/4G/ts_136331v102200p.pdf#page=31">PDF p.31</a>). 경보를 이미 받는 도중에 etws-Indication이 또 오면, 받던 것을 버리지 않고 옛 일정표로 계속 받으면서 SIB1을 다시 읽습니다(§5.2.1.4, <a href="../../specs/4G/ts_136331v102200p.pdf#page=27">PDF p.27</a>).</p>
+<p><span class="check new">그 뒤 바뀜</span> v19.4.0에서는 연결 중 Paging을 읽는 규칙에서 BL UE, coverage를 늘려 쓰는 단말, NB-IoT 단말이 <b>빠졌습니다</b>. 그 가운데 일부는 data channel에 딸린 control channel로 표시를 받습니다(§5.2.1.3~4, <a href="../../specs/4G/ts_136331v190400p.pdf#page=54">PDF p.54</a>). NR은 Paging 메시지 없이 <b>PDCCH의 Short Message</b>만으로 알립니다(<a href="#gen">장 끝 비교</a>).</p>
+</div>
+
+<!-- ============================ 10.4.3 ============================ -->
+<h2 id="s10-4-3"><span class="num">10.4.3</span>Segmentation of Warning Messages — 긴 원고를 잘라 읽기</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=224">p.214–215</a></span>
+<p>경보문이 SIB 하나에 다 안 들어갈 수 있습니다. 그래서 RRC가 <b>SIB11과 SIB12</b>의 경보를 잘라 보냅니다. SIB10은 자르지 않습니다. Primary는 작아서 SIB 하나에 들어갑니다.</p>
+<table>
+  <tr><th>규칙</th><th>까닭이나 결과</th></tr>
+  <tr><td>한 cell에서 같은 경보(같은 message identifier, serial number)를 되풀이할 때 <b>같은 순번의 조각은 늘 같은 크기</b></td><td>첫 방송에서 놓친 조각을 다음 방송에서 받아 끼워 맞출 수 있음</td></tr>
+  <tr><td>cell이 다르면 조각 크기가 <b>달라도 됨</b></td><td>다른 cell에서 받은 조각끼리는 <b>합칠 수 없음</b></td></tr>
+  <tr><td><b>ETWS</b>: cell 하나에 Primary 하나, Secondary 하나까지</td><td>새 경보가 오면 옛 것을 갈아 끼움. 단말은 모아 둔 옛 조각을 <b>버림</b></td></tr>
+  <tr><td><b>CMAS</b>: 여러 경보를 함께 방송</td><td>단말은 여러 경보의 조각을 <b>나란히</b> 모을 수 있어야 함</td></tr>
+  <tr><td>CMAS 경보끼리 조각을 <b>섞지 않음</b> (no interleaving)</td><td>한 경보의 조각을 모두 보낸 뒤 다음 경보의 조각을 보냄</td></tr>
+</table>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 자르는 일을 RRC가 맡고, 크기를 못 바꾸게 한 이유</span>
+<p class="q">Q. 긴 데이터를 자르는 것은 본래 RLC의 일인데, 왜 경보는 RRC가 자르고, 조각 크기까지 고정했을까?</p>
+<p>System Information은 <b>TM RLC</b>로 갑니다. TM은 아무것도 붙이지 않고 그대로 넘깁니다. 자르는 기능도 순번도 없습니다. BCCH에 AM이나 UM을 쓰면 되지 않느냐고 물을 수 있지만, 방송에는 <b>상대가 없습니다</b>. 누가 무엇을 받았는지 모르고, 단말은 아무 때나 듣기 시작합니다. 그래서 조각마다 "몇 번째 조각인지, 마지막인지"를 <b>RRC 메시지 안에</b> 적어, 조각 하나만 받아도 제자리를 알 수 있게 했습니다.</p>
+<p>크기를 고정한 것은 <b>되풀이 방송을 재전송처럼 쓰려는</b> 것입니다. 방송에는 "2번 조각 다시 주세요"가 없습니다. 대신 eNB가 같은 것을 되풀이하니, 놓친 조각은 다음 바퀴에서 주우면 됩니다. 그러려면 다음 바퀴의 2번 조각이 처음의 2번 조각과 <b>똑같은 부분</b>이어야 합니다. <b>크기가 바뀐다면</b> 한 조각을 놓칠 때마다 모은 것을 다 버리고 처음부터 다시 모아야 합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 262" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">놓친 조각을 다음 바퀴에서 줍기 (조각 6개는 예시)</text>
+<text x="140" y="64" text-anchor="end" font-size="12" fill="#23272e">첫 바퀴</text>
+<g fill="#eef4fb" stroke="#2f6fb3"><rect x="150" y="44" width="80" height="30"/><rect x="230" y="44" width="80" height="30"/><rect x="390" y="44" width="80" height="30"/><rect x="470" y="44" width="80" height="30"/><rect x="550" y="44" width="80" height="30"/></g>
+<rect x="310" y="44" width="80" height="30" fill="#fde8e4" stroke="#c0392b"/>
+<g font-size="12" text-anchor="middle" fill="#2f6fb3"><text x="190" y="64">0</text><text x="270" y="64">1</text><text x="430" y="64">3</text><text x="510" y="64">4</text><text x="590" y="64">5 (last)</text></g>
+<text x="350" y="64" text-anchor="middle" font-weight="700" font-size="12" fill="#c0392b">2 놓침</text>
+<text x="140" y="124" text-anchor="end" font-size="12" fill="#23272e">둘째 바퀴</text>
+<g fill="#eef4fb" stroke="#2f6fb3"><rect x="150" y="104" width="80" height="30"/><rect x="230" y="104" width="80" height="30"/><rect x="390" y="104" width="80" height="30"/><rect x="470" y="104" width="80" height="30"/><rect x="550" y="104" width="80" height="30"/></g>
+<rect x="310" y="104" width="80" height="30" fill="#edf7f1" stroke="#2e8b57" stroke-width="2"/>
+<g font-size="12" text-anchor="middle" fill="#2f6fb3"><text x="190" y="124">0</text><text x="270" y="124">1</text><text x="430" y="124">3</text><text x="510" y="124">4</text><text x="590" y="124">5 (last)</text></g>
+<text x="350" y="124" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">2 받음</text>
+<text x="140" y="196" text-anchor="end" font-weight="700" font-size="12" fill="#23272e">단말의 buffer</text>
+<g stroke="#9aa3ad" fill="none"><rect x="150" y="176" width="80" height="30"/><rect x="230" y="176" width="80" height="30"/><rect x="310" y="176" width="80" height="30"/><rect x="390" y="176" width="80" height="30"/><rect x="470" y="176" width="80" height="30"/><rect x="550" y="176" width="80" height="30"/></g>
+<rect x="150" y="176" width="80" height="30" fill="#2f6fb3" opacity="0.18"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.18;0.9;0.9" keyTimes="0;0.06;1"/></rect>
+<rect x="230" y="176" width="80" height="30" fill="#2f6fb3" opacity="0.18"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.18;0.18;0.9;0.9" keyTimes="0;0.1;0.14;1"/></rect>
+<rect x="390" y="176" width="80" height="30" fill="#2f6fb3" opacity="0.18"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.18;0.18;0.9;0.9" keyTimes="0;0.26;0.3;1"/></rect>
+<rect x="470" y="176" width="80" height="30" fill="#2f6fb3" opacity="0.18"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.18;0.18;0.9;0.9" keyTimes="0;0.34;0.38;1"/></rect>
+<rect x="550" y="176" width="80" height="30" fill="#2f6fb3" opacity="0.18"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.18;0.18;0.9;0.9" keyTimes="0;0.42;0.46;1"/></rect>
+<rect x="310" y="176" width="80" height="30" fill="#2e8b57" opacity="0.18"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.18;0.18;0.9;0.9" keyTimes="0;0.7;0.74;1"/></rect>
+<text x="650" y="196" font-weight="700" font-size="12" fill="#2e8b57" opacity="0.18">완성<animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.76;0.8;1"/></text>
+<line x1="350" y1="136" x2="350" y2="174" stroke="#2e8b57" stroke-width="2" stroke-dasharray="4 3"/>
+<text x="380" y="240" text-anchor="middle" font-size="12" fill="#23272e">둘째 바퀴의 2번이 첫 바퀴의 2번과 같은 부분이어야 빈칸에 꼭 맞습니다</text>
+</svg>
+<figcaption>움직이는 그림: 아래 buffer가 0, 1, 3, 4, 5의 순서로 차고, 둘째 바퀴에서 2번이 채워지면 완성됩니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>조각을 모으다가 옆 cell로 옮겨 가면, 모아 둔 조각을 살려 쓸 방법이 있을까요? 왜 규격은 버리라고 했을까요?</li>
+  <li>CMAS 경보 두 개의 조각을 섞어 보내면(interleaving) 짧은 경보가 긴 경보 뒤에서 기다리지 않아도 됩니다. 그런데도 금지한 까닭은 무엇일까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: SIB11, SIB12만 자른다는 것과 표의 다섯 규칙은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=224">p.214</a>~<a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=225">215</a>와 TS 36.331 §5.2.1.4~5(<a href="../../specs/4G/ts_136331v102200p.pdf#page=27">PDF p.27</a>)에, BCCH가 TM RLC로 간다는 것은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=217">p.207</a>에 있습니다. "되풀이 방송을 재전송처럼 쓴다"는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">📢 일상 비유 — "한 원고를 끝까지 읽고 다음 원고로"</span>
+<p>긴 원고는 이장님이 <b>문단으로 나눠</b> 읽습니다. 문단마다 "셋째 문단입니다", "마지막 문단입니다"라고 말해 줍니다(warningMessageSegmentNumber, warningMessageSegmentType). 주민이 둘째 문단을 놓쳤으면 다음 되풀이 때 둘째 문단만 다시 들으면 됩니다. 이장님이 읽을 때마다 문단을 다르게 끊으면 그럴 수 없습니다. 원고가 둘이면(CMAS) <b>첫 원고를 끝까지 읽고</b> 둘째 원고로 넘어갑니다. 두 원고의 문단을 번갈아 읽지 않습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 190" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="30" y="26" font-weight="700" font-size="12.5" fill="#2e8b57">허락된 순서 — 원고 A를 다 읽고 원고 B</text>
+<g stroke="#2f6fb3" fill="#eef4fb"><rect x="30" y="38" width="100" height="32" rx="4"/><rect x="134" y="38" width="100" height="32" rx="4"/><rect x="238" y="38" width="100" height="32" rx="4"/></g>
+<g stroke="#c27a12" fill="#fdf5e7"><rect x="362" y="38" width="100" height="32" rx="4"/><rect x="466" y="38" width="100" height="32" rx="4"/></g>
+<g font-size="12" text-anchor="middle"><text x="80" y="59" fill="#2f6fb3">A · 0</text><text x="184" y="59" fill="#2f6fb3">A · 1</text><text x="288" y="59" fill="#2f6fb3">A · 2 (last)</text><text x="412" y="59" fill="#c27a12">B · 0</text><text x="516" y="59" fill="#c27a12">B · 1 (last)</text></g>
+<text x="30" y="112" font-weight="700" font-size="12.5" fill="#c0392b">금지된 순서 — 문단을 번갈아</text>
+<g opacity="0.55"><g stroke="#2f6fb3" fill="#eef4fb"><rect x="30" y="124" width="100" height="32" rx="4"/><rect x="238" y="124" width="100" height="32" rx="4"/><rect x="466" y="124" width="100" height="32" rx="4"/></g>
+<g stroke="#c27a12" fill="#fdf5e7"><rect x="134" y="124" width="100" height="32" rx="4"/><rect x="362" y="124" width="100" height="32" rx="4"/></g>
+<g font-size="12" text-anchor="middle"><text x="80" y="145" fill="#2f6fb3">A · 0</text><text x="184" y="145" fill="#c27a12">B · 0</text><text x="288" y="145" fill="#2f6fb3">A · 1</text><text x="412" y="145" fill="#c27a12">B · 1 (last)</text><text x="516" y="145" fill="#2f6fb3">A · 2 (last)</text></g></g>
+<line x1="24" y1="140" x2="572" y2="140" stroke="#c0392b" stroke-width="2.5"/>
+<circle cx="30" cy="80" r="6" fill="#2e8b57"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="30;566"/></circle>
+<text x="596" y="59" font-size="11.5" fill="#5f6670">그 뒤 처음부터 되풀이</text>
+</svg>
+<figcaption>움직이는 그림: 초록 점이 읽는 자리입니다. A의 세 조각이 끝난 뒤에야 B가 시작됩니다. 조각 수는 예시입니다.</figcaption>
+</figure>
+<p><b>비유가 깨지는 곳</b>: 주민은 문단 사이를 눈치로 이을 수 있지만, 단말은 조각 하나가 빠지면 경보문 전체를 위 계층에 넘기지 못합니다. 반쪽짜리 경보는 화면에 뜨지 않습니다.</p>
+</div>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.331 §5.2.1.4~5, §5.2.2.4, §5.2.2.18~19, §6.3.1 · TS 36.300 §19.2.2.13</span>
+<pre class="asn">SystemInformationBlockType12-r9 ::=  <span class="k">SEQUENCE</span> {
+    messageIdentifier-r9             <span class="k">BIT STRING</span> (SIZE (16)),
+    serialNumber-r9                  <span class="k">BIT STRING</span> (SIZE (16)),
+    <span class="h">warningMessageSegmentType-r9</span>     <span class="k">ENUMERATED</span> {notLastSegment, lastSegment},
+    <span class="h">warningMessageSegmentNumber-r9</span>   <span class="k">INTEGER</span> (0..63),              <span class="c">-- 조각은 64개까지</span>
+    warningMessageSegment-r9         <span class="k">OCTET STRING</span>,
+    dataCodingScheme-r9              <span class="k">OCTET STRING</span> (SIZE (1))    <span class="k">OPTIONAL</span>,  <span class="c">-- Cond Segment1: 첫 조각에만</span>
+    lateNonCriticalExtension         <span class="k">OCTET STRING</span>               <span class="k">OPTIONAL</span>,
+    ...
+}</pre>
+<p>출처: TS 36.331 v10.22.0 §6.3.1 · <a href="../../specs/4G/ts_136331v102200p.pdf#page=165">PDF p.165</a>. SIB11도 필드가 같습니다(이름에 -r9만 없음, <a href="../../specs/4G/ts_136331v102200p.pdf#page=164">PDF p.164</a>).</p>
+<blockquote class="spec-quote">The segmentation is fixed for transmission of a given secondary notification within a cell (i.e. the same segment size for a given segment with the same messageIdentifier, serialNumber and warningMessageSegmentNumber).
+<span class="cite">— TS 36.331 v10.22.0 §5.2.1.4 · <a href="../../specs/4G/ts_136331v102200p.pdf#page=27">PDF p.27</a></span></blockquote>
+<blockquote class="spec-quote">E-UTRAN does not interleave transmissions of CMAS notifications, i.e. all segments of a given CMAS notification transmission are transmitted prior to those of another CMAS notification.
+<span class="cite">— TS 36.331 v10.22.0 §5.2.1.5 · <a href="../../specs/4G/ts_136331v102200p.pdf#page=27">PDF p.27</a></span></blockquote>
+<p><span class="check ok">일치</span> 조각 크기의 고정과 섞지 않기, 둘 다 책의 설명 그대로입니다. "within a cell"이라는 말이 책의 "cell이 다르면 크기가 달라도 된다"의 뿌리입니다.</p>
+<blockquote class="spec-quote">2&gt; upon entering a cell during RRC_IDLE, following successful handover or upon connection re-establishment: 3&gt; discard any previously buffered warningMessageSegment;
+<span class="cite">— TS 36.331 v10.22.0 §5.2.2.4 · <a href="../../specs/4G/ts_136331v102200p.pdf#page=29">PDF p.29</a></span></blockquote>
+<p><span class="check diff">책보다 정확한 설명</span> 책은 "cell 사이에서 조각을 합칠 수 없다"고 합니다. spec은 한 걸음 더 나가 <b>cell이 바뀌면 모아 둔 조각을 버리라</b>고 합니다. ETWS capable 단말과 CMAS capable 단말 모두에게 같은 문장이 있습니다.</p>
+<table>
+  <tr><th></th><th>SIB10</th><th>SIB11 (§5.2.2.18)</th><th>SIB12 (§5.2.2.19)</th></tr>
+  <tr><td>자르기</td><td>없음</td><td>있음</td><td>있음</td></tr>
+  <tr><td>번호가 다른 조각이 오면</td><td>—</td><td>모아 둔 조각을 <b>버리고</b> 새 번호로 다시 모음</td><td>그 번호로 <b>하나 더</b> 모으기 시작</td></tr>
+  <tr><td>경보문을 다 맞춘 뒤</td><td>받는 대로 위로 넘김</td><td>위로 넘기고 SIB11 받기를 <b>멈춤</b></td><td>위로 넘기고 SIB12를 <b>계속</b> 받음</td></tr>
+  <tr><td>다 못 맞추면</td><td>—</td><td colspan="2"><b>3시간</b> 안에 못 맞춘 조각은 버리는 것이 좋음 (should)</td></tr>
+</table>
+<p>표의 출처: TS 36.331 v10.22.0 §5.2.2.17~19 · <a href="../../specs/4G/ts_136331v102200p.pdf#page=33">PDF p.33</a>~<a href="../../specs/4G/ts_136331v102200p.pdf#page=35">35</a>.</p>
+<p><span class="check ok">일치</span> ETWS는 갈아 끼우고 CMAS는 나란히 모은다는 책의 설명이 표의 둘째 줄로 확인됩니다. SIB12를 계속 받는 것은 다른 경보가 이어서 올 수 있기 때문입니다.</p>
+<blockquote class="spec-quote">NOTE: The number of warning messages that a UE can re-assemble simultaneously is a function of UE implementation.
+<span class="cite">— TS 36.331 v10.22.0 §5.2.2.19 · <a href="../../specs/4G/ts_136331v102200p.pdf#page=35">PDF p.35</a></span></blockquote>
+<p><span class="check diff">책과 spec이 다름</span> 책은 CMAS capable 단말이 여러 경보를 나란히 맞출 수 <b>있어야 한다</b>고 씁니다. spec은 <b>동시에 몇 개를 맞출 수 있는지는 단말 구현에 달렸다</b>고 합니다. 최소 개수는 정해져 있지 않습니다. 단말이 감당하는 수보다 많은 경보가 함께 방송되면 무슨 일이 생기는지는 이 절에 없습니다.</p>
+<blockquote class="spec-quote">ETWS is an example of PWS warning system using this procedure where one message at a time can be delivered over the radio. CMAS is another example of PWS warning system using this procedure which allows the broadcast of multiple concurrent warning messages over the radio.
+<span class="cite">— TS 36.300 v10.12.0 §19.2.2.13 · <a href="../../specs/4G/ts_136300v101200p.pdf#page=155">PDF p.155</a></span></blockquote>
+<p><span class="check ok">일치</span> "ETWS는 한 번에 하나, CMAS는 여럿"입니다.</p>
+<p><b>숫자로 해 보기</b>: 순번이 0..63이니 조각은 <b>64개</b>까지입니다. 9600 byte를 64조각에 담으려면 조각 하나가 150 byte는 되어야 합니다. SIB 하나의 한도는 217 byte(DCI 1C)이니 들어갑니다. 10.2절의 CB Data 틀(15 page, 1246 byte)로 셈하면, 조각에 200 byte쯤 싣는다고 할 때 <b>7조각</b>입니다(200 byte는 예시. SIB의 다른 필드가 차지하는 자리는 뺐습니다). 한 page짜리 짧은 경보(1 + 82 + 1 = 84 byte)는 자르지 않고 SIB12 하나에 들어갑니다.</p>
+<p><span class="check new">그 뒤 바뀜</span> v19.4.0의 SIB12에는 <b>warningAreaCoordinatesSegment</b>가 더해졌습니다. 경보가 해당하는 땅의 좌표이고, 경보문과 함께 잘라 보냅니다. 단말은 자기 위치가 그 안일 때만 화면에 띄웁니다(TS 23.041 v19.4.0 §9.1.3.4.2, <a href="../../specs/all_generations/ts_123041v190400p.pdf#page=30">PDF p.30</a>). cell보다 좁은 구역만 골라 울리는 <b>geo-fencing</b>입니다.</p>
+</div>
+
+<!-- ============================ ＋ ============================ -->
+<h2 id="gen"><span class="num">＋</span>세대별 spec 비교 — 사이렌에 싣던 한마디가 SIB로 옮겨 가기까지</h2>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — GSM, UMTS, LTE, NR의 재난 경보</span>
+<p>TS 23.041 v19.4.0은 네 세대의 절차를 한 문서에 나란히 적습니다. 같은 경보가 세대마다 어디에 실리는지 견줘 봅니다. 표의 칸마다 실제로 연 쪽을 달았습니다.</p>
+<table>
+  <tr><th>무엇</th><th>GSM</th><th>UMTS</th><th>LTE (이 장)</th><th>NR</th></tr>
+  <tr><td>CBC가 붙는 곳</td><td>BSC</td><td>RNC</td><td><b>MME</b> (SBc)</td><td><b>AMF</b>. CBC는 CBCF가 되고, 옛 CBC는 PWS-IWF를 거침 · <a href="../../specs/all_generations/ts_123041v190400p.pdf#page=14">PDF p.14</a></td></tr>
+  <tr><td>ETWS Primary가 실리는 곳</td><td><b>paging message 안</b>에 Primary 자체를 실음 · <a href="../../specs/all_generations/ts_123041v190400p.pdf#page=25">PDF p.25</a></td><td>paging의 <b>"ETWS indication"</b>에 warning type을 실음 · <a href="../../specs/all_generations/ts_123041v190400p.pdf#page=27">PDF p.27</a></td><td>Paging에는 <b>1 bit</b>, 내용은 <b>SIB10</b></td><td>PDCCH의 <b>Short Message 1 bit</b>, 내용은 <b>SIB6</b> · <a href="../../specs/5G/ts_138331v190400p.pdf#page=54">PDF p.54</a></td></tr>
+  <tr><td>Secondary와 CMAS</td><td>Cell Broadcast channel의 CBS message</td><td>CBS message (logical channel <b>CTCH</b>) · <a href="../../specs/all_generations/ts_123041v190400p.pdf#page=89">PDF p.89</a></td><td><b>SIB11</b>, <b>SIB12</b></td><td><b>SIB7</b>, <b>SIB8</b> · <a href="../../specs/5G/ts_138331v190400p.pdf#page=690">PDF p.690</a>~691</td></tr>
+  <tr><td>ETWS와 CMAS의 알림</td><td colspan="2">—</td><td>etws-Indication, cmas-Indication <b>따로</b></td><td>etwsAndCmasIndication <b>하나</b> · <a href="../../specs/5G/ts_138331v190400p.pdf#page=1666">PDF p.1666</a></td></tr>
+  <tr><td>경보문의 최대 크기</td><td>15 page (page는 82 octet)</td><td>1230 octet</td><td colspan="2"><b>9600 octet</b> · <a href="../../specs/all_generations/ts_123041v190400p.pdf#page=19">PDF p.19</a></td></tr>
+  <tr><td>연결 중인 단말</td><td colspan="2">다른 메시지로 보낼 <b>수도 있음</b> (may) · <a href="../../specs/all_generations/ts_123041v190400p.pdf#page=26">PDF p.26</a>~27</td><td>defaultPagingCycle마다 한 번은 Paging을 읽음</td><td>active BWP에 common search space가 있으면 defaultPagingCycle마다 한 번 · <a href="../../specs/5G/ts_138331v190400p.pdf#page=54">PDF p.54</a></td></tr>
+  <tr><td>조각 순번</td><td colspan="2">—</td><td colspan="2">INTEGER (0..63), 같음</td></tr>
+</table>
+<blockquote class="spec-quote">shall include the ETWS emergency message within the paging message and start sending the paging messages in all paging groups for the time duration requested by the CBC in the "warning period" parameter.
+<span class="cite">— TS 23.041 v19.4.0 §9.1.3.2 Warning Message Delivery Procedure in GSM (4단계) · <a href="../../specs/all_generations/ts_123041v190400p.pdf#page=25">PDF p.25</a></span></blockquote>
+<p>GSM은 <b>사이렌에 한마디를 실었습니다</b>. Primary가 paging message 안에 들어가고, 모든 paging group에 되풀이됩니다. LTE는 이것을 둘로 갈랐습니다. Paging에는 "있음"만 남기고 한마디는 SIB10으로 옮겼습니다. <a href="#s10-4-2">10.4.2절</a>의 🤔에서 물은 것이 이 차이입니다. TR 33.969가 서명의 자리를 따질 때 GSM이 가장 빠듯했던 것도, Primary가 paging에 실려 있어서였습니다(<a href="#s10-2-b">10.2절 ②</a>).</p>
+<blockquote class="spec-quote">Short Messages can be transmitted on PDCCH using P-RNTI with or without associated Paging message using Short Message field in DCI format 1_0
+<span class="cite">— TS 38.331 v19.4.0 §6.5 Short Message · <a href="../../specs/5G/ts_138331v190400p.pdf#page=1666">PDF p.1666</a></span></blockquote>
+<p>NR은 한 걸음 더 갔습니다. 알림이 RRC의 Paging 메시지가 아니라 <b>PDCCH의 DCI</b>에 들어 있습니다. Paging 메시지(PDSCH)를 풀지 않아도 경보가 있는 줄 압니다. Short Message의 칸은 "SI가 바뀜"과 "ETWS 또는 CMAS가 있음"의 순서로 놓여 있습니다. ETWS와 CMAS의 알림은 하나로 합쳐졌고, 단말은 SIB1을 다시 읽은 뒤 자기가 받을 수 있는 SIB(6, 7, 8)만 받습니다. 그 뒤의 흐름은 LTE와 같습니다.</p>
+<blockquote class="spec-quote">KPAS and EU-Alert are public warning systems developed for the delivery of multiple, concurrent warning notifications (see TS 22.268 [15]). KPAS and EU-Alert uses the same AS mechanisms as CMAS.
+<span class="cite">— TS 38.300 v19.4.0 §16.4 Public Warning System · <a href="../../specs/5G/ts_138300v190400p.pdf#page=179">PDF p.179</a></span></blockquote>
+<p>"요구는 넷, 틀은 하나"는 5G에서도 그대로입니다. NR의 경보문 최대 크기는 E-UTRAN과 같다고 TS 23.041 §9.1.3.5.1에 적혀 있습니다(<a href="../../specs/all_generations/ts_123041v190400p.pdf#page=33">PDF p.33</a>).</p>
+<p><b>LTE 안에서 Release 10 뒤에 바뀐 것</b> (모두 v19 문서에서 확인)</p>
+<table>
+  <tr><th>바뀐 것</th><th>어디에</th></tr>
+  <tr><td><b>EU-Alert</b>가 CMAS와 같은 길을 쓴다고 명시</td><td>TS 36.300 §23.3.4 · <a href="../../specs/4G/ts_136300v190200p.pdf#page=354">PDF p.354</a></td></tr>
+  <tr><td>NB-IoT용 SIB10-NB, SIB11-NB, SIB12-NB</td><td>TS 36.300 §23.3.1~2 · <a href="../../specs/4G/ts_136300v190200p.pdf#page=354">PDF p.354</a></td></tr>
+  <tr><td>경보 구역의 좌표(Warning Area Coordinates)와 geo-fencing</td><td>TS 23.041 §9.1.3.4.2 · <a href="../../specs/all_generations/ts_123041v190400p.pdf#page=30">PDF p.30</a></td></tr>
+  <tr><td>중복 검사 기간 1시간(일본) / 24시간</td><td>TS 23.041 §8.2 · <a href="../../specs/all_generations/ts_123041v190400p.pdf#page=20">PDF p.20</a></td></tr>
+  <tr><td>Primary와 Secondary가 <b>거꾸로</b> 오면 Primary를 버림</td><td>TS 23.041 §9.1.3.4.4 · <a href="../../specs/all_generations/ts_123041v190400p.pdf#page=33">PDF p.33</a></td></tr>
+  <tr><td>PWS Restart Indication, PWS Failure Indication</td><td>TS 36.300 §19.2.2.22~23 · <a href="../../specs/4G/ts_136300v190200p.pdf#page=275">PDF p.275</a></td></tr>
+  <tr><td>글을 못 띄우는 단말과 화면 없는 단말을 위한 <b>ePWS</b></td><td>TS 23.041 §8.3 · <a href="../../specs/all_generations/ts_123041v190400p.pdf#page=20">PDF p.20</a>~21</td></tr>
+</table>
+<p>3G의 무선 규격(TS 25.331)과 2G의 무선 규격(TS 44.018)에서 ETWS가 메시지 단위로 어떻게 생겼는지는 이 장에서 다루지 않았습니다. 표의 GSM, UMTS 칸은 TS 23.041의 절차 설명만 보고 적었습니다.</p>
+</div>
+
+<!-- ============================ ✔ ============================ -->
+<h2 id="summary"><span class="num">✔</span>핵심 정리 · 셀프 퀴즈</h2>
+
+<div class="key">
+  <b class="t">10장을 한 문단으로</b>
+  PWS는 재난 경보를 <b>방송</b>으로 알리는 틀입니다. 일본의 <b>ETWS</b>(Primary는 4초 안에, 한 번에 하나)와 미국의 <b>CMAS</b>(여러 개를 함께)가 두 갈래이고, KPAS와 EU-ALERT는 CMAS의 길을 씁니다. 경보는 <b>CBE → CBC → (SBc) → MME → (S1) → eNB</b>로 내려가고, <b>Write-Replace Warning</b>으로 시작하고 <b>Stop Warning, Kill</b>로 멈춥니다. 경보 하나는 <b>message identifier + serial number</b>로 가리키고, eNB와 단말이 이 둘로 중복을 가립니다. 무선에서는 <b>Paging의 etws-Indication, cmas-Indication</b>이 먼저 알리고, 단말은 SIB1을 다시 읽은 뒤 <b>SIB10</b>(Primary), <b>SIB11</b>(Secondary), <b>SIB12</b>(CMAS)를 받습니다. 이 세 SIB는 <b>modification period와 value tag의 규칙 밖</b>에 있습니다. 긴 경보는 RRC가 최대 64조각으로 자르고, 한 cell 안에서는 조각 크기가 고정이라 놓친 조각을 다음 되풀이에서 채웁니다. AS 보안이 걸리지 않으므로 <b>가짜 경보를 가려낼 방법은 규격에 없습니다</b>.
+</div>
+
+<details class="quiz"><summary>Q1. SIB10, SIB11, SIB12는 각각 무엇을 싣나? 이 가운데 자르지 않는 것은?</summary>
+SIB10은 ETWS Primary, SIB11은 ETWS Secondary, SIB12는 CMAS(KPAS, EU-ALERT 포함)입니다. <b>SIB10</b>은 자르지 않습니다. Primary는 번호 둘과 warning type 2 byte뿐이라 작습니다(10.4.1절, 10.4.3절).</details>
+<details class="quiz"><summary>Q2. Fig 10.3에서 MME가 CBC에 보내는 Write-Replace Warning Response는 "방송이 끝났다"는 뜻인가?</summary>
+<b>아닙니다.</b> MME는 eNB의 답을 기다리지 않고 받자마자 답합니다(TS 29.168 §4.3.3.2). 뜻은 "받았고 퍼뜨리기 시작했다"입니다. 실제로 방송된 곳은 eNB의 Response에 든 Broadcast Completed Area List로 압니다(10.3절).</details>
+<details class="quiz"><summary>Q3. modification period가 40.96초인 cell에서 ETWS Primary는 어떻게 4초 안에 방송되나?</summary>
+SIB10, SIB11, SIB12에는 modification period를 <b>적용하지 않기</b> 때문입니다. eNB는 구간 안의 아무 때나 이 셋을 바꾸고, 단말은 Paging의 etws-Indication을 보면 경계를 기다리지 않고 SIB1부터 읽습니다(10.4.1절, 10.4.2절).</details>
+<details class="quiz"><summary>Q4. 책 Fig 10.5에는 없지만 spec의 절차에는 있는, Paging과 SIB10 사이의 단계는?</summary>
+<b>SIB1을 다시 읽는 것</b>입니다. schedulingInfoList에 SIB10이나 SIB11이 있는지 보고, 있는 것만 받습니다(TS 36.331 §5.3.2.3, 10.4.2절).</details>
+<details class="quiz"><summary>Q5. 단말이 SIB11의 조각 0, 1, 3을 모은 뒤 옆 cell로 재선택했다. 새 cell에서 조각 2만 받으면 되나?</summary>
+<b>안 됩니다.</b> cell에 들어가면 모아 둔 조각을 버립니다(TS 36.331 §5.2.2.4). 조각 크기의 고정은 한 cell 안에서만 지켜지므로, 다른 cell의 2번 조각은 같은 부분이 아닐 수 있습니다. 새 cell에서 처음부터 다시 모읍니다(10.4.3절).</details>
+<details class="quiz"><summary>Q6. Number of Broadcasts Requested = 0으로 Write-Replace Warning Request가 왔다. eNB는 어떻게 하나?</summary>
+Concurrent Warning Message Indicator가 <b>있으면</b> 멈추라고 할 때까지 끝없이 방송합니다. <b>없으면</b> 받은 secondary notification을 방송하지 않습니다(TS 36.413 §8.12.1.2~3, 10.3.2절).</details>
+<details class="quiz"><summary>Q7. SIB10의 dummy라는 50 byte 칸은 무엇의 흔적인가? 왜 지우지 않았나?</summary>
+<b>Warning Security Information</b>(시각 7 byte + 서명 43 byte)의 자리입니다. 보안 수준이 낮아 무효가 됐습니다. 칸을 지우면 메시지 모양이 달라져 옛 단말과 맞지 않으므로 이름만 바꿔 남겼습니다(지우지 않은 까닭은 노트의 해석, 10.2절 ②).</details>
+
+<!-- ==== patent ideas (add-patent-ideas.mjs) ==== -->
+<h2 id="patent"><span class="num">💡</span>특허로 파고들 만한 도메인</h2>
+<p>이 장에서 배운 것이 지금 어디서 다시 설계되고 있는지, 4곳을 골랐습니다. 2026년 12월 19일에 3GPP 회의 문서와 논문을 읽고 정리했습니다. 제목을 누르면 펼쳐집니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 256" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="68" y="28" text-anchor="middle" font-size="12" fill="#5f6670">배운 절</text>
+  <text x="470" y="28" text-anchor="middle" font-size="12" fill="#5f6670">지금 열려 있는 문제</text>
+  <rect x="20" y="46" width="96" height="32" rx="8" fill="#ffffff" stroke="#2f6fb3"/><text x="68" y="67" text-anchor="middle" font-weight="700" fill="#2f6fb3">10.4.1절</text>
+  <line x1="116" y1="62" x2="196" y2="62" stroke="#2f6fb3" stroke-width="2" stroke-dasharray="4 4"/>
+  <circle cx="116" cy="62" r="5" fill="#2f6fb3"><animate attributeName="cx" dur="3s" begin="0.0s" repeatCount="indefinite" values="116;196;196" keyTimes="0;0.6;1"/></circle>
+  <rect x="200" y="46" width="540" height="32" rx="8" fill="#f7f7f4" stroke="#2f6fb3"/><text x="214" y="67" fill="#23272e">① 6G의 system information에서 경보를 어떻게 알릴까</text>
+  <rect x="20" y="92" width="96" height="32" rx="8" fill="#ffffff" stroke="#2e8b57"/><text x="68" y="113" text-anchor="middle" font-weight="700" fill="#2e8b57">10.3절</text>
+  <line x1="116" y1="108" x2="196" y2="108" stroke="#2e8b57" stroke-width="2" stroke-dasharray="4 4"/>
+  <circle cx="116" cy="108" r="5" fill="#2e8b57"><animate attributeName="cx" dur="3s" begin="0.5s" repeatCount="indefinite" values="116;196;196" keyTimes="0;0.6;1"/></circle>
+  <rect x="200" y="92" width="540" height="32" rx="8" fill="#f7f7f4" stroke="#2e8b57"/><text x="214" y="113" fill="#23272e">② 위성 beam 하나가 여러 지역을 덮을 때의 경보 구역</text>
+  <rect x="20" y="138" width="96" height="32" rx="8" fill="#ffffff" stroke="#c27a12"/><text x="68" y="159" text-anchor="middle" font-weight="700" fill="#c27a12">10.2절 ②</text>
+  <line x1="116" y1="154" x2="196" y2="154" stroke="#c27a12" stroke-width="2" stroke-dasharray="4 4"/>
+  <circle cx="116" cy="154" r="5" fill="#c27a12"><animate attributeName="cx" dur="3s" begin="1.0s" repeatCount="indefinite" values="116;196;196" keyTimes="0;0.6;1"/></circle>
+  <rect x="200" y="138" width="540" height="32" rx="8" fill="#f7f7f4" stroke="#c27a12"/><text x="214" y="159" fill="#23272e">③ 가짜 기지국이 보내는 거짓 경보</text>
+  <rect x="20" y="184" width="96" height="32" rx="8" fill="#ffffff" stroke="#7a4bb5"/><text x="68" y="205" text-anchor="middle" font-weight="700" fill="#7a4bb5">10.2절</text>
+  <line x1="116" y1="200" x2="196" y2="200" stroke="#7a4bb5" stroke-width="2" stroke-dasharray="4 4"/>
+  <circle cx="116" cy="200" r="5" fill="#7a4bb5"><animate attributeName="cx" dur="3s" begin="1.5s" repeatCount="indefinite" values="116;196;196" keyTimes="0;0.6;1"/></circle>
+  <rect x="200" y="184" width="540" height="32" rx="8" fill="#f7f7f4" stroke="#7a4bb5"/><text x="214" y="205" fill="#23272e">④ 화면이 없는 단말과 relay 뒤의 단말에 경보 전하기</text>
+</svg>
+<figcaption>10장에서 배운 것이 어느 문제로 이어지는지</figcaption>
+</figure>
+<div class="block idea warn" id="patent-rule"><span class="tag">💡 시작하기 전에 — 내 아이디어는 여기에 적지 않습니다</span>
+<p><b>출원하기 전에 공개하면 특허를 못 받을 수 있습니다.</b> 이 페이지는 인터넷에 공개되어 있습니다. 그래서 여기에는 이미 공개된 사실과 질문만 있고, 해결책은 일부러 쓰지 않았습니다. 떠오른 답은 공개되지 않는 곳에 날짜와 함께 적어 두세요. 공개한 뒤에도 일정 기간 봐주는 제도가 있는 나라가 있지만(한국은 12개월), 예외가 매우 좁은 곳도 있어 기대지 않는 편이 안전합니다.</p>
+<p><b>회사에 다닌다면 직무발명인지 먼저 확인하세요.</b> 하는 일과 관련된 발명은 회사에 먼저 알려야 할 수 있습니다. 자세한 것은 회사의 특허 담당자나 변리사에게 물어보는 것이 맞습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 190" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <line x1="40" y1="92" x2="730" y2="92" stroke="#9aa1ab" stroke-width="2"/>
+  <rect x="40" y="76" width="300" height="32" rx="8" fill="#fdf3e3" stroke="#c27a12"/>
+  <text x="190" y="97" text-anchor="middle" font-weight="700" fill="#9a5b06">RAN2의 6G 연구 (Rel-20)</text>
+  <rect x="350" y="76" width="290" height="32" rx="8" fill="#eef4fb" stroke="#2f6fb3"/>
+  <text x="495" y="97" text-anchor="middle" font-weight="700" fill="#2f6fb3">6G 규격 작성 (Rel-21)</text>
+  <text x="40" y="130" font-size="12" fill="#5f6670">2025 4분기</text>
+  <text x="340" y="130" text-anchor="middle" font-size="12" fill="#5f6670">2027-06 연구 끝</text>
+  <text x="640" y="130" text-anchor="middle" font-size="12" fill="#5f6670">2028-12 Stage-3 동결</text>
+  <line x1="246" y1="46" x2="246" y2="112" stroke="#c0392b" stroke-width="2" stroke-dasharray="5 4"/>
+  <text x="246" y="38" text-anchor="middle" font-weight="700" fill="#c0392b">지금 (2026-12)</text>
+  <circle cx="40" cy="66" r="5" fill="#c0392b"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="40;246;246" keyTimes="0;0.6;1"/></circle>
+  <text x="380" y="168" text-anchor="middle" font-size="12.5" fill="#23272e">질문은 정해졌는데 답은 안 정해진 때입니다. FFS(For Further Study)라고 적힌 곳이 그 자리입니다</text>
+</svg>
+<figcaption>막대의 시작과 끝은 3GPP Highlights 13호(2026-12)의 일정입니다.</figcaption>
+</figure>
+<p><b>한 도메인을 파는 다섯 걸음</b></p>
+<ol class="dig">
+  <li><b>지금 방식을 그립니다.</b> 신호가 오가는 순서를 그림 한 장으로 그립니다.</li>
+  <li><b>막히는 순간을 한 문장으로 적습니다.</b> "언제, 누가, 무엇을 몰라서, 얼마나 손해인가"가 들어가야 합니다.</li>
+  <li><b>회의 문서의 FFS를 봅니다.</b> 이미 합의된 것과 제출된 제안은 선행기술입니다. 남은 빈칸만 봅니다.</li>
+  <li><b>선행 특허를 찾습니다.</b> <a href="https://patents.google.com/" target="_blank" rel="noopener">Google Patents</a>와 <a href="https://www.kipris.or.kr/" target="_blank" rel="noopener">KIPRIS</a>에서 검색어와 분류 번호를 함께 씁니다. 가장 가까운 세 건과의 차이를 표로 만듭니다.</li>
+  <li><b>차이를 숫자로 보입니다.</b> 작은 계산이나 simulation으로 좋아지는 조건과 나빠지는 조건을 모두 적습니다.</li>
+</ol>
+<p class="basis"><b>근거</b>: 일정은 <a href="https://www.3gpp.org/ftp/Information/Highlights/3GPP_Highlights_Issue_13_WEB_Single.pdf" target="_blank" rel="noopener">3GPP Highlights 13호 (2026-12)</a>. 회의 문서는 대부분 초안이라 다음 회의에서 바뀔 수 있습니다. 어느 도메인을 고를지, "먼저 추천" 표시, "알아볼 수 있나"의 높고 낮음은 <b>이 노트의 판단</b>입니다. 선행 특허가 있는지는 조사하지 않았습니다. 분류 번호도 검색의 출발점일 뿐입니다.</p>
+</div>
+
+<div class="block idea" id="idea-1"><span class="tag">💡 ① 6G의 system information에서 경보를 어떻게 알릴까 <span class="pick">먼저 추천</span></span>
+<div class="swap three">
+  <div class="spare"><b>지금까지의 방식</b>Paging의 한 bit로 깨우고, 단말은 SIB1을 다시 읽어 경보 SIB의 자리를 찾습니다</div>
+  <div class="lack"><b>막히는 곳</b>SIB가 늘수록 바뀌지 않은 것까지 다시 읽게 되고, 늘 방송하지 않는 SIB도 생겼습니다</div>
+  <div class="tech"><b>열린 질문</b>경보의 "지금 바로"를 지키면서 방송과 다시 읽기를 얼마나 줄일 수 있을까?</div>
+</div>
+<p><b>지금 무엇을 하고 있나.</b> RAN2의 6G 연구 보고서(TR 38.760-2) 초안은 system information의 설계가 <b>공공 경보의 요구를 지켜야 한다</b>고 적고, 긴급 호와 PWS 같은 규제 요구는 <b>첫날부터</b> 맞춘다고 가정합니다. Paging의 쓰임에는 idle과 inactive 단말에 SI 변경과 ETWS/CMAS를 알리는 일이 들어 있고, <b>connected 단말에도 같은 길을 쓸지는 FFS</b>입니다. System information 글 초안은 SI message 묶음마다 바뀐 것을 알리는 방식을 다루는데, 바뀔 SI를 받으려면 <b>SIB1을 꼭 다시 읽어야 하는지</b>, 변경 알림을 <b>어느 신호에 실을지</b>가 FFS입니다. PWS 절에는 "PWS 설계를 고칠지 FFS", "PWS SIB의 내용 FFS"라는 editor's note만 있습니다.</p>
+<p><b>더 파고들 질문</b></p>
+<ul class="think"><li>경보 SIB를 요청이 있을 때만 보내는 SI로 두면, 깨어난 단말 수만 대의 요청은 어떻게 될까?</li><li>SIB1을 다시 읽지 않고 경보 SIB의 자리를 알려면 단말이 무엇을 미리 알고 있어야 할까?</li><li>Connected 단말에 경보를 알리는 길을 idle과 다르게 하면 무엇을 얻고 무엇을 잃을까?</li></ul>
+<p><b>깊이 파는 순서</b></p>
+<ol class="dig">
+  <li>이 장의 <a href="#s10-4-1">10.4.1절</a>을 다시 읽습니다.</li>
+  <li>spec을 읽습니다: <a href="../../specs/4G/ts_136331v102200p.pdf#page=38">TS 36.331 §5.3.2.3 Paging을 받았을 때 (PDF p.38)</a>, <a href="../../specs/4G/ts_136331v102200p.pdf#page=28">TS 36.331 §5.2.2.4 SI를 얻는 규칙 (PDF p.28)</a>, <a href="../../specs/5G/ts_138331v190400p.pdf#page=53">TS 38.331 §5.2.2.2.2 SI 변경과 PWS 알림 (PDF p.53)</a>, <a href="../../specs/5G/ts_138300v190400p.pdf#page=78">TS 38.300 §7.3.3 SI Modification (PDF p.78)</a></li>
+  <li>손으로 해 봅니다: 10.4.2절의 순서 그림에서 Paging부터 화면 표시까지 단말이 읽는 것을 차례로 적고, 걸리는 시간이 어느 주기에 묶이는지 표시합니다. 같은 표를 NR의 Short Message로 한 번 더 그립니다.</li>
+  <li>선행 특허를 찾습니다. 검색어 <code>public warning system, system information, SI change notification, SIB1 reacquisition, on-demand SI, short message</code>, 분류 <code>H04W 4/90, H04W 48/10, H04W 68/00</code></li>
+</ol>
+<p><b>남이 썼을 때 알아볼 수 있나:</b> 높음. 방송되는 SIB와 paging의 bit는 공중에서 그대로 보입니다.</p>
+<p class="basis"><b>근거</b>: <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23135bis%5D/%5BPOST135bis%5D%5B025%5D%5B6G%20CP%5D%20TP%20on%20SI%20%28Apple%29" target="_blank" rel="noopener">RAN2 135bis 뒤 email 토의 025: 6G System Information TP 초안</a> · <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23135bis%5D/%5BPOST135bis%5D%5B029%5D%5B6G%5D%20TR%20update%20%28CMCC%29" target="_blank" rel="noopener">RAN2 135bis 뒤 email 토의 029: TR 38.760-2 초안</a></p>
+</div>
+
+<div class="block idea" id="idea-2"><span class="tag">💡 ② 위성 beam 하나가 여러 지역을 덮을 때의 경보 구역</span>
+<div class="swap three">
+  <div class="spare"><b>지금까지의 방식</b>경보 구역을 cell, TAI, Emergency Area의 목록으로 적고, 그 cell이 방송합니다</div>
+  <div class="lack"><b>막히는 곳</b>위성의 cell은 지상 cell보다 훨씬 넓어 경보가 관계없는 곳까지 갑니다</div>
+  <div class="tech"><b>열린 질문</b>방송 범위보다 좁은 구역에만 경보를 보이려면 누가 무엇을 알아야 할까?</div>
+</div>
+<p><b>지금 무엇을 하고 있나.</b> TS 23.041 v19는 CBC가 <b>Warning Area Coordinates</b>(좌표로 그린 구역)를 실어 보내고, 단말이 자기 위치와 견줘 보일지 정하는 길을 두었습니다. TS 36.300 v19는 NTN에서 일부 단말 종류에 <b>ETWS geofencing</b>을 받친다고 적습니다. RAN2의 6G 위성 논의는 RAN2#136에서 <b>beam마다 다른 SI</b>를 연구하기로 했고, 같은 합의문에 <b>beam 선택의 신뢰도(예: PWS)</b>가 들어 있습니다. 보고서 초안은 PWS SIB를 <b>관계있는 beam에서만</b> 방송하는 것을 후보로 들며, 위치 측정에 기대지 않는 단말에도 도움이 된다고 적었습니다. 지금은 의견을 모으는 단계입니다.</p>
+<p><b>더 파고들 질문</b></p>
+<ul class="think"><li>단말이 경보 구역 경계의 beam 둘 사이에 있으면 어느 쪽 방송을 따라야 할까?</li><li>단말이 자기 위치를 모르거나 틀리게 알면 좌표로 거르는 방식은 어떻게 될까?</li><li>Beam이 땅 위를 움직이는 위성에서는 "이 구역의 beam"이 몇 초마다 바뀔까?</li></ul>
+<p><b>깊이 파는 순서</b></p>
+<ol class="dig">
+  <li>이 장의 <a href="#s10-3">10.3절</a>을 다시 읽습니다.</li>
+  <li>spec을 읽습니다: <a href="../../specs/all_generations/ts_123041v190400p.pdf#page=30">TS 23.041 v19 §9.1.3.4.2 Warning Area Coordinates를 쓰는 절차 (PDF p.30)</a>, <a href="../../specs/all_generations/ts_123041v190400p.pdf#page=73">TS 23.041 v19 §9.3.63 Warning Area Coordinates (PDF p.73)</a>, <a href="../../specs/4G/ts_136300v190200p.pdf#page=354">TS 36.300 v19 §23.3.1 NTN의 ETWS geofencing (PDF p.354)</a>, <a href="../../specs/5G/ts_138300v190400p.pdf#page=234">TS 38.300 §16.14.1 NTN 개요 (PDF p.234)</a></li>
+  <li>손으로 해 봅니다: 10.3절의 Warning Area 그림 위에 지름이 훨씬 큰 원(위성 cell, 크기는 예시)을 겹쳐 그리고, 경보가 넘치는 곳을 색칠합니다. 그 안에 beam 셋을 그려 다시 색칠해 봅니다.</li>
+  <li>선행 특허를 찾습니다. 검색어 <code>non-terrestrial network, beam specific system information, public warning, geofencing, warning area coordinates</code>, 분류 <code>H04W 4/90, H04W 4/021, H04B 7/185, H04W 84/06</code></li>
+</ol>
+<p><b>남이 썼을 때 알아볼 수 있나:</b> 보통. 어느 beam에 어떤 SIB가 실리는지는 받아 보면 알지만, 단말이 안에서 거르는 일은 겉에서 보이지 않습니다.</p>
+<p class="basis"><b>근거</b>: <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23136%5D/%5BPOST136%5D%5B016%5D%5B6G%20NTN%5D%20Beam%20specific%20SI%20%28CATT%29" target="_blank" rel="noopener">RAN2 136 뒤 email 토의 016: 6G NTN beam별 SI 보고서 초안</a> · <a href="https://www.etsi.org/deliver/etsi_ts/123000_123099/123041/19.04.00_60/ts_123041v190400p.pdf" target="_blank" rel="noopener">TS 23.041 v19.4.0</a></p>
+</div>
+
+<div class="block idea" id="idea-3"><span class="tag">💡 ③ 가짜 기지국이 보내는 거짓 경보</span>
+<div class="swap three">
+  <div class="spare"><b>지금까지의 방식</b>Rel-8은 ETWS primary에 서명 칸을 두었으나 뒤에 쓰지 않게 되었고, 경보 SIB는 보호 없이 방송됩니다</div>
+  <div class="lack"><b>막히는 곳</b>서명을 요구하면 key를 못 받은 roaming 단말이 진짜 경보를 버릴 수 있습니다</div>
+  <div class="tech"><b>열린 질문</b>경보를 놓치지 않으면서 거짓 경보를 가려낼 길이 있을까?</div>
+</div>
+<p><b>지금 무엇을 하고 있나.</b> TR 33.969는 후보 일곱을 만들어 일부만 평가했고, 규제 기관의 의견이 없어 <b>규범으로 권고하는 것은 없다</b>고 끝맺습니다. 모든 후보가 다른 나라에서 roaming 중인 가입자가 경보를 <b>못 받을 수 있음</b>을 뜻한다고도 적습니다. 가짜 기지국이 PWS 보안을 쓰지 않는 다른 망인 척하는 <b>우회 공격</b>도 따로 다룹니다. SA3의 6G 보안 연구(TR 33.801-01) 초안은 부록에 <b>방송 system information의 위험 평가</b>를 두고 NR의 SIB6, 7, 8을 보호되지 않는 것으로 목록에 올렸지만, 공격 표면은 TBD, 평가는 FFS입니다. 같은 초안의 한 key issue는 <b>SIB와 MIB의 보호는 범위 밖</b>이라고 적습니다.</p>
+<p><b>더 파고들 질문</b></p>
+<ul class="think"><li>서명이 맞지 않는 경보를 버리는 것과 보여 주는 것 가운데 어느 쪽의 해가 더 클까?</li><li>망에 붙지 못한 단말(limited service)은 무엇을 근거로 방송을 믿을 수 있을까?</li><li>거짓 경보가 한 번 나간 뒤 그것을 거두는 방송은 누가, 어떻게 믿게 할까?</li></ul>
+<p><b>깊이 파는 순서</b></p>
+<ol class="dig">
+  <li>이 장의 <a href="#s10-2-b">10.2절 ②</a>을 다시 읽습니다.</li>
+  <li>spec을 읽습니다: <a href="../../specs/all_generations/tr_133969v190000p.pdf#page=15">TR 33.969 §6.1.2 우회 공격 (PDF p.15)</a>, <a href="../../specs/all_generations/tr_133969v190000p.pdf#page=102">TR 33.969 §10 결론 (PDF p.102)</a>, <a href="../../specs/4G/ts_136331v102200p.pdf#page=164">TS 36.331 §6.3.1 SIB10의 dummy field (PDF p.164)</a>, <a href="../../specs/4G/ts_122268v190300p.pdf#page=11">TS 22.268 v19 §4.8 Security (PDF p.11)</a></li>
+  <li>손으로 해 봅니다: 10.2절 ②의 그림에 가짜 기지국을 하나 더 그리고, 단말이 가진 정보만으로 둘을 가를 수 있는 칸이 있는지 표로 적습니다.</li>
+  <li>선행 특허를 찾습니다. 검색어 <code>public warning system security, false base station, false warning message, broadcast signature, system information protection</code>, 분류 <code>H04W 12/122, H04W 12/106, H04W 4/90</code></li>
+</ol>
+<p><b>남이 썼을 때 알아볼 수 있나:</b> 보통. 서명이나 검증용 field가 방송에 실리면 보이지만, 단말이 검증에 실패했을 때의 동작은 시험해야 드러납니다.</p>
+<p class="basis"><b>근거</b>: <a href="https://www.etsi.org/deliver/etsi_tr/133900_133999/133969/19.00.00_60/tr_133969v190000p.pdf" target="_blank" rel="noopener">TR 33.969 v19.0.0 (PWS 보안 연구)</a> · <a href="https://www.3gpp.org/ftp/Email_Discussions/SA3/SA3%23130/6G%20TR%2033.801-01/draft_S3-264483-r1%20TR%2033801-01-070-rm.pdf" target="_blank" rel="noopener">SA3 TR 33.801-01 초안</a></p>
+</div>
+
+<div class="block idea" id="idea-4"><span class="tag">💡 ④ 화면이 없는 단말과 relay 뒤의 단말에 경보 전하기</span>
+<div class="swap three">
+  <div class="spare"><b>지금까지의 방식</b>경보는 글자로 된 원고이고, 단말은 Message Identifier와 Serial Number로 중복을 거릅니다</div>
+  <div class="lack"><b>막히는 곳</b>글을 보일 수 없는 IoT 단말, 그 나라 말을 모르는 사람, 기지국이 닿지 않는 단말이 있습니다</div>
+  <div class="tech"><b>열린 질문</b>글자 원고 하나를 서로 다른 단말이 각자 쓸모 있게 받으려면 무엇이 더 정해져야 할까?</div>
+</div>
+<p><b>지금 무엇을 하고 있나.</b> TS 22.268 v19의 ePWS는 화면이 없는 단말이 경보를 <b>무시하거나, 기계를 멈추는 것 같은 제 기능에 맞는 동작</b>을 할 수 있다고 요구합니다. TS 23.041 v19는 재난에 대응하는 <b>언어와 무관한 내용</b>(예: 그림 문자)을 두었는데, <b>어떤 글자를 쓸지는 editor's note로 FFS</b>입니다. 글을 못 보이는 단말은 Message Identifier를 단말에 저장된 내용에 대응시킵니다. Relay에 관해서는 relay 단말이 받은 경보를 <b>조건 없이 전달</b>하고, remote 단말은 <b>중복을 스스로 걸러야</b> 한다고 요구합니다. 두 절 모두 미국 WEA와 일본 ETWS에는 적용하지 않는다고 적혀 있습니다.</p>
+<p><b>더 파고들 질문</b></p>
+<ul class="think"><li>같은 경보를 기지국에서 직접, 그리고 relay 둘을 거쳐 받은 단말은 무엇으로 같은 것임을 알까?</li><li>기계를 멈추는 단말에 시험용 경보나 거짓 경보가 오면 어떤 일이 생길까?</li><li>Message Identifier만 보고 동작하는 단말은 새로 생긴 재난 종류를 어떻게 다뤄야 할까?</li></ul>
+<p><b>깊이 파는 순서</b></p>
+<ol class="dig">
+  <li>이 장의 <a href="#s10-2">10.2절</a>을 다시 읽습니다.</li>
+  <li>spec을 읽습니다: <a href="../../specs/4G/ts_122268v190300p.pdf#page=18">TS 22.268 v19 §9 ePWS (PDF p.18)</a>, <a href="../../specs/4G/ts_122268v190300p.pdf#page=20">TS 22.268 v19 §10 Relay of Warning Notification (PDF p.20)</a>, <a href="../../specs/all_generations/ts_123041v190400p.pdf#page=20">TS 23.041 v19 §8.3 ePWS functionality (PDF p.20)</a>, <a href="../../specs/all_generations/ts_123041v190400p.pdf#page=20">TS 23.041 v19 §8.2 중복 검출 (PDF p.20)</a></li>
+  <li>손으로 해 봅니다: 10.2절의 번호 두 개 그림에 받는 길을 셋(직접, relay 하나, relay 둘)으로 그리고, 각 길로 온 같은 원고가 중복 검사에서 어떻게 되는지 따라가 봅니다.</li>
+  <li>선행 특허를 찾습니다. 검색어 <code>ePWS, language-independent content, warning notification relay, UE-to-network relay, duplicate detection, IoT device</code>, 분류 <code>H04W 4/90, H04W 88/04, H04W 4/70</code></li>
+</ol>
+<p><b>남이 썼을 때 알아볼 수 있나:</b> 낮음. 경보를 받은 뒤 단말 안에서 하는 동작이라 겉에서 보기 어렵습니다. Relay가 다시 내보내는 신호는 보입니다.</p>
+<p class="basis"><b>근거</b>: <a href="https://www.etsi.org/deliver/etsi_ts/122200_122299/122268/19.03.00_60/ts_122268v190300p.pdf" target="_blank" rel="noopener">TS 22.268 v19.3.0</a> · <a href="https://www.etsi.org/deliver/etsi_ts/123000_123099/123041/19.04.00_60/ts_123041v190400p.pdf" target="_blank" rel="noopener">TS 23.041 v19.4.0</a></p>
+</div>
+<!-- ==== /patent ideas ==== -->
+
+<div class="pager">
+  <a href="ch09-henb.html">← Chapter 9 Home eNB</a>
+  <span class="src">다음: Chapter 11 MBMS (예정)</span>
+</div>
+</main>
+</div>
+</body>
+</html>
