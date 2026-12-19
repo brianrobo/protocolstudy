@@ -1,0 +1,33 @@
+// 무선 12장(CA)의 특허 도메인. 공개된 사실과 열린 질문만(STUDY_GUIDE §21). 2026-12-19 확인.
+import { spec as S } from './sources.mjs';
+export const P = {
+'ch12-ca': { pick: 0, date: '2026년 12월 19일', list: [
+ { t: 'PCell이 끊겨도 연결을 버리지 않기', s: ['s12-2', '12.2.1절'],
+   five: 'PCell에 RLF가 나면 RRC re-establishment를 하고, 그때 SCell은 모두 풀립니다', stuck: '멀쩡한 SCell이 옆에 있어도 연결 전체를 다시 세웁니다', q: 'PCell만 나빠졌을 때, 남은 cell로 무엇을 알리고 무엇을 이어 갈 수 있을까?',
+   now: 'RAN2는 6G 연구에서 지금 방식의 약점을 이렇게 적었습니다. PCell RLF마다 re-establishment가 일어나 끊김과 신호가 생기고, <b>SCell이 모두 떨어진다</b>는 것입니다. 합의된 방향은 "쓸 수 있는 cell이 하나라도 있으면 re-establishment를 하지 않는다"입니다. 다만 <b>"쓸 수 있다(can operate)"가 무엇인지는 FFS</b>입니다. 지금까지 적힌 조건은 DL을 받을 수 있고, UL로 보낼 기회가 있거나 얻을 수 있고, "충분히 좋다"는 것인데, 마지막 조건을 무엇으로 재는지(SCell에도 RLM을 둘지, 기존 측정으로 볼지)는 정해지지 않았습니다. 실패 알림은 PUSCH로 보낸다는 데까지 합의됐습니다.',
+   ask: ['SCell이 "충분히 좋다"는 것을 단말은 무엇으로, 얼마나 자주 확인해야 할까? 그 확인에 드는 전력은?', '실패를 알릴 SCell의 uplink가 꺼져 있거나 timing이 맞지 않으면 어떻게 될까?', '알린 뒤 망의 답이 오기 전까지 단말은 어느 cell을 기준으로 삼아야 할까?'],
+   read: [S('lst2', '§7.5 PCell과 SCell', 58), S('lrrc', '§5.3.11.1 radio link failure 감지', 63), S('lmac', '§5.13 SCell activation/deactivation', 34)],
+   lab: '12.2.1절의 PCell/SCell 표에서 "PCell에만 있는 것"을 한 줄씩 가리고, PCell이 끊긴 순간 그 일을 누가 대신할 수 있는지 적어 봅니다.',
+   src: ['c12_pcell'], seen: '높음', sw: 'RLF 뒤에 re-establishment가 나가는지, 다른 cell로 실패 알림이 나가는지는 공중 신호에서 보입니다', kw: 'carrier aggregation, PCell radio link failure, SCell, failure indication, RRC re-establishment avoidance, radio link monitoring', cpc: 'H04W 76/19, H04W 76/15, H04L 5/00' },
+ { t: 'handover 없이 PCell과 SCell의 역할 바꾸기', s: ['s12-2-6', '12.2.6–7절'],
+   five: 'PCell은 handover로만 바뀝니다. 그때 SCell은 모두 꺼진 상태로 시작합니다', stuck: '이미 붙어 있고 켜져 있는 SCell을 PCell로 삼는 데도 handover 전체를 거칩니다', q: 'PCell이라는 "역할"은 무엇들의 묶음이고, 그 묶음을 옮길 때 꼭 다시 해야 하는 일은 무엇일까?',
+   now: 'RAN2의 6G 연구는 "handover 없는 PCell/SCell role change를 고려한다"고 합의했습니다(handover로 바꾸는 길도 남겨 둠). 토의 보고서는 PCell에 묶인 기능을 나열합니다. NAS mobility 정보, system information, radio link monitoring, AS mobility의 기준, 단말이 시작하는 random access입니다. 역할을 바꿀 때 <b>security key를 바꿀지</b>, 새 PCell의 <b>NAS mobility 정보와 SI를 단말이 어떻게 얻을지</b>, <b>random access가 필요한지</b>가 질문으로 남아 있습니다. serving cell을 "cell 하나에 carrier 하나"로 볼지 "cell 하나에 carrier 여럿"으로 볼지도 RAN1과 RAN4를 기다리는 중입니다.',
+   ask: ['역할이 바뀌는 순간에 돌고 있던 HARQ, timer, 측정 설정은 어느 cell의 것으로 읽어야 할까?', '두 cell의 tracking area나 SI가 다르면 위 계층은 언제, 무엇을 알아야 할까?', '역할 바꾸기 명령을 단말이 놓치면 두 쪽이 서로 다른 PCell을 믿게 됩니다. 무엇으로 알아차릴까?'],
+   read: [S('lst2', '§7.5 PCell의 정의', 58), S('lrrc', '§5.3.5.4 handover 때 SCell의 처리', 49), S('st2', '§9.2.3 NR의 connected mobility', 97)],
+   lab: '12.2.6–7절의 순서 그림(handover로 PCell 바꾸기)에서 메시지마다 "역할만 바꾼다면 필요한가"를 표시해 봅니다.',
+   src: ['c12_ca'], seen: '높음', sw: '역할을 바꾸는 명령과 그 뒤 PUCCH, random access가 어느 cell에서 나가는지는 공중 신호에서 보입니다', kw: 'PCell SCell role change, primary cell switch without handover, carrier aggregation mobility, security key retention, NAS mobility information', cpc: 'H04W 36/00, H04W 36/08, H04L 5/00' },
+ { t: 'DL과 UL을 따로 켜고 끄기', s: ['s12-3', '12.3.1절'],
+   five: 'SCell의 DL과 UL은 MAC CE 한 bit로 함께 켜지고 함께 꺼집니다', stuck: 'DL data만 많은 때에도 UL 쪽의 SRS, timing, 전력 여유 보고가 함께 살아납니다', q: 'UL만 끈 SCell에서, UL이 켜져 있다고 가정하던 동작들은 어떻게 되어야 할까?',
+   now: 'Release 10이 둘을 묶은 까닭은 책에 있습니다. 꺼진 DL로는 pathloss를 잴 수 없어 UL 전력을 맞출 수 없기 때문입니다. RAN2의 6G 연구는 "cell의 UL과 DL을 <b>따로</b> 켜고 끄는 방법을 연구한다"고 합의했고, <b>어떤 경우에 이득이 있고 가능한지</b>부터 본다고 적었습니다. RAN1과 RAN4의 진행을 함께 본다는 단서가 붙어 있습니다. 구체적인 신호나 상태는 아직 적힌 것이 없습니다.',
+   ask: ['UL만 꺼진 동안 DL data의 HARQ feedback과 CSI는 어느 cell의 uplink로 가야 할까?', 'UL을 다시 켤 때 timing advance와 pathloss 기준이 아직 맞는지 누가, 무엇으로 판단할까?', 'deactivation timer는 방향마다 따로 돌아야 할까, 하나여야 할까? 어긋나면 누가 손해를 볼까?'],
+   read: [S('lmac', '§5.13 켜고 끌 때의 동작', 34), S('lst2', '§11.2 activation/deactivation', 95), S('mac', '§5.9 NR의 SCell activation/deactivation', 129)],
+   lab: '12.3.1절의 켜진/꺼진 SCell 표에 "DL만 켜짐", "UL만 켜짐" 두 칸을 더 그리고, 칸마다 답이 정해지지 않는 줄을 표시합니다.',
+   src: ['c12_ca'], seen: '보통', sw: '켜고 끄는 명령의 형식은 보이지만, 단말 안에서 회로를 실제로 껐는지는 겉에서 보기 어렵습니다', kw: 'independent uplink downlink activation, SCell deactivation, carrier aggregation power saving, uplink carrier switching, MAC control element', cpc: 'H04L 5/00, H04W 52/02, H04W 72/23' },
+ { t: 'band combination 능력 보고와 fallback', s: ['s12-1', '12.1.1절'],
+   five: '단말은 받치는 band combination을 하나하나 적어 보고합니다', stuck: '조합의 수가 늘수록 보고가 커지고, "적지 않은 작은 조합도 된다"는 약속(fallback)의 뜻이 능력마다 다릅니다', q: '큰 조합 하나에서 작은 조합의 능력을 틀림없이 읽어 내려면 무엇이 정해져 있어야 할까?',
+   now: 'RAN2의 6G UE capability 토의는 NR의 fallback band combination에서 겪은 문제를 정리했습니다. ① 어떤 능력은 작은 조합과 원래 조합에서 <b>적용되는 뜻이 달라</b>, 어느 쪽을 보고해야 하는지 모호합니다. ② 작은 조합을 따로 적어 보고하는 방법이 <b>현장에서 잘 받쳐지지 않습니다</b>. ③ 상호 운용 문제를 피하려고 결국 작은 조합까지 다 적게 되어 fallback의 이득이 줄어듭니다. 예로 든 것 가운데 하나가 TAG 수의 능력입니다. CC가 하나만 남은 조합이나 intra-band와 inter-band가 섞인 조합에서 그 값이 무엇을 뜻하는지가 분명하지 않습니다. 6G에서 어떻게 할지는 방향만 논의 중입니다.',
+   ask: ['능력 하나하나에 "작은 조합에서는 같다, 같거나 작다, 해당 없다" 가운데 무엇인지 적는다면 누가, 언제 검증할 수 있을까?', '망이 조합을 잘못 읽어 단말이 받치지 못하는 설정을 내리면, 단말은 그것을 어떻게 알리고 망은 어떻게 되돌릴까?', '보고의 크기와 모호함 사이에서, 처음 접속할 때와 그 뒤에 나눠 보고하는 길은 어떤 값을 치를까?'],
+   read: [S('lcap', '§4.3.5.2 supportedBandCombination', 15), S('lrrc', '§6.3.6 supportedBandCombination의 ASN.1', 241), S('st2', '§5.4.1 NR의 CA', 56)],
+   lab: '12.1.1절의 세 spectrum 시나리오마다 CC를 하나씩 빼 보고, 남은 조합에서 뜻이 달라지는 능력(TAG 수, 동시 송신 등)을 적어 봅니다.',
+   src: ['c12_fb'], seen: '보통', sw: '단말이 보고하는 capability 메시지는 보이지만, 망이 그것을 어떻게 풀이했는지는 설정을 내려 봐야 드러납니다', kw: 'UE capability signalling, band combination, fallback band combination, feature set, capability size reduction, timing advance group capability', cpc: 'H04W 8/22, H04W 8/24, H04L 5/00' },
+] } };

@@ -11,7 +11,7 @@ import { G } from './patent/ideas-9.mjs';
 // 10장부터는 장마다 ideas-NN.mjs(export const P)와 sources-NN.mjs(export const SRC)를 둡니다. 있으면 읽습니다.
 // node _work/add-patent-ideas.mjs ch10-pws 처럼 페이지 이름을 주면 그 페이지만 고칩니다.
 const X = {}, ONLY = process.argv[2];
-for (const n of [10, 11, 12, 13, 14, 15]) {
+for (const n of [10, 11, 12, 13, 14, 15, 16]) {
   const d = import.meta.dirname.replace(/\\/g, '/') + '/patent/';
   if (existsSync(d + `sources-${n}.mjs`)) Object.assign(SRC, (await import(`./patent/sources-${n}.mjs`)).SRC);
   if (existsSync(d + `ideas-${n}.mjs`)) Object.assign(X, (await import(`./patent/ideas-${n}.mjs`)).P);

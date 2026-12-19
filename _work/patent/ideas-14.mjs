@@ -1,0 +1,33 @@
+// 무선 14장(MDT)의 특허 도메인. 공개된 사실과 열린 질문만(STUDY_GUIDE §21). 2026-12-19 확인.
+import { spec as S } from './sources.mjs';
+export const P = {
+'ch14-mdt': { pick: 3, date: '2026년 12월 19일', list: [
+ { t: 'AI model을 가르칠 data를 MDT의 길로 모으기', s: ['s14-2-2', '14.2.2절'],
+   five: '단말이 잰 값을 시각과 함께 적어 두었다가 망이 부르면 냅니다', stuck: 'MDT는 coverage 지도를 위해 만든 틀이라 AI가 바라는 값과 양에 맞춰져 있지 않습니다', q: '지도를 그리려던 기록의 틀에 학습용 data를 어디까지 실을 수 있을까?',
+   now: 'Release 20은 <b>망 쪽 AI model의 학습 data</b>를 MDT의 틀로 모으려 합니다. RAN2 136 뒤의 TS 37.320 running CR은 CSI 압축용 수집을 <b>"management based immediate MDT with logging of UE radio measurements"</b> 위에 올렸습니다. open issue로 남은 것은 <b>단말이 적을 target CSI의 내용</b>, <b>SA5와 맞출 일</b>, AI mobility 쪽 글과 <b>한 문장으로 합칠지</b>입니다. AI mobility 쪽 CR은 RRM 예측용으로 cell과 beam의 측정값, 측정 사이의 <b>상대 시간 간격</b>을 적게 하고, re-establishment 때 적은 것을 버리며 다른 RAT로 handover하면 설정을 푼다고 적었습니다.',
+   ask: ['학습에 쓸 값은 "약한 곳의 세기"가 아니라 "예측이 틀린 순간"일 수 있습니다. 무엇이 일어났을 때 적어야 할까?', '연결 중에 적어 두었다가 나중에 내는 기록은 Logged MDT와 Immediate MDT 가운데 어느 쪽의 규칙을 따라야 할까?', 're-establishment 때 버린 기록이 바로 model이 가장 배워야 할 실패 순간이라면 무엇을 잃는 것일까?'],
+   read: [S('mdt', '§5.1.1.2 Measurement collection', 10), S('lrrc', '§5.6.8 Measurements logging', 100), S('rrc', '§5.5a Logged Measurements', 319)],
+   lab: '14.2.2절의 "수첩의 한 줄" 그림 옆에 학습용 기록의 한 줄을 그립니다. 칸마다 크기를 어림해 수첩 한 권에 몇 줄이 드는지 셉니다.',
+   src: ['c14_aiphy', 'c14_aimob'], seen: '보통', sw: '설정 메시지와 보고의 field는 공중에서 보이지만 그 data로 무엇을 학습했는지는 보이지 않습니다', kw: 'minimization of drive tests, network-side data collection, AI/ML, CSI compression, RRM prediction, logged measurement', cpc: 'H04W 24/10, H04W 24/02, G06N 20/00' },
+ { t: '수첩 한 권을 여러 조사가 나눠 쓸 때', s: ['s14-2', '14.2절'],
+   five: '단말은 기록용 memory를 최소 64 kB 두고, 설정 하나에 기록 한 묶음을 둡니다', stuck: '조사 종류가 늘어도 수첩은 한 권이라 누구의 기록이 얼마나 찼는지 가리기 어렵습니다', q: '한정된 기록 memory를 여러 쓰임이 함께 쓸 때 무엇을 알려야 할까?',
+   now: 'RAN2 136 뒤의 draft CR 토의에 적힌 합의는 이렇습니다. 망 쪽 data 수집용 <b>AS memory는 64 kB 그대로</b>이고 Release 19와 20의 AI use case들이 <b>함께 씁니다</b>. memory가 찼다는 문턱도 <b>공통</b>입니다. handover 때 use case별로 "지니고 있어라"를 알리는 표시는 두지 않습니다. <b>FFS</b>로 남은 것: use case별로 기록을 따로 관리할지, "더 남았다"는 1 bit 표시를 그대로 다시 쓸지, 단말이 한 번에 받칠 수 있는 use case 수(1 또는 2)를 넘기 전에 <b>망이 먼저 가져가야 하는지</b>입니다.',
+   ask: ['수첩이 찼다는 표시가 하나뿐이면 망은 어느 조사의 기록부터 가져가야 할까?', '한 조사가 수첩을 다 채우면 다른 조사는 시작도 못 합니다. 이것을 누가, 언제 알 수 있을까?', '14.2.1절에서 새 설정은 옛 기록을 지웠습니다. 조사가 여럿이면 "새 설정"은 무엇을 지워야 할까?'],
+   read: [S('lcap', '§4.3.13.1 loggedMeasurementsIdle', 20), S('mdt', '§5.1.1.1 Measurement configuration', 9), S('lrrc', '§5.6.5.3 UE Information', 98)],
+   lab: '14.2절의 "수첩이 차는 속도" 그림을 조사 둘로 다시 그립니다. 간격이 다른 두 조사가 한 권을 나눠 쓸 때 어느 쪽이 먼저 막히는지 계산합니다.',
+   src: ['c14_ailog'], seen: '보통', sw: '기록이 있다는 표시와 요청, 응답은 공중에서 보이지만 단말 안의 memory 나눔은 보이지 않습니다', kw: 'logged measurement, UE buffer, AS memory, per use case, availability indication, data retrieval', cpc: 'H04W 24/10, H04W 8/24' },
+ { t: '실패 보고서에 "그때의 timing"을 어떻게 적을까', s: ['s14-3', '14.3절'],
+   five: '연결이 끊기면 단말이 그 순간의 측정값과 위치를 적어 두었다가 나중에 냅니다', stuck: 'handover 방식이 새로 생길 때마다 실패 원인을 가를 정보도 새로 필요합니다', q: '실패의 원인을 가르려면 무엇을, 어떤 꼴로 남겨야 할까?',
+   now: 'Release 10의 MDT는 RLF report에 <b>위치</b>를 더했습니다(14.3절의 📜). Release 20의 SON/MDT는 같은 보고서를 <b>conditional LTM</b>(L1/L2로 하는 조건부 cell 전환)의 실패로 넓히고 있습니다. RAN2 136 뒤의 open issue 문서에 따르면, CU 안에서의 CLTM 실패 때 단말이 <b>망이 알려 준 TA 값</b>을 RLF report에 적기로 합의했습니다. 그 값을 <b>어떤 꼴과 범위로</b> 적을지는 열려 있습니다. running CR의 working assumption은 N<sub>TA</sub>이고, TA command의 index와 subcarrier spacing을 따로 적는 방법이 대안으로 적혀 있습니다. successful handover report에 RACH를 썼는지의 표시를 둘지도 open issue입니다.',
+   ask: ['망이 준 값을 단말이 다시 망에 보고합니다. 망이 이미 아는 것과 모르는 것은 무엇일까?', '실패한 순간과 보고하는 순간 사이에 단말이 다른 cell, 다른 CU로 갔다면 받은 쪽은 그 값을 어떻게 읽을까?', '성공한 handover의 보고와 실패 보고를 함께 볼 때에만 보이는 것은 무엇일까?'],
+   read: [S('mdt', '§5.2.1.2 Enhancement to Radio Link Failure report', 14), S('lrrc', '§5.6.5 UE Information', 98), S('rrc', '§5.7.10 UE Information', 391)],
+   lab: '14.2.3절의 순서 그림에 rlf-ReportReq를 더해 그리고, 실패에서 보고까지 사이에 값의 뜻이 바뀔 수 있는 곳을 표시합니다.',
+   src: ['c14_sonmdt'], seen: '높음', sw: '보고서의 field는 공중의 RRC 메시지에 그대로 실립니다', kw: 'radio link failure report, conditional LTM, timing advance, successful handover report, mobility robustness optimization', cpc: 'H04W 36/00, H04W 24/10, H04W 56/00' },
+ { t: '6G에서 기록을 어느 길로 올릴까 — SRB인가 다른 bearer인가', s: ['s14-2-3', '14.2.3절'],
+   five: '단말은 표시 하나를 올리고, eNB가 부르면 SRB2의 RRC 메시지로 기록을 나눠 보냅니다', stuck: '모으려는 data가 64 kB를 넘어 커지면 RRC 메시지로 나르기가 버겁습니다', q: '급하지 않고 큰 기록을 어느 길로, 어떤 보장으로 나를까?',
+   now: 'RAN2의 6G 연구 보고서 TR 38.760-2 초안(RAN2 135bis 뒤)은 <b>data transfer framework</b>를 따로 다룹니다. data를 쓰는 쪽은 RAN, OAM(SON/MDT), 단말 쪽 server로 나눴습니다. 적힌 합의: <b>Immediate MDT와 SON은 RRC 기반</b>이고 Immediate MDT는 지금은 측정 보고의 일부로 봅니다. <b>Logged MDT</b>와 망 쪽 data 수집은 단말이 요청에 답하는 데 <b>엄격한 시간 요구가 없고</b>, 어디에 어떻게 쌓을지는 단말 구현에 맡기며, 단말이 <b>끝없이 지니지는 않는다</b>고 봅니다. <b>FFS</b>: 나르는 길이 <b>SRB인지, RAN이 풀 수 있는 data bearer나 새 bearer인지</b>, <b>최소 memory</b>, RAN이 수집 traffic과 사용자 traffic을 <b>무엇으로 가를지</b>입니다. 6G 안의 handover에서 <b>잃지 않고 넘기는 것</b>은 받치기로 했고 방법은 FFS입니다.',
+   ask: ['기록을 data bearer로 보내면 14.2.3절의 "부를 때만 낸다"는 누가, 무엇으로 지킬까?', '나눠 보내던 도중에 handover가 일어나면 어디까지 갔는지를 누가 기억해야 할까?', '"끝없이 지니지는 않는다"의 끝을 48시간처럼 시간으로 둘 때와 다른 것으로 둘 때 무엇이 달라질까?'],
+   read: [S('mdt', '§5.1.1.3 Measurement reporting', 10), S('lrrc', '§5.6.5.3 UE Information', 98), S('rrc', '§5.5a Logged Measurements', 319)],
+   lab: '14.2.3절의 숫자 예제를 1 MB 기록으로 다시 합니다. RRC 메시지로 몇 번 오가는지 세고, 그 사이 handover가 한 번 있을 때의 순서도를 그립니다.',
+   src: ['c14_tr'], seen: '높음', sw: '기록을 싣는 bearer와 메시지는 공중과 기지국 사이 interface에서 보입니다', kw: '6G, data collection, data transfer framework, logged MDT, signalling radio bearer, lossless handover, UE memory', cpc: 'H04W 24/10, H04W 76/10, H04W 36/02' },
+] } };

@@ -11,7 +11,8 @@ Reader: one Korean telecom engineer who studies the book "Radio Protocols for LT
 | 12 CA | ch12-ca.html | 241–262 | 차로를 여러 개 쓰는 고속도로 또는 계산대 여러 개 |
 | 13 Relay | ch13-relay.html | 264–275 | 섬과 연락선, 또는 분교 (security 트랙이 "중계 산장"을 이미 씀) |
 | 14 MDT | ch14-mdt.html | 277–291 | 택시 운행 기록, 시민 제보 |
-| 15 eICIC | ch15-eicic.html | 293–끝 | 도서관의 조용한 시간, 목소리 큰 이웃 |
+| 15 eICIC | ch15-eicic.html | 293–304 | 도서관의 조용한 시간, 목소리 큰 이웃 |
+| 16 MTC | ch16-mtc.html | 305–312 | (이미 쓴 것: 마을 재난 방송, 방송국, 가변차로 고속도로, 섬·분교, 택시 운행 기록, 도서관. security 15장이 "자판기와 검침기"를 씀) 예: 아파트 단지의 무인 택배함, 양봉장의 벌통 |
 
 Themes already used in this track: 택배 회사, 캠핑, 호텔, 우체국, 이삿짐, 공항 관제탑, 지하철, 캠퍼스, 체육관과 헬스장.
 
