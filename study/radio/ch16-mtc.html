@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ch.16 Machine Type Communication — LTE 학습 노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav class="toc">
+  <a class="home" href="index.html">← 무선 프로토콜 목차</a>
+  <ol>
+    <li><a href="#intro">16.0 MTC란</a></li>
+    <li><a href="#s16-1">16.1 Overload Control</a></li>
+    <li class="sub"><a href="#s16-1-1">16.1.1 Release 8</a></li>
+    <li class="sub"><a href="#s16-1-2">16.1.2 Release 10 (거절)</a></li>
+    <li class="sub"><a href="#s16-1-2-b">16.1.2 ② (해제)</a></li>
+    <li class="sub"><a href="#s16-1-3">16.1.3 Release 11 EAB</a></li>
+    <li><a href="#s16-2">16.2 MTC Features</a></li>
+    <li><a href="#gen">＋ 그 뒤와 5G</a></li>
+    <li><a href="#summary">핵심 정리 · 셀프 퀴즈</a></li>
+    <li><a href="#patent">💡 특허 도메인</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="chapter-head">
+  <div class="kicker">CHAPTER 16 · 책 p.305–312</div>
+  <h1>Machine Type Communication (MTC) — 민원실에 한꺼번에 몰려온 대행 접수</h1>
+  <p>사람이 쓰지 않는 단말, 곧 <b>기계</b>가 망에 붙는 이야기입니다. 책의 마지막 장이고 짧습니다. 거의 전부가 한 가지 걱정을 다룹니다. <b>기계 수만 대가 같은 순간에 접속하면 망이 버티는가</b>입니다. 답은 세 겹입니다. Release 8의 <b>MME 과부하 제어</b>, Release 10의 <b>늦어도 되는 접속을 길게 물리기</b>(delay tolerant access, extendedWaitTime), Release 11의 <b>방송으로 미리 막기</b>(EAB)입니다. 비유는 <b>구청 민원실</b>입니다. 창구(MME), 1층 안내 데스크(eNB), 정문 전광판(system information), 그리고 서류 묶음을 들고 오는 대행 접수원(MTC device)이 나옵니다.</p>
+  <div class="legend">
+    <span class="l-book">📖 책 내용</span>
+    <span class="l-why">🤔 왜 이렇게 만들었을까</span>
+    <span class="l-trade">⚖️ 무엇이 모자라서 무엇을 내줬나</span>
+    <span class="l-analogy">🏛️ 일상 비유</span>
+    <span class="l-ref">📚 다른 책</span>
+    <span class="l-spec">📜 3GPP spec 확인</span>
+    <span class="l-idea">💡 특허 도메인</span>
+  </div>
+</header>
+
+<div class="block spec" style="margin-top:0"><span class="tag">📜 이 장에서 쓰는 spec</span>
+<table>
+  <tr><th>Spec</th><th>내용</th><th>쓰인 절</th></tr>
+  <tr><td><a href="../../specs/4G/ts_122368v100500p.pdf">TS 22.368 v10.5.0</a> · <a href="../../specs/4G/ts_122368v110600p.pdf">v11.6.0</a> · <a href="../../specs/4G/ts_122368v180001p.pdf">v18.0.1</a></td><td>MTC 서비스 요구사항, MTC Feature (책의 참고문헌 [1])</td><td>16.0, 16.2</td></tr>
+  <tr><td><a href="../../specs/4G/ts_123401v101300p.pdf">TS 23.401 v10.13.0</a> · <a href="../../specs/4G/ts_123401v190600p.pdf">v19.6.0</a></td><td>MME 과부하 제어, MTC 지원 (Stage 2)</td><td>16.0, 16.1</td></tr>
+  <tr><td><a href="../../specs/4G/ts_136413v081000p.pdf">TS 36.413 v8.10.0</a> · <a href="../../specs/4G/ts_136413v091000p.pdf">v9.10.0</a> · <a href="../../specs/4G/ts_136413v100900p.pdf">v10.9.0</a> · <a href="../../specs/4G/ts_136413v190200p.pdf">v19.2.0</a></td><td>S1AP의 Overload Start, Overload Stop ([3])</td><td>16.1.1, 16.1.2</td></tr>
+  <tr><td><a href="../../specs/4G/ts_136331v102200p.pdf">TS 36.331 v10.22.0</a> · <a href="../../specs/4G/ts_136331v111900p.pdf">v11.19.0</a> · <a href="../../specs/4G/ts_136331v190400p.pdf">v19.4.0</a></td><td>RRC 거절과 해제, waitTime, extendedWaitTime, SIB14 ([4])</td><td>16.1</td></tr>
+  <tr><td><a href="../../specs/4G/ts_124301v101500p.pdf">TS 24.301 v10.15.0</a> · <a href="../../specs/4G/ts_124301v190800p.pdf">v19.8.0</a></td><td>NAS의 low priority 표시, T3346, PSM, eDRX ([5])</td><td>16.1.2, 그 뒤</td></tr>
+  <tr><td><a href="../../specs/all_generations/ts_122011v100400p.pdf">TS 22.011 v10.4.0</a> · <a href="../../specs/all_generations/ts_122011v110500p.pdf">v11.5.0</a> · <a href="../../specs/all_generations/ts_122011v190700p.pdf">v19.7.0</a></td><td>Access Class와 EAB의 요구사항 ([6])</td><td>16.1.3</td></tr>
+  <tr><td><a href="../../specs/4G/ts_136300v190200p.pdf">TS 36.300 v19.2.0</a> · <a href="../../specs/4G/ts_136304v190300p.pdf">TS 36.304 v19.3.0</a></td><td>NB-IoT, eDRX</td><td>그 뒤와 5G</td></tr>
+  <tr><td><a href="../../specs/5G/ts_122261v191500p.pdf">TS 22.261 v19.15.0</a><br><a href="../../specs/5G/ts_138331v190400p.pdf">TS 38.331 v19.4.0</a><br><a href="../../specs/5G/ts_124501v190800p.pdf">TS 24.501 v19.8.0</a><br><a href="../../specs/5G/ts_138300v190400p.pdf">TS 38.300 v19.4.0</a></td><td>5G의 unified access control, RedCap</td><td>그 뒤와 5G</td></tr>
+</table>
+<p>책의 참고문헌 [2] TR 37.868(RAN 개선 연구)은 ETSI에 PDF가 없어 <b>확인하지 못했습니다</b>. 이 장에서 그 문서에만 기대는 내용은 "책에 따르면"이라고 적었습니다.</p>
+</div>
+
+<!-- ============================ 16.0 ============================ -->
+<h2 id="intro"><span class="num">16.0</span>MTC란 — 사람이 누르지 않는 단말</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=311">p.305</a></span>
+<p><b>MTC(Machine Type Communication)</b>는 사람이 끼지 않아도 되는 통신입니다. M2M(Machine-to-Machine)이라고도 부릅니다. 바깥 망의 <b>MTC application</b>(서버 쪽 프로그램)과 <b>MTC device</b>(MTC를 받치는 UE)가 3GPP 망을 사이에 두고 끝에서 끝까지 주고받습니다. GERAN, UTRAN, E-UTRAN이 모두 받칩니다.</p>
+<table>
+  <tr><th>쓰임</th><th>무엇을 하나</th><th>특징</th></tr>
+  <tr><td><b>Smart metering</b></td><td>전기, 가스, 수도, 난방 사용량을 재서 보고</td><td>기기가 스스로 보내거나 중앙에서 물어봄(poll)</td></tr>
+  <tr><td><b>Road security</b></td><td>사고가 나면 차가 위치를 자동으로 알림. 교통 관리, 자동 요금, 차량 관제</td><td>드물지만 급함</td></tr>
+  <tr><td><b>Consumer electronics</b></td><td>전자책, 카메라, 내비게이션이 firmware를 받거나 콘텐츠를 올리고 내림</td><td>양이 많을 수 있음</td></tr>
+</table>
+<p>책이 쓰인 때(2012년)의 상황은 이렇습니다. Release 10이 MTC를 위해 E-UTRAN과 EPC를 고쳤고, 그 알맹이는 <b>과부하 제어</b>였습니다. 나머지 최적화는 "Release 11과 그 뒤"의 숙제로 남겼습니다. 그 숙제가 어떻게 풀렸는지는 <a href="#gen">장 끝</a>에 모았습니다.</p>
+<p>7장의 <a href="ch07-overview.html#s7-9">7.9절</a>이 이 장의 예고편입니다. 거기서 "data가 작아도 접속 절차는 작아지지 않는다"를 이미 다뤘으니, 여기서는 절차의 속을 봅니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — "기계"라는 딱지를 따로 붙인 이유</span>
+<p class="q">Q. 기계도 UE이고 같은 절차를 씁니다. 그냥 UE로 다루면 될 텐데, 왜 "MTC"라는 이름을 따로 만들었을까?</p>
+<p>세 가지가 사람과 다르기 때문입니다. 첫째는 <b>수</b>입니다. TS 23.401은 기계의 수가 보통 단말보다 몇 자릿수 많을 수 있다고 적었습니다. 둘째는 <b>같은 프로그램</b>이라는 점입니다. 사람 만 명은 제각각 움직이지만, 같은 firmware를 넣은 계량기 만 대는 같은 조건에서 같은 행동을 합니다. 셋째는 <b>참을성</b>입니다. 많은 기계는 30분 늦어도 아무도 불편하지 않습니다.</p>
+<p>이름이 없다면 망은 셋째 성질을 쓸 수 없습니다. 붐빌 때 누구를 먼저 물려야 할지 모르기 때문입니다. 그래서 Release 10이 한 일은 새 무선 기술이 아니라 <b>"나는 늦어도 됩니다"라고 말하는 칸</b>을 만드는 것이었습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">같은 10분 동안의 접속 — 사람과 기계</text>
+<text x="20" y="62" font-weight="700" font-size="12" fill="#2f6fb3">사람 12명</text>
+<line x1="110" y1="74" x2="640" y2="74" stroke="#9aa3ad" stroke-width="1.2"/>
+<g fill="#2f6fb3">
+<circle cx="130" cy="74" r="5"/><circle cx="172" cy="74" r="5"/><circle cx="231" cy="74" r="5"/><circle cx="262" cy="74" r="5"/><circle cx="318" cy="74" r="5"/><circle cx="371" cy="74" r="5"/><circle cx="402" cy="74" r="5"/><circle cx="455" cy="74" r="5"/><circle cx="498" cy="74" r="5"/><circle cx="541" cy="74" r="5"/><circle cx="583" cy="74" r="5"/><circle cx="622" cy="74" r="5"/>
+</g>
+<text x="660" y="78" font-size="11.5" fill="#5f6670">한 번에 1~2건</text>
+<text x="20" y="132" font-weight="700" font-size="12" fill="#c0392b">기계 12대</text>
+<line x1="110" y1="174" x2="640" y2="174" stroke="#9aa3ad" stroke-width="1.2"/>
+<line x1="110" y1="124" x2="640" y2="124" stroke="#c0392b" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="660" y="128" font-size="11.5" fill="#c0392b">처리 한계</text>
+<g fill="#c0392b" opacity="0.3">
+<circle cx="130" cy="174" r="5"/><circle cx="172" cy="174" r="5"/><circle cx="231" cy="174" r="5"/><circle cx="262" cy="174" r="5"/><circle cx="318" cy="174" r="5"/><circle cx="402" cy="174" r="5"/><circle cx="455" cy="174" r="5"/><circle cx="498" cy="174" r="5"/><circle cx="541" cy="174" r="5"/><circle cx="583" cy="174" r="5"/><circle cx="622" cy="174" r="5"/>
+</g>
+<rect x="362" y="174" width="18" height="0" fill="#c0392b"><animate attributeName="height" dur="8s" repeatCount="indefinite" values="0;0;72;72;0" keyTimes="0;0.35;0.5;0.9;1"/><animate attributeName="y" dur="8s" repeatCount="indefinite" values="174;174;102;102;174" keyTimes="0;0.35;0.5;0.9;1"/></rect>
+<rect x="362" y="102" width="18" height="72" fill="none" stroke="#c0392b" stroke-dasharray="3 3"/>
+<text x="371" y="96" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">정각에 12건</text>
+<line x1="371" y1="174" x2="371" y2="186" stroke="#5f6670"/>
+<text x="371" y="200" text-anchor="middle" font-size="11.5" fill="#5f6670">매시 정각</text>
+<text x="110" y="200" font-size="11.5" fill="#5f6670">0분</text>
+<text x="640" y="200" text-anchor="end" font-size="11.5" fill="#5f6670">10분</text>
+<text x="380" y="232" text-anchor="middle" font-size="12" fill="#23272e">합계는 같은 12건입니다. 다른 것은 한 순간의 높이입니다</text>
+</svg>
+<figcaption>움직이는 그림: 흐린 점처럼 흩어져 올 수도 있었던 기계 12대가 정각에 한 줄로 쌓입니다. 숫자는 예시입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>스마트폰의 앱도 "매시 정각에 동기화"를 합니다. 그러면 스마트폰도 MTC일까요? (spec의 답은 아래 📜에 있습니다)</li>
+  <li>기계가 스스로 "나는 늦어도 됩니다"라고 말하게 하면, 거짓말하는 기계는 어떻게 막을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 수가 몇 자릿수 많다는 것과 두 가지 걱정(앱이 한꺼번에 시키는 일, 망 하나가 죽었을 때의 이동)은 TS 23.401 §4.3.17.2(<a href="../../specs/4G/ts_123401v101300p.pdf#page=43">PDF p.43</a>)에 있습니다. 세 가지로 묶은 것과 "딱지를 붙인 것"이라는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🏛️ 일상 비유 — "구청 민원실"</span>
+<p>이 장의 비유는 하나입니다. 구청에 <b>민원 창구</b>(MME)가 있습니다. 창구 직원이 한 시간에 볼 수 있는 서류에는 한계가 있습니다. 1층에는 <b>안내 데스크</b>(eNB)가 있어 "무슨 일로 오셨어요?"(establishment cause)를 묻고 번호표를 줍니다. 정문에는 누구나 보는 <b>전광판</b>(system information)이 있습니다.</p>
+<p>방문자는 두 부류입니다. 자기 일로 온 <b>주민</b>(보통 UE)과, 행정사 사무소에서 서류 묶음을 들고 오는 <b>대행 접수원</b>(MTC device)입니다. 대행 접수원은 수가 많고, 사무소가 "9시에 가서 내세요"라고 하면 모두 9시에 옵니다. 대신 오늘 안에만 내면 됩니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 210" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="20" y="50" width="130" height="90" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="85" y="82" text-anchor="middle" font-weight="700" font-size="12.5" fill="#5f6670">정문 전광판</text><text x="85" y="100" text-anchor="middle" font-size="12" fill="#23272e">system</text><text x="85" y="116" text-anchor="middle" font-size="12" fill="#23272e">information</text>
+<rect x="300" y="50" width="150" height="90" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="375" y="82" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c27a12">1층 안내 데스크</text><text x="375" y="100" text-anchor="middle" font-size="12" fill="#23272e">eNB</text><text x="375" y="116" text-anchor="middle" font-size="12" fill="#23272e">"무슨 일로?"</text>
+<rect x="590" y="50" width="150" height="90" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="665" y="82" text-anchor="middle" font-weight="700" font-size="12.5" fill="#7a4bb5">민원 창구</text><text x="665" y="100" text-anchor="middle" font-size="12" fill="#23272e">MME</text><text x="665" y="116" text-anchor="middle" font-size="12" fill="#23272e">처리 한계가 있음</text>
+<line x1="150" y1="82" x2="298" y2="82" stroke="#9aa3ad" stroke-width="1.5"/><line x1="450" y1="82" x2="588" y2="82" stroke="#9aa3ad" stroke-width="1.5"/>
+<circle cx="180" cy="72" r="7" fill="#2f6fb3"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="180;290;290;580;580" keyTimes="0;0.25;0.4;0.7;1"/></circle>
+<rect x="173" y="100" width="14" height="14" fill="#c0392b"><animate attributeName="x" dur="8s" repeatCount="indefinite" values="173;283;283;173;173" keyTimes="0;0.3;0.5;0.8;1"/></rect>
+<circle cx="40" cy="172" r="7" fill="#2f6fb3"/><text x="54" y="176.5" font-size="12" fill="#23272e">주민 = 보통 UE</text>
+<rect x="213" y="165" width="14" height="14" fill="#c0392b"/><text x="234" y="176.5" font-size="12" fill="#23272e">대행 접수원 = MTC device (늦어도 됨)</text>
+<text x="380" y="200" text-anchor="middle" font-size="11.5" fill="#5f6670">붐빌 때 안내 데스크는 대행 접수원부터 돌려보냅니다</text>
+</svg>
+<figcaption>움직이는 그림: 파란 점은 창구까지 가고, 빨간 네모는 안내 데스크에서 돌아갑니다.</figcaption>
+</figure>
+<p><b>비유가 깨지는 곳</b>: 대행 접수원은 사람이라 눈치껏 한가한 때를 고릅니다. 기계는 그러지 못합니다. 적어 준 대로만 움직이므로, 기다릴 시간과 조건을 망이 하나하나 알려 줘야 합니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 다른 책과 노트에서 함께 보기</span>
+<ul>
+  <li><a href="ch07-overview.html#s7-9">7장 7.9절</a>: 적게 보내는 기계가 왜 망을 무너뜨리는지(🤔), 기계의 참을성으로 망의 여유를 사는 맞바꿈(⚖️)</li>
+  <li><b>참고 C</b> <i>Mobile Network Engineering</i>: 13장의 5G use case(<a href="../../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=339">p.318</a>). MTC가 massive(수가 많고 싸고 오래 감)와 critical(믿을 수 있고 빠름) 둘로 갈라진 모습을 설명합니다.</li>
+  <li><b>참고 D</b> <i>LTE Security</i>: 15.2.1 3GPP System Improvements for MTC(<a href="../../LTE%20Security,%20Second%20Edition%20by%20Dan%20Forsberg,%20Gunther%20Horn,%20WolfDietrich%20Moeller,%20Valtteri%20Niemi(auth.)%20(z-lib.org).pdf#page=313">p.301</a>). 3GPP가 쓰임에서 요구사항을 뽑은 순서를 따라갑니다.</li>
+  <li><a class="xlink to-security" href="../security/ch15-mtc.html#s15-0">🔐 보안 노트 15.0절</a> 사람이 없는 단말에서 보안이 무엇이 달라지나</li>
+</ul>
+</div>
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 22.368 §4 · TS 23.401 §4.3.17</span>
+<blockquote class="spec-quote">Machine type communication is a form of data communication which involves one or more entities that do not necessarily need human interaction.
+<span class="cite">— TS 22.368 v10.5.0 §4 Overview of system optimisations for machine-type communications · <a href="../../specs/4G/ts_122368v100500p.pdf#page=7">PDF p.7</a></span></blockquote>
+<p><span class="check ok">일치</span> 책의 정의와 같습니다. MTC Device는 "MTC를 갖춘 UE"이고 PLMN을 거쳐 MTC Server나 다른 MTC Device와 통신한다고 §3.1(<a href="../../specs/4G/ts_122368v100500p.pdf#page=6">PDF p.6</a>)에 적혀 있습니다.</p>
+<blockquote class="spec-quote">The number of MTC devices may be several orders of magnitude greater than "traditional" devices. Many (but not all) MTC devices will be relatively stationary and/or generate low volumes of traffic. However, these UEs have the capability to generate normal quantities of signalling.
+<span class="cite">— TS 23.401 v10.13.0 §4.3.17.2 Overview of protection from Potential MTC Related Overload · <a href="../../specs/4G/ts_123401v101300p.pdf#page=43">PDF p.43</a></span></blockquote>
+<p><span class="check ok">일치</span> 책이 16.1절에서 말하는 "엄청난 수의 MTC device"가 Stage 2의 출발점입니다. 마지막 문장이 핵심입니다. data는 적어도 <b>signalling은 보통 단말만큼</b> 만듭니다.</p>
+<blockquote class="spec-quote">Though motivated by scenarios and use cases defined in TS 22.368 [66], the functions added to support MTC have general applicability and are in no way constrained to any specific scenario or use case except where explicitly stated.
+<span class="cite">— TS 23.401 v10.13.0 §4.3.17.1 General · <a href="../../specs/4G/ts_123401v101300p.pdf#page=43">PDF p.43</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> 책은 줄곧 "MTC device"라고 쓰지만, 규격의 기능에는 <b>"MTC 전용"이라는 조건이 없습니다</b>. 망이 보는 것은 "기계인가"가 아니라 <b>"low access priority로 설정된 UE인가"</b>입니다. 그렇게 설정하면 스마트폰도 대상이고, 설정하지 않은 기계는 보통 UE로 다뤄집니다. 위 🤔의 첫 질문의 답입니다.</p>
+<p><span class="check new">더 알기</span> 같은 절은 걱정을 두 가지로 적었습니다. 많은 UE에서 도는 앱이 <b>같은 때에 같은 일</b>을 시킬 때, 그리고 로밍 중인 UE가 많은데 <b>그 망이 죽어</b> 모두가 이웃 망으로 옮겨 갈 때입니다(<a href="../../specs/4G/ts_123401v101300p.pdf#page=43">PDF p.43</a>). 책 p.308의 "망 하나가 무너지면 이웃 망도 무너진다"가 뒤의 것입니다.</p>
+</div>
+
+<!-- ============================ 16.1 / 16.1.1 ============================ -->
+<h2 id="s16-1"><span class="num">16.1</span>Overload Control for MTC — 먼저, Release 8이 가진 것</h2>
+<span id="s16-1-1"></span>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=311">p.305–307 (Fig 16.1)</a></span>
+<p>3GPP가 Release 10과 11에서 E-UTRAN의 MTC를 위해 한 일은 거의 <b>과부하 제어</b>였습니다. 새로 만든 것이 아니라 Release 8의 장치를 고쳐 썼습니다. 그래서 책도 옛 장치부터 설명합니다.</p>
+<table>
+  <tr><th>때</th><th>지키는 곳</th><th>이름</th><th>이 노트의 절</th></tr>
+  <tr><td>Release 8</td><td>core network (MME)</td><td>NAS 거절, S1AP Overload Start/Stop</td><td>여기 (16.1.1)</td></tr>
+  <tr><td>Release 10</td><td>core network</td><td>delay tolerant access, extendedWaitTime</td><td><a href="#s16-1-2">16.1.2</a></td></tr>
+  <tr><td>Release 11</td><td>RAN (eNB)</td><td>Extended Access Barring</td><td><a href="#s16-1-3">16.1.3</a></td></tr>
+</table>
+<h3 id="s16-1-1-a">16.1.1 Overload Control in Release 8</h3>
+<p>MME는 NAS 요청이 너무 많으면 <b>NAS로 거절</b>할 수 있습니다. 그런데 이것만으로는 모자랍니다. 거절하려면 그 요청이 <b>이미 MME에 와 있어야</b> 하기 때문입니다. eNB는 받은 요청을 계속 MME로 넘깁니다.</p>
+<p>그래서 MME는 eNB에게 "네가 걸러 달라"고 말합니다. S1AP의 두 절차입니다.</p>
+<ol>
+  <li>MME가 eNB에 <b>Overload Start</b>를 보냅니다. 안에 <b>OverloadAction</b>(무엇을 거를지)이 들어 있습니다.</li>
+  <li>UE가 <b>RRCConnectionRequest</b>를 보냅니다. 안에 <b>EstablishmentCause</b>(연결하려는 이유)가 있습니다. Release 8의 값은 다섯입니다: emergency, high priority access, mobile terminating access, mobile originating signalling, mobile originating data.</li>
+  <li>eNB가 이유를 OverloadAction과 맞춰 보고, 걸러야 하면 <b>RRCConnectionReject</b>를 보냅니다. 이때 MME에는 <b>Initial UE message를 보내지 않습니다</b>.</li>
+  <li>Reject에는 <b>waitTime</b>(1~16초)이 들어 있습니다. UE는 timer를 켜고, 도는 동안 그 cell을 막힌 것으로 봅니다. 긴급 호는 예외입니다.</li>
+  <li>MME가 나아지면 <b>Overload Stop</b>을 보냅니다.</li>
+</ol>
+<p>책이 적은 OverloadAction은 넷입니다: ① 긴급이 아닌 mobile originated data를 모두 거절, ② signalling을 모두 거절, ③ 긴급과 mobile terminated만 허용, ④ high priority와 mobile terminated만 허용. (Release 8의 실제 목록은 조금 다릅니다. 아래 📜를 보세요.)</p>
+<figure class="illu">
+<svg viewBox="0 0 760 330" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="60" y="14" width="100" height="30" rx="6" fill="#eef4fb" stroke="#2f6fb3"/><text x="110" y="34" text-anchor="middle" font-weight="700" fill="#2f6fb3">UE</text>
+<rect x="330" y="14" width="100" height="30" rx="6" fill="#fdf5e7" stroke="#c27a12"/><text x="380" y="34" text-anchor="middle" font-weight="700" fill="#c27a12">eNB</text>
+<rect x="600" y="14" width="100" height="30" rx="6" fill="#f4effb" stroke="#7a4bb5"/><text x="650" y="34" text-anchor="middle" font-weight="700" fill="#7a4bb5">MME</text>
+<line x1="110" y1="44" x2="110" y2="316" stroke="#9aa3ad" stroke-dasharray="4 4"/><line x1="380" y1="44" x2="380" y2="316" stroke="#9aa3ad" stroke-dasharray="4 4"/><line x1="650" y1="44" x2="650" y2="316" stroke="#9aa3ad" stroke-dasharray="4 4"/>
+<line x1="650" y1="80" x2="388" y2="80" stroke="#7a4bb5" stroke-width="1.8"/><polygon points="380,80 390,75 390,85" fill="#7a4bb5"/>
+<text x="515" y="72" text-anchor="middle" font-size="12" fill="#23272e">① S1AP: OVERLOAD START</text><text x="515" y="96" text-anchor="middle" font-size="11.5" fill="#5f6670">[Overload Action]</text>
+<rect x="300" y="106" width="160" height="24" rx="4" fill="#fdf5e7" stroke="#c27a12"/><text x="380" y="122.5" text-anchor="middle" font-size="11.5" fill="#c27a12">거르기 시작</text>
+<line x1="110" y1="160" x2="372" y2="160" stroke="#2f6fb3" stroke-width="1.8"/><polygon points="380,160 370,155 370,165" fill="#2f6fb3"/>
+<text x="245" y="152" text-anchor="middle" font-size="12" fill="#23272e">② RRCConnectionRequest</text><text x="245" y="176" text-anchor="middle" font-size="11.5" fill="#5f6670">[establishmentCause]</text>
+<line x1="390" y1="196" x2="600" y2="196" stroke="#9aa3ad" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="610" y="192" font-weight="700" font-size="14" fill="#c0392b">✕</text><text x="500" y="188" text-anchor="middle" font-size="11.5" fill="#c0392b">Initial UE message 없음</text>
+<line x1="380" y1="230" x2="118" y2="230" stroke="#c0392b" stroke-width="1.8"/><polygon points="110,230 120,225 120,235" fill="#c0392b"/>
+<text x="245" y="222" text-anchor="middle" font-size="12" fill="#23272e">③ RRCConnectionReject</text><text x="245" y="246" text-anchor="middle" font-size="11.5" fill="#5f6670">[waitTime 1~16초]</text>
+<rect x="102" y="236" width="16" height="50" fill="#fde8e4" stroke="#c0392b"/><text x="92" y="258" text-anchor="end" font-size="11.5" fill="#c0392b">T302</text><text x="92" y="274" text-anchor="end" font-size="11.5" fill="#c0392b">도는 중</text>
+<line x1="650" y1="300" x2="388" y2="300" stroke="#2e8b57" stroke-width="1.8"/><polygon points="380,300 390,295 390,305" fill="#2e8b57"/>
+<text x="515" y="292" text-anchor="middle" font-size="12" fill="#23272e">④ S1AP: OVERLOAD STOP</text>
+<circle cx="650" cy="80" r="6" fill="#7a4bb5"><animate attributeName="cx" dur="9s" repeatCount="indefinite" values="650;380;380" keyTimes="0;0.15;1"/></circle>
+<circle cx="110" cy="160" r="6" fill="#2f6fb3"><animate attributeName="cx" dur="9s" repeatCount="indefinite" values="110;110;380;380" keyTimes="0;0.25;0.42;1"/></circle>
+<circle cx="380" cy="230" r="6" fill="#c0392b"><animate attributeName="cx" dur="9s" repeatCount="indefinite" values="380;380;110;110" keyTimes="0;0.5;0.67;1"/></circle>
+<circle cx="650" cy="300" r="6" fill="#2e8b57"><animate attributeName="cx" dur="9s" repeatCount="indefinite" values="650;650;380;380" keyTimes="0;0.8;0.95;1"/></circle>
+</svg>
+<figcaption>움직이는 그림: 책 Fig 16.1을 다시 그렸습니다. 요청은 eNB에서 멈추고 MME까지 가지 않습니다.</figcaption>
+</figure>
+<p>MME가 시키지 않아도 eNB가 스스로 쓸 수 있는 장치가 둘 더 있습니다. RRC의 <b>Access Class Barring</b>(<a href="ch03-rrc.html#s3-4">3장 3.4절</a>)과 MAC의 <b>Random Access Backoff</b>(<a href="ch06-mac.html#s6-9">6장 6.9절</a>)입니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 거절하는 일을 남에게 시킨 이유</span>
+<p class="q">Q. MME는 NAS로 직접 거절할 수 있습니다. 왜 굳이 eNB에게 "대신 거절해 달라"고 부탁하는 절차를 만들었을까?</p>
+<p><b>거절도 일</b>이기 때문입니다. MME가 NAS 요청 하나를 거절하려면 S1 연결을 만들고, 메시지를 풀어 읽고, 거절 메시지를 만들어 보내고, 연결을 지워야 합니다. 이미 넘치는 MME에게 "넘친다고 대답하는 일"을 더 얹는 셈입니다. 요청이 늘수록 거절하는 데 쓰는 힘도 늘어, 정작 받아야 할 요청을 못 받습니다.</p>
+<p>이것이 없다면 MME는 거절만 하다가 하루를 보냅니다. 그래서 거르는 곳을 <b>한 칸 앞</b>으로 옮겼습니다. eNB는 수가 많고 흩어져 있어서, 하나하나가 맡는 몫은 작습니다. eNB가 볼 수 있는 것은 RRC의 establishment cause뿐이지만, 거친 구분으로도 MME에 닿는 양은 크게 줄어듭니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 240" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="190" y="22" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c0392b">MME가 직접 거절</text>
+<text x="570" y="22" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2e8b57">eNB가 대신 거절</text>
+<line x1="380" y1="10" x2="380" y2="210" stroke="#d5dae0"/>
+<rect x="30" y="80" width="70" height="40" rx="6" fill="#eef4fb" stroke="#2f6fb3"/><text x="65" y="105" text-anchor="middle" font-size="12" fill="#2f6fb3">UE들</text>
+<rect x="150" y="80" width="70" height="40" rx="6" fill="#fdf5e7" stroke="#c27a12"/><text x="185" y="105" text-anchor="middle" font-size="12" fill="#c27a12">eNB</text>
+<rect x="270" y="70" width="80" height="60" rx="6" fill="#fde8e4" stroke="#c0392b"/><text x="310" y="96" text-anchor="middle" font-weight="700" font-size="12" fill="#c0392b">MME</text><text x="310" y="114" text-anchor="middle" font-size="11.5" fill="#c0392b">읽고 거절</text>
+<line x1="100" y1="100" x2="150" y2="100" stroke="#9aa3ad" stroke-width="1.5"/><line x1="220" y1="100" x2="270" y2="100" stroke="#9aa3ad" stroke-width="1.5"/>
+<circle cx="100" cy="92" r="5" fill="#c0392b"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="100;270;270" keyTimes="0;0.5;1"/></circle>
+<circle cx="100" cy="100" r="5" fill="#c0392b"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="100;100;270;270" keyTimes="0;0.15;0.65;1"/></circle>
+<circle cx="100" cy="108" r="5" fill="#c0392b"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="100;100;270;270" keyTimes="0;0.3;0.8;1"/></circle>
+<text x="190" y="160" text-anchor="middle" font-size="12" fill="#23272e">요청 100건 → MME에 100건 도착</text>
+<text x="190" y="180" text-anchor="middle" font-size="12" fill="#23272e">MME가 쓰는 메시지: 받기 100 + 거절 100</text>
+<rect x="410" y="80" width="70" height="40" rx="6" fill="#eef4fb" stroke="#2f6fb3"/><text x="445" y="105" text-anchor="middle" font-size="12" fill="#2f6fb3">UE들</text>
+<rect x="520" y="70" width="100" height="60" rx="6" fill="#fdf5e7" stroke="#c27a12"/><text x="570" y="96" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">eNB</text><text x="570" y="114" text-anchor="middle" font-size="11.5" fill="#c27a12">사유 보고 거름</text>
+<rect x="660" y="80" width="70" height="40" rx="6" fill="#edf7f1" stroke="#2e8b57"/><text x="695" y="105" text-anchor="middle" font-size="12" fill="#2e8b57">MME</text>
+<line x1="480" y1="100" x2="520" y2="100" stroke="#9aa3ad" stroke-width="1.5"/><line x1="620" y1="100" x2="660" y2="100" stroke="#9aa3ad" stroke-width="1.5"/>
+<circle cx="480" cy="92" r="5" fill="#c0392b"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="480;520;480;480" keyTimes="0;0.25;0.5;1"/></circle>
+<circle cx="480" cy="100" r="5" fill="#2e8b57"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="480;480;660;660" keyTimes="0;0.15;0.65;1"/></circle>
+<circle cx="480" cy="108" r="5" fill="#c0392b"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="480;480;520;480;480" keyTimes="0;0.3;0.55;0.8;1"/></circle>
+<text x="570" y="160" text-anchor="middle" font-size="12" fill="#23272e">요청 100건 → MME에 20건 도착</text>
+<text x="570" y="180" text-anchor="middle" font-size="12" fill="#23272e">거절 80건은 eNB 여러 대가 나눠서</text>
+<text x="380" y="226" text-anchor="middle" font-size="11.5" fill="#5f6670">100, 80, 20은 예시입니다</text>
+</svg>
+<figcaption>움직이는 그림: 왼쪽은 모든 점이 MME까지 가고, 오른쪽은 빨간 점이 eNB에서 되돌아갑니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>eNB는 NAS 메시지를 읽지 못합니다. establishment cause 다섯 가지만 보고 거를 때, 억울하게 거절되는 요청은 어떤 것일까요?</li>
+  <li>MME 두 대가 같은 eNB들에게 동시에 Overload Start를 보내면 그 지역은 어떻게 될까요? (spec의 대비책이 아래 📜에 있습니다)</li>
+</ul>
+<p class="basis"><b>근거</b>: NAS 거절만으로는 eNB가 요청을 넘기는 것을 막지 못한다는 것은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=312">p.306</a>에, eNB가 거절하면 Initial UE message를 보내지 않는다는 것은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=313">p.307</a>에 있습니다. "거절도 일"이라는 설명과 메시지 수는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 정확한 판단을 내주고 앞에서 거른다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>붐비는 순간의 <b>MME 처리 능력</b>. 거절하는 일까지 여기서 하면 더 모자랍니다</div>
+  <div class="spare"><b>남는 것</b>수가 많고 흩어진 <b>eNB의 처리 능력</b></div>
+  <div class="tech"><b>맞바꾼 방법</b>거르는 일을 아래 층에 맡깁니다. MME는 "무엇을 거를지"만 정합니다. <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-7">🧭 6.7절 Hierarchy</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>eNB는 <b>연결 이유 몇 가지</b>만 봅니다. 누구의 어떤 요청인지는 모른 채 뭉텅이로 거릅니다. random access와 RRC 요청의 <b>무선 자원</b>은 이미 쓴 뒤입니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>MME에 닿는 요청</span><div class="g"><i style="--from:95%;--to:30%"></i></div></div>
+  <div class="spare"><span>eNB가 맡는 거절</span><div class="g"><i style="--from:3%;--to:55%"></i></div></div>
+  <div class="paid"><span>뭉텅이로 거절되는 요청</span><div class="g"><i style="--from:5%;--to:50%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: Overload Start 전 → 후. 길이는 예시입니다.</p>
+<p>마지막 값이 16.1.2절과 16.1.3절을 낳습니다. 뭉텅이가 너무 크니 <b>"늦어도 되는 것"이라는 더 가는 구분</b>을 만들었고(Release 10), 무선 자원을 이미 쓴 뒤라는 문제는 <b>방송으로 미리 막기</b>(Release 11)로 풀었습니다.</p>
+<p class="basis"><b>근거</b>: MME가 Overload Start의 내용과 보내는 eNB의 비율로 줄일 양을 조절한다는 것은 TS 23.401 §4.3.7.4.1(<a href="../../specs/4G/ts_123401v101300p.pdf#page=29">PDF p.29</a>)에 있습니다. 맞바꿈으로 읽은 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🏛️ 일상 비유 — "창구가 안내 데스크에 거는 인터폰"</span>
+<p>창구(MME)에 서류가 쌓입니다. 직원이 방문자에게 일일이 "오늘은 못 받습니다"라고 말하면 그만큼 일을 못 합니다. 그래서 1층 안내 데스크(eNB)에 인터폰을 겁니다. <b>"지금부터 급한 민원과 우리가 부른 분만 올려 보내세요"</b>(Overload Start + OverloadAction). 안내 데스크는 "무슨 일로 오셨어요?"(establishment cause)만 듣고, 해당하지 않으면 <b>"16초 뒤에 다시 물어봐 주세요"</b>(waitTime)라며 돌려보냅니다. 위층에는 아무 연락도 가지 않습니다(Initial UE message 없음). 한가해지면 창구가 다시 인터폰을 겁니다(Overload Stop).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 180" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="520" y="20" width="210" height="56" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="625" y="44" text-anchor="middle" font-weight="700" font-size="12.5" fill="#7a4bb5">2층 창구 (MME)</text><text x="625" y="62" text-anchor="middle" font-size="12" fill="#23272e">서류가 쌓임</text>
+<rect x="250" y="100" width="220" height="60" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="360" y="124" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c27a12">1층 안내 데스크 (eNB)</text><text x="360" y="143" text-anchor="middle" font-size="12" fill="#23272e">"무슨 일로 오셨어요?"</text>
+<path d="M625 76 V130 H472" fill="none" stroke="#7a4bb5" stroke-width="1.8" stroke-dasharray="5 4"/><polygon points="470,130 480,125 480,135" fill="#7a4bb5"/>
+<text x="634" y="112" font-size="12" fill="#7a4bb5">인터폰:</text><text x="634" y="130" font-size="12" fill="#7a4bb5">"급한 분만"</text>
+<circle cx="60" cy="130" r="8" fill="#c0392b"><animate attributeName="cx" dur="7s" repeatCount="indefinite" values="60;240;240;60;60" keyTimes="0;0.3;0.5;0.8;1"/></circle>
+<text x="40" y="106" font-size="12" fill="#c0392b">"서류 내러 왔어요"</text>
+<text x="40" y="164" font-size="12" fill="#5f6670">"16초 뒤에 다시 오세요"</text>
+<circle cx="60" cy="50" r="8" fill="#2e8b57"><animate attributeName="cx" dur="7s" repeatCount="indefinite" values="60;300;510;510" keyTimes="0;0.4;0.75;1"/></circle>
+<text x="40" y="28" font-size="12" fill="#2e8b57">"불이 났어요" (emergency)</text>
+</svg>
+<figcaption>움직이는 그림: 급한 일은 위층까지 가고, 서류 접수는 1층에서 돌아갑니다.</figcaption>
+</figure>
+<p><b>비유가 깨지는 곳</b>: 사람은 안내 데스크에 사정을 길게 말할 수 있습니다. UE가 말할 수 있는 것은 정해진 값 가운데 <b>하나</b>뿐입니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 다른 책과 노트에서 함께 보기</span>
+<ul>
+  <li><b>참고 A</b> <i>LTE Signaling</i>: 3장의 RRC 연결 실패 분석(<a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=281">p.263–264</a>). 실제 망에서 RRC Connection Reject가 나오는 까닭(cell 혼잡, eNB 과부하)과 wait time 1~16을 측정 관점에서 봅니다. Release 8 기준이라 extendedWaitTime은 없습니다.</li>
+  <li><a href="ch03-rrc.html#s3-4">3장 3.4절</a> RRC 연결 설정 네 단계와 Access Class Barring. establishment cause가 실리는 자리가 여기 있습니다.</li>
+  <li><a class="xlink to-idle" href="../idle/u07-reservation-access.html#s5">🌙 Idle 노트 7.5절</a> Access barring check. T302가 도는 동안의 판정 순서를 원문으로 따라갑니다.</li>
+  <li><a href="ch06-mac.html#s6-9">6장 6.9절</a> Random Access의 backoff</li>
+</ul>
+</div>
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.413 §8.7.6 (v8, v9, v10) · TS 36.331 §5.3.3.8 · TS 23.401 §4.3.7.4.1</span>
+<blockquote class="spec-quote">If the Overload Action IE in the OVERLOAD START message is set to … "reject all RRC connection establishments for non-emergency mobile originated data transfer ", or … "reject all RRC connection establishments for signalling ",or … "only permit RRC connection establishments for emergency sessions".
+<span class="cite">— TS 36.413 v8.10.0 §8.7.6.2 Successful Operation · <a href="../../specs/4G/ts_136413v081000p.pdf#page=53">PDF p.53</a></span></blockquote>
+<p><span class="check diff">책과 spec이 다름</span> 책(<a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=312">p.306</a>)은 Release 8의 OverloadAction을 <b>넷</b>으로 적었지만, Release 8의 마지막 판(v8.10.0)에는 <b>셋</b>뿐입니다. 판마다 이렇게 늘었습니다.</p>
+<table>
+  <tr><th>OverloadAction</th><th>Rel-8 (v8.10.0)</th><th>Rel-9 (v9.10.0)</th><th>Rel-10 (v10.9.0)</th></tr>
+  <tr><td>긴급이 아닌 MO data 거절</td><td>있음</td><td>있음</td><td>있음 (delayTolerantAccess도 함께 거절)</td></tr>
+  <tr><td>signalling 거절</td><td>있음</td><td>있음</td><td>있음 (mo-Data, delayTolerantAccess도 함께)</td></tr>
+  <tr><td>긴급만 허용</td><td>있음 ("emergency sessions")</td><td><b>"and mobile terminated services"</b>가 붙음</td><td>같음</td></tr>
+  <tr><td>high priority와 MT만 허용</td><td><b>없음</b></td><td>없음</td><td>확장 표시(…) 뒤에 추가</td></tr>
+  <tr><td>delay tolerant access만 거절</td><td>없음</td><td>없음</td><td>확장 표시(…) 뒤에 추가</td></tr>
+</table>
+<p>근거는 ASN.1입니다. v8.10.0(<a href="../../specs/4G/ts_136413v081000p.pdf#page=190">PDF p.190</a>)의 셋째 값은 <code>permit-emergency-sessions-only</code>이고, v9.10.0(<a href="../../specs/4G/ts_136413v091000p.pdf#page=210">PDF p.210</a>)에서 이름이 mobile terminated를 품게 바뀌며, v10.9.0(<a href="../../specs/4G/ts_136413v100900p.pdf#page=219">PDF p.219</a>)에서 <code>...</code> 뒤에 두 값이 더해집니다. 책의 네 가지는 <b>Release 10의 목록에서 delay tolerant만 뺀 것</b>과 같습니다.</p>
+<pre class="asn"><span class="c">-- TS 36.413 v10.9.0 §9.3.4, 줄을 정리해 옮김</span>
+OverloadAction ::= <span class="k">ENUMERATED</span> {
+    reject-non-emergency-mo-dt,
+    reject-rrc-cr-signalling,
+    permit-emergency-sessions-and-mobile-terminated-services-only,
+    ...,                                   <span class="c">-- 여기까지가 처음 틀</span>
+    <span class="h">permit-high-priority-sessions-and-mobile-terminated-services-only</span>,
+    <span class="h">reject-delay-tolerant-access</span>           <span class="c">-- 16.1.2절</span>
+}</pre>
+<blockquote class="spec-quote">The eNB receiving the OVERLOAD START message shall assume the MME from which it receives the message as being in an overloaded state.
+<span class="cite">— TS 36.413 v10.9.0 §8.7.6.2 · <a href="../../specs/4G/ts_136413v100900p.pdf#page=61">PDF p.61</a></span></blockquote>
+<p><span class="check ok">일치</span> 절차의 뼈대(MME가 시작하고, eNB가 establishment cause로 거르고, Overload Stop으로 끝냄)는 책과 같습니다. 각 action이 어느 RRC cause에 해당하는지도 같은 쪽에 괄호로 적혀 있습니다.</p>
+<blockquote class="spec-quote">1&gt; start timer T302, with the timer value set to the waitTime;
+<span class="cite">— TS 36.331 v10.22.0 §5.3.3.8 Reception of the RRCConnectionReject by the UE · <a href="../../specs/4G/ts_136331v102200p.pdf#page=44">PDF p.44</a></span></blockquote>
+<p><span class="check ok">일치</span> waitTime은 <code>INTEGER (1..16)</code>초이고(<a href="../../specs/4G/ts_136331v102200p.pdf#page=134">PDF p.134</a>), 책이 말한 timer의 이름은 <b>T302</b>입니다. T302가 도는 동안 access barring check는 "access to the cell as barred"로 판정합니다(§5.3.3.11, <a href="../../specs/4G/ts_136331v102200p.pdf#page=45">PDF p.45</a>). 긴급 호의 갈래는 T302를 보지 않습니다.</p>
+<p><span class="check diff">책에 빠진 디테일</span> 세 가지입니다.</p>
+<ul>
+  <li>T302는 MO뿐 아니라 <b>mobile terminating access도 막습니다</b>(§5.3.3.2, <a href="../../specs/4G/ts_136331v102200p.pdf#page=40">PDF p.40</a>). paging을 받아도 T302가 돌면 응답하지 못합니다. Access Class Barring이 MT를 막지 않는 것과 다릅니다.</li>
+  <li>T302는 <b>cell을 다시 고르면 멈춥니다</b>(§5.3.3.5, <a href="../../specs/4G/ts_136331v102200p.pdf#page=43">PDF p.43</a>). 책의 "그 cell을 막힌 것으로 본다"는 말 그대로 <b>그 cell에서만</b>입니다.</li>
+  <li>"긴급과 MT만 허용"일 때, 우선 사용자(AC 11~15)가 <code>highPriorityAccess</code>로 건 <b>긴급 호는 거절됩니다</b>. spec이 NOTE로 따로 적었습니다(TS 36.413 v10.9.0, <a href="../../specs/4G/ts_136413v100900p.pdf#page=61">PDF p.61</a>).</li>
+</ul>
+<blockquote class="spec-quote">The MME should select the eNodeBs at random (so that if two MMEs within a pool area are overloaded, they do not both send OVERLOAD START messages to exactly the same set of eNodeBs).
+<span class="cite">— TS 23.401 v10.13.0 §4.3.7.4.1 General · <a href="../../specs/4G/ts_123401v101300p.pdf#page=29">PDF p.29</a></span></blockquote>
+<p><span class="check new">더 알기</span> 책 그림에는 eNB가 하나지만, MME는 <b>일부 eNB에만</b> 보내서 줄일 양을 조절합니다. 고를 때는 <b>무작위</b>로 고르라고 합니다. Release 10부터는 <b>Traffic Load Reduction Indication</b>(1~99%)을 실어 "해당 traffic의 몇 %를 거절하라"고 할 수도 있습니다(TS 36.413 v10.9.0 §9.2.3.36, <a href="../../specs/4G/ts_136413v100900p.pdf#page=145">PDF p.145</a>). 예를 들어 값이 40이면 mo-Data 요청 500건 가운데 200건쯤을 거절합니다(예시).</p>
+</div>
+
+<!-- ============================ 16.1.2 ============================ -->
+<h2 id="s16-1-2"><span class="num">16.1.2</span>Core Network Overload Control in Release 10 — "30분 뒤에 오세요"</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=313">p.307–309 (Fig 16.2)</a></span>
+<p>책이 그리는 걱정은 연쇄 붕괴입니다. 망 하나가 과부하로 쓰러지면 거기 붙어 있던 기계 수만 대가 연결을 잃고, 짧은 시간에 <b>이웃 망</b>으로 몰려갑니다. 그러면 이웃 망도 넘칩니다. Release 10은 이것을 막으려고 Release 8의 MME 과부하 제어에 네 가지를 보탰습니다.</p>
+<table>
+  <tr><th>보탠 것</th><th>어디에</th><th>뜻</th></tr>
+  <tr><td><b>NAS signalling low priority</b></td><td>UE의 NAS (기기 속성)</td><td>"이 기기의 signalling은 급하지 않다"는 설정. 계량기처럼 늦어도 되는 기계에 넣습니다</td></tr>
+  <tr><td><b>delayTolerantAccess</b></td><td>RRCConnectionRequest의 EstablishmentCause</td><td>여섯 번째 연결 이유. NAS의 low priority 표시가 이 값으로 옮겨집니다</td></tr>
+  <tr><td><b>"delay tolerant만 거절"</b></td><td>S1AP의 OverloadAction</td><td>MME가 기계만 골라 물리게 시킴</td></tr>
+  <tr><td><b>extendedWaitTime</b></td><td>RRCConnectionReject, RRCConnectionRelease</td><td>최대 <b>30분</b>. RRC가 쓰지 않고 <b>NAS로 올려</b> NAS가 요청을 미룹니다(backoff)</td></tr>
+</table>
+<p>흐름은 Fig 16.2와 같습니다. UE 안을 NAS와 RRC 둘로 나눠 그린 것이 눈여겨볼 점입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 372" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="30" y="8" width="250" height="356" rx="10" fill="none" stroke="#2f6fb3" stroke-dasharray="5 4"/><text x="42" y="26" font-weight="700" font-size="11.5" fill="#2f6fb3">UE</text>
+<rect x="50" y="34" width="90" height="28" rx="6" fill="#eef4fb" stroke="#2f6fb3"/><text x="95" y="53" text-anchor="middle" font-weight="700" fill="#2f6fb3">NAS</text>
+<rect x="170" y="34" width="90" height="28" rx="6" fill="#eef4fb" stroke="#2f6fb3"/><text x="215" y="53" text-anchor="middle" font-weight="700" fill="#2f6fb3">RRC</text>
+<rect x="430" y="34" width="90" height="28" rx="6" fill="#fdf5e7" stroke="#c27a12"/><text x="475" y="53" text-anchor="middle" font-weight="700" fill="#c27a12">eNB</text>
+<rect x="640" y="34" width="90" height="28" rx="6" fill="#f4effb" stroke="#7a4bb5"/><text x="685" y="53" text-anchor="middle" font-weight="700" fill="#7a4bb5">MME</text>
+<line x1="95" y1="62" x2="95" y2="356" stroke="#9aa3ad" stroke-dasharray="4 4"/><line x1="215" y1="62" x2="215" y2="356" stroke="#9aa3ad" stroke-dasharray="4 4"/><line x1="475" y1="62" x2="475" y2="356" stroke="#9aa3ad" stroke-dasharray="4 4"/><line x1="685" y1="62" x2="685" y2="356" stroke="#9aa3ad" stroke-dasharray="4 4"/>
+<line x1="685" y1="94" x2="483" y2="94" stroke="#7a4bb5" stroke-width="1.8"/><polygon points="475,94 485,89 485,99" fill="#7a4bb5"/>
+<text x="580" y="86" text-anchor="middle" font-size="12" fill="#23272e">① OVERLOAD START</text><text x="580" y="110" text-anchor="middle" font-size="11.5" fill="#5f6670">[delay tolerant만 거절]</text>
+<rect x="56" y="124" width="78" height="24" rx="4" fill="#eef4fb" stroke="#2f6fb3"/><text x="95" y="140.5" text-anchor="middle" font-size="11.5" fill="#2f6fb3">NAS 요청</text>
+<line x1="95" y1="170" x2="207" y2="170" stroke="#2f6fb3" stroke-width="1.8"/><polygon points="215,170 205,165 205,175" fill="#2f6fb3"/>
+<text x="155" y="163" text-anchor="middle" font-size="11.5" fill="#23272e">② low priority</text>
+<line x1="215" y1="206" x2="467" y2="206" stroke="#2f6fb3" stroke-width="1.8"/><polygon points="475,206 465,201 465,211" fill="#2f6fb3"/>
+<text x="345" y="198" text-anchor="middle" font-size="12" fill="#23272e">③ RRCConnectionRequest</text><text x="345" y="222" text-anchor="middle" font-size="11.5" fill="#5f6670">[delayTolerantAccess]</text>
+<line x1="475" y1="258" x2="223" y2="258" stroke="#c0392b" stroke-width="1.8"/><polygon points="215,258 225,253 225,263" fill="#c0392b"/>
+<text x="345" y="250" text-anchor="middle" font-size="12" fill="#23272e">④ RRCConnectionReject</text><text x="345" y="274" text-anchor="middle" font-size="11.5" fill="#5f6670">[extendedWaitTime ≤ 1800초]</text>
+<line x1="215" y1="300" x2="103" y2="300" stroke="#c0392b" stroke-width="1.8"/><polygon points="95,300 105,295 105,305" fill="#c0392b"/>
+<text x="155" y="293" text-anchor="middle" font-size="11.5" fill="#23272e">⑤ 값을 올림</text>
+<rect x="46" y="314" width="98" height="34" rx="4" fill="#fde8e4" stroke="#c0392b"/><text x="95" y="329" text-anchor="middle" font-size="11.5" fill="#c0392b">⑥ NAS backoff</text><text x="95" y="343" text-anchor="middle" font-size="11" fill="#c0392b">(T3346)</text>
+<circle cx="685" cy="94" r="6" fill="#7a4bb5"><animate attributeName="cx" dur="10s" repeatCount="indefinite" values="685;475;475" keyTimes="0;0.12;1"/></circle>
+<circle cx="95" cy="170" r="6" fill="#2f6fb3"><animate attributeName="cx" dur="10s" repeatCount="indefinite" values="95;95;215;215" keyTimes="0;0.2;0.3;1"/></circle>
+<circle cx="215" cy="206" r="6" fill="#2f6fb3"><animate attributeName="cx" dur="10s" repeatCount="indefinite" values="215;215;475;475" keyTimes="0;0.34;0.5;1"/></circle>
+<circle cx="475" cy="258" r="6" fill="#c0392b"><animate attributeName="cx" dur="10s" repeatCount="indefinite" values="475;475;215;215" keyTimes="0;0.56;0.72;1"/></circle>
+<circle cx="215" cy="300" r="6" fill="#c0392b"><animate attributeName="cx" dur="10s" repeatCount="indefinite" values="215;215;95;95" keyTimes="0;0.76;0.86;1"/></circle>
+</svg>
+<figcaption>움직이는 그림: 책 Fig 16.2를 다시 그렸습니다. 기다리는 것은 RRC가 아니라 NAS입니다.</figcaption>
+</figure>
+<p>책이 따로 적은 두 가지가 있습니다.</p>
+<ul>
+  <li><b>UE의 RRC는 자기가 어떤 이유를 적어 보냈는지 기억하지 않아도 됩니다.</b> 그래서 extendedWaitTime을 받으면 이유가 delay tolerant가 아니었어도 NAS로 올립니다.</li>
+  <li><b>eNB도 UE가 보낸 이유를 기억하지 않아도 됩니다.</b> 그래서 handover 때 다른 eNB로 넘겨 줄 수 없습니다.</li>
+</ul>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — waitTime의 숫자만 키우지 않은 이유</span>
+<p class="q">Q. 이미 waitTime이 있습니다. 16초를 1800초로 늘리면 간단할 텐데, 왜 필드를 새로 만들고 기다리는 일을 NAS에 맡겼을까?</p>
+<p>이유는 셋입니다.</p>
+<p><b>첫째, 16초는 재시도를 막지 못합니다.</b> 기계는 지치지 않습니다. 거절될 때마다 다시 시도한다면, 계량기 한 대가 30분 동안 1800 ÷ 16 = <b>112번</b>쯤 다시 옵니다. 만 대면 112만 번입니다. 과부하를 풀려고 거절했는데 거절이 부하가 됩니다.</p>
+<p><b>둘째, waitTime은 모두에게 같습니다.</b> 이 필드를 30분으로 늘리면 실수로 거절된 스마트폰도 30분을 기다립니다. T302는 걸려 오는 전화에 대한 응답까지 막습니다. "늦어도 되는 기계에만 긴 시간"을 주려면 칸이 따로 있어야 합니다.</p>
+<p><b>셋째, 기다려야 하는 것은 요청을 만든 쪽입니다.</b> 연결을 시키는 것은 NAS입니다. RRC만 기다리면 NAS는 까닭을 모른 채 자기 timer로 다시 시도합니다. T302는 cell을 바꾸면 멈추므로, 옆 cell로 옮겨 가 곧바로 다시 요청할 수도 있습니다. 넘치는 것은 MME인데 MME는 그대로입니다. NAS의 timer는 cell을 바꿔도 계속 돕니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 236" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">계량기 한 대가 30분 동안 eNB를 두드리는 횟수 (거절될 때마다 곧바로 다시 온다고 가정)</text>
+<text x="20" y="66" font-weight="700" font-size="12" fill="#c0392b">waitTime 16초</text>
+<line x1="150" y1="78" x2="730" y2="78" stroke="#9aa3ad"/>
+<g stroke="#c0392b" stroke-width="2">
+<line x1="150" y1="60" x2="150" y2="78"/><line x1="160" y1="60" x2="160" y2="78"/><line x1="170" y1="60" x2="170" y2="78"/><line x1="180" y1="60" x2="180" y2="78"/><line x1="190" y1="60" x2="190" y2="78"/><line x1="200" y1="60" x2="200" y2="78"/><line x1="210" y1="60" x2="210" y2="78"/><line x1="220" y1="60" x2="220" y2="78"/><line x1="230" y1="60" x2="230" y2="78"/><line x1="240" y1="60" x2="240" y2="78"/><line x1="250" y1="60" x2="250" y2="78"/><line x1="260" y1="60" x2="260" y2="78"/><line x1="270" y1="60" x2="270" y2="78"/><line x1="280" y1="60" x2="280" y2="78"/><line x1="290" y1="60" x2="290" y2="78"/><line x1="300" y1="60" x2="300" y2="78"/><line x1="310" y1="60" x2="310" y2="78"/><line x1="320" y1="60" x2="320" y2="78"/><line x1="330" y1="60" x2="330" y2="78"/><line x1="340" y1="60" x2="340" y2="78"/><line x1="350" y1="60" x2="350" y2="78"/><line x1="360" y1="60" x2="360" y2="78"/><line x1="370" y1="60" x2="370" y2="78"/><line x1="380" y1="60" x2="380" y2="78"/><line x1="390" y1="60" x2="390" y2="78"/><line x1="400" y1="60" x2="400" y2="78"/><line x1="410" y1="60" x2="410" y2="78"/><line x1="420" y1="60" x2="420" y2="78"/><line x1="430" y1="60" x2="430" y2="78"/><line x1="440" y1="60" x2="440" y2="78"/><line x1="450" y1="60" x2="450" y2="78"/><line x1="460" y1="60" x2="460" y2="78"/><line x1="470" y1="60" x2="470" y2="78"/><line x1="480" y1="60" x2="480" y2="78"/><line x1="490" y1="60" x2="490" y2="78"/><line x1="500" y1="60" x2="500" y2="78"/><line x1="510" y1="60" x2="510" y2="78"/><line x1="520" y1="60" x2="520" y2="78"/><line x1="530" y1="60" x2="530" y2="78"/><line x1="540" y1="60" x2="540" y2="78"/><line x1="550" y1="60" x2="550" y2="78"/><line x1="560" y1="60" x2="560" y2="78"/><line x1="570" y1="60" x2="570" y2="78"/><line x1="580" y1="60" x2="580" y2="78"/><line x1="590" y1="60" x2="590" y2="78"/><line x1="600" y1="60" x2="600" y2="78"/><line x1="610" y1="60" x2="610" y2="78"/><line x1="620" y1="60" x2="620" y2="78"/><line x1="630" y1="60" x2="630" y2="78"/><line x1="640" y1="60" x2="640" y2="78"/><line x1="650" y1="60" x2="650" y2="78"/><line x1="660" y1="60" x2="660" y2="78"/><line x1="670" y1="60" x2="670" y2="78"/><line x1="680" y1="60" x2="680" y2="78"/><line x1="690" y1="60" x2="690" y2="78"/><line x1="700" y1="60" x2="700" y2="78"/><line x1="710" y1="60" x2="710" y2="78"/><line x1="720" y1="60" x2="720" y2="78"/>
+</g>
+<text x="730" y="98" text-anchor="end" font-weight="700" font-size="12" fill="#c0392b">약 112번 (그림의 눈금 하나는 두 번)</text>
+<text x="20" y="146" font-weight="700" font-size="12" fill="#2e8b57">extendedWaitTime</text><text x="20" y="162" font-weight="700" font-size="12" fill="#2e8b57">1800초</text>
+<line x1="150" y1="158" x2="730" y2="158" stroke="#9aa3ad"/>
+<line x1="150" y1="140" x2="150" y2="158" stroke="#2e8b57" stroke-width="2"/>
+<rect x="152" y="146" width="576" height="10" fill="#edf7f1" stroke="#2e8b57" stroke-dasharray="4 3"/>
+<text x="440" y="140" text-anchor="middle" font-size="11.5" fill="#2e8b57">NAS가 기다림 (T3346)</text>
+<line x1="730" y1="140" x2="730" y2="158" stroke="#2e8b57" stroke-width="2"/>
+<text x="730" y="178" text-anchor="end" font-weight="700" font-size="12" fill="#2e8b57">1번 거절, 30분 뒤 1번</text>
+<text x="150" y="208" font-size="11.5" fill="#5f6670">0분</text><text x="730" y="208" text-anchor="end" font-size="11.5" fill="#5f6670">30분</text>
+<line x1="150" y1="44" x2="150" y2="196" stroke="#23272e" stroke-width="1.5"><animate attributeName="x1" dur="8s" repeatCount="indefinite" values="150;730;730" keyTimes="0;0.85;1"/><animate attributeName="x2" dur="8s" repeatCount="indefinite" values="150;730;730" keyTimes="0;0.85;1"/></line>
+<text x="440" y="228" text-anchor="middle" font-size="11.5" fill="#5f6670">16과 1800은 spec의 최댓값입니다. 재시도 가정은 예시입니다</text>
+</svg>
+<figcaption>움직이는 그림: 세로선이 30분을 지나는 동안 위는 눈금마다 다시 두드리고, 아래는 조용합니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>거절된 기계 만 대 모두에게 똑같이 1800초를 주면 30분 뒤에 무슨 일이 생길까요? (spec이 망에 권하는 것이 아래 📜에 있습니다)</li>
+  <li>기다리는 동안 그 기계에 paging이 오면 응답해야 할까요, 계속 기다려야 할까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: waitTime 1~16초와 extendedWaitTime 1~1800초는 TS 36.331 §6.2.2(<a href="../../specs/4G/ts_136331v102200p.pdf#page=134">PDF p.134</a>)에, T302가 MT 접속도 막고 cell을 다시 고르면 멈춘다는 것은 §5.3.3.2와 §5.3.3.5(<a href="../../specs/4G/ts_136331v102200p.pdf#page=40">PDF p.40</a>, <a href="../../specs/4G/ts_136331v102200p.pdf#page=43">p.43</a>)에, NAS가 extendedWaitTime으로 backoff한다는 것은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=314">p.308</a>에 있습니다. 세 가지 이유와 112번이라는 계산은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 비워 둔 값 하나를 쓴다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>"나는 기계입니다"를 실을 <b>자리</b>. RRCConnectionRequest는 연결이 생기기 전의 첫 메시지라 아주 작고, 옛 eNB도 읽을 수 있어야 합니다</div>
+  <div class="spare"><b>남는 것</b>Release 8이 EstablishmentCause에 비워 둔 <b>spare 값</b></div>
+  <div class="tech"><b>맞바꾼 방법</b>메시지 크기를 그대로 두고 spare 하나를 delayTolerantAccess로 씁니다. <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-13">🧭 6.13절 Extensibility</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>남은 spare가 <b>둘</b>로 줄었습니다. 이유를 <b>하나만</b> 고를 수 있어서, "늦어도 되는 기계가 보내는 signalling"처럼 두 성질이 겹치면 한쪽을 버립니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>기계를 구분할 수 있는 정도</span><div class="g"><i style="--from:5%;--to:70%"></i></div></div>
+  <div class="paid"><span>남은 spare 값</span><div class="g"><i style="--from:38%;--to:25%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: Release 8 → Release 10. 둘째 막대는 여덟 값 가운데 spare가 3개에서 2개로 준 것이고, 첫째 막대의 길이는 예시입니다. Release 8의 spare 3개는 값의 수가 여덟으로 같아야 한다는 데서 셈한 것이고, Release 8 판의 ASN.1은 열어 보지 않았습니다.</p>
+<p>기계의 참을성으로 망의 여유를 사는 큰 맞바꿈은 <a href="ch07-overview.html#s7-9">7장 7.9절의 ⚖️</a>에서 다뤘습니다. 여기서는 그것을 <b>어디에 실었는가</b>만 봅니다. 값을 하나만 고르는 한계는 5G에서 access category와 access identity를 <b>따로</b> 두는 것으로 풀립니다(<a href="#gen">장 끝</a>).</p>
+<p class="basis"><b>근거</b>: Release 10의 EstablishmentCause가 <code>delayTolerantAccess-v1020, spare2, spare1</code>로 끝난다는 것은 TS 36.331 §6.2.2(<a href="../../specs/4G/ts_136331v102200p.pdf#page=138">PDF p.138</a>)에 있습니다. 이름 끝의 v1020은 v10.2.0에서 들어온 값이라는 표기입니다. low priority로 설정된 UE의 TAU가 "originating signalling" 대신 Delay tolerant를 쓴다는 것은 TS 24.301 Annex D(<a href="../../specs/4G/ts_124301v101500p.pdf#page=301">PDF p.301</a>)에 있습니다. 메시지가 작아야 한다는 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🏛️ 일상 비유 — "쪽지는 사무소로 가져가세요"</span>
+<p>안내 데스크의 질문지에 칸이 하나 늘었습니다. <b>"대행 접수 (오늘 안에만 내면 됨)"</b>(delayTolerantAccess)입니다. 행정사 사무소(NAS)는 직원을 보낼 때 "우리는 급하지 않다고 말해"(low priority)라고 일러 둡니다. 창구가 "대행 접수만 돌려보내세요"라고 인터폰을 걸면, 안내 데스크는 그 칸에 표시한 사람에게 <b>"30분 뒤"라고 적힌 쪽지</b>(extendedWaitTime)를 줍니다.</p>
+<p>중요한 것은 쪽지를 받은 직원(RRC)이 로비에서 30분을 서 있는 것이 아니라는 점입니다. 직원은 <b>사무소로 돌아가 쪽지를 건넵니다</b>. 사무소가 30분 동안 아무도 보내지 않습니다. 직원은 자기가 질문지에 무엇을 표시했는지 기억하지 못해도 됩니다. 쪽지를 받으면 그냥 가져갑니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 180" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="20" y="50" width="170" height="80" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="105" y="78" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">행정사 사무소</text><text x="105" y="96" text-anchor="middle" font-size="12" fill="#23272e">NAS</text><text x="105" y="114" text-anchor="middle" font-size="12" fill="#c0392b">30분 동안 안 보냄</text>
+<rect x="520" y="50" width="220" height="80" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="630" y="78" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c27a12">안내 데스크 (eNB)</text><text x="630" y="96" text-anchor="middle" font-size="12" fill="#23272e">질문지: ☑ 대행 접수</text><text x="630" y="114" text-anchor="middle" font-size="12" fill="#23272e">→ 쪽지 "30분 뒤"</text>
+<line x1="192" y1="90" x2="518" y2="90" stroke="#9aa3ad" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="355" y="74" text-anchor="middle" font-size="12" fill="#5f6670">직원 (RRC)</text>
+<circle cx="200" cy="90" r="8" fill="#2f6fb3"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="200;510;510;200;200" keyTimes="0;0.3;0.45;0.75;1"/><animate attributeName="fill" dur="8s" repeatCount="indefinite" values="#2f6fb3;#2f6fb3;#c0392b;#c0392b;#c0392b" keyTimes="0;0.3;0.45;0.75;1"/></circle>
+<text x="355" y="118" text-anchor="middle" font-size="12" fill="#23272e">갈 때는 서류를, 올 때는 쪽지를 들고</text>
+<text x="380" y="164" text-anchor="middle" font-size="11.5" fill="#5f6670">기다리는 곳은 로비가 아니라 사무소입니다</text>
+</svg>
+<figcaption>움직이는 그림: 직원이 쪽지를 받아 빨갛게 바뀐 채 사무소로 돌아갑니다.</figcaption>
+</figure>
+<p><b>비유가 깨지는 곳</b>: 사무소는 쪽지를 받으면 무조건 따를 것 같지만, 실제 NAS는 <b>자기가 "급하지 않다"고 일러 보낸 요청이었을 때만</b> 따릅니다(아래 📜).</p>
+</div>
+<div class="block ref"><span class="tag">📚 다른 책과 노트에서 함께 보기</span>
+<ul>
+  <li><a class="xlink to-security" href="../security/ch15-mtc.html#s15-2-2">🔐 보안 노트 15.2.2절</a> 과부하 제어의 보안. low access priority 표시와 backoff timer를 공격자가 악용할 수 있는지, 보호되지 않은 거절 메시지를 어떻게 다루는지 봅니다.</li>
+  <li><a href="ch07-overview.html#s7-9">7장 7.9절</a> 흩는 것(Release 10)과 막는 것(Release 11)의 차이</li>
+  <li><a href="ch03-rrc.html#s3-4">3장 3.4절</a> RRCConnectionRequest, Setup, SetupComplete의 내용</li>
+</ul>
+</div>
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.331 §5.3.3.8, §6.2.2 · TS 24.301 §4.2A, §5.3.9, §5.5.1.2.6, Annex D · TS 23.401 §4.3.17</span>
+<pre class="asn"><span class="c">-- TS 36.331 v10.22.0 §6.2.2, 줄을 정리해 옮김 (PDF p.134, p.138)</span>
+EstablishmentCause ::= <span class="k">ENUMERATED</span> {
+    emergency, highPriorityAccess, mt-Access, mo-Signalling,
+    mo-Data, <span class="h">delayTolerantAccess-v1020</span>, spare2, spare1 }
+
+RRCConnectionReject-r8-IEs ::= <span class="k">SEQUENCE</span> {
+    waitTime                <span class="k">INTEGER</span> (1..16),            <span class="c">-- 초. T302</span>
+    nonCriticalExtension    RRCConnectionReject-v8a0-IEs   <span class="k">OPTIONAL</span> }
+RRCConnectionReject-v1020-IEs ::= <span class="k">SEQUENCE</span> {
+    <span class="h">extendedWaitTime-r10</span>    <span class="k">INTEGER</span> (1..1800)  <span class="k">OPTIONAL</span>, <span class="c">-- 초. 1800초 = 30분</span>
+    nonCriticalExtension    <span class="k">SEQUENCE</span> {}         <span class="k">OPTIONAL</span> }</pre>
+<p><span class="check ok">일치</span> 새 연결 이유, 최대 30분이라는 값, Reject와 Release 두 메시지에 실린다는 것이 책과 같습니다. 필드 설명은 "Value in seconds for the wait time for Delay Tolerant access requests."입니다. extendedWaitTime이 있어도 <b>waitTime은 빠지지 않습니다</b>. 필수 필드라서 T302는 늘 함께 돕니다.</p>
+<blockquote class="spec-quote">1&gt; if the extendedWaitTime is present and the UE supports delay tolerant access: 2&gt; forward the extendedWaitTime to upper layers;
+<span class="cite">— TS 36.331 v10.22.0 §5.3.3.8 Reception of the RRCConnectionReject by the UE · <a href="../../specs/4G/ts_136331v102200p.pdf#page=44">PDF p.44</a></span></blockquote>
+<p><span class="check ok">일치</span> 조건은 "UE가 delay tolerant access를 받치는가"뿐입니다. "내가 delayTolerantAccess로 요청했는가"는 묻지 않습니다. 책의 "RRC는 이유를 기억하지 않아도 된다"와 맞습니다.</p>
+<blockquote class="spec-quote">If the ATTACH REQUEST message contained the NAS signalling low priority indicator set to "MS is configured for NAS signalling low priority", the UE shall start timer T3346 with the "Extended wait time" value. … In other cases the UE shall ignore the "Extended wait time".
+<span class="cite">— TS 24.301 v10.15.0 §5.5.1.2.6 Abnormal cases in the UE, l) · <a href="../../specs/4G/ts_124301v101500p.pdf#page=83">PDF p.83</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> 책(<a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=314">p.308</a>)은 다른 이유로 연결했을 때도 "NAS가 extendedWaitTime으로 backoff할 수 있다"고 적었습니다. 규격은 더 좁습니다. RRC는 가리지 않고 올리지만, <b>NAS가 거릅니다</b>. 그 NAS 요청에 low priority 표시가 있었을 때만 <b>T3346</b>을 켜고, 아니면 <b>무시합니다</b>. TAU와 service request에도 같은 문장이 있습니다. 그래서 eNB가 실수로 보통 단말에 extendedWaitTime을 줘도 그 단말은 30분을 기다리지 않습니다.</p>
+<blockquote class="spec-quote">is configured for NAS signalling low priority, the RRC establishment cause shall be set to Delay tolerant.
+<span class="cite">— TS 24.301 v10.15.0 Annex D, Table D.1.1 · <a href="../../specs/4G/ts_124301v101500p.pdf#page=302">PDF p.302</a></span></blockquote>
+<p><span class="check ok">일치</span> NAS의 low priority 표시가 RRC의 delay tolerant로 옮겨진다는 책의 설명과 맞습니다.</p>
+<blockquote class="spec-quote">the UE is performing an attach for emergency bearer services; … the UE is responding to paging.
+<span class="cite">— TS 24.301 v10.15.0 §4.2A Handling of NAS signalling low priority indication · <a href="../../specs/4G/ts_124301v101500p.pdf#page=26">PDF p.26</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> low priority로 설정된 기계라도 <b>늘 그렇게 말하는 것은 아닙니다</b>. 긴급 bearer를 위한 절차, access class 11~15로 접속할 때, <b>paging에 응답할 때</b>는 "low priority 아님"으로 표시합니다. 망이 부른 기계는 줄 뒤로 밀리지 않습니다. 🤔의 둘째 질문의 답이 여기 있습니다.</p>
+<blockquote class="spec-quote">To avoid that large numbers of UEs simultaneously initiate deferred requests, the network should select the value for the timer T3346 for the rejected UEs so that timeouts are not synchronised.
+<span class="cite">— TS 24.301 v10.15.0 §5.3.9 Handling of NAS level mobility management congestion control · <a href="../../specs/4G/ts_124301v101500p.pdf#page=57">PDF p.57</a></span></blockquote>
+<p><span class="check new">더 알기</span> 모두에게 같은 시간을 주면 그 시간이 지난 뒤 다시 몰립니다. 그래서 망은 값을 <b>서로 다르게</b> 줘야 합니다. 이 문장은 MME가 NAS 거절 메시지에 T3346 값을 직접 실을 때의 것이지만, eNB가 extendedWaitTime을 고를 때도 같은 이치입니다(뒤 문장은 이 노트의 풀이). TS 23.401도 backoff timer에 "some time randomisation"이 들어간다고 적었습니다(<a href="../../specs/4G/ts_123401v101300p.pdf#page=44">PDF p.44</a>).</p>
+<p><span class="check new">더 알기</span> T302와 T3346은 성질이 다릅니다.</p>
+<table>
+  <tr><th></th><th>T302 (RRC)</th><th>T3346 (NAS)</th></tr>
+  <tr><td>값</td><td>waitTime, 1~16초</td><td>extendedWaitTime 1~1800초, 또는 NAS 거절 메시지의 값</td></tr>
+  <tr><td>cell을 바꾸면</td><td>멈춤 (TS 36.331 §5.3.3.5)</td><td>계속 돎</td></tr>
+  <tr><td>전원을 껐다 켜면</td><td>(RRC의 일시 상태)</td><td>남은 시간만큼 다시 켬 · <a href="../../specs/4G/ts_124301v101500p.pdf#page=57">PDF p.57</a></td></tr>
+  <tr><td>멈추는 때</td><td>cell 재선택, 연결 성공</td><td>동등하지 않은 새 PLMN에 들어가 절차를 시작할 때 · <a href="../../specs/4G/ts_124301v101500p.pdf#page=57">PDF p.57</a></td></tr>
+  <tr><td>도는 동안 되는 것</td><td>긴급 호</td><td>긴급 bearer를 위한 attach(<a href="../../specs/4G/ts_124301v101500p.pdf#page=49">PDF p.49</a>), paging에 응답하는 TAU(<a href="../../specs/4G/ts_124301v101500p.pdf#page=51">PDF p.51</a>)</td></tr>
+</table>
+<p>전원을 껐다 켜도 남는다는 점이 기계에는 중요합니다. "안 되면 껐다 켠다"가 흔한 복구 방법이기 때문입니다(이 문장은 이 노트의 풀이).</p>
+<p><span class="check ok">일치</span> "eNB는 이유를 기억하지 않아도 되므로 handover로 넘길 수 없다"는 책의 말은 이렇게 확인했습니다. TS 36.331 v10.22.0에서 <code>establishmentCause</code>는 RRCConnectionRequest에만 나오고(<a href="../../specs/4G/ts_136331v102200p.pdf#page=138">PDF p.138</a>), X2AP인 TS 36.423 v10.7.0에는 "establishment cause"라는 말이 <b>없습니다</b>. 다만 eNB는 S1의 Initial UE message에 <b>RRC Establishment Cause</b>를 실어 MME에는 알립니다(TS 36.413 v10.9.0 §9.2.1.3a, <a href="../../specs/4G/ts_136413v100900p.pdf#page=110">PDF p.110</a>). 기억은 MME 쪽에 남습니다.</p>
+</div>
+
+<!-- ============================ 16.1.2 ② ============================ -->
+<h2 id="s16-1-2-b"><span class="num">16.1.2 ②</span>RRCConnectionRelease로 물리기 — 어느 MME인지는 나중에 안다</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=315">p.309–310 (Fig 16.3)</a></span>
+<p>eNB 하나가 <b>MME 여러 대</b>에 이어져 있을 수 있습니다. 그 가운데 <b>한 대만</b> 넘친다면, eNB는 지금 들어온 요청이 그 MME로 갈 것인지부터 알아야 합니다.</p>
+<p>문제는 순서입니다. UE가 어느 MME에 등록되어 있는지는 <b>RRCConnectionSetupComplete</b>에 실립니다(<a href="ch03-rrc.html#s3-4">3장 3.4절</a>). 연결이 <b>다 만들어진 뒤</b>입니다. 그때는 거절(Reject)을 쓸 수 없습니다. 그래서 eNB는 연결을 맺은 뒤 <b>RRCConnectionRelease</b>로 풀면서 extendedWaitTime을 줍니다. extendedWaitTime이 Release에도 들어간 까닭입니다.</p>
+<table>
+  <tr><th></th><th>Reject로 물리기 (Fig 16.2)</th><th>Release로 물리기 (Fig 16.3)</th></tr>
+  <tr><td>언제</td><td>RRCConnectionRequest를 받자마자</td><td>연결을 맺고 SetupComplete를 받은 뒤</td></tr>
+  <tr><td>쓸 수 있는 때</td><td>이어진 MME가 모두 같은 처지일 때</td><td>일부 MME만 넘칠 때</td></tr>
+  <tr><td>eNB가 본 것</td><td>establishment cause</td><td>establishment cause + MME를 고르는 정보</td></tr>
+  <tr><td>MME에 가는 것</td><td>없음</td><td>없음 (그것이 목표)</td></tr>
+</table>
+<p>Release 10 과부하 제어의 목표는 넘치는 MME에 <b>Initial UE message를 하나도 보내지 않는 것</b>입니다. 그러니 Release에 실린 extendedWaitTime은 연결의 <b>아주 이른 때</b>에 쓰일 가능성이 큽니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 받아 주고 곧바로 끊는 수고를 하는 이유</span>
+<p class="q">Q. 연결을 다 맺어 놓고 바로 끊는 것은 낭비입니다. 첫 메시지에 "나는 어느 MME 소속"이라고 적게 하면 될 텐데, 왜 그러지 않았을까?</p>
+<p>첫 메시지는 <b>아주 작아야</b> 합니다. RRCConnectionRequest는 UE가 아직 자기만의 자원을 받기 전에, cell 가장자리에서도 닿아야 하는 메시지입니다. 여기에 MME의 긴 이름(GUMMEI)을 넣으면 모든 UE의 모든 연결이 무거워집니다. 과부하는 드문 일인데, 드문 일을 위해 늘 값을 치르는 셈입니다.</p>
+<p>이것이 없다면 eNB의 선택은 둘뿐입니다. 한 MME만 넘쳐도 <b>모든 기계를 거절</b>하거나(멀쩡한 MME의 손님까지 돌려보냄), <b>아무도 거절하지 않거나</b>(넘치는 MME를 지키지 못함)입니다. Release는 그 사이의 길입니다. 무선 쪽에서 연결 한 번의 값을 치르고, 코어는 지킵니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 270" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">eNB가 아는 것이 늘어나는 순서</text>
+<line x1="60" y1="70" x2="700" y2="70" stroke="#9aa3ad" stroke-width="2"/>
+<circle cx="120" cy="70" r="7" fill="#2f6fb3"/><circle cx="330" cy="70" r="7" fill="#2f6fb3"/><circle cx="540" cy="70" r="7" fill="#2f6fb3"/>
+<text x="120" y="52" text-anchor="middle" font-size="12" fill="#23272e">Request</text><text x="330" y="52" text-anchor="middle" font-size="12" fill="#23272e">Setup</text><text x="540" y="52" text-anchor="middle" font-size="12" fill="#23272e">SetupComplete</text>
+<rect x="40" y="92" width="160" height="46" rx="6" fill="#fdf5e7" stroke="#c27a12"/><text x="120" y="111" text-anchor="middle" font-size="12" fill="#c27a12">연결 이유를 앎</text><text x="120" y="128" text-anchor="middle" font-size="11.5" fill="#5f6670">delayTolerantAccess</text>
+<rect x="460" y="92" width="160" height="46" rx="6" fill="#edf7f1" stroke="#2e8b57"/><text x="540" y="111" text-anchor="middle" font-size="12" fill="#2e8b57">어느 MME인지 앎</text><text x="540" y="128" text-anchor="middle" font-size="11.5" fill="#5f6670">registeredMME</text>
+<rect x="40" y="168" width="160" height="56" rx="6" fill="#fde8e4" stroke="#c0392b"/><text x="120" y="190" text-anchor="middle" font-weight="700" font-size="12" fill="#c0392b">여기서 Reject</text><text x="120" y="208" text-anchor="middle" font-size="11.5" fill="#23272e">MME를 못 가림</text>
+<rect x="460" y="168" width="160" height="56" rx="6" fill="#fde8e4" stroke="#c0392b"/><text x="540" y="190" text-anchor="middle" font-weight="700" font-size="12" fill="#c0392b">여기서 Release</text><text x="540" y="208" text-anchor="middle" font-size="11.5" fill="#23272e">넘치는 MME 것만</text>
+<line x1="120" y1="138" x2="120" y2="166" stroke="#c0392b" stroke-width="1.5"/><line x1="540" y1="138" x2="540" y2="166" stroke="#c0392b" stroke-width="1.5"/>
+<rect x="650" y="150" width="90" height="34" rx="6" fill="#fde8e4" stroke="#c0392b"/><text x="695" y="171.5" text-anchor="middle" font-size="12" fill="#c0392b">MME A 넘침</text>
+<rect x="650" y="194" width="90" height="34" rx="6" fill="#edf7f1" stroke="#2e8b57"/><text x="695" y="215.5" text-anchor="middle" font-size="12" fill="#2e8b57">MME B 멀쩡</text>
+<circle cx="60" cy="70" r="6" fill="#c0392b"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="60;120;330;540;540" keyTimes="0;0.15;0.45;0.75;1"/></circle>
+<text x="380" y="256" text-anchor="middle" font-size="11.5" fill="#5f6670">늦게 정할수록 정확하지만, 그때까지 쓴 무선 자원은 돌려받지 못합니다</text>
+</svg>
+<figcaption>움직이는 그림: 점이 오른쪽으로 갈수록 eNB가 아는 것이 늘어납니다. 어느 MME인지는 세 번째 메시지에서 압니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>UE가 Request에 적는 S-TMSI에는 MME의 짧은 번호(MMEC)가 들어 있습니다. 그것만으로 넘치는 MME를 가릴 수 있는 경우와 없는 경우는 무엇일까요?</li>
+  <li>연결을 맺었다 푸는 데 드는 무선 자원이 아까울 만큼 기계가 많다면 다음에는 어디서 막아야 할까요? (16.1.3절)</li>
+</ul>
+<p class="basis"><b>근거</b>: MME 정보가 SetupComplete에 실려 Reject를 쓸 수 없다는 것은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=315">p.309</a>에, registeredMME가 SetupComplete에 들어간다는 것은 TS 36.331 §5.3.3.4(<a href="../../specs/4G/ts_136331v102200p.pdf#page=42">PDF p.42</a>)에 있습니다. 첫 메시지가 작아야 한다는 설명과 두 가지 선택지는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 무선 자원을 조금 쓰고 판단을 미룬다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>첫 메시지를 받은 순간의 <b>정보</b>. 어느 MME로 갈 요청인지 모릅니다</div>
+  <div class="spare"><b>남는 것</b>연결 한 번을 맺을 <b>무선 자원과 eNB의 처리 능력</b>. 넘치는 것은 MME이지 eNB가 아닙니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>MME를 정하는 일을 정보가 생길 때까지 <b>늦춥니다</b>. <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-8">🧭 6.8절 Binding</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>돌려보낼 기계마다 <b>random access와 메시지 여러 개</b>를 씁니다. 기계가 아주 많으면 이번에는 <b>eNB와 RACH</b>가 넘칩니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>잘못 돌려보내는 요청</span><div class="g"><i style="--from:60%;--to:8%"></i></div></div>
+  <div class="paid"><span>돌려보내는 데 쓰는 무선 자원</span><div class="g"><i style="--from:20%;--to:65%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 모두 Reject할 때 → 가려서 Release할 때. 길이는 예시입니다.</p>
+<p>치른 값의 끝에 있는 "eNB와 RACH가 넘친다"가 책이 16.1.3절을 "RAN overload"라고 부르는 까닭입니다.</p>
+<p class="basis"><b>근거</b>: Overload Start에 GUMMEI List가 있으면 eNB가 그것으로 거절할 traffic을 가린다는 것은 TS 36.413 v10.9.0 §8.7.6.2(<a href="../../specs/4G/ts_136413v100900p.pdf#page=61">PDF p.61</a>)에 있습니다. 맞바꿈으로 읽은 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🏛️ 일상 비유 — "봉투를 열어 봐야 아는 창구"</span>
+<p>구청에 창구가 둘 있습니다. <b>세무 창구</b>(MME A)만 밀렸고 <b>복지 창구</b>(MME B)는 한가합니다. 안내 데스크의 질문지에는 "대행 접수인가요?"만 있고 "어느 창구인가요?"는 없습니다. 질문지를 길게 만들면 모든 방문자의 줄이 느려지기 때문입니다.</p>
+<p>그래서 안내 데스크는 대행 접수원을 일단 <b>로비로 들입니다</b>(RRC 연결). 로비에서 봉투를 열어 보니(SetupComplete) 세무 창구 서류입니다. 그러면 위층으로 올려 보내지 않고 <b>"세무는 30분 뒤에"</b>라는 쪽지를 주어 내보냅니다(Release + extendedWaitTime). 복지 창구 서류였다면 그대로 올려 보냅니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 190" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="190" y="50" width="240" height="90" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="310" y="74" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c27a12">로비 (RRC 연결됨)</text><text x="310" y="94" text-anchor="middle" font-size="12" fill="#23272e">봉투를 열어 봄</text><text x="310" y="112" text-anchor="middle" font-size="12" fill="#23272e">= SetupComplete</text>
+<rect x="560" y="24" width="180" height="50" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="650" y="46" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c0392b">세무 창구 (MME A)</text><text x="650" y="63" text-anchor="middle" font-size="12" fill="#23272e">밀림</text>
+<rect x="560" y="116" width="180" height="50" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="650" y="138" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2e8b57">복지 창구 (MME B)</text><text x="650" y="155" text-anchor="middle" font-size="12" fill="#23272e">한가함</text>
+<line x1="430" y1="80" x2="558" y2="50" stroke="#9aa3ad" stroke-dasharray="4 4"/><line x1="430" y1="110" x2="558" y2="140" stroke="#9aa3ad"/>
+<text x="40" y="70" font-size="12" fill="#c0392b">세무 서류</text>
+<circle cx="50" cy="86" r="8" fill="#c0392b"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="50;240;240;50;50" keyTimes="0;0.3;0.5;0.8;1"/></circle>
+<text x="40" y="128" font-size="12" fill="#2e8b57">복지 서류</text>
+<circle cx="50" cy="144" r="8" fill="#2e8b57"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="50;240;240;420;550;550" keyTimes="0;0.3;0.5;0.65;0.85;1"/><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="144;120;120;120;140;140" keyTimes="0;0.3;0.5;0.65;0.85;1"/></circle>
+<text x="380" y="182" text-anchor="middle" font-size="11.5" fill="#5f6670">둘 다 로비까지는 들어옵니다. 갈리는 곳은 그다음입니다</text>
+</svg>
+<figcaption>움직이는 그림: 빨간 점은 로비에서 되돌아가고, 초록 점은 한가한 창구로 올라갑니다.</figcaption>
+</figure>
+<p><b>비유가 깨지는 곳</b>: 로비에 들이는 일은 구청에서는 공짜에 가깝지만, RRC 연결은 random access와 메시지 여러 개가 드는 일입니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 다른 책과 노트에서 함께 보기</span>
+<ul>
+  <li><b>참고 A</b> <i>LTE Signaling</i>: 2장의 S1AP 메시지 표(<a href="../../LTE%20signaling,%20troubleshooting%20and%20performance%20measurement%20(%20PDFDrive%20).pdf#page=146">p.128</a>). Overload Start와 Overload Stop이 S1AP의 다른 절차들 사이 어디에 있는지 한눈에 봅니다.</li>
+  <li><a href="ch03-rrc.html#s3-4">3장 3.4절</a> SetupComplete에 실리는 NAS 메시지와 MME 선택</li>
+</ul>
+</div>
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 36.413 §8.7.6.2 · TS 36.331 §5.3.8.3, §6.2.2 · TS 24.301 §5.3.1.2</span>
+<blockquote class="spec-quote">If the GUMMEI List IE is present, the eNB shall, if supported, use this information to identify to which traffic the above defined rejections shall be applied.
+<span class="cite">— TS 36.413 v10.9.0 §8.7.6.2 Successful Operation · <a href="../../specs/4G/ts_136413v100900p.pdf#page=61">PDF p.61</a></span></blockquote>
+<p><span class="check ok">일치</span> "넘치는 MME로 갈 요청만 가린다"는 책의 설명이 S1AP에서는 <b>GUMMEI List</b>라는 IE입니다. GUMMEI는 MME의 온 이름(PLMN + MME group + MME code)입니다. 책은 이 IE의 이름을 적지 않았습니다.</p>
+<pre class="asn"><span class="c">-- TS 36.331 v10.22.0 §6.2.2, 줄을 정리해 옮김 (PDF p.135)</span>
+RRCConnectionRelease-v1020-IEs ::= <span class="k">SEQUENCE</span> {
+    <span class="h">extendedWaitTime-r10</span>    <span class="k">INTEGER</span> (1..1800)   <span class="k">OPTIONAL</span>,  <span class="c">-- Need ON</span>
+    nonCriticalExtension    <span class="k">SEQUENCE</span> {}          <span class="k">OPTIONAL</span> }</pre>
+<p><span class="check ok">일치</span> Release에도 같은 범위의 extendedWaitTime이 있습니다. UE는 받으면 Reject 때와 같이 NAS로 올립니다(§5.3.8.3, <a href="../../specs/4G/ts_136331v102200p.pdf#page=59">PDF p.59</a>).</p>
+<blockquote class="spec-quote">E-UTRAN should not set the releaseCause to loadBalancingTAURequired or to cs-FallbackHighPriority if the extendedWaitTime is present.
+<span class="cite">— TS 36.331 v10.22.0 §6.2.2 RRCConnectionRelease field descriptions · <a href="../../specs/4G/ts_136331v102200p.pdf#page=137">PDF p.137</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> "기다리라"와 "지금 바로 다른 일을 하라"는 함께 줄 수 없습니다. loadBalancingTAURequired는 곧바로 TAU를 하라는 뜻이고, cs-FallbackHighPriority는 급한 음성 통화를 위해 3G로 가라는 뜻입니다. 둘 다 extendedWaitTime과 어긋납니다.</p>
+<blockquote class="spec-quote">If the UE receives the "Extended wait time" from the lower layers when no attach, tracking area updating or service request procedure is ongoing, the UE shall ignore the "Extended wait time".
+<span class="cite">— TS 24.301 v10.15.0 §5.3.1.2 Release of the NAS signalling connection · <a href="../../specs/4G/ts_124301v101500p.pdf#page=53">PDF p.53</a></span></blockquote>
+<p><span class="check ok">일치</span> 책의 "연결의 이른 때에 쓰일 것"을 NAS 쪽에서 받쳐 주는 문장입니다. attach, TAU, service request가 <b>진행 중일 때</b> 받은 값만 뜻이 있습니다. 통화나 data를 한참 쓰다가 풀리면서 받은 extendedWaitTime은 버립니다.</p>
+<p><span class="check new">더 알기</span> 🤔의 첫 질문에 대한 사실입니다. RRCConnectionRequest의 UE identity는 <b>S-TMSI</b>이거나 <b>임의의 값</b>입니다. S-TMSI는 <code>mmec</code>(MME code)와 <code>m-TMSI</code>로 되어 있습니다(TS 36.331 §6.3.6, <a href="../../specs/4G/ts_136331v102200p.pdf#page=236">PDF p.236</a>). 그러니 S-TMSI를 낸 UE는 첫 메시지에서 MME code가 보입니다. 하지만 PLMN과 MME group은 거기 없고, 임의의 값을 낸 UE(처음 붙는 UE, 다른 지역에서 온 UE)는 아무것도 보이지 않습니다. 책이 "SetupComplete를 봐야 안다"고 한 것은 <b>언제나 확실한 때</b>를 말한 것으로 읽을 수 있습니다(이 문장은 이 노트의 풀이). eNB가 mmec만으로 미리 거절해도 되는지는 이 장에서 읽은 spec에서 <b>확인하지 못했습니다</b>.</p>
+</div>
+
+<!-- ============================ 16.1.3 ============================ -->
+<h2 id="s16-1-3"><span class="num">16.1.3</span>RAN Overload Control in Release 11 — 정문 전광판으로 미리 막기 (EAB)</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=316">p.310–311</a></span>
+<p>지금까지는 MME를 지키는 이야기였습니다. 그런데 넘치는 곳이 <b>eNB</b>일 수도 있습니다. 기계 수만 대가 짧은 시간에 RRC 연결을 요청하면, 거절하는 일만으로도 eNB와 random access 자원이 바닥납니다. 그래서 요청이 <b>오기 전에</b> 수를 줄일 장치가 필요합니다.</p>
+<p>그 장치가 <b>EAB(Extended Access Barring)</b>입니다. GERAN이 Release 10에서 먼저 넣었고, E-UTRAN과 UTRAN은 Release 11에서 넣었습니다. 요구사항은 TS 22.011에 있습니다.</p>
+<ul>
+  <li>eNB가 BCCH의 <b>system information</b>으로 EAB 정보를 방송합니다.</li>
+  <li>정보 안에 <b>bitmap</b>이 있습니다. bit 하나가 <b>Access Class(AC) 0~9</b> 하나에 해당하고, 그 AC가 막혔는지를 나타냅니다.</li>
+  <li>모든 UE는 AC 0~9 가운데 하나에 속합니다. 그래서 bit 하나가 약 <b>10%</b>입니다.</li>
+  <li><b>EAB로 설정된 UE</b>만 이것을 따릅니다. 자기 AC가 막혀 있으면 RRC 연결을 요청하지 않습니다. random access도 시작하지 않습니다.</li>
+  <li>UE는 <b>최신</b> EAB 정보를 써야 합니다. 한 번 막히면 <b>bitmap이 바뀔 때까지</b> 막혀 있습니다.</li>
+</ul>
+<figure class="illu">
+<svg viewBox="0 0 760 232" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">eab-BarringBitmap 10 bit — 예: 0010000100</text>
+<g font-size="12" text-anchor="middle">
+<rect x="130" y="50" width="50" height="40" fill="#edf7f1" stroke="#2e8b57"/><text x="155" y="75" fill="#2e8b57">0</text>
+<rect x="180" y="50" width="50" height="40" fill="#edf7f1" stroke="#2e8b57"/><text x="205" y="75" fill="#2e8b57">0</text>
+<rect x="230" y="50" width="50" height="40" fill="#fde8e4" stroke="#c0392b"/><text x="255" y="75" font-weight="700" fill="#c0392b">1</text>
+<rect x="280" y="50" width="50" height="40" fill="#edf7f1" stroke="#2e8b57"/><text x="305" y="75" fill="#2e8b57">0</text>
+<rect x="330" y="50" width="50" height="40" fill="#edf7f1" stroke="#2e8b57"/><text x="355" y="75" fill="#2e8b57">0</text>
+<rect x="380" y="50" width="50" height="40" fill="#edf7f1" stroke="#2e8b57"/><text x="405" y="75" fill="#2e8b57">0</text>
+<rect x="430" y="50" width="50" height="40" fill="#edf7f1" stroke="#2e8b57"/><text x="455" y="75" fill="#2e8b57">0</text>
+<rect x="480" y="50" width="50" height="40" fill="#fde8e4" stroke="#c0392b"/><text x="505" y="75" font-weight="700" fill="#c0392b">1</text>
+<rect x="530" y="50" width="50" height="40" fill="#edf7f1" stroke="#2e8b57"/><text x="555" y="75" fill="#2e8b57">0</text>
+<rect x="580" y="50" width="50" height="40" fill="#edf7f1" stroke="#2e8b57"/><text x="605" y="75" fill="#2e8b57">0</text>
+<text x="155" y="108" fill="#5f6670">AC 0</text><text x="205" y="108" fill="#5f6670">AC 1</text><text x="255" y="108" fill="#c0392b">AC 2</text><text x="305" y="108" fill="#5f6670">AC 3</text><text x="355" y="108" fill="#5f6670">AC 4</text><text x="405" y="108" fill="#5f6670">AC 5</text><text x="455" y="108" fill="#5f6670">AC 6</text><text x="505" y="108" fill="#c0392b">AC 7</text><text x="555" y="108" fill="#5f6670">AC 8</text><text x="605" y="108" fill="#5f6670">AC 9</text>
+</g>
+<text x="120" y="75" text-anchor="end" font-size="11.5" fill="#5f6670">맨 왼쪽 bit</text>
+<rect x="130" y="50" width="50" height="40" fill="none" stroke="#23272e" stroke-width="2.5"><animate attributeName="x" dur="10s" repeatCount="indefinite" calcMode="discrete" values="130;180;230;280;330;380;430;480;530;580;580" keyTimes="0;0.1;0.2;0.3;0.4;0.5;0.6;0.7;0.8;0.9;1"/></rect>
+<rect x="130" y="130" width="500" height="34" rx="6" fill="#f4f6f9" stroke="#9aa3ad"/>
+<text x="380" y="151.5" text-anchor="middle" font-size="12" fill="#23272e">USIM의 AC가 2나 7인 EAB 단말: 접속하지 않음. 나머지 8개 AC: 다음 검사(ACB)로</text>
+<text x="380" y="190" text-anchor="middle" font-size="12" fill="#23272e">1이 두 개 → EAB 단말의 약 20%가 막힘. 조금 뒤 1의 자리를 옮기면 차례가 바뀜</text>
+<text x="380" y="216" text-anchor="middle" font-size="11.5" fill="#5f6670">bitmap 값은 예시입니다. bit와 AC의 대응은 TS 36.331의 필드 설명 그대로입니다</text>
+</svg>
+<figcaption>움직이는 그림: 굵은 테두리가 왼쪽부터 AC 0, 1, 2 …를 짚어 갑니다. 빨간 칸의 AC는 막혀 있습니다.</figcaption>
+</figure>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 주사위(ACB)가 있는데 명단(EAB)을 또 만든 이유</span>
+<p class="q">Q. Release 8에는 이미 Access Class Barring이 있습니다. 확률을 낮추면 접속이 줄어듭니다. 왜 비슷한 것을 하나 더 만들었을까?</p>
+<p>ACB는 <b>주사위</b>입니다. UE마다 난수를 뽑아 방송된 확률보다 작으면 들어가고, 아니면 timer만큼 쉬었다가 다시 뽑습니다. 기계 떼에는 두 가지가 맞지 않습니다.</p>
+<p><b>첫째, 기계만 고를 수 없습니다.</b> ACB의 확률은 그 cell의 모든 UE에 똑같이 걸립니다. 기계 때문에 확률을 낮추면 사람의 전화도 같이 막힙니다.</p>
+<p><b>둘째, 주사위는 다시 던질 수 있습니다.</b> 막힌 기계는 조금 뒤 또 뽑습니다. 지치지 않는 만 대가 계속 뽑으면 그 가운데 일부는 늘 통과합니다. 얼마나 들어올지가 확률에 맡겨집니다.</p>
+<p>EAB는 <b>명단</b>입니다. "EAB로 설정된 UE 가운데 AC가 2, 7인 것은 안 됨"이라고 적습니다. 대상이 기계로 좁혀지고, 주사위도 timer도 없습니다. 명단이 바뀔 때까지 그 기계는 <b>확실히</b> 조용합니다. 망은 명단을 돌려 가며 차례를 줍니다.</p>
+<p>이것이 없다면 16.1.2절의 장치만 남습니다. 그것은 요청이 <b>들어온 뒤</b>에 돌려보내므로 random access와 메시지를 이미 쓴 다음입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 262" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">기계 한 대가 어디에서 멈추는가 — 멈추는 곳이 앞일수록 덜 씁니다</text>
+<g font-size="11.5" text-anchor="middle">
+<rect x="120" y="44" width="96" height="40" rx="6" fill="#f4f6f9" stroke="#5f6670"/><text x="168" y="61" fill="#5f6670">방송 읽기</text><text x="168" y="76" fill="#5f6670">SIB2, SIB14</text>
+<rect x="246" y="44" width="96" height="40" rx="6" fill="#eef4fb" stroke="#2f6fb3"/><text x="294" y="61" fill="#2f6fb3">random access</text><text x="294" y="76" fill="#2f6fb3">preamble, RAR</text>
+<rect x="372" y="44" width="96" height="40" rx="6" fill="#eef4fb" stroke="#2f6fb3"/><text x="420" y="61" fill="#2f6fb3">RRC Request</text><text x="420" y="76" fill="#2f6fb3">→ eNB</text>
+<rect x="498" y="44" width="96" height="40" rx="6" fill="#fdf5e7" stroke="#c27a12"/><text x="546" y="61" fill="#c27a12">Setup,</text><text x="546" y="76" fill="#c27a12">SetupComplete</text>
+<rect x="624" y="44" width="96" height="40" rx="6" fill="#f4effb" stroke="#7a4bb5"/><text x="672" y="61" fill="#7a4bb5">Initial UE msg</text><text x="672" y="76" fill="#7a4bb5">→ MME</text>
+</g>
+<g stroke="#9aa3ad" stroke-width="1.5"><line x1="216" y1="64" x2="246" y2="64"/><line x1="342" y1="64" x2="372" y2="64"/><line x1="468" y1="64" x2="498" y2="64"/><line x1="594" y1="64" x2="624" y2="64"/></g>
+<text x="20" y="116" font-size="12" fill="#2e8b57">EAB (Rel-11)</text>
+<line x1="120" y1="112" x2="216" y2="112" stroke="#2e8b57" stroke-width="5"/><text x="226" y="116" font-size="11.5" fill="#2e8b57">방송만 읽고 멈춤. 무선 자원 0</text>
+<text x="20" y="146" font-size="12" fill="#c27a12">Reject (Rel-10)</text>
+<line x1="120" y1="142" x2="468" y2="142" stroke="#c27a12" stroke-width="5"/><text x="478" y="146" font-size="11.5" fill="#c27a12">RACH와 eNB를 씀</text>
+<text x="20" y="176" font-size="12" fill="#c0392b">Release (Rel-10)</text>
+<line x1="120" y1="172" x2="594" y2="172" stroke="#c0392b" stroke-width="5"/><text x="604" y="176" font-size="11.5" fill="#c0392b">연결까지 맺음</text>
+<text x="20" y="206" font-size="12" fill="#7a4bb5">NAS 거절 (Rel-8)</text>
+<line x1="120" y1="202" x2="720" y2="202" stroke="#7a4bb5" stroke-width="5"/>
+<text x="720" y="222" text-anchor="end" font-size="11.5" fill="#7a4bb5">MME까지 씀</text>
+<circle cx="120" cy="112" r="6" fill="#2e8b57"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="120;216;216" keyTimes="0;0.14;1"/></circle>
+<circle cx="120" cy="142" r="6" fill="#c27a12"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="120;468;468" keyTimes="0;0.5;1"/></circle>
+<circle cx="120" cy="172" r="6" fill="#c0392b"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="120;594;594" keyTimes="0;0.68;1"/></circle>
+<circle cx="120" cy="202" r="6" fill="#7a4bb5"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="120;720;720" keyTimes="0;0.86;1"/></circle>
+<text x="380" y="250" text-anchor="middle" font-size="11.5" fill="#5f6670">네 장치는 서로를 대신하지 않고 겹쳐서 씁니다. 앞의 것이 놓친 것을 뒤의 것이 받습니다</text>
+</svg>
+<figcaption>움직이는 그림: 같은 순간에 출발한 네 점이 서로 다른 곳에서 멈춥니다. 선의 길이가 그때까지 쓴 자원입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>bitmap을 바꾸는 순간, 풀려난 AC의 기계가 한꺼번에 들어옵니다. 한 AC에 기계가 천 대라면 그 순간은 어떻게 될까요?</li>
+  <li>막힌 기계는 bitmap이 바뀐 것을 어떻게 알까요? 계속 방송을 읽고 있어야 할까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: EAB가 bitmap으로 AC를 막고, 막힌 UE가 random access를 시작하지 않으며, bitmap이 바뀔 때까지 막힌다는 것은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=317">p.311</a>에 있습니다. ACB가 난수와 timer로 움직인다는 것은 TS 36.331 §5.3.3.11(<a href="../../specs/4G/ts_136331v102200p.pdf#page=45">PDF p.45</a>)에 있고 <a class="xlink to-idle" href="../idle/u07-reservation-access.html#s5">🌙 Idle 노트 7.5절</a>에서 풀었습니다. 주사위와 명단으로 견준 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 방송 한 번으로 만 대를 세운다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>random access 자원과 eNB의 처리 능력</b>. 한 대씩 돌려보내는 것만으로도 넘칩니다</div>
+  <div class="spare"><b>남는 것</b><b>방송</b>. 한 번 보내면 듣는 단말이 열 대든 만 대든 드는 값이 같습니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>단말마다 보내던 "안 됩니다"를 방송 하나로 모두가 나눠 듣고, 판정은 단말이 스스로 합니다. <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-4">🧭 6.4절 Multiplexing</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>조절이 <b>AC 하나, 약 10%</b> 단위로 거칩니다. EAB 단말은 SIB14를 <b>늘 최신으로</b> 지녀야 하고, 설정된 기계는 급한 일이 있어도 같이 막힙니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>돌려보내는 데 쓰는 RACH</span><div class="g"><i style="--from:80%;--to:8%"></i></div></div>
+  <div class="spare"><span>방송이 맡는 몫</span><div class="g"><i style="--from:5%;--to:75%"></i></div></div>
+  <div class="paid"><span>조절의 거칢</span><div class="g"><i style="--from:10%;--to:55%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: Reject로만 막을 때 → EAB를 함께 쓸 때. 길이는 예시입니다.</p>
+<p>"급한 일이 있어도 막힌다"는 값은 뒤에 <b>override</b>(EAB를 무시해도 된다는 허가)로 일부 갚았습니다. 아래 📜에 있습니다.</p>
+<p class="basis"><b>근거</b>: AC가 0~9로 무작위 배정된다는 것은 TS 22.011 §4.2(<a href="../../specs/all_generations/ts_122011v110500p.pdf#page=17">PDF p.17</a>)에, EAB 단말이 idle에서 SIB14를 최신으로 지닌다는 것은 TS 36.331 v11.19.0 §5.2.2.4의 NOTE 5(<a href="../../specs/4G/ts_136331v111900p.pdf#page=31">PDF p.31</a>)에 있습니다. 맞바꿈으로 읽은 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🏛️ 일상 비유 — "대행 접수 10부제"</span>
+<p>안내 데스크 앞까지 줄이 건물 밖으로 늘어섰습니다. 돌려보내는 일만으로 안내 데스크가 마비됩니다. 구청은 <b>정문 전광판</b>(SIB14)에 이렇게 띄웁니다. <b>"대행 접수: 등록증 끝자리 2, 7번은 지금 들어오실 수 없습니다."</b> 차량 10부제와 같습니다. 끝자리(AC)는 등록증(USIM)에 적혀 있고 0부터 9까지 고르게 나뉘어 있습니다.</p>
+<p>대행 접수원은 정문에서 전광판을 보고 <b>스스로</b> 돌아섭니다. 건물에 들어오지 않으니 안내 데스크는 그 사람이 왔다 간 줄도 모릅니다. 주민에게는 해당 없는 안내입니다. 전광판이 바뀌면 구청이 대행업체들에 <b>"전광판을 다시 보세요"</b>라고 알림을 보냅니다(paging의 eab-ParamModification).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 200" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="250" y="16" width="260" height="62" rx="8" fill="#23272e"/><text x="380" y="40" text-anchor="middle" font-weight="700" font-size="12.5" fill="#f5c542">대행 접수 10부제</text><text x="380" y="62" text-anchor="middle" font-size="12.5" fill="#f5c542">끝자리 2, 7번 입장 불가</text>
+<line x1="380" y1="78" x2="380" y2="186" stroke="#9aa3ad" stroke-width="2" stroke-dasharray="6 4"/><text x="388" y="184" font-size="11.5" fill="#5f6670">정문</text>
+<rect x="560" y="104" width="170" height="60" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="645" y="130" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c27a12">안내 데스크 (eNB)</text><text x="645" y="148" text-anchor="middle" font-size="12" fill="#23272e">줄이 짧아짐</text>
+<rect x="42" y="100" width="16" height="16" fill="#c0392b"><animate attributeName="x" dur="8s" repeatCount="indefinite" values="42;350;350;42;42" keyTimes="0;0.3;0.45;0.75;1"/></rect>
+<text x="40" y="94" font-size="12" fill="#c0392b">대행, 끝자리 7</text>
+<rect x="42" y="150" width="16" height="16" fill="#2e8b57"><animate attributeName="x" dur="8s" repeatCount="indefinite" values="42;350;350;540;540" keyTimes="0;0.3;0.4;0.7;1"/></rect>
+<text x="40" y="144" font-size="12" fill="#2e8b57">대행, 끝자리 4</text>
+<circle cx="200" cy="128" r="8" fill="#2f6fb3"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="200;540;540" keyTimes="0;0.5;1"/></circle>
+<text x="40" y="190" font-size="12" fill="#2f6fb3">● 주민 (해당 없음)</text>
+</svg>
+<figcaption>움직이는 그림: 끝자리 7번 대행 접수원만 정문에서 돌아섭니다. 주민과 4번은 지나갑니다.</figcaption>
+</figure>
+<p><b>비유가 깨지는 곳</b>: 사람은 정문 앞에서 전광판이 바뀌기를 서서 기다릴 수 있습니다. 기계는 전지를 아끼려고 대부분의 시간을 자고 있어서, 바뀐 것을 <b>알림으로 깨워서</b> 알려야 합니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 다른 책과 노트에서 함께 보기</span>
+<ul>
+  <li><a class="xlink to-idle" href="../idle/u07-reservation-access.html#s4">🌙 Idle 노트 7.4절</a> Access control은 camp와 무관하다, <a class="xlink to-idle" href="../idle/u07-reservation-access.html#gen">🌙 7단원의 최신판 비교</a>에서 EAB check가 TS 36.331에 들어온 자리를 짚습니다.</li>
+  <li><a class="xlink to-security" href="../security/ch15-mtc.html#s15-2-2">🔐 보안 노트 15.2.2절</a> low access priority와 EAB가 늘 함께 설정된다는 것과 그 보안</li>
+  <li><a href="ch10-pws.html#s10-4-2">10장 10.4.2절</a> paging으로 "system information을 다시 읽으라"고 알리는 같은 틀(ETWS, CMAS)</li>
+  <li><a href="ch03-rrc.html#s3-4">3장 3.4절</a> Access Class Barring의 확률과 timer</li>
+</ul>
+</div>
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 22.011 §4.2, §4.3.4 · TS 36.331 (v11, v19) §5.2.1.6, §5.3.3.12, SIB14 · TS 23.401 §4.3.7.4.1</span>
+<blockquote class="spec-quote">NOTE: In this Release of the specification, EAB is not supported in UTRAN and E-UTRAN.
+<span class="cite">— TS 22.011 v10.4.0 §4.3.4 Extended Access Barring · <a href="../../specs/all_generations/ts_122011v100400p.pdf#page=19">PDF p.19</a></span></blockquote>
+<p><span class="check ok">일치</span> "GERAN은 Release 10, E-UTRAN과 UTRAN은 Release 11"이라는 책의 순서와 맞습니다. Release 11 판(v11.5.0)에는 이 NOTE가 없고 "EAB shall be applicable to all 3GPP Radio Access Technologies"가 있습니다(<a href="../../specs/all_generations/ts_122011v110500p.pdf#page=19">PDF p.19</a>).</p>
+<blockquote class="spec-quote">All UEs are members of one out of ten randomly allocated mobile populations, defined as Access Classes 0 to 9.
+<span class="cite">— TS 22.011 v11.5.0 §4.2 Allocation · <a href="../../specs/all_generations/ts_122011v110500p.pdf#page=17">PDF p.17</a></span></blockquote>
+<p><span class="check ok">일치</span> 책의 "열 AC 가운데 하나"와 같습니다. 책의 "10% 단위"는 여기의 <b>randomly allocated</b>에서 나옵니다. 고르게 나뉜다고 볼 때의 어림값이지 규격이 보장하는 숫자는 아닙니다.</p>
+<pre class="asn"><span class="c">-- TS 36.331 v11.19.0 §6.3.1, 줄을 정리해 옮김 (PDF p.189)</span>
+SystemInformationBlockType14-r11 ::= <span class="k">SEQUENCE</span> {
+    eab-Param-r11   <span class="k">CHOICE</span> {
+        eab-Common-r11        EAB-Config-r11,           <span class="c">-- 모든 PLMN에 같은 값</span>
+        eab-PerPLMN-List-r11  <span class="k">SEQUENCE</span> (<span class="k">SIZE</span> (1..maxPLMN-r11)) <span class="k">OF</span> EAB-ConfigPLMN-r11
+    }                                                    <span class="k">OPTIONAL</span>,  <span class="c">-- Need OR</span>
+    ... }
+EAB-Config-r11 ::= <span class="k">SEQUENCE</span> {
+    <span class="h">eab-Category-r11</span>       <span class="k">ENUMERATED</span> {a, b, c},    <span class="c">-- 누구에게 거는가</span>
+    <span class="h">eab-BarringBitmap-r11</span>  <span class="k">BIT STRING</span> (<span class="k">SIZE</span> (10)) }  <span class="c">-- 맨 왼쪽 bit = AC 0</span></pre>
+<blockquote class="spec-quote">3&gt; if the UE belongs to the category of UEs as indicated in the eab-Category contained in eab-Common; and 3&gt; if for the Access Class of the UE, as stored on the USIM and with a value in the range 0..9, the corresponding bit in the eab-BarringBitmap contained in eab-Common is set to one: 4&gt; consider access to the cell as barred;
+<span class="cite">— TS 36.331 v11.19.0 §5.3.3.12 EAB check · <a href="../../specs/4G/ts_136331v111900p.pdf#page=49">PDF p.49</a></span></blockquote>
+<p><span class="check ok">일치</span> bitmap의 bit가 AC 0~9에 하나씩 해당하고, 1이면 막힌다는 책의 설명과 같습니다. 방송은 <b>SIB14</b>에 실립니다. 책은 "system information"이라고만 적고 번호를 적지 않았습니다(책이 쓰일 때는 Release 11이 아직 끝나지 않았습니다).</p>
+<p><span class="check diff">책에 빠진 디테일</span> 책에 없는 조건이 <b>eab-Category</b>입니다. 같은 bitmap을 누구에게 걸지 세 가지로 고릅니다.</p>
+<table>
+  <tr><th>값</th><th>EAB가 걸리는 UE (모두 "EAB로 설정된 UE" 가운데)</th><th>쓰임 (이 노트의 풀이)</th></tr>
+  <tr><td><b>a</b></td><td>모두</td><td>우리 망이 넘칠 때</td></tr>
+  <tr><td><b>b</b></td><td>HPLMN도, 그와 동등한 PLMN도 아닌 망에 있는 UE</td><td>남의 망에서 넘어온 로밍 기계만 막기</td></tr>
+  <tr><td><b>c</b></td><td>b 가운데, 그 나라에서 가장 선호하는 PLMN에 있는 것도 아닌 UE</td><td>"원래 여기 올 기계가 아닌" 것만 막기</td></tr>
+</table>
+<p>b와 c는 책 p.308의 걱정, 곧 <b>쓰러진 이웃 망의 기계가 몰려오는 일</b>에 딱 맞춘 값입니다. 망을 여럿이 나눠 쓰는 cell은 PLMN마다 다른 설정을 줄 수 있습니다(eab-PerPLMN-List). 필드 설명은 v19.4.0에도 그대로 있습니다(<a href="../../specs/4G/ts_136331v190400p.pdf#page=527">PDF p.527</a>).</p>
+<blockquote class="spec-quote">Change of EAB parameters can occur at any point in time. The EAB parameters are contained in SystemInformationBlockType14. The Paging message is used to inform EAB capable UEs in RRC_IDLE about a change of EAB parameters or that SystemInformationBlockType14 is no longer scheduled.
+<span class="cite">— TS 36.331 v11.19.0 §5.2.1.6 Notification of EAB parameters change · <a href="../../specs/4G/ts_136331v111900p.pdf#page=29">PDF p.29</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> 책은 "bitmap이 바뀔 때까지 막힌다"고만 합니다. 바뀐 것을 아는 길은 <b>paging</b>입니다. Paging 메시지의 <code>eab-ParamModification</code>을 받으면 SIB14를 다시 읽습니다(<a href="../../specs/4G/ts_136331v111900p.pdf#page=142">PDF p.142</a>). 보통의 system information은 modification period의 경계에서만 바뀌지만 EAB는 <b>아무 때나</b> 바뀝니다. 과부하는 기다려 주지 않기 때문입니다. ETWS, CMAS와 같은 예외 취급입니다(<a href="ch10-pws.html#s10-4-2">10장 10.4.2절</a>). 그리고 EAB 대상인 연결은 유효한 SIB14를 갖기 전에는 시작하지 않습니다(§5.2.2.4, <a href="../../specs/4G/ts_136331v111900p.pdf#page=30">PDF p.30</a>). 🤔의 둘째 질문의 답입니다.</p>
+<blockquote class="spec-quote">If a UE that is configured for EAB initiates an emergency call or is a member of an Access Class in the range 11-15 and according to clause 4.3.1 that Access Class is permitted by the network, then the UE shall ignore any EAB information that is broadcast by the network. … If the EAB information that is broadcast by the network does not bar the UE, the UE shall be subject to access barring as described in clause 4.3.1.
+<span class="cite">— TS 22.011 v11.5.0 §4.3.4.1 General · <a href="../../specs/all_generations/ts_122011v110500p.pdf#page=20">PDF p.20</a></span></blockquote>
+<p><span class="check diff">책에 빠진 디테일</span> 두 가지입니다. ① <b>긴급 호</b>와 허용된 <b>AC 11~15</b>는 EAB를 무시합니다. NAS 쪽 규칙에는 <b>paging에 응답할 때</b>도 예외로 적혀 있습니다(TS 24.301 v19.8.0 Annex D, <a href="../../specs/4G/ts_124301v190800p.pdf#page=631">PDF p.631</a>). EAB는 mobile originating 접속만 다룹니다. ② EAB를 통과해도 끝이 아닙니다. <b>그다음에 ACB를 또</b> 거칩니다. 책의 "막히지 않으면 연결 절차를 계속한다"는 이 단계를 건너뛰어 적은 것입니다.</p>
+<blockquote class="spec-quote">Extended Access Barring (EAB) is a mechanism for the operator(s) to control Mobile Originating access attempts from UEs that are configured for EAB in order to prevent overload of the access network and/or the core network.
+<span class="cite">— TS 22.011 v11.5.0 §4.3.4.1 General · <a href="../../specs/all_generations/ts_122011v110500p.pdf#page=19">PDF p.19</a></span></blockquote>
+<p><span class="check diff">책 설명보다 넓음</span> 책은 이 절의 제목을 "RAN overload control"이라 붙이고 eNB를 지키는 장치로 소개합니다. 요구사항은 <b>access network와 core network 둘 다</b>를 적었습니다. 최신 Stage 2도 eNB가 EAB를 시작하는 때를 둘로 적습니다. 이어진 <b>모든 MME</b>가 low access priority 단말의 부하를 줄여 달라고 할 때, 그리고 O&amp;M이 시킬 때입니다(TS 23.401 v19.6.0 §4.3.7.4.1, <a href="../../specs/4G/ts_123401v190600p.pdf#page=44">PDF p.44</a>). EAB는 코어를 지키는 데도 씁니다.</p>
+<blockquote class="spec-quote">in this Release of the specification, a UE that is configured for low access priority shall also be configured for Extended Access Barring
+<span class="cite">— TS 23.401 v19.6.0 §4.3.17.4 UE configuration and usage of indicators · <a href="../../specs/4G/ts_123401v190600p.pdf#page=70">PDF p.70</a></span></blockquote>
+<p><span class="check new">더 알기</span> 16.1.2절의 "low priority"와 이 절의 "EAB로 설정됨"은 서로 다른 설정이지만 <b>늘 함께</b> 켭니다. 거꾸로도 같습니다. 그래서 실제로는 "늦어도 되는 기계"라는 한 무리가 두 장치를 모두 받습니다.</p>
+<p><span class="check new">그 뒤 바뀜</span> ① <b>Override</b>: HPLMN이 허가한 UE는 특정 PDN 연결을 쓰는 동안 EAB를 무시할 수 있습니다(TS 22.011 v11.5.0 §4.3.4.2, <a href="../../specs/all_generations/ts_122011v110500p.pdf#page=20">PDF p.20</a>). 평소에는 느긋하지만 가끔 급한 기계를 위한 것입니다. ② v19.4.0의 SIB14에는 <code>eab-PerRSRP-r15</code>가 더해져, <b>신호가 약한(coverage 확장 중인) UE부터</b> 막을 수 있습니다(<a href="../../specs/4G/ts_136331v190400p.pdf#page=527">PDF p.527</a>). ③ NB-IoT에는 EAB가 적용되지 않습니다(TS 23.401 v19.6.0, <a href="../../specs/4G/ts_123401v190600p.pdf#page=44">PDF p.44</a>). 대신 같은 모양의 <code>ab-Category</code>와 <code>ab-BarringBitmap</code>을 가진 SIB14-NB가 따로 있습니다(TS 36.331 v19.4.0, <a href="../../specs/4G/ts_136331v190400p.pdf#page=987">PDF p.987</a>).</p>
+</div>
+
+<!-- ============================ 16.2 ============================ -->
+<h2 id="s16-2"><span class="num">16.2</span>MTC Features in 3GPP — 기계마다 다른 주문서</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=317">p.311–312</a></span>
+<p>MTC는 한 가지가 아닙니다. 움직이지 않는 계량기와 달리는 차는 필요한 것이 다릅니다. 최적화 하나로 모든 기계를 맞출 수 없으니, 3GPP는 기계의 성질을 <b>MTC Feature</b>라는 항목으로 나눠 적었습니다. 망은 기계가 가진 feature에 맞는 최적화만 고르면 됩니다. 책은 이 목록을 "Release 11과 그 뒤에 차례로 풀릴 것"이라고 소개합니다.</p>
+<table>
+  <tr><th>MTC Feature</th><th>이런 기계에</th></tr>
+  <tr><td>Low Mobility</td><td>움직이지 않거나, 드물게 움직이거나, 정해진 구역 안에서만 움직임</td></tr>
+  <tr><td>Time Controlled</td><td>정해진 시간대에만 주고받아도 됨</td></tr>
+  <tr><td>Time Tolerant</td><td>data 전송을 미뤄도 됨</td></tr>
+  <tr><td>Small Data Transmissions</td><td>적은 양만 주고받음</td></tr>
+  <tr><td>Mobile Originated Only</td><td>기계가 거는 통신만 씀</td></tr>
+  <tr><td>Infrequent Mobile Terminated</td><td>주로 기계가 걸고, 받는 일은 드묾</td></tr>
+  <tr><td>MTC Monitoring</td><td>기계에 생기는 일(event)을 지켜봐야 함</td></tr>
+  <tr><td>Priority Alarm</td><td>도난, 파손처럼 바로 알려야 하는 경보를 냄</td></tr>
+  <tr><td>Secure Connection</td><td>기계와 서버 사이에 안전한 연결이 필요함</td></tr>
+  <tr><td>Location Specific Trigger</td><td>기계가 있는 곳을 기준으로 깨워야 함</td></tr>
+  <tr><td>Infrequent Transmission</td><td>보내고 받는 일 자체가 드묾</td></tr>
+  <tr><td>Group Based Policing</td><td>묶음 전체에 하나의 QoS 정책을 걸고 싶음</td></tr>
+  <tr><td>Group Based Addressing</td><td>여러 기계가 같은 메시지를 받아야 함</td></tr>
+</table>
+<p>16.1절과 이어 보면, 과부하 제어는 이 가운데 <b>Time Tolerant</b>("미뤄도 됨")라는 성질 하나를 써서 만든 장치입니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 기계의 종류가 아니라 성질을 적은 이유</span>
+<p class="q">Q. "계량기용", "차량용", "경보기용"처럼 기계의 종류로 나누면 알기 쉬울 텐데, 왜 Low Mobility나 Small Data 같은 추상적인 성질로 나눴을까?</p>
+<p>종류는 끝없이 늘지만 <b>망이 손댈 수 있는 손잡이</b>는 몇 개뿐이기 때문입니다. 위치 갱신을 덜 하게 할지, paging을 안 할지, 접속을 미룰지, 연결을 짧게 할지입니다. 성질 하나가 손잡이 하나에 대응합니다. "움직이지 않는다"는 위치 갱신을 줄여도 된다는 뜻이고, "받는 일이 드물다"는 paging 준비를 줄여도 된다는 뜻입니다.</p>
+<p>종류로 나눴다면 새 기계가 나올 때마다 규격을 고쳐야 합니다. 성질로 나누면 새 기계는 <b>있는 성질을 골라 조합</b>하면 됩니다. 수도 계량기는 Low Mobility + Time Tolerant + Small Data, 차량 경보기는 Priority Alarm + (움직이니 Low Mobility 없음)입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">성질(feature)이 망의 손잡이로 이어지는 길</text>
+<g font-size="12">
+<rect x="20" y="44" width="130" height="34" rx="6" fill="#eef4fb" stroke="#2f6fb3"/><text x="85" y="65.5" text-anchor="middle" fill="#2f6fb3">수도 계량기</text>
+<rect x="20" y="108" width="130" height="34" rx="6" fill="#eef4fb" stroke="#2f6fb3"/><text x="85" y="129.5" text-anchor="middle" fill="#2f6fb3">차량 경보기</text>
+<rect x="20" y="172" width="130" height="34" rx="6" fill="#eef4fb" stroke="#2f6fb3"/><text x="85" y="193.5" text-anchor="middle" fill="#2f6fb3">전자책 단말</text>
+<rect x="290" y="34" width="170" height="28" rx="14" fill="#edf7f1" stroke="#2e8b57"/><text x="375" y="52.5" text-anchor="middle" fill="#2e8b57">Low Mobility</text>
+<rect x="290" y="76" width="170" height="28" rx="14" fill="#edf7f1" stroke="#2e8b57"/><text x="375" y="94.5" text-anchor="middle" fill="#2e8b57">Time Tolerant</text>
+<rect x="290" y="118" width="170" height="28" rx="14" fill="#edf7f1" stroke="#2e8b57"/><text x="375" y="136.5" text-anchor="middle" fill="#2e8b57">Small Data</text>
+<rect x="290" y="160" width="170" height="28" rx="14" fill="#edf7f1" stroke="#2e8b57"/><text x="375" y="178.5" text-anchor="middle" fill="#2e8b57">Priority Alarm</text>
+<rect x="290" y="202" width="170" height="28" rx="14" fill="#edf7f1" stroke="#2e8b57"/><text x="375" y="220.5" text-anchor="middle" fill="#2e8b57">Infrequent MT</text>
+<rect x="580" y="34" width="160" height="28" rx="6" fill="#fdf5e7" stroke="#c27a12"/><text x="660" y="52.5" text-anchor="middle" fill="#c27a12">위치 갱신 줄이기</text>
+<rect x="580" y="76" width="160" height="28" rx="6" fill="#fdf5e7" stroke="#c27a12"/><text x="660" y="94.5" text-anchor="middle" fill="#c27a12">접속 미루기 (16.1)</text>
+<rect x="580" y="118" width="160" height="28" rx="6" fill="#fdf5e7" stroke="#c27a12"/><text x="660" y="136.5" text-anchor="middle" fill="#c27a12">짧은 절차로 보내기</text>
+<rect x="580" y="160" width="160" height="28" rx="6" fill="#fdf5e7" stroke="#c27a12"/><text x="660" y="178.5" text-anchor="middle" fill="#c27a12">막지 않고 먼저 받기</text>
+<rect x="580" y="202" width="160" height="28" rx="6" fill="#fdf5e7" stroke="#c27a12"/><text x="660" y="220.5" text-anchor="middle" fill="#c27a12">paging 준비 줄이기</text>
+</g>
+<g stroke="#2f6fb3" stroke-width="1.4" opacity="0.7">
+<line x1="150" y1="61" x2="290" y2="48"/><line x1="150" y1="61" x2="290" y2="90"/><line x1="150" y1="61" x2="290" y2="132"/>
+<line x1="150" y1="125" x2="290" y2="174"/><line x1="150" y1="125" x2="290" y2="132"/>
+<line x1="150" y1="189" x2="290" y2="90"/><line x1="150" y1="189" x2="290" y2="216"/>
+</g>
+<g stroke="#c27a12" stroke-width="1.4"><line x1="460" y1="48" x2="580" y2="48"/><line x1="460" y1="90" x2="580" y2="90"/><line x1="460" y1="132" x2="580" y2="132"/><line x1="460" y1="174" x2="580" y2="174"/><line x1="460" y1="216" x2="580" y2="216"/></g>
+<circle cx="150" cy="61" r="5" fill="#c0392b"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="150;290;460;580;580" keyTimes="0;0.3;0.5;0.8;1"/><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="61;90;90;90;90" keyTimes="0;0.3;0.5;0.8;1"/></circle>
+</svg>
+<figcaption>움직이는 그림: 점이 계량기에서 "Time Tolerant"를 거쳐 "접속 미루기"로 갑니다. 기계와 성질을 이은 선은 이 노트가 든 예시입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>Time Tolerant와 Priority Alarm을 둘 다 가진 기계가 있을 수 있을까요? 있다면 붐빌 때 어떻게 다뤄야 할까요?</li>
+  <li>목록에 없는 성질 하나를 생각해 보세요. 그것은 망의 어떤 손잡이에 대응하나요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 한 가지 최적화로 모든 MTC application을 맞출 수 없어 feature로 나눴다는 것은 책 <a href="../../Radio%20Protocols%20for%20LTE%20and%20LTE-Advanced%20(%20PDFDrive%20).pdf#page=317">p.311</a>에 있습니다. Low Mobility에서 위치 갱신의 빈도를 바꿀 수 있어야 한다는 것은 TS 22.368 v18.0.1 §7.2.1(<a href="../../specs/4G/ts_122368v180001p.pdf#page=15">PDF p.15</a>)에 있습니다. "손잡이"라는 설명과 그림의 기계별 조합은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🏛️ 일상 비유 — "민원 신청서의 체크 칸"</span>
+<p>구청은 대행업체를 "행정사", "세무사", "건설사"로 나눠 창구를 만들지 않습니다. 업종은 끝이 없기 때문입니다. 대신 신청서에 <b>체크 칸</b>을 둡니다. "☑ 우편으로 받아도 됨", "☑ 이번 주 안이면 됨", "☑ 한 장짜리", "☑ 긴급". 구청은 체크된 칸을 보고 처리 방법을 고릅니다. "이번 주 안이면 됨"에 표시한 서류는 붐비는 날 뒤로 밀립니다(16.1절). 새 업종이 생겨도 신청서는 그대로입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 170" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="40" y="16" width="300" height="140" rx="6" fill="#ffffff" stroke="#5f6670"/>
+<text x="190" y="38" text-anchor="middle" font-weight="700" font-size="12.5" fill="#23272e">대행 접수 신청서</text>
+<g font-size="12" fill="#23272e">
+<rect x="60" y="52" width="14" height="14" fill="#edf7f1" stroke="#2e8b57"/><text x="63" y="64" font-weight="700" fill="#2e8b57">✓</text><text x="84" y="64">늘 같은 사무소에서 옴 (Low Mobility)</text>
+<rect x="60" y="76" width="14" height="14" fill="#edf7f1" stroke="#2e8b57"/><text x="63" y="88" font-weight="700" fill="#2e8b57">✓</text><text x="84" y="88">이번 주 안이면 됨 (Time Tolerant)</text>
+<rect x="60" y="100" width="14" height="14" fill="#edf7f1" stroke="#2e8b57"/><text x="63" y="112" font-weight="700" fill="#2e8b57">✓</text><text x="84" y="112">한 장짜리 (Small Data)</text>
+<rect x="60" y="124" width="14" height="14" fill="#ffffff" stroke="#5f6670"/><text x="84" y="136">긴급 (Priority Alarm)</text>
+</g>
+<line x1="344" y1="86" x2="452" y2="86" stroke="#c27a12" stroke-width="2"/><polygon points="460,86 450,81 450,91" fill="#c27a12"/>
+<rect x="470" y="44" width="260" height="84" rx="8" fill="#fdf5e7" stroke="#c27a12"/>
+<text x="600" y="68" text-anchor="middle" font-weight="700" font-size="12.5" fill="#c27a12">구청이 고르는 처리</text>
+<text x="600" y="88" text-anchor="middle" font-size="12" fill="#23272e">붐비면 뒤로, 확인 전화 생략,</text>
+<text x="600" y="106" text-anchor="middle" font-size="12" fill="#23272e">무인 접수함으로</text>
+</svg>
+<figcaption>업종을 묻지 않고 성질을 체크하게 합니다. 구청은 체크된 칸만 보고 처리 방법을 고릅니다.</figcaption>
+</figure>
+<p><b>비유가 깨지는 곳</b>: 신청서의 칸은 접수할 때마다 새로 표시합니다. MTC Feature는 대부분 <b>가입 정보나 기기 설정</b>으로 미리 정해 둡니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 다른 책과 노트에서 함께 보기</span>
+<ul>
+  <li><a class="xlink to-security" href="../security/ch15-mtc.html#s15-2-1">🔐 보안 노트 15.2.1절</a> 3GPP System Improvements for MTC. Secure Connection, MTC Monitoring, device triggering이 구조(MTC-IWF)로 어떻게 풀렸는지 봅니다.</li>
+  <li><b>참고 C</b> <i>Mobile Network Engineering</i>: 13.4절(<a href="../../Introduction%20to%20mobile%20network%20engineering%20_%20GSM,%203G-WCDMA,%20LTE%20and%20teh%20road%20to%205G%20(%20PDFDrive%20).pdf#page=341">p.320</a>). Release 13의 NB-IoT를 넓은 지역 MTC를 위한 기술로 소개합니다. 이 절의 목록이 몇 해 뒤 어디에 닿았는지 보여 줍니다.</li>
+</ul>
+</div>
+<div class="block spec"><span class="tag">📜 Spec 확인 — TS 22.368 §7.2 (v10.5.0, v11.6.0, v18.0.1)</span>
+<blockquote class="spec-quote">The MTC Feature Low Mobility is intended for use with MTC Devices that do not move, move infrequently, or move only within a certain region.
+<span class="cite">— TS 22.368 v18.0.1 §7.2.1 Low Mobility · <a href="../../specs/4G/ts_122368v180001p.pdf#page=15">PDF p.15</a></span></blockquote>
+<p><span class="check ok">일치</span> 책의 풀이와 문장이 같습니다. MTC Feature의 정의는 "network functions to optimize the network for use by M2M applications"입니다(§3.1, <a href="../../specs/4G/ts_122368v180001p.pdf#page=6">PDF p.6</a>).</p>
+<p><span class="check diff">책과 spec이 다름</span> 책은 참고문헌 [1]을 "TS 22.368 (Release 11), 2012년 3월에 봄"이라고 적고 feature 13가지를 실었습니다. 그런데 <b>발행된 판</b>을 열어 보면 판마다 목록이 크게 다릅니다.</p>
+<table>
+  <tr><th>책의 feature</th><th>v10.5.0 (Rel-10)</th><th>v11.6.0 (Rel-11)</th><th>v18.0.1 (최신)</th></tr>
+  <tr><td>Low Mobility</td><td>void</td><td>void</td><td>§7.2.1 있음</td></tr>
+  <tr><td>Time Controlled</td><td>void</td><td>void</td><td>§7.2.2 있음</td></tr>
+  <tr><td>Time Tolerant</td><td>void</td><td>void</td><td><b>이름이 없음</b></td></tr>
+  <tr><td>Small Data Transmissions</td><td>void</td><td>void</td><td>§7.2.5 있음</td></tr>
+  <tr><td>Mobile Originated Only</td><td>void</td><td>void</td><td><b>이름이 없음</b></td></tr>
+  <tr><td>Infrequent Mobile Terminated</td><td>void</td><td>void</td><td>§7.2.7 있음</td></tr>
+  <tr><td>MTC Monitoring</td><td>void</td><td>void</td><td>§7.2.8 있음</td></tr>
+  <tr><td>Priority Alarm</td><td>void</td><td>void</td><td><b>이름이 없음</b></td></tr>
+  <tr><td>Secure Connection</td><td>void</td><td><b>§7.2.10 있음</b></td><td>§7.2.10 있음</td></tr>
+  <tr><td>Location Specific Trigger</td><td>void</td><td>void</td><td><b>이름이 없음</b></td></tr>
+  <tr><td>Infrequent Transmission</td><td>void</td><td>void</td><td><b>이름이 없음</b></td></tr>
+  <tr><td>Group Based Policing, Addressing</td><td>void</td><td>void</td><td>§7.2.14 있음</td></tr>
+</table>
+<p>Release 10 판(<a href="../../specs/4G/ts_122368v100500p.pdf#page=11">PDF p.11</a>)은 §7.2.1부터 §7.2.14까지 <b>전부 void</b>이고, Release 11 판(<a href="../../specs/4G/ts_122368v110600p.pdf#page=12">PDF p.12</a>)은 Secure Connection 하나만 남아 있습니다. 최신판에는 <b>일곱 항목</b>(Group Based를 하나로 세면)이 있고 다섯은 이름이 보이지 않습니다. 책의 목록과 딱 맞는 발행판은 이 노트가 연 세 판 가운데 <b>없습니다</b>. 책은 작업 중이던 판을 본 것으로 보이지만, 그 판은 열어 보지 못해 <b>확인하지 못했습니다</b>.</p>
+<p>사라진 이름의 흔적은 최신판의 변경 이력(<a href="../../specs/4G/ts_122368v180001p.pdf#page=26">PDF p.26</a>)에 있습니다. Release 12에서 "Clean-up of Time Tolerant", "Clean-up of Location specific …", "Clarification and merge of Mobile Originated Only and Infrequent Mobile Terminated", "Moving MTC Priority Alarm into a generic requirement"라는 변경이 적혀 있습니다. 이름으로 보아 Mobile Originated Only는 Infrequent Mobile Terminated에 합쳐졌고, Priority Alarm은 feature가 아닌 공통 요구사항으로 옮겨졌습니다. 변경 요청의 본문은 열어 보지 않았습니다.</p>
+<blockquote class="spec-quote">The MTC Feature Infrequent Mobile Terminated is intended for use with MTC Devices that mainly utilize mobile originated communications.
+<span class="cite">— TS 22.368 v18.0.1 §7.2.7 Infrequent Mobile Terminated · <a href="../../specs/4G/ts_122368v180001p.pdf#page=17">PDF p.17</a></span></blockquote>
+<p><span class="check ok">일치</span> 책의 "주로 mobile originated를 쓰는 기계"와 같습니다. 이어지는 요구가 구체적입니다. 망은 그 기계가 <b>닿지 않는 때</b>를 알고 있어야 하고, 닿지 않는 것을 알면 <b>깨우려 하지 말아야</b> 합니다. 뒤에 나온 PSM(<a href="#gen">장 끝</a>)이 이 요구의 한 가지 답입니다(마지막 문장은 이 노트의 풀이).</p>
+<blockquote class="spec-quote">A maximum bit rate for the data that is sent/received by a MTC Group shall be enforced.
+<span class="cite">— TS 22.368 v18.0.1 §7.2.14.2 Group Based Policing · <a href="../../specs/4G/ts_122368v180001p.pdf#page=18">PDF p.18</a></span></blockquote>
+<p><span class="check new">더 알기</span> 책이 "묶음에 하나의 QoS 정책"이라고 한 것의 알맹이는 <b>묶음 전체의 최대 bit rate</b>입니다. Time Controlled에는 "허락된 시간대 밖의 접속을 거절할 수 있어야 한다", "같은 시간대를 받은 기계들의 접속이 그 시간대 안에 고르게 퍼지는 것이 바람직하다"는 요구도 있습니다(§7.2.2, <a href="../../specs/4G/ts_122368v180001p.pdf#page=15">PDF p.15</a>). 16.1절의 걱정이 feature의 요구사항 안에도 들어 있습니다.</p>
+</div>
+
+<!-- ============================ ＋ ============================ -->
+<h2 id="gen"><span class="num">＋</span>그 뒤와 5G — "Release 11과 그 뒤"는 어떻게 되었나</h2>
+
+<div class="block spec"><span class="tag">📜 Spec 확인 — LTE v19와 5G에서 본 이 장의 장치들</span>
+<p>책은 "앞으로 여러 최적화가 규격에 들어올 것"이라는 말로 끝납니다. 최신판을 열어 그 뒤를 확인했습니다. 2G와 3G의 MTC 규격(예: GERAN의 EAB)은 열어 보지 않아 표에 넣지 않았습니다.</p>
+<table>
+  <tr><th>이 장의 것</th><th>LTE 최신판 (v19)</th><th>5G (v19)</th></tr>
+  <tr><td><b>delayTolerantAccess</b>, NAS low priority</td><td>그대로 있음</td><td>NAS low priority는 <b>N1 mode에서 받치지 않음</b> · <a href="../../specs/5G/ts_124501v190800p.pdf#page=82">PDF p.82</a>. 대신 <b>Access Category 1</b>(delay tolerant) · <a href="../../specs/5G/ts_122261v191500p.pdf#page=50">PDF p.50</a></td></tr>
+  <tr><td><b>waitTime</b> (T302)</td><td>1~16초. NB-IoT는 T302를 쓰지 않음 · <a href="../../specs/4G/ts_136331v190400p.pdf#page=125">PDF p.125</a></td><td>RejectWaitTime 1~16초, T302 · <a href="../../specs/5G/ts_138331v190400p.pdf#page=1157">PDF p.1157</a>. RRCRelease에도 waitTime이 있음 · <a href="../../specs/5G/ts_138331v190400p.pdf#page=569">PDF p.569</a></td></tr>
+  <tr><td><b>extendedWaitTime</b></td><td>1~1800초. NB-IoT UE는 조건 없이 NAS로 올림 · <a href="../../specs/4G/ts_136331v190400p.pdf#page=125">PDF p.125</a></td><td>TS 38.331 v19.4.0에 이 이름의 필드는 <b>없음</b> (본문 검색)</td></tr>
+  <tr><td><b>EAB</b> (SIB14, category a/b/c)</td><td>eab-PerRSRP 추가. NB-IoT는 SIB14-NB</td><td>Access Category 1의 <b>선택 보조 정보 {a, b, c}</b>로 이어짐 · <a href="../../specs/5G/ts_138331v190400p.pdf#page=603">PDF p.603</a></td></tr>
+  <tr><td><b>ACB의 주사위</b></td><td>그대로</td><td>모든 access category에 barring factor와 timer(T390) · <a href="../../specs/5G/ts_138331v190400p.pdf#page=248">PDF p.248</a></td></tr>
+  <tr><td><b>OverloadAction</b></td><td>두 값 추가: Control Plane CIoT만 받치는 UE의 data 요청 거절, "high priority + exception reporting + MT만 허용" · <a href="../../specs/4G/ts_136413v190200p.pdf#page=91">PDF p.91</a></td><td>NGAP(TS 38.413)은 열어 보지 않아 <b>확인하지 못함</b></td></tr>
+  <tr><td>Infrequent MT, 전지 아끼기</td><td><b>PSM</b>: T3324가 끝나면 AS를 끄고 잠 · <a href="../../specs/4G/ts_124301v190800p.pdf#page=105">PDF p.105</a>. <b>eDRX</b>: paging을 아주 드물게 봄 · <a href="../../specs/4G/ts_136304v190300p.pdf#page=55">PDF p.55</a></td><td>(이 표에서는 다루지 않음)</td></tr>
+  <tr><td>Small Data</td><td><b>CIoT 최적화</b>(NAS에 data를 실음), EDT · <a href="../../specs/4G/ts_136300v190200p.pdf#page=98">PDF p.98</a></td><td>RRC_INACTIVE의 SDT (TS 38.300 §18)</td></tr>
+  <tr><td>값싼 기계용 무선</td><td><b>NB-IoT</b>: 반송파 180 kHz · <a href="../../specs/4G/ts_136300v190200p.pdf#page=62">PDF p.62</a></td><td><b>RedCap, eRedCap</b>: 20 MHz, 더 줄이면 5 MHz · <a href="../../specs/5G/ts_138300v190400p.pdf#page=233">PDF p.233</a></td></tr>
+</table>
+<blockquote class="spec-quote">NOTE: Clauses 4.1 through 4.4a of TS 22.011 are obsolete and replaced by clause 6.22.2 of this specification. However, when a UE is configured for EAB according to TS 22.011, the UE is also configured for delay tolerant service for 5G system.
+<span class="cite">— TS 22.261 v19.15.0 §6.22.1 Description · <a href="../../specs/5G/ts_122261v191500p.pdf#page=48">PDF p.48</a></span></blockquote>
+<p>5G는 ACB, EAB, 그 밖에 release마다 덧붙인 접속 제어를 <b>하나의 틀</b>(unified access control)로 합쳤습니다. 접속 시도마다 <b>access category 하나</b>(무슨 일로 접속하나)와 <b>access identity 하나 이상</b>(누구인가)을 매기고, 방송된 설정으로 UE가 스스로 판정합니다. 이 장의 EAB는 그 안에서 <b>Access Category 1</b>이 되었습니다. "EAB로 설정된 UE는 5G에서 delay tolerant로 설정된 것"이라는 위 문장이 두 세대를 잇습니다. category a/b/c도 글자 그대로 넘어갔습니다.</p>
+<blockquote class="spec-quote">NOTE 5: The UE configured for NAS signalling low priority is not supported in this release of specification.
+<span class="cite">— TS 24.501 v19.8.0 §4.5.2 · <a href="../../specs/5G/ts_124501v190800p.pdf#page=82">PDF p.82</a></span></blockquote>
+<p><span class="check new">그 뒤 바뀜</span> 5G에서 달라진 큰 줄기는 둘입니다. ① LTE는 "기계인가"를 <b>연결 이유 한 칸</b>(delayTolerantAccess)에 실어 eNB가 거르게 했습니다. 5G는 같은 정보를 <b>UE가 스스로 하는 판정</b>(Access Category 1의 barring)에 넣었습니다. 막는 곳이 요청 뒤에서 요청 앞으로 옮겨 갔습니다. ② LTE의 EAB는 bitmap이라 timer가 없었지만, 5G의 Access Category 1은 다른 category와 같은 <b>barring factor와 T390</b>을 씁니다(TS 38.331 §5.3.14.5, <a href="../../specs/5G/ts_138331v190400p.pdf#page=247">PDF p.247</a>). 5G에서 30분짜리 긴 대기가 어디에 실리는지(NAS의 T3346 등)는 이 장에서 따라가지 않았습니다.</p>
+</div>
+
+<!-- ============================ ✔ ============================ -->
+<h2 id="summary"><span class="num">✔</span>핵심 정리 · 셀프 퀴즈</h2>
+
+<div class="key">
+  <b class="t">16장을 한 문단으로</b>
+  MTC는 사람이 끼지 않는 통신이고, 이 장의 걱정은 <b>같은 프로그램을 넣은 기계 떼가 한꺼번에 접속하는 것</b>입니다. 막는 장치는 뒤에서 앞으로 한 겹씩 생겼습니다. Release 8의 MME는 NAS로 거절하거나, <b>Overload Start</b>로 eNB에게 establishment cause를 보고 거르게 합니다(Reject + <b>waitTime</b> 1~16초, T302). Release 10은 늦어도 되는 기계가 <b>delayTolerantAccess</b>라고 말하게 하고, Reject나 Release에 <b>extendedWaitTime</b>(최대 1800초)을 실어 <b>NAS가 T3346으로</b> 기다리게 합니다. 어느 MME인지 SetupComplete에서야 알 때는 Release를 씁니다. Release 11의 <b>EAB</b>는 SIB14의 <b>AC 0~9 bitmap</b>과 category a/b/c로 요청이 오기 전에 막고, 바뀌면 paging으로 알립니다. <b>MTC Feature</b>는 기계의 성질을 적은 목록이고, 그 뒤 PSM, eDRX, NB-IoT로 이어졌습니다. 5G에서는 EAB가 unified access control의 <b>Access Category 1</b>이 되었습니다.
+</div>
+
+<details class="quiz"><summary>Q1. MME는 NAS로 거절할 수 있는데 왜 Overload Start가 필요한가?</summary>
+NAS로 거절하려면 요청이 <b>이미 MME에 와 있어야</b> 합니다. 거절하는 일 자체가 MME의 부하입니다. Overload Start는 eNB가 거르게 해서 Initial UE message가 MME에 오지 않게 합니다(16.1.1절).</details>
+<details class="quiz"><summary>Q2. 책은 Release 8의 OverloadAction을 넷이라고 했다. TS 36.413 v8.10.0에는 몇 개인가?</summary>
+<b>셋</b>입니다. "high priority와 MT만 허용"은 없고, 셋째도 "긴급만 허용"입니다. "and mobile terminated services"는 Release 9에서 붙었고, high priority와 delay tolerant는 Release 10에서 확장 표시 뒤에 더해졌습니다(16.1.1절 📜).</details>
+<details class="quiz"><summary>Q3. 보통 스마트폰이 실수로 extendedWaitTime = 1800이 든 Reject를 받았다. 30분을 기다리나?</summary>
+<b>아닙니다.</b> RRC는 (delay tolerant access를 받치면) 값을 NAS로 올리지만, NAS는 그 요청에 low priority 표시가 있었을 때만 T3346을 켜고 아니면 무시합니다(TS 24.301 §5.5.1.2.6). 다만 waitTime은 필수라서 T302로 최대 16초는 기다립니다(16.1.2절 📜).</details>
+<details class="quiz"><summary>Q4. T302와 T3346 가운데 옆 cell로 옮겨도 계속 도는 것은?</summary>
+<b>T3346</b>입니다. T302는 cell을 다시 고르면 멈춥니다(TS 36.331 §5.3.3.5). T3346은 NAS timer라 cell과 무관하고, 전원을 껐다 켜도 남은 시간이 이어집니다(16.1.2절 📜).</details>
+<details class="quiz"><summary>Q5. eNB가 Reject 대신 Release로 extendedWaitTime을 주는 것은 어떤 때인가?</summary>
+이어진 MME 가운데 <b>일부만</b> 넘칠 때입니다. 어느 MME로 갈 요청인지는 RRCConnectionSetupComplete를 받아야 확실히 알 수 있으므로, 연결을 맺은 뒤 Release로 풉니다. S1AP에서는 GUMMEI List가 대상을 가립니다(16.1.2 ②절).</details>
+<details class="quiz"><summary>Q6. eab-BarringBitmap이 0000010000이고 eab-Category가 b이다. HPLMN에 있는 AC 5의 EAB 단말은 막히나?</summary>
+<b>막히지 않습니다.</b> bit는 AC 5를 가리키지만, category b는 HPLMN이나 그와 동등한 PLMN에 <b>있지 않은</b> UE에만 겁니다. 이 단말은 category에 들지 않으므로 EAB로는 막히지 않고, 그다음 ACB를 거칩니다(16.1.3절 📜).</details>
+<details class="quiz"><summary>Q7. EAB로 막힌 기계는 언제 다시 접속을 시도할 수 있나? ACB와 무엇이 다른가?</summary>
+<b>bitmap이 바뀔 때</b>입니다. EAB에는 timer가 없습니다. 바뀐 것은 Paging의 eab-ParamModification으로 알고 SIB14를 다시 읽습니다. ACB는 난수를 뽑고, 막히면 timer 뒤에 다시 뽑습니다(16.1.3절).</details>
+
+<!-- ==== patent ideas (add-patent-ideas.mjs) ==== -->
+<h2 id="patent"><span class="num">💡</span>특허로 파고들 만한 도메인</h2>
+<p>이 장에서 배운 것이 지금 어디서 다시 설계되고 있는지, 4곳을 골랐습니다. 2026년 12월 19일에 3GPP 회의 문서와 논문을 읽고 정리했습니다. 제목을 누르면 펼쳐집니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 256" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="68" y="28" text-anchor="middle" font-size="12" fill="#5f6670">배운 절</text>
+  <text x="470" y="28" text-anchor="middle" font-size="12" fill="#5f6670">지금 열려 있는 문제</text>
+  <rect x="20" y="46" width="96" height="32" rx="8" fill="#ffffff" stroke="#2f6fb3"/><text x="68" y="67" text-anchor="middle" font-weight="700" fill="#2f6fb3">16.1.3절</text>
+  <line x1="116" y1="62" x2="196" y2="62" stroke="#2f6fb3" stroke-width="2" stroke-dasharray="4 4"/>
+  <circle cx="116" cy="62" r="5" fill="#2f6fb3"><animate attributeName="cx" dur="3s" begin="0.0s" repeatCount="indefinite" values="116;196;196" keyTimes="0;0.6;1"/></circle>
+  <rect x="200" y="46" width="540" height="32" rx="8" fill="#f7f7f4" stroke="#2f6fb3"/><text x="214" y="67" fill="#23272e">① 6G에서 접속을 막는 정보는 어디에 실리나</text>
+  <rect x="20" y="92" width="96" height="32" rx="8" fill="#ffffff" stroke="#2e8b57"/><text x="68" y="113" text-anchor="middle" font-weight="700" fill="#2e8b57">16.1절</text>
+  <line x1="116" y1="108" x2="196" y2="108" stroke="#2e8b57" stroke-width="2" stroke-dasharray="4 4"/>
+  <circle cx="116" cy="108" r="5" fill="#2e8b57"><animate attributeName="cx" dur="3s" begin="0.5s" repeatCount="indefinite" values="116;196;196" keyTimes="0;0.6;1"/></circle>
+  <rect x="200" y="92" width="540" height="32" rx="8" fill="#f7f7f4" stroke="#2e8b57"/><text x="214" y="113" fill="#23272e">② 전지 없는 기계 떼의 접속 — Ambient IoT</text>
+  <rect x="20" y="138" width="96" height="32" rx="8" fill="#ffffff" stroke="#c27a12"/><text x="68" y="159" text-anchor="middle" font-weight="700" fill="#c27a12">16.1.1절</text>
+  <line x1="116" y1="154" x2="196" y2="154" stroke="#c27a12" stroke-width="2" stroke-dasharray="4 4"/>
+  <circle cx="116" cy="154" r="5" fill="#c27a12"><animate attributeName="cx" dur="3s" begin="1.0s" repeatCount="indefinite" values="116;196;196" keyTimes="0;0.6;1"/></circle>
+  <rect x="200" y="138" width="540" height="32" rx="8" fill="#f7f7f4" stroke="#c27a12"/><text x="214" y="159" fill="#23272e">③ 여럿이 나눠 쓰는 uplink 자원의 충돌 — 6G CB-PUSCH</text>
+  <rect x="20" y="184" width="96" height="32" rx="8" fill="#ffffff" stroke="#7a4bb5"/><text x="68" y="205" text-anchor="middle" font-weight="700" fill="#7a4bb5">16.2절</text>
+  <line x1="116" y1="200" x2="196" y2="200" stroke="#7a4bb5" stroke-width="2" stroke-dasharray="4 4"/>
+  <circle cx="116" cy="200" r="5" fill="#7a4bb5"><animate attributeName="cx" dur="3s" begin="1.5s" repeatCount="indefinite" values="116;196;196" keyTimes="0;0.6;1"/></circle>
+  <rect x="200" y="184" width="540" height="32" rx="8" fill="#f7f7f4" stroke="#7a4bb5"/><text x="214" y="205" fill="#23272e">④ 작고 드문 data — 언제 붙이고 언제 놓아줄까</text>
+</svg>
+<figcaption>16장에서 배운 것이 어느 문제로 이어지는지</figcaption>
+</figure>
+<div class="block idea warn" id="patent-rule"><span class="tag">💡 시작하기 전에 — 내 아이디어는 여기에 적지 않습니다</span>
+<p><b>출원하기 전에 공개하면 특허를 못 받을 수 있습니다.</b> 이 페이지는 인터넷에 공개되어 있습니다. 그래서 여기에는 이미 공개된 사실과 질문만 있고, 해결책은 일부러 쓰지 않았습니다. 떠오른 답은 공개되지 않는 곳에 날짜와 함께 적어 두세요. 공개한 뒤에도 일정 기간 봐주는 제도가 있는 나라가 있지만(한국은 12개월), 예외가 매우 좁은 곳도 있어 기대지 않는 편이 안전합니다.</p>
+<p><b>회사에 다닌다면 직무발명인지 먼저 확인하세요.</b> 하는 일과 관련된 발명은 회사에 먼저 알려야 할 수 있습니다. 자세한 것은 회사의 특허 담당자나 변리사에게 물어보는 것이 맞습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 190" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <line x1="40" y1="92" x2="730" y2="92" stroke="#9aa1ab" stroke-width="2"/>
+  <rect x="40" y="76" width="300" height="32" rx="8" fill="#fdf3e3" stroke="#c27a12"/>
+  <text x="190" y="97" text-anchor="middle" font-weight="700" fill="#9a5b06">RAN2의 6G 연구 (Rel-20)</text>
+  <rect x="350" y="76" width="290" height="32" rx="8" fill="#eef4fb" stroke="#2f6fb3"/>
+  <text x="495" y="97" text-anchor="middle" font-weight="700" fill="#2f6fb3">6G 규격 작성 (Rel-21)</text>
+  <text x="40" y="130" font-size="12" fill="#5f6670">2025 4분기</text>
+  <text x="340" y="130" text-anchor="middle" font-size="12" fill="#5f6670">2027-06 연구 끝</text>
+  <text x="640" y="130" text-anchor="middle" font-size="12" fill="#5f6670">2028-12 Stage-3 동결</text>
+  <line x1="246" y1="46" x2="246" y2="112" stroke="#c0392b" stroke-width="2" stroke-dasharray="5 4"/>
+  <text x="246" y="38" text-anchor="middle" font-weight="700" fill="#c0392b">지금 (2026-12)</text>
+  <circle cx="40" cy="66" r="5" fill="#c0392b"><animate attributeName="cx" dur="6s" repeatCount="indefinite" values="40;246;246" keyTimes="0;0.6;1"/></circle>
+  <text x="380" y="168" text-anchor="middle" font-size="12.5" fill="#23272e">질문은 정해졌는데 답은 안 정해진 때입니다. FFS(For Further Study)라고 적힌 곳이 그 자리입니다</text>
+</svg>
+<figcaption>막대의 시작과 끝은 3GPP Highlights 13호(2026-12)의 일정입니다.</figcaption>
+</figure>
+<p><b>한 도메인을 파는 다섯 걸음</b></p>
+<ol class="dig">
+  <li><b>지금 방식을 그립니다.</b> 신호가 오가는 순서를 그림 한 장으로 그립니다.</li>
+  <li><b>막히는 순간을 한 문장으로 적습니다.</b> "언제, 누가, 무엇을 몰라서, 얼마나 손해인가"가 들어가야 합니다.</li>
+  <li><b>회의 문서의 FFS를 봅니다.</b> 이미 합의된 것과 제출된 제안은 선행기술입니다. 남은 빈칸만 봅니다.</li>
+  <li><b>선행 특허를 찾습니다.</b> <a href="https://patents.google.com/" target="_blank" rel="noopener">Google Patents</a>와 <a href="https://www.kipris.or.kr/" target="_blank" rel="noopener">KIPRIS</a>에서 검색어와 분류 번호를 함께 씁니다. 가장 가까운 세 건과의 차이를 표로 만듭니다.</li>
+  <li><b>차이를 숫자로 보입니다.</b> 작은 계산이나 simulation으로 좋아지는 조건과 나빠지는 조건을 모두 적습니다.</li>
+</ol>
+<p class="basis"><b>근거</b>: 일정은 <a href="https://www.3gpp.org/ftp/Information/Highlights/3GPP_Highlights_Issue_13_WEB_Single.pdf" target="_blank" rel="noopener">3GPP Highlights 13호 (2026-12)</a>. 회의 문서는 대부분 초안이라 다음 회의에서 바뀔 수 있습니다. 어느 도메인을 고를지, "먼저 추천" 표시, "알아볼 수 있나"의 높고 낮음은 <b>이 노트의 판단</b>입니다. 선행 특허가 있는지는 조사하지 않았습니다. 분류 번호도 검색의 출발점일 뿐입니다.</p>
+</div>
+
+<div class="block idea" id="idea-1"><span class="tag">💡 ① 6G에서 접속을 막는 정보는 어디에 실리나 <span class="pick">먼저 추천</span></span>
+<div class="swap three">
+  <div class="spare"><b>지금까지의 방식</b>LTE는 SIB2의 ACB와 SIB14의 EAB로, 5G는 unified access control로 단말이 접속 전에 스스로 판정합니다</div>
+  <div class="lack"><b>막히는 곳</b>기기 종류와 기능이 늘수록 막는 정보가 커지고, 단말은 그것을 접속 전에 읽어야 합니다</div>
+  <div class="tech"><b>열린 질문</b>어떤 단말이 어떤 막는 정보를 언제 읽어야 접속이 늦어지지 않을까?</div>
+</div>
+<p><b>지금 무엇을 하고 있나.</b> RAN2의 6G 연구 보고서(TR 38.760-2) 초안에 지금까지의 합의가 모여 있습니다. SIB1은 적어도 <b>camp 판단에 쓰는 기본 정보</b>, suitability 확인에 필요한 <b>cell barring 정보</b>, 다음 SIB를 받을 scheduling 정보를 줍니다. cell barring을 MIB에 둘지는 FFS입니다. SIB1을 나누는 논의는 멈춰 있고, 다시 열 때의 선택지로 "UE access에 관한 필드를 SIB1x나 다른 SIB로 옮김", "지역마다 다른 필드를 옮김", "device type이나 feature마다 다른 필드를 옮김"이 적혀 있습니다. "Barring"이라는 항목에는 <b>아직 정할 준비가 안 되었고 release 끝에 다시 본다</b>고만 적혀 있습니다. device type에 따른 cell 선택, 재선택, barring은 <b>device type 논의가 나아간 뒤</b>로 미뤘습니다. cell과 주파수를 막는 정보는 6G에서도 받치기로 했습니다.</p>
+<p><b>더 파고들 질문</b></p>
+<ul class="think"><li>막는 정보를 SIB1 밖으로 옮기면 단말이 접속 전에 읽을 것이 하나 늡니다. 그 지연은 어느 단말이 감당해야 할까?</li><li>막는 정보가 바뀐 것을 오래 자고 있는 기계에게 어떻게 알릴까?</li><li>기기 종류가 정해지기 전에 만든 틀이, 종류가 늘어난 뒤에도 버틸까?</li></ul>
+<p><b>깊이 파는 순서</b></p>
+<ol class="dig">
+  <li>이 장의 <a href="#s16-1-3">16.1.3절</a>을 다시 읽습니다.</li>
+  <li>spec을 읽습니다: <a href="../../specs/4G/ts_136331v190400p.pdf#page=527">TS 36.331 v19 SIB14 (PDF p.527)</a>, <a href="../../specs/5G/ts_138331v190400p.pdf#page=244">TS 38.331 §5.3.14 Unified Access Control (PDF p.244)</a>, <a href="../../specs/5G/ts_122261v191500p.pdf#page=47">TS 22.261 §6.22 Unified access control (PDF p.47)</a></li>
+  <li>손으로 해 봅니다: 16.1.3절의 "어디에서 멈추는가" 그림에 5G의 unified access control 줄을 하나 더 그립니다. 줄마다 단말이 접속 전에 읽어야 하는 방송을 적고, 그 방송을 놓쳤을 때 생기는 일을 적습니다.</li>
+  <li>선행 특허를 찾습니다. 검색어 <code>access barring, unified access control, system information, SIB1 split, device type, extended access barring</code>, 분류 <code>H04W 48/02, H04W 48/12, H04W 48/06</code></li>
+</ol>
+<p><b>남이 썼을 때 알아볼 수 있나:</b> 높음. 방송되는 system information과 단말이 접속을 참는 동작은 공중에서 볼 수 있습니다.</p>
+<p class="basis"><b>근거</b>: <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23135bis%5D/%5BPOST135bis%5D%5B029%5D%5B6G%5D%20TR%20update%20%28CMCC%29" target="_blank" rel="noopener">RAN2 135bis 뒤 email 토의 029: TR 38.760-2 초안</a></p>
+</div>
+
+<div class="block idea" id="idea-2"><span class="tag">💡 ② 전지 없는 기계 떼의 접속 — Ambient IoT</span>
+<div class="swap three">
+  <div class="spare"><b>지금까지의 방식</b>reader가 access occasion의 수를 알리고, device는 그 가운데 하나를 무작위로 골라 random ID를 보냅니다</div>
+  <div class="lack"><b>막히는 곳</b>전지가 없는 device는 기다리는 동안에도 에너지를 쓰고, 스스로 보내기 시작하는 device는 몇이 올지 reader가 미리 모릅니다</div>
+  <div class="tech"><b>열린 질문</b>에너지가 거의 없는 기계 떼의 접속을 무엇으로 흩을까?</div>
+</div>
+<p><b>지금 무엇을 하고 있나.</b> Release 20은 Ambient IoT의 둘째 단계를 만들고 있습니다. TS 38.300의 running CR 초안은 <b>access occasion</b>을 device가 MSG1(random ID)을 보내는 시간·주파수 자원으로 정의합니다. device가 스스로 시작하는 traffic(DO-A)에서는 device가 자원 묶음 안에서 access occasion 하나를 <b>무작위로</b> 고릅니다. 실패한 뒤에는 Msg2를 기다리는 창이 끝나고 자원을 다시 무작위로 골라 접속할 수 있다고 적었는데, <b>backoff 단계를 둘지는 FFS</b>입니다. SR을 먼저 보내는 경우에 <b>너무 잦은 SR을 피할 기준</b>도 FFS입니다. inventory 요청에는 "대략의 대상 device 수"가 보조 정보로 실립니다. 별도 토의는 paging을 받은 device가 자기 access occasion이 올 때까지 <b>수신을 쉬고 에너지를 모아도 되는지</b>, 그러려면 reader가 어떤 시간 정보를 줘야 하는지를 묻고 있습니다. RAN2는 access occasion의 시작을 알리는 Access Trigger message가 active device에도 필요한지를 RAN1에 물었습니다.</p>
+<p><b>더 파고들 질문</b></p>
+<ul class="think"><li>에너지가 떨어져 중간에 꺼진 device와 충돌로 실패한 device를 reader가 구별할 수 있을까?</li><li>대상 device 수의 어림이 크게 틀렸을 때 access occasion의 수는 어떻게 고쳐야 할까?</li><li>기다리라는 지시를 기억할 에너지도 모자란 device에게 backoff는 무엇을 뜻할까?</li></ul>
+<p><b>깊이 파는 순서</b></p>
+<ol class="dig">
+  <li>이 장의 <a href="#s16-1">16.1절</a>을 다시 읽습니다.</li>
+  <li>spec을 읽습니다: <a href="../../specs/5G/ts_138300v190400p.pdf#page=263">TS 38.300 §16.23 Support of Ambient IoT (PDF p.263)</a>, <a href="../../specs/4G/ts_136331v102200p.pdf#page=44">TS 36.331 v10 §5.3.3.8 waitTime과 extendedWaitTime (PDF p.44)</a>, <a href="../../specs/all_generations/ts_122011v110500p.pdf#page=19">TS 22.011 v11 §4.3.4 EAB (PDF p.19)</a></li>
+  <li>손으로 해 봅니다: 16.1.2절의 "112번" 그림을 access occasion으로 다시 그립니다. device 100대와 occasion 16개를 놓고 한 번에 겹치지 않고 들어오는 수를 손으로 어림한 뒤, occasion 수를 바꿔 봅니다. 숫자는 예시입니다.</li>
+  <li>선행 특허를 찾습니다. 검색어 <code>ambient IoT, access occasion, random access, backoff, energy harvesting, inventory, contention resolution</code>, 분류 <code>H04W 74/08, H04W 52/02</code></li>
+</ol>
+<p><b>남이 썼을 때 알아볼 수 있나:</b> 높음. reader와 device 사이의 메시지와 다시 보내는 간격은 공중에서 볼 수 있습니다.</p>
+<p class="basis"><b>근거</b>: <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23136%5D/%5BPost136%5D%5B410%5D%5BAIoT%5D%20Running%20CR%20to%2038.300%20%28CMCC%29" target="_blank" rel="noopener">RAN2 136 뒤 email 토의 410: Ambient IoT의 TS 38.300 running CR</a> · <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23136%5D/%5BPost136%5D%5B412%5D%5BAIoT%5D%20Power%20saving%20before%20access%20occasion%20%28LG%29" target="_blank" rel="noopener">RAN2 136 뒤 email 토의 412: access occasion 전의 절전</a> · <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23135%5D/%5BPost135%5D%5B406%5D%5BAIoT%5D%20LS%20to%20RAN1%20on%20access%20occasion%20selection%20for%20DT%20DO-DTT%20for%20active%20devices%20%28Apple%29" target="_blank" rel="noopener">RAN2 135 뒤 email 토의 406: access occasion 고르기에 관한 RAN1행 LS</a></p>
+</div>
+
+<div class="block idea" id="idea-3"><span class="tag">💡 ③ 여럿이 나눠 쓰는 uplink 자원의 충돌 — 6G CB-PUSCH</span>
+<div class="swap three">
+  <div class="spare"><b>지금까지의 방식</b>LTE와 5G는 SR로 자원을 청하고, 붐비면 random access의 backoff와 접속 제어로 줄입니다</div>
+  <div class="lack"><b>막히는 곳</b>자원을 여럿이 나눠 쓰는 CB-PUSCH는 단말이 늘면 충돌이 늘어 이득이 사라집니다</div>
+  <div class="tech"><b>열린 질문</b>충돌 확률을 누가, 무엇을 보고, 어떤 손잡이로 조절해야 할까?</div>
+</div>
+<p><b>지금 무엇을 하고 있나.</b> TR 38.760-2 초안은 buffer 상태를 <b>contention-based PUSCH</b>로 보내는 방식을 평가한 관찰을 담았습니다. 충돌 확률이 어느 수준 아래일 때 지연과 자원 효율이 나아질 수 있고, 충돌 확률은 <b>부하(단말 수, 첫 보고의 수, traffic 무늬) 대 CB 자원의 수</b>에 달려 있습니다. 일부 simulation에서는 backoff가 재시도의 충돌을 줄였습니다. RAN2는 "충돌 확률을 다루는 방법을 연구한다"고 적었고, 그 뒤 회의에서 <b>설정의 유연성이 필요하다</b>, backoff를 망이 알려 줄 수 있다(RACH처럼), <b>service나 traffic의 특성(예: priority)에 따라 설정을 달리하는 것을 연구한다</b>고 합의했습니다. 단말은 timer가 끝나면 전송 실패로 보며, <b>실패 뒤의 처리는 FFS</b>입니다. DMRS를 단말마다 따로 주는 방식은 단말 수가 늘 때 확장성 문제가 있다고 적혀 있습니다.</p>
+<p><b>더 파고들 질문</b></p>
+<ul class="think"><li>충돌이 난 것을 단말은 timer가 끝나야 압니다. 같은 단말들이 다음에도 겹치지 않게 하려면 무엇이 필요할까?</li><li>늦어도 되는 traffic과 급한 traffic이 같은 CB 자원을 쓸 때 누가 물러나야 할까?</li><li>기지국은 충돌한 전송의 수를 직접 세지 못합니다. 부하를 무엇으로 짐작할 수 있을까?</li></ul>
+<p><b>깊이 파는 순서</b></p>
+<ol class="dig">
+  <li>이 장의 <a href="#s16-1-1">16.1.1절</a>을 다시 읽습니다.</li>
+  <li>spec을 읽습니다: <a href="../../specs/4G/ts_136321v101000p.pdf#page=15">TS 36.321 §5.1.4 Random Access Response reception (backoff) (PDF p.15)</a>, <a href="../../specs/5G/ts_138321v190400p.pdf#page=50">TS 38.321 §5.1.4 Random Access Response reception (PDF p.50)</a>, <a href="../../specs/4G/ts_136413v100900p.pdf#page=61">TS 36.413 v10 §8.7.6 Overload Start (PDF p.61)</a></li>
+  <li>손으로 해 봅니다: CB 자원 8개에 단말 4대, 8대, 16대가 한 번씩 보낼 때 겹치지 않는 단말의 수를 손으로 어림합니다. 16.1.1절의 그림처럼 "거르는 곳"을 어디에 둘 수 있는지 표시합니다. 숫자는 예시입니다.</li>
+  <li>선행 특허를 찾습니다. 검색어 <code>contention-based PUSCH, collision probability, backoff, buffer status report, scheduling request, overload</code>, 분류 <code>H04W 74/08, H04W 72/21</code></li>
+</ol>
+<p><b>남이 썼을 때 알아볼 수 있나:</b> 높음. 단말이 나눠 쓰는 자원에 보내고 다시 보내는 간격은 공중에서 보입니다.</p>
+<p class="basis"><b>근거</b>: <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23135bis%5D/%5BPOST135bis%5D%5B029%5D%5B6G%5D%20TR%20update%20%28CMCC%29" target="_blank" rel="noopener">RAN2 135bis 뒤 email 토의 029: TR 38.760-2 초안</a></p>
+</div>
+
+<div class="block idea" id="idea-4"><span class="tag">💡 ④ 작고 드문 data — 언제 붙이고 언제 놓아줄까</span>
+<div class="swap three">
+  <div class="spare"><b>지금까지의 방식</b>LTE는 CIoT 최적화와 EDT를, 5G는 RRC_INACTIVE에서 연결 없이 보내는 SDT를 두었습니다</div>
+  <div class="lack"><b>막히는 곳</b>망은 data 묶음이 언제 끝나는지 모릅니다. 일찍 풀면 paging과 random access가 다시 들고, 늦게 풀면 기다리는 데 전지를 씁니다</div>
+  <div class="tech"><b>열린 질문</b>작고 드문 data를 위해 단말을 언제 붙이고 언제 놓아줘야 할까?</div>
+</div>
+<p><b>지금 무엇을 하고 있나.</b> RAN2는 6G의 SDT가 <b>delay tolerant하고 작은 packet</b>을 주로 겨냥한다고 적고, 주기와 비주기, MO와 MT, 멈춘 단말과 움직이는 단말, smartphone과 그 밖의 application을 한 틀에 넣으려 합니다. TR 38.760-2 초안의 부록은 기고문들의 평가에서 얻은 관찰을 모았습니다. IoT의 data session은 보통 <b>UL과 DL이 여러 번 오가고</b>(응답, handshake, DNS 조회), 망은 그것이 <b>언제 끝나는지 모릅니다</b>. 단말을 너무 일찍 풀면 paging과 random access가 더 들어 전력과 signalling이 늡니다. inactivity timer가 길면 전력의 큰 몫을 <b>RRC Release를 기다리는 데</b> 씁니다. traffic 무늬를 미리 알면 연결한 뒤 빨리 푸는 것으로도 비슷하게 아낄 수 있다는 관찰도 함께 있습니다. configured grant로 시작하는 SDT와, 풀려난 cell이 아닌 <b>다른 cell에서 시작하는 SDT</b>는 더 연구한다고 적혀 있습니다.</p>
+<p><b>더 파고들 질문</b></p>
+<ul class="think"><li>"이 묶음이 끝났다"를 단말, 기지국, 서버 가운데 누가 가장 먼저 알 수 있을까?</li><li>기계 수만 대가 같은 시각에 SDT를 시작하면 16.1절의 장치 가운데 무엇이 그대로 쓰일 수 있을까?</li><li>움직이는 기계가 다른 cell에서 작은 data를 보낼 때 치러야 하는 값은 무엇일까?</li></ul>
+<p><b>깊이 파는 순서</b></p>
+<ol class="dig">
+  <li>이 장의 <a href="#s16-2">16.2절</a>을 다시 읽습니다.</li>
+  <li>spec을 읽습니다: <a href="../../specs/5G/ts_138300v190400p.pdf#page=272">TS 38.300 §18 Small Data Transmission (PDF p.272)</a>, <a href="../../specs/4G/ts_136300v190200p.pdf#page=98">TS 36.300 v19 §7.3a CIoT 최적화 (PDF p.98)</a>, <a href="../../specs/4G/ts_122368v180001p.pdf#page=16">TS 22.368 v18 §7.2.5 Small Data Transmissions (PDF p.16)</a></li>
+  <li>손으로 해 봅니다: 16.2절의 표에서 Small Data와 Infrequent Mobile Terminated를 가진 기계를 하나 정하고, 하루치 메시지를 시간축에 그립니다. 연결을 맺고 푸는 선을 두 가지 방법으로 긋고 메시지 수를 셉니다.</li>
+  <li>선행 특허를 찾습니다. 검색어 <code>small data transmission, RRC inactive, early release, release assistance, IoT traffic pattern, configured grant</code>, 분류 <code>H04W 76/27, H04W 76/30, H04W 52/02</code></li>
+</ol>
+<p><b>남이 썼을 때 알아볼 수 있나:</b> 보통. 연결을 푸는 시점은 공중에서 보이지만 그 판단의 근거는 망 안에 있습니다.</p>
+<p class="basis"><b>근거</b>: <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23135bis%5D/%5BPOST135bis%5D%5B016%5D%5B6G%20CP%5D%20TP%20for%20SDT%20%28ZTE%29" target="_blank" rel="noopener">RAN2 135bis 뒤 email 토의 016: 6G SDT의 관찰을 담는 TP</a> · <a href="https://www.3gpp.org/ftp/Email_Discussions/RAN2/%5BRAN2%23135bis%5D/%5BPOST135bis%5D%5B029%5D%5B6G%5D%20TR%20update%20%28CMCC%29" target="_blank" rel="noopener">RAN2 135bis 뒤 email 토의 029: TR 38.760-2 초안</a></p>
+</div>
+<!-- ==== /patent ideas ==== -->
+
+<div class="pager">
+  <a href="ch15-eicic.html">← Chapter 15 eICIC</a>
+  <span class="src">마지막 장입니다</span>
+</div>
+</main>
+</div>
+</body>
+</html>

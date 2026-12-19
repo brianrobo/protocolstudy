@@ -1,0 +1,35 @@
+// 무선 16장(MTC)의 특허 도메인. 공개된 사실과 열린 질문만(STUDY_GUIDE §21). 2026-12-19 확인.
+import { spec as S } from './sources.mjs';
+const L = (path, label, p) => `<a href="../../specs/${path}.pdf#page=${p}">${label} (PDF p.${p})</a>`;
+export const P = {
+'ch16-mtc': { pick: 0, date: '2026년 12월 19일', list: [
+ { t: '6G에서 접속을 막는 정보는 어디에 실리나', s: ['s16-1-3', '16.1.3절'],
+   five: 'LTE는 SIB2의 ACB와 SIB14의 EAB로, 5G는 unified access control로 단말이 접속 전에 스스로 판정합니다', stuck: '기기 종류와 기능이 늘수록 막는 정보가 커지고, 단말은 그것을 접속 전에 읽어야 합니다', q: '어떤 단말이 어떤 막는 정보를 언제 읽어야 접속이 늦어지지 않을까?',
+   now: 'RAN2의 6G 연구 보고서(TR 38.760-2) 초안에 지금까지의 합의가 모여 있습니다. SIB1은 적어도 <b>camp 판단에 쓰는 기본 정보</b>, suitability 확인에 필요한 <b>cell barring 정보</b>, 다음 SIB를 받을 scheduling 정보를 줍니다. cell barring을 MIB에 둘지는 FFS입니다. SIB1을 나누는 논의는 멈춰 있고, 다시 열 때의 선택지로 "UE access에 관한 필드를 SIB1x나 다른 SIB로 옮김", "지역마다 다른 필드를 옮김", "device type이나 feature마다 다른 필드를 옮김"이 적혀 있습니다. "Barring"이라는 항목에는 <b>아직 정할 준비가 안 되었고 release 끝에 다시 본다</b>고만 적혀 있습니다. device type에 따른 cell 선택, 재선택, barring은 <b>device type 논의가 나아간 뒤</b>로 미뤘습니다. cell과 주파수를 막는 정보는 6G에서도 받치기로 했습니다.',
+   ask: ['막는 정보를 SIB1 밖으로 옮기면 단말이 접속 전에 읽을 것이 하나 늡니다. 그 지연은 어느 단말이 감당해야 할까?', '막는 정보가 바뀐 것을 오래 자고 있는 기계에게 어떻게 알릴까?', '기기 종류가 정해지기 전에 만든 틀이, 종류가 늘어난 뒤에도 버틸까?'],
+   read: [L('4G/ts_136331v190400p', 'TS 36.331 v19 SIB14', 527), S('rrc', '§5.3.14 Unified Access Control', 244), L('5G/ts_122261v191500p', 'TS 22.261 §6.22 Unified access control', 47)],
+   lab: '16.1.3절의 "어디에서 멈추는가" 그림에 5G의 unified access control 줄을 하나 더 그립니다. 줄마다 단말이 접속 전에 읽어야 하는 방송을 적고, 그 방송을 놓쳤을 때 생기는 일을 적습니다.',
+   src: ['c16_tr'], seen: '높음', sw: '방송되는 system information과 단말이 접속을 참는 동작은 공중에서 볼 수 있습니다', kw: 'access barring, unified access control, system information, SIB1 split, device type, extended access barring', cpc: 'H04W 48/02, H04W 48/12, H04W 48/06' },
+ { t: '전지 없는 기계 떼의 접속 — Ambient IoT', s: ['s16-1', '16.1절'],
+   five: 'reader가 access occasion의 수를 알리고, device는 그 가운데 하나를 무작위로 골라 random ID를 보냅니다', stuck: '전지가 없는 device는 기다리는 동안에도 에너지를 쓰고, 스스로 보내기 시작하는 device는 몇이 올지 reader가 미리 모릅니다', q: '에너지가 거의 없는 기계 떼의 접속을 무엇으로 흩을까?',
+   now: 'Release 20은 Ambient IoT의 둘째 단계를 만들고 있습니다. TS 38.300의 running CR 초안은 <b>access occasion</b>을 device가 MSG1(random ID)을 보내는 시간·주파수 자원으로 정의합니다. device가 스스로 시작하는 traffic(DO-A)에서는 device가 자원 묶음 안에서 access occasion 하나를 <b>무작위로</b> 고릅니다. 실패한 뒤에는 Msg2를 기다리는 창이 끝나고 자원을 다시 무작위로 골라 접속할 수 있다고 적었는데, <b>backoff 단계를 둘지는 FFS</b>입니다. SR을 먼저 보내는 경우에 <b>너무 잦은 SR을 피할 기준</b>도 FFS입니다. inventory 요청에는 "대략의 대상 device 수"가 보조 정보로 실립니다. 별도 토의는 paging을 받은 device가 자기 access occasion이 올 때까지 <b>수신을 쉬고 에너지를 모아도 되는지</b>, 그러려면 reader가 어떤 시간 정보를 줘야 하는지를 묻고 있습니다. RAN2는 access occasion의 시작을 알리는 Access Trigger message가 active device에도 필요한지를 RAN1에 물었습니다.',
+   ask: ['에너지가 떨어져 중간에 꺼진 device와 충돌로 실패한 device를 reader가 구별할 수 있을까?', '대상 device 수의 어림이 크게 틀렸을 때 access occasion의 수는 어떻게 고쳐야 할까?', '기다리라는 지시를 기억할 에너지도 모자란 device에게 backoff는 무엇을 뜻할까?'],
+   read: [S('st2', '§16.23 Support of Ambient IoT', 263), L('4G/ts_136331v102200p', 'TS 36.331 v10 §5.3.3.8 waitTime과 extendedWaitTime', 44), L('all_generations/ts_122011v110500p', 'TS 22.011 v11 §4.3.4 EAB', 19)],
+   lab: '16.1.2절의 "112번" 그림을 access occasion으로 다시 그립니다. device 100대와 occasion 16개를 놓고 한 번에 겹치지 않고 들어오는 수를 손으로 어림한 뒤, occasion 수를 바꿔 봅니다. 숫자는 예시입니다.',
+   src: ['c16_aiot300', 'c16_aiotps', 'c16_aols'], seen: '높음', sw: 'reader와 device 사이의 메시지와 다시 보내는 간격은 공중에서 볼 수 있습니다', kw: 'ambient IoT, access occasion, random access, backoff, energy harvesting, inventory, contention resolution', cpc: 'H04W 74/08, H04W 52/02' },
+ { t: '여럿이 나눠 쓰는 uplink 자원의 충돌 — 6G CB-PUSCH', s: ['s16-1-1', '16.1.1절'],
+   five: 'LTE와 5G는 SR로 자원을 청하고, 붐비면 random access의 backoff와 접속 제어로 줄입니다', stuck: '자원을 여럿이 나눠 쓰는 CB-PUSCH는 단말이 늘면 충돌이 늘어 이득이 사라집니다', q: '충돌 확률을 누가, 무엇을 보고, 어떤 손잡이로 조절해야 할까?',
+   now: 'TR 38.760-2 초안은 buffer 상태를 <b>contention-based PUSCH</b>로 보내는 방식을 평가한 관찰을 담았습니다. 충돌 확률이 어느 수준 아래일 때 지연과 자원 효율이 나아질 수 있고, 충돌 확률은 <b>부하(단말 수, 첫 보고의 수, traffic 무늬) 대 CB 자원의 수</b>에 달려 있습니다. 일부 simulation에서는 backoff가 재시도의 충돌을 줄였습니다. RAN2는 "충돌 확률을 다루는 방법을 연구한다"고 적었고, 그 뒤 회의에서 <b>설정의 유연성이 필요하다</b>, backoff를 망이 알려 줄 수 있다(RACH처럼), <b>service나 traffic의 특성(예: priority)에 따라 설정을 달리하는 것을 연구한다</b>고 합의했습니다. 단말은 timer가 끝나면 전송 실패로 보며, <b>실패 뒤의 처리는 FFS</b>입니다. DMRS를 단말마다 따로 주는 방식은 단말 수가 늘 때 확장성 문제가 있다고 적혀 있습니다.',
+   ask: ['충돌이 난 것을 단말은 timer가 끝나야 압니다. 같은 단말들이 다음에도 겹치지 않게 하려면 무엇이 필요할까?', '늦어도 되는 traffic과 급한 traffic이 같은 CB 자원을 쓸 때 누가 물러나야 할까?', '기지국은 충돌한 전송의 수를 직접 세지 못합니다. 부하를 무엇으로 짐작할 수 있을까?'],
+   read: [S('lmac', '§5.1.4 Random Access Response reception (backoff)', 15), S('mac', '§5.1.4 Random Access Response reception', 50), L('4G/ts_136413v100900p', 'TS 36.413 v10 §8.7.6 Overload Start', 61)],
+   lab: 'CB 자원 8개에 단말 4대, 8대, 16대가 한 번씩 보낼 때 겹치지 않는 단말의 수를 손으로 어림합니다. 16.1.1절의 그림처럼 "거르는 곳"을 어디에 둘 수 있는지 표시합니다. 숫자는 예시입니다.',
+   src: ['c16_tr'], seen: '높음', sw: '단말이 나눠 쓰는 자원에 보내고 다시 보내는 간격은 공중에서 보입니다', kw: 'contention-based PUSCH, collision probability, backoff, buffer status report, scheduling request, overload', cpc: 'H04W 74/08, H04W 72/21' },
+ { t: '작고 드문 data — 언제 붙이고 언제 놓아줄까', s: ['s16-2', '16.2절'],
+   five: 'LTE는 CIoT 최적화와 EDT를, 5G는 RRC_INACTIVE에서 연결 없이 보내는 SDT를 두었습니다', stuck: '망은 data 묶음이 언제 끝나는지 모릅니다. 일찍 풀면 paging과 random access가 다시 들고, 늦게 풀면 기다리는 데 전지를 씁니다', q: '작고 드문 data를 위해 단말을 언제 붙이고 언제 놓아줘야 할까?',
+   now: 'RAN2는 6G의 SDT가 <b>delay tolerant하고 작은 packet</b>을 주로 겨냥한다고 적고, 주기와 비주기, MO와 MT, 멈춘 단말과 움직이는 단말, smartphone과 그 밖의 application을 한 틀에 넣으려 합니다. TR 38.760-2 초안의 부록은 기고문들의 평가에서 얻은 관찰을 모았습니다. IoT의 data session은 보통 <b>UL과 DL이 여러 번 오가고</b>(응답, handshake, DNS 조회), 망은 그것이 <b>언제 끝나는지 모릅니다</b>. 단말을 너무 일찍 풀면 paging과 random access가 더 들어 전력과 signalling이 늡니다. inactivity timer가 길면 전력의 큰 몫을 <b>RRC Release를 기다리는 데</b> 씁니다. traffic 무늬를 미리 알면 연결한 뒤 빨리 푸는 것으로도 비슷하게 아낄 수 있다는 관찰도 함께 있습니다. configured grant로 시작하는 SDT와, 풀려난 cell이 아닌 <b>다른 cell에서 시작하는 SDT</b>는 더 연구한다고 적혀 있습니다.',
+   ask: ['"이 묶음이 끝났다"를 단말, 기지국, 서버 가운데 누가 가장 먼저 알 수 있을까?', '기계 수만 대가 같은 시각에 SDT를 시작하면 16.1절의 장치 가운데 무엇이 그대로 쓰일 수 있을까?', '움직이는 기계가 다른 cell에서 작은 data를 보낼 때 치러야 하는 값은 무엇일까?'],
+   read: [S('st2', '§18 Small Data Transmission', 272), L('4G/ts_136300v190200p', 'TS 36.300 v19 §7.3a CIoT 최적화', 98), L('4G/ts_122368v180001p', 'TS 22.368 v18 §7.2.5 Small Data Transmissions', 16)],
+   lab: '16.2절의 표에서 Small Data와 Infrequent Mobile Terminated를 가진 기계를 하나 정하고, 하루치 메시지를 시간축에 그립니다. 연결을 맺고 푸는 선을 두 가지 방법으로 긋고 메시지 수를 셉니다.',
+   src: ['c16_sdt', 'c16_tr'], seen: '보통', sw: '연결을 푸는 시점은 공중에서 보이지만 그 판단의 근거는 망 안에 있습니다', kw: 'small data transmission, RRC inactive, early release, release assistance, IoT traffic pattern, configured grant', cpc: 'H04W 76/27, H04W 76/30, H04W 52/02' },
+]},
+};

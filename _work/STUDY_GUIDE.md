@@ -33,7 +33,7 @@
 | 13 Relay | `study/radio/ch13-relay.html` | ✅ 완료 (2026-12-19) | **섬과 연락선** | 10단원, SVG 28개, 퀴즈 7, 💡 5개. 책 쪽 p.261–275(목차의 264는 틀림), PDF = 책 + 7. 책과 다른 점: UE의 RN↔이웃 eNB handover는 지원됨(36.300 §4.7.6.6, 안 되는 것은 RN 자신의 handover), SPS·TTI bundling 제한은 RN subframe 설정과 함께일 때만, DSCP는 IP header, FDD uplink subframe은 n+4로 정해짐. 36.211·36.213·29.281은 열지 않음 |
 | 14 MDT | `study/radio/ch14-mdt.html` | ✅ 완료 (2026-12-19) | **시청 조사차와 택시 운행 수첩** | 12단원, SVG 27개, 퀴즈 7, 💡 4개. PDF = 책 + 6. 책과 다른 점: T330은 설정을 받을 때(connected) 시작, "64 kB = 3시간"은 spec에 없음(최대 120분), time stamp는 설정 뒤 지난 시간(0..7200 s), 48시간 뒤에는 "버려도 됨", logMeasAvailable은 handover to E-UTRA에도 실림, Immediate MDT의 M2(PHR)가 책에 없음. TR 36.805는 구하지 못함 |
 | 15 eICIC | `study/radio/ch15-eicic.html` | ✅ 완료 (2026-12-19) | **도서관·강연장의 조용한 시간** | 10단원, SVG 26개, 퀴즈 7, 💡 4개. 책 p.293–304, PDF = 책 + 6. 책과 다른 점: "CA-based ICIC"라는 말은 36.300에 없음, pico 출력 24–30 dBm ↔ 36.104 Local Area는 24 dBm 이하, RNTP bit 1은 "no promise", ABS pattern은 TDD에서 20/60/70 bit, SIB1은 20 ms 주기, 8걸음 절차는 책의 예상 동작. 36.211, 38.423, TR 36.814는 열지 않음 |
-| **남은 장: 16 MTC** (책에 16장 MTC p.305–312가 더 있음, 2026-12-19 확인) | | 작성 중 | | |
+| 16 MTC | `study/radio/ch16-mtc.html` | ✅ 완료 (2026-12-19) | **구청 민원실** | 6단원, SVG 17개, 퀴즈 7, 💡 4개. 책 p.305–312, PDF = 책 + 6. 책과 다른 점: Rel-8 OverloadAction은 넷이 아니라 셋(36.413 v8.10.0 §8.7.6.2), extendedWaitTime은 low priority indicator를 실은 요청에만 T3346을 시작(24.301 §5.5.1.2.6), 책의 MTC Feature 13개 목록은 발행된 22.368 어느 판과도 맞지 않음, EAB는 RAN뿐 아니라 core 과부하에도 씀(22.011 §4.3.4). TR 37.868은 구하지 못함. **이로써 무선 트랙 16장 모두 완료** |
 
 공통 기능 완료: `index.html`(장 카드 + 참고 자료 표), `assets/style.css`, `assets/theme.js`(다크 모드).
 
@@ -249,7 +249,7 @@ bash _work/mobile.sh radio/ch03-rrc.html light 7000   # 390px 폭 화면을 2배
 
 | 트랙 | 폴더 | 메인 책 | 색 | 상태 |
 |---|---|---|---|---|
-| 📡 무선 프로토콜 | `study/radio/` | Radio Protocols for LTE and LTE-Advanced | 파랑 | 1–9장 완료, 다음 10장 |
+| 📡 무선 프로토콜 | `study/radio/` | Radio Protocols for LTE and LTE-Advanced | 파랑 | 1–16장 완료 (2026-12-19) |
 | 🔐 LTE Security | `study/security/` | LTE Security 2nd ed. (참고 D와 같은 책) | 청록 | **16장 모두 완료** (2026-12-17, 20절) |
 | 🌙 Idle Mode | `study/idle/` | TS 36.304 원문 (14절) | 보라 | **10단원 완료** |
 | 🛰️ NTN | `study/ntn/` | TS 38.300 §16.14 + TR 38.821/38.811 (15절) | 자주 | 목차만 있음 |

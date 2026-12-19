@@ -5,7 +5,7 @@ const R = import.meta.dirname.replace(/\\/g, '/') + '/../study/';
 const CH = { 9: ['ch09-henb', 'Home eNB'], 10: ['ch10-pws', 'Public Warning System'], 11: ['ch11-mbms', 'MBMS'], 12: ['ch12-ca', 'Carrier Aggregation'],
   13: ['ch13-relay', 'Relay'], 14: ['ch14-mdt', 'Minimization of Drive Test'], 15: ['ch15-eicic', 'eICIC'], 16: ['ch16-mtc', 'Machine Type Communication'] };
 // 검사를 마치고 공개한 장만 여기에 적습니다(쓰는 중인 파일은 세지 않음).
-const DONE = [9, 10, 11, 12, 13, 14, 15];
+const DONE = [9, 10, 11, 12, 13, 14, 15, 16];
 const has = n => DONE.includes(n) && existsSync(R + 'radio/' + CH[n][0] + '.html');
 const rw = (f, fn) => { const a = readFileSync(f, 'utf8'), b = fn(a); if (a !== b) { writeFileSync(f, b); console.log('고침', f.split('/study/')[1]); } };
 
