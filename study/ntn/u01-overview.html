@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>단원 1 NTN이란 무엇인가 — NTN 학습 노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav class="toc">
+  <a class="home" href="index.html">← NTN 목차</a>
+  <ol>
+    <li><a href="#intro">1.0 이 단원에서 읽는 곳</a></li>
+    <li><a href="#s1">1.1 왜 위성을 NR에 넣었나 (TR 38.811 §4.1–§4.2)</a></li>
+    <li><a href="#s2">1.2 등장인물 — payload, Gateway, service link, feeder link (TS 38.300 §3.1, §16.14.1)</a></li>
+    <li><a href="#s3">1.3 플랫폼의 종류 — GEO · MEO · LEO · HAPS</a></li>
+    <li><a href="#s4">1.4 숫자로 보는 NTN — 거리, 지연, Doppler (TR 38.821 Table 4.2-2)</a></li>
+    <li><a href="#s5">1.5 기준 시나리오 A–D (TR 38.821 §4.2)</a></li>
+    <li><a href="#s6">1.6 빔과 셀 — Earth-fixed, Quasi-Earth-fixed, Earth-moving</a></li>
+    <li><a href="#s7">1.7 NTN의 기본 전제 — 땅에 고정한 TA, GNSS, FDD</a></li>
+    <li><a href="#s8">1.8 이 트랙의 지도 — 단원 2–10</a></li>
+    <li><a href="#summary">핵심 정리 · 셀프 퀴즈</a></li>
+  </ol>
+</nav>
+<main>
+<header class="chapter-head">
+  <div class="kicker">UNIT 1 · TR 38.811 v15.4.0 §4 · TR 38.821 v16.2.0 §4 · TS 38.300 v19.4.0 §3.1, §16.14.1 (PDF p.234–237)</div>
+  <h1>NTN이란 무엇인가 — 기지국이 하늘로 올라가면</h1>
+  <p>NTN(Non-Terrestrial Network)은 기지국의 전파가 <b>위성이나 고고도 플랫폼</b>을 거쳐 단말에 닿는 NR 접속망입니다. 이 단원은 트랙 전체의 바탕을 읽습니다. ① 3GPP가 위성을 NR에 넣은 까닭, ② 등장인물 넷(<b>NTN payload</b>, <b>NTN Gateway</b>, <b>service link</b>, <b>feeder link</b>), ③ 플랫폼의 종류(<b>GEO · MEO · LEO · HAPS</b>)와 기본 숫자, ④ 연구의 기준이 된 <b>시나리오 A–D</b>, ⑤ 빔이 땅을 덮는 세 방식, ⑥ 규격이 깔고 있는 전제입니다. 끝의 1.8절은 단원 2–10의 지도입니다. 비유는 트랙 전체가 함께 쓰는 <b>하늘을 도는 비행선 우체국</b>입니다.</p>
+  <div class="legend">
+    <span class="l-spec">📜 ① spec 원문과 풀이</span>
+    <span class="l-why">🤔 왜 이렇게 만들었을까</span>
+    <span class="l-trade">⚖️ 무엇이 모자라서 무엇을 내줬나</span>
+    <span class="l-analogy">🏠 ② 일상 비유</span>
+    <span class="l-book">📖 ③ 지상망에서는 어땠나</span>
+    <span class="l-ref">📚 ④ 관련 spec · Release별 변화</span>
+  </div>
+</header>
+
+<h2 id="intro"><span class="num">1.0</span>이 단원에서 읽는 곳</h2>
+<div class="block spec" style="margin-top:0"><span class="tag">📜 이 단원에서 쓰는 spec</span>
+<table>
+  <tr><th>문서</th><th>읽는 곳</th><th>역할</th></tr>
+  <tr><td>TR 38.811 v15.4.0 <span class="src">(Rel-15 연구)</span></td><td>§1 Scope, §3.1, §4.1–§4.7, §5.1–§5.2, §8.2</td><td><b>왜</b> 위성인가. 쓰임새, 플랫폼의 특성, 배치 시나리오 D1–D5</td></tr>
+  <tr><td>TR 38.821 v16.2.0 <span class="src">(Rel-16 연구)</span></td><td>§1 Scope, §3.1, §4.1, §4.2, §7.3 첫머리, §9</td><td>기준 시나리오 A–D와 <b>숫자</b>(Table 4.1-1, 4.2-1, 4.2-2), 권고</td></tr>
+  <tr><td><a href="../../specs/5G/ts_138300v190400p.pdf#page=234">TS 38.300</a> v19.4.0</td><td>§3.1 Definitions(<a href="../../specs/5G/ts_138300v190400p.pdf#page=24">p.24–27</a>), §16.14.1 Overview(<a href="../../specs/5G/ts_138300v190400p.pdf#page=234">p.234–237</a>), Annex B.4(<a href="../../specs/5G/ts_138300v190400p.pdf#page=296">p.296</a>), 변경 이력(<a href="../../specs/5G/ts_138300v190400p.pdf#page=310">p.310–314</a>)</td><td><b>규격이 정한 것</b>. 용어의 정의와 NTN의 전체 그림</td></tr>
+  <tr><td><a href="../../specs/5G/ts_123501v190900p.pdf#page=139">TS 23.501</a> v19.9.0</td><td>§5.4.10, §5.4.11.1–§5.4.11.2의 몇 문장</td><td>core가 위성 접속을 구분하는 RAT Type</td></tr>
+</table>
+<p class="src">두 TR은 ETSI가 PDF로 내지 않아 원문 링크와 쪽 번호가 없습니다. 3GPP의 Word 파일에서 뽑은 본문으로 확인하고 절 번호만 적습니다. TR에 적힌 것은 <b>연구 단계의 후보</b>입니다. 규격이 되었는지는 TS에서 찾아 <span class="check ok">규격에 채택됨</span>, <span class="check diff">다르게 채택됨</span>, <span class="check new">TR에만 있음</span>으로 표시합니다. spec의 그림은 이 작업 환경에서 눈으로 볼 수 없어서 글자 배치와 본문으로 다시 그렸습니다.</p>
+</div>
+
+<!-- ============================ 1.1 ============================ -->
+<h2 id="s1"><span class="num">1.1</span>왜 위성을 NR에 넣었나 (TR 38.811 §4.1–§4.2)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TR 38.811 §4.1 Roles for Non-Terrestrial Networks in 5G system</span>
+<blockquote class="spec-quote">Thanks to the wide service coverage capabilities and reduced vulnerability of space/airborne vehicles to physical attacks and natural disasters, Non-Terrestrial Networks are expected to<br>
+- foster the roll out of 5G service in un-served areas that cannot be covered by terrestrial 5G network (isolated/remote areas, on board aircrafts or vessels) and underserved areas (e.g. sub-urban/rural areas) to upgrade the performance of limited terrestrial networks in cost effective manner,<br>
+- reinforce the 5G service reliability by providing service continuity for M2M/IoT devices or for passengers on board moving platforms (e.g. passenger vehicles-aircraft, ships, high speed trains, bus) or ensuring service availability anywhere especially for critical communications, future railway/maritime/aeronautical communications, and to<br>
+- enable 5G network scalability by providing efficient multicast/broadcast resources for data delivery towards the network edges or even user terminal.
+<span class="cite">— TR 38.811 v15.4.0 §4.1 Roles for Non-Terrestrial Networks in 5G system (연구 보고서, PDF 없음)</span></blockquote>
+<p>첫 줄이 위성의 <b>밑천 두 가지</b>입니다. 넓게 덮는다는 것(wide service coverage), 그리고 땅에서 일어나는 공격과 재난에 덜 다친다는 것(reduced vulnerability)입니다. 이 둘에서 기대하는 역할 셋이 나옵니다.</p>
+<table>
+  <tr><th>역할</th><th>원문의 낱말</th><th>풀이</th></tr>
+  <tr><td>① 못 덮던 곳을 덮기</td><td>un-served areas · underserved areas</td><td><b>un-served</b>는 지상망이 아예 없는 곳입니다(외딴 곳, 비행기와 배 안). <b>underserved</b>는 있기는 하지만 모자란 곳입니다(교외, 시골). 뒤쪽에는 "cost effective"라는 말이 붙어 있습니다. 못 세워서가 아니라 <b>세우면 값이 안 맞는 곳</b>이라는 뜻입니다</td></tr>
+  <tr><td>② 끊기지 않게 하기</td><td>service continuity · service availability anywhere</td><td>움직이는 탈것 안의 승객, 넓게 흩어진 IoT 기기, 재난 통신처럼 <b>어디서나 되어야 하는</b> 서비스의 뒤를 받칩니다</td></tr>
+  <tr><td>③ 한 번에 뿌리기</td><td>multicast/broadcast resources</td><td>위성의 빔 하나는 넓은 땅에 같은 신호를 내립니다. 같은 내용을 여럿에게 보내는 일에 맞습니다</td></tr>
+</table>
+<p>§4.2의 Table 4.2.1-1은 이 역할을 <b>쓰임새</b>로 풀어 적습니다. 표가 길어서 이름과 위성이 맡는 일만 옮깁니다.</p>
+<table>
+  <tr><th>5G use case (Table 4.2.1-1)</th><th>위성이 맡는 일 (Satellite service 열)</th><th>위성이 잇는 상대</th></tr>
+  <tr><td>Multi connectivity · Fixed cell connectivity · Mobile cell connectivity · Network resilience · Trunking · Mobile cell hybrid connectivity · Local area public safety · Local area IoT service</td><td>core와 <b>셀(기지국, relay node)</b> 사이, 또는 망과 망 사이의 broadband connectivity, 예비 회선</td><td>망 장비 쪽 (backhaul, trunk)</td></tr>
+  <tr><td>Edge network delivery · Direct To Node broadcast</td><td>망의 가장자리 장비나 가정의 접속 장치로 가는 broadcast/multicast</td><td>기지국 · 가정 장치</td></tr>
+  <tr><td>Wide area IoT service · Direct to mobile broadcast · Wide area public safety</td><td>IoT 기기, handset, 차량 단말과 위성 사이의 <b>직접</b> 접속과 방송</td><td><b>단말 (UE)</b></td></tr>
+</table>
+<p>곧 TR이 본 위성의 쓰임은 두 갈래입니다. <b>기지국의 뒤를 잇는 것</b>(backhaul, relay node를 위성으로 잇기)과 <b>단말을 직접 잇는 것</b>입니다. HAPS 같은 공중 플랫폼용 표(Table 4.2.1-2)에는 Hot spot on demand, Regional area public safety, Fixed cell connectivity 셋이 있습니다.</p>
+
+<blockquote class="spec-quote">The objectives for this document are, based on the outcomes of the TR 38.811 [2], to study a set of necessary features/adaptations enabling the operation of the New Radio (NR) protocol in non-terrestrial networks for 3GPP Release 16 with a priority on satellite access. Access network based on Unmanned Aerial System (UAS) including High Altitude Platform Station (HAPS) could be considered as a special case of non-terrestrial access with lower delay/Doppler value and variation rate.
+<span class="cite">— TR 38.821 v16.2.0 §1 Scope (연구 보고서, PDF 없음)</span></blockquote>
+<p>다음 연구(TR 38.821)는 일을 좁혔습니다. <b>NR protocol을 위성에서 돌리려면 무엇을 고쳐야 하는가</b>입니다. 우선은 위성이고("priority on satellite access"), HAPS는 지연과 Doppler가 더 작은 <b>특수한 경우</b>로 봅니다. 가장 어려운 경우를 풀면 쉬운 경우는 따라온다는 순서입니다.</p>
+<p><b>규격에서 어떻게 되었나.</b> TS 38.300의 정의는 NTN을 "gNB들로 이루어진 NG-RAN"이라고 하고, 그 gNB가 UE에 NR 접속을 준다고 적습니다(1.2절의 원문). <span class="check ok">규격에 채택됨</span> 단말을 직접 잇는 갈래가 규격이 되었습니다. <span class="check new">규격에서 못 찾음</span> relay node를 위성으로 잇는 구조(TR 38.811 Table 4.7-1의 A3, A4)는 TS 38.300 §16.14 안에서 찾지 못했습니다. 다른 절이나 다른 문서에 있는지는 확인하지 못했습니다.</p>
+</div>
+
+<div class="block why" id="why-ntn"><span class="tag">🤔 왜 이렇게 만들었을까 — 기지국을 더 세우지 않고 하늘로 올린 이유</span>
+<p class="q">Q. 안 터지는 곳이 있으면 기지국을 더 세우면 됩니다. 왜 지연도 크고 전파도 약한 위성을 NR의 기지국 자리에 넣으려 했을까?</p>
+<p><b>기지국을 세울 수 없거나, 세워도 값이 안 맞는 곳이 남기 때문</b>입니다. 지상 기지국 하나가 덮는 땅은 좁습니다. 그리고 기지국마다 전기와 backhaul 회선이 있어야 합니다. 바다 위, 하늘 위, 사막과 산에는 그 둘을 댈 방법이 없거나 쓰는 사람에 비해 너무 비쌉니다. 위성은 높이 있어서 빔 하나가 수백 km를 덮습니다. 1.3절의 표로는 빔 하나의 지름이 LEO에서 100–1000 km입니다.</p>
+<p>또 하나는 <b>따로 놀던 위성 통신을 같은 규격 안에 넣는 것</b>입니다. 위성 전화는 전부터 있었지만 단말, 규격, 망이 이동통신과 달랐습니다. NR의 단말과 core를 그대로 쓰면 단말 하나가 지상 셀과 위성 셀을 오갈 수 있습니다. TR 38.811 §4.1이 "integrated terrestrial and Non-Terrestrial networks"의 이점을 따로 적은 것이 이 뜻입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 252" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="58" font-weight="700">지상 기지국만</text>
+  <text x="14" y="76" font-size="11.5" fill="#5f6670">있을 때</text>
+  <path d="M172 84 A58 40 0 0 1 288 84 z" fill="#fdf5e7" stroke="#c27a12"/>
+  <path d="M250 84 A58 40 0 0 1 366 84 z" fill="#fdf5e7" stroke="#c27a12"/>
+  <path d="M655 84 A40 28 0 0 1 735 84 z" fill="#fdf5e7" stroke="#c27a12"/>
+  <g stroke="#5f6670" stroke-width="2"><line x1="230" y1="60" x2="230" y2="84"/><line x1="308" y1="60" x2="308" y2="84"/><line x1="695" y1="66" x2="695" y2="84"/></g>
+  <rect x="170" y="84" width="196" height="16" fill="#edf7f1" stroke="#2e8b57"/><text x="178" y="96" font-size="10.5" fill="#2e8b57">육지</text>
+  <rect x="366" y="84" width="284" height="16" fill="#eef4fb" stroke="#2f6fb3"/><text x="374" y="96" font-size="10.5" fill="#2f6fb3">바다 (기지국을 세울 곳도, 회선도 없음)</text>
+  <rect x="650" y="84" width="90" height="16" fill="#edf7f1" stroke="#2e8b57"/><text x="658" y="96" font-size="10.5" fill="#2e8b57">섬</text>
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;270 0;270 0" keyTimes="0;0.8;1"/><text x="322" y="81" font-size="17">🚢</text></g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18" keyTimes="0;0.12;0.16;0.72;1"/><text x="420" y="60" font-weight="700" fill="#c0392b">✕ 셀 밖: 서비스 없음</text></g>
+  <text x="170" y="118" font-size="12" fill="#5f6670">배가 해안의 셀을 벗어나면 섬의 셀에 닿을 때까지 끊깁니다</text>
+
+  <text x="14" y="178" font-weight="700">위성 빔을</text>
+  <text x="14" y="196" font-size="11.5" fill="#5f6670">더하면</text>
+  <path d="M455 146 L176 210 L736 210 z" fill="#fbeef4" stroke="#b0457a" opacity="0.75"/>
+  <text x="444" y="144" font-size="17">🛰️</text>
+  <rect x="170" y="210" width="196" height="16" fill="#edf7f1" stroke="#2e8b57"/><text x="178" y="222" font-size="10.5" fill="#2e8b57">육지</text>
+  <rect x="366" y="210" width="284" height="16" fill="#eef4fb" stroke="#2f6fb3"/><text x="374" y="222" font-size="10.5" fill="#2f6fb3">바다</text>
+  <rect x="650" y="210" width="90" height="16" fill="#edf7f1" stroke="#2e8b57"/><text x="658" y="222" font-size="10.5" fill="#2e8b57">섬</text>
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;270 0;270 0" keyTimes="0;0.8;1"/><text x="322" y="207" font-size="17">🚢</text></g>
+  <text x="530" y="146" font-size="12" font-weight="700" fill="#b0457a">빔 하나: 지름 100–1000 km (LEO)</text>
+  <text x="170" y="244" font-size="12" fill="#2e8b57">빔 하나가 육지, 바다, 섬을 함께 덮습니다. 배는 끝까지 빔 안에 있습니다</text>
+</svg>
+<figcaption>움직이는 그림: 배가 해안에서 섬으로 갑니다. 위에서는 셀을 벗어나면 끊기고, 아래에서는 위성 빔 안에 머뭅니다. 빔 지름은 TR 38.821 Table 4.1-1의 값이고, 그림의 크기는 비례가 아닙니다.</figcaption>
+</figure>
+<table>
+  <tr><th>만약 이랬다면</th><th>생기는 문제</th></tr>
+  <tr><td>지상 기지국만으로 모든 곳을 덮으려 함</td><td>바다, 하늘, 사람이 드문 땅이 남음. 지진이나 해일로 지상 설비가 죽으면 그 지역이 통째로 끊김</td></tr>
+  <tr><td>위성 통신을 지금처럼 따로 둠</td><td>위성 전용 단말과 전용 망이 따로 필요함. 지상 셀과 위성 셀 사이를 오갈 수 없음</td></tr>
+  <tr><td>위성용 무선 규격을 새로 만듦</td><td>단말 칩, core, 시험 규격을 모두 다시 만들어야 함. 그래서 TR 38.821은 "NR에 무엇을 <b>고쳐야</b> 하는가"만 물음</td></tr>
+</table>
+<ul class="think">
+  <li>TR 38.811의 쓰임새 표에는 "50 Mbps+"가 여러 번 나옵니다. 손에 든 단말(0 dBi 안테나, 200 mW)로 600 km 위의 위성과 그 속도를 낼 수 있을까요? 표가 VSAT(접시 안테나 단말)와 handheld를 나눈 까닭을 생각해 보세요.</li>
+  <li>위성이 "재난에 덜 다친다"고 했습니다. 그런데 위성 망에도 땅에 있는 설비가 하나 있습니다(1.2절). 그것이 죽으면 어떻게 될까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 위성의 두 밑천과 세 역할은 TR 38.811 §4.1에, 통합망의 이점이라는 말도 같은 절에 있습니다. 빔 지름은 TR 38.821 Table 4.1-1입니다. "세우면 값이 안 맞는 곳", "따로 놀던 위성 통신을 같은 규격에 넣는다"는 설명과 위 표는 <b>이 노트의 공학적 해석</b>입니다. 실제 위성 사업자와 서비스의 사례는 읽은 문서에 없어서 적지 않았습니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 세울 땅 대신 높이를 쓴다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>기지국을 세울 자리, 전기, backhaul 회선. 사람이 드문 곳일수록 한 사람당 값이 커집니다</div>
+  <div class="spare"><b>남는 것</b><b>높이</b>. 높이 올라갈수록 한 번에 보이는 땅이 넓어집니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>넓은 땅에 드문드문 있는 사용자를 <b>빔 하나</b>에 모아 장비 하나를 나눠 씁니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-4">🧭 6.4절 Multiplexing</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>거리가 수백–수만 km로 늘어 <b>지연</b>이 커지고 신호가 약해집니다. 위성이 움직이면 <b>Doppler</b>와 <b>움직이는 셀</b>이 생깁니다. 단원 3–8이 모두 이 값을 치르는 이야기입니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>덮는 데 필요한 지상 설비 수</span><div class="g"><i style="--from:90%;--to:8%"></i></div></div>
+  <div class="spare"><span>장비 하나가 덮는 넓이</span><div class="g"><i style="--from:5%;--to:85%"></i></div></div>
+  <div class="paid"><span>전파 지연 · 경로 손실</span><div class="g"><i style="--from:3%;--to:80%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 길이는 예시입니다.</p>
+<p>빔 하나가 넓다는 것은 좋은 점이면서 한계입니다. 한 빔 안의 모든 단말이 그 빔의 주파수를 나눠 써야 하므로, 사람이 많은 도시에서는 지상 셀을 이길 수 없습니다. 그래서 TR의 첫 역할이 "un-served와 underserved"입니다.</p>
+<p class="basis"><b>근거</b>: "wide service coverage", "cost effective"는 TR 38.811 §4.1의 말입니다. 긴 지연, 큰 Doppler, 움직이는 셀이 풀어야 할 문제라는 것은 TR 38.821 §9.1("issues due to long propagation delays, large Doppler effects, and moving cells in NTN")에 있습니다. 높이와 설비 수를 맞바꿨다는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 하늘을 도는 비행선 우체국 (트랙 전체의 비유)</span>
+<p>산과 바다에 흩어진 마을마다 우체국을 지을 수는 없습니다. 그래서 우편 회사가 <b>비행선</b>을 띄웁니다. 비행선은 정해진 길을 따라 하늘을 돌면서 아래로 <b>탐조등</b>을 비춥니다. 탐조등이 비추는 자리에 있는 마을 사람은 비행선과 편지를 주고받습니다. 비행선은 땅의 <b>본부</b>와도 이어져 있어서, 편지는 마을 → 비행선 → 본부 → 전국 우편망으로 갑니다.</p>
+<p>비행선에는 두 가지가 있습니다. <b>중계만 하는 비행선</b>은 편지를 뜯지 않고 본부로 그대로 넘깁니다. 접수와 분류는 본부의 창구 직원이 합니다. <b>창구 직원이 탄 비행선</b>은 하늘에서 바로 접수하고 분류합니다. 이 차이는 단원 2의 주제입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 330" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs><marker id="n01a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5f6670"/></marker></defs>
+  <rect x="0" y="262" width="760" height="14" fill="#edf7f1" stroke="#2e8b57"/>
+  <!-- 항로 -->
+  <path d="M60 70 Q380 20 700 70" fill="none" stroke="#9aa3ad" stroke-dasharray="5 5"/>
+  <text x="596" y="38" font-size="11.5" fill="#5f6670">항로 (궤도)</text>
+  <!-- 탐조등 -->
+  <path d="M396 92 L300 262 L520 262 z" fill="#fbeef4" stroke="#b0457a" opacity="0.8"/>
+  <!-- 비행선 -->
+  <ellipse cx="396" cy="72" rx="46" ry="18" fill="#f4effb" stroke="#7a4bb5" stroke-width="1.5"/>
+  <rect x="382" y="88" width="28" height="9" rx="3" fill="#7a4bb5"/>
+  <text x="396" y="77" text-anchor="middle" font-weight="700" font-size="12" fill="#7a4bb5">비행선</text>
+  <!-- 본부 -->
+  <rect x="70" y="214" width="76" height="48" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/>
+  <path d="M62 214 L108 190 L154 214 z" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/>
+  <text x="108" y="243" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">본부</text>
+  <line x1="130" y1="196" x2="352" y2="82" stroke="#2f6fb3" stroke-width="1.8" stroke-dasharray="6 4"/>
+  <line x1="14" y1="238" x2="68" y2="238" stroke="#5f6670" stroke-width="1.5"/>
+  <text x="14" y="230" font-size="11" fill="#5f6670">전국</text><text x="14" y="254" font-size="11" fill="#5f6670">우편망</text>
+  <!-- 마을 -->
+  <g fill="#fdf5e7" stroke="#c27a12"><rect x="372" y="244" width="20" height="18"/><rect x="404" y="240" width="24" height="22"/><rect x="440" y="246" width="18" height="16"/></g>
+  <text x="330" y="258" font-size="16">🧑</text>
+  <!-- 편지 -->
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="338 236;392 100;392 100;140 200;140 200" keyTimes="0;0.35;0.45;0.9;1"/><text x="-9" y="6" font-size="18">✉️</text></g>
+  <!-- 라벨 -->
+  <text x="460" y="92" font-size="12"><tspan font-weight="700" fill="#7a4bb5">비행선</tspan> = 위성 · HAPS에 실린 NTN payload</text>
+  <text x="460" y="110" font-size="11.5" fill="#5f6670">중계만 = transparent · 창구 직원 탑승 = regenerative</text>
+  <text x="150" y="128" font-size="12" fill="#2f6fb3"><tspan font-weight="700">본부와 비행선 사이</tspan></text>
+  <text x="150" y="145" font-size="12" fill="#2f6fb3">= feeder link</text>
+  <text x="486" y="176" font-size="12" fill="#b0457a"><tspan font-weight="700">비행선과 마을 사이</tspan> = service link</text>
+  <text x="526" y="226" font-size="12" fill="#b0457a"><tspan font-weight="700">탐조등 자리</tspan> = beam · cell</text>
+  <line x1="524" y1="230" x2="500" y2="250" stroke="#b0457a" marker-end="url(#n01a)"/>
+  <text x="108" y="296" text-anchor="middle" font-size="12" fill="#2f6fb3"><tspan font-weight="700">본부</tspan> = NTN Gateway</text>
+  <text x="340" y="296" text-anchor="middle" font-size="12" fill="#c27a12"><tspan font-weight="700">마을 사람</tspan> = UE</text>
+  <text x="600" y="296" text-anchor="middle" font-size="12" fill="#5f6670"><tspan font-weight="700">항로표</tspan> = ephemeris (궤도 정보)</text>
+  <text x="380" y="320" text-anchor="middle" font-size="11.5" fill="#5f6670">편지(✉️)는 마을 → 비행선 → 본부로 갑니다. 거리가 멀어서 닿는 데 시간이 걸립니다</text>
+</svg>
+<figcaption>움직이는 그림: 트랙 전체가 쓰는 장면입니다. 편지가 service link로 올라가 feeder link로 본부에 내려갑니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제 용어</th><th>처음 나오는 곳</th></tr>
+  <tr><td>비행선</td><td>위성 또는 HAPS, 거기 실린 <b>NTN payload</b></td><td>1.2절</td></tr>
+  <tr><td>중계만 하는 비행선 / 창구 직원이 탄 비행선</td><td><b>transparent</b> payload / <b>regenerative</b> payload (gNB 탑재)</td><td>1.2절, 단원 2</td></tr>
+  <tr><td>지상 본부</td><td><b>NTN Gateway</b></td><td>1.2절</td></tr>
+  <tr><td>본부와 비행선 사이의 길</td><td><b>feeder link</b></td><td>1.2절</td></tr>
+  <tr><td>비행선과 마을 사이의 길</td><td><b>service link</b></td><td>1.2절</td></tr>
+  <tr><td>마을 사람</td><td><b>UE</b></td><td>—</td></tr>
+  <tr><td>탐조등이 비추는 자리</td><td><b>beam</b>, 그리고 그 위에 얹는 <b>cell</b></td><td>1.6절</td></tr>
+  <tr><td>항로표</td><td><b>ephemeris</b> (위성의 궤도 정보)</td><td>1.7절, 단원 4</td></tr>
+  <tr><td>소리와 깃발 신호가 늦게 닿음</td><td><b>propagation delay</b></td><td>1.4절, 단원 3</td></tr>
+  <tr><td>지나가며 음이 변함</td><td><b>Doppler shift</b></td><td>1.4절, 단원 3</td></tr>
+  <tr><td>마을의 우편 구역 (땅에 붙은 주소)</td><td><b>Tracking Area</b></td><td>1.7절, 단원 7</td></tr>
+</table>
+<p><b>비유가 깨지는 곳.</b> ① 비행선은 느리지만 LEO 위성은 초속 7.6 km쯤으로 돕니다(1.3절의 계산). "천천히 떠다닌다"는 느낌은 버려야 합니다. ② 편지는 통째로 오가지만 전파는 계속 흐르는 신호여서, 늦게 닿는 것만이 아니라 <b>타이밍과 주파수가 어긋나는 것</b>이 문제가 됩니다. ③ 실제 HAPS는 8–50 km 높이의 비행체로 정말 비행선에 가깝지만, 트랙의 대부분은 훨씬 높은 위성 이야기입니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — 선이 닿지 않는 곳을 메우던 방법</span>
+<p>LTE도 같은 문제를 알고 있었습니다. Release 10의 <b>Relay Node</b>는 유선 backhaul이 비싸거나 안 되는 곳에 기지국 대신 세우는 장비였고, 연구 단계에서 꼽은 쓰임새 다섯 가운데 시골의 coverage extension을 먼저 잡았습니다. <a class="xlink to-radio" href="../radio/ch13-relay.html#s13-1">📡 무선 노트 13.1절</a>에 그 다섯이 있습니다. 거기의 "Temporary coverage"(재난 지역)와 "Group mobility"(버스, 기차)는 TR 38.811의 쓰임새 표에도 비슷한 모습으로 나옵니다.</p>
+<p>차이는 <b>높이</b>입니다. Relay Node는 땅에 서서 eNB의 전파를 한 번 더 이어 줄 뿐이라 덮는 넓이가 지상 셀과 같은 크기입니다. NTN은 중계하는 장비를 수백 km 위로 올려서 넓이를 얻고, 그 대신 지연과 Doppler를 떠안습니다.</p>
+<p>네트워크 공학 노트의 <a class="xlink to-neteng" href="../neteng/ch02-telephone.html#s2-6">🧭 2.6절 Link 기술</a>은 전화망이 위성을 장거리 link로 쓰던 이야기를 다룹니다. 거기 적힌 두 문제(정지 위성의 지연, 낮은 궤도 위성의 handoff)가 이 트랙에서 그대로 다시 나옵니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · TR의 논의</span>
+<ul>
+  <li><b>두 TR의 순서.</b> TR 38.811 §1은 연구의 목표를 셋으로 적습니다. 배치 시나리오와 파라미터의 정의, 채널 모델의 손질, NR에서 영향을 받는 곳의 식별입니다. TR 38.821 §1은 그 결과를 받아 해결책을 연구합니다. 그리고 "As far as architecture issues are concerned, this TR supersedes TR 38.811"이라고 적습니다. 구조에 관해서는 TR 38.821이 앞선다는 뜻입니다.</li>
+  <li><b>TR 38.811의 배치 시나리오 D1–D5</b>는 1.5절에서 TR 38.821의 A–D와 함께 봅니다.</li>
+  <li><b>TS 38.300에 NTN이 들어온 때.</b> v19.4.0의 변경 이력 표에 "Support of Non-Terrestrial Networks"가 <b>17.0.0</b>으로, "Introduction of NTN enhancements"가 <b>18.0.0</b>으로, "Introduction of NR NTN phase 3"이 <b>19.0.0</b>으로 적혀 있습니다(<a href="../../specs/5G/ts_138300v190400p.pdf#page=310">PDF p.310–314</a>). Release별 정리는 <a class="xlink to-ntn" href="u10-iot-rf-releases.html">🛰️ 단원 10</a>이 맡습니다.</li>
+  <li>TR 38.811 §4.1의 근거 문서 [5](TR 38.913)와 쓰임새 표의 TR 22.86x, TS 22.261은 이 사이트에 받아 두지 않아 <span class="check diff">확인하지 못함</span>.</li>
+</ul>
+</div>
+
+<!-- ============================ 1.2 ============================ -->
+<h2 id="s2"><span class="num">1.2</span>등장인물 — payload, Gateway, service link, feeder link (TS 38.300 §3.1, §16.14.1)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TS 38.300 §3.1 Definitions, §16.14.1 Overview</span>
+<blockquote class="spec-quote">Non-terrestrial network: an NG-RAN consisting of gNBs, which provide non-terrestrial NR access to UEs by means of an NTN payload embarked on an airborne or space-borne NTN vehicle and an NTN Gateway.<br>…<br>
+NTN payload: a network node, embarked on board a satellite or high altitude platform station, providing connectivity functions, between the service link and the feeder link. The NTN payload may be a TNL node (transparent payload) or a gNB (regenerative payload).<br>…<br>
+NTN Gateway: an earth station located at the surface of the earth, providing connectivity to the NTN payload using the feeder link. An NTN Gateway is a TNL node.<br>…<br>
+Service link: wireless link between the NTN payload and UE.<br>…<br>
+Feeder link: wireless transport link between the NTN Gateway and the NTN payload.<br>…<br>
+Inter-satellite link: wireless transport link between two regenerative NTN payloads.
+<span class="cite">— TS 38.300 v19.4.0 §3.1 Definitions · <a href="../../specs/5G/ts_138300v190400p.pdf#page=24">PDF p.24</a>, <a href="../../specs/5G/ts_138300v190400p.pdf#page=26">p.26</a>, <a href="../../specs/5G/ts_138300v190400p.pdf#page=27">p.27</a> (정의는 알파벳 순서로 흩어져 있어 이 노트가 묶어 옮겼습니다)</span></blockquote>
+<table>
+  <tr><th>용어</th><th>정의에서 읽을 것</th></tr>
+  <tr><td><b>Non-terrestrial network</b></td><td>NTN은 새 종류의 망이 아니라 <b>NG-RAN</b>입니다. gNB들로 이루어져 있고, 다만 그 gNB가 "NTN payload와 NTN Gateway를 써서" 접속을 줍니다. core(5GC)와 NG interface는 그대로입니다</td></tr>
+  <tr><td><b>NTN payload</b></td><td>위성이나 HAPS에 <b>실린 통신 장비</b>입니다. 위성 자체(vehicle)와 구별합니다. 둘 가운데 하나입니다. <b>TNL node</b>(transparent payload)이거나 <b>gNB</b>(regenerative payload)입니다. TNL은 Transport Network Layer로, 무선 protocol을 끝내지 않고 실어 나르기만 하는 층입니다</td></tr>
+  <tr><td><b>NTN Gateway</b></td><td><b>땅 위</b>의 지구국입니다. feeder link로 payload와 이어집니다. 이것도 TNL node입니다. 곧 Gateway는 기지국이 아니라 <b>기지국과 위성을 잇는 전달 장비</b>입니다</td></tr>
+  <tr><td><b>Service link</b></td><td>payload와 <b>UE</b> 사이의 무선 구간. 단말이 직접 보는 것은 이 구간뿐입니다</td></tr>
+  <tr><td><b>Feeder link</b></td><td>Gateway와 payload 사이의 무선 구간. "transport"라는 낱말이 붙어 있습니다. 단말과 상관없이 망 쪽이 관리하는 구간입니다</td></tr>
+  <tr><td><b>Inter-satellite link</b></td><td>regenerative payload 둘 사이의 구간. 정의가 "regenerative"로 못 박았습니다</td></tr>
+</table>
+
+<blockquote class="spec-quote">Figures 16.14.1-1 and 16.14.1-2 below illustrate examples of a Non-Terrestrial Network (NTN) providing non-terrestrial NR access to the UE by means of an NTN payload and an NTN Gateway, depicting a service link between the NTN payload and a UE, and a feeder link between the NTN Gateway and the NTN payload. In Figure 16.14.1-1, the payload is transparent; in Figure 16.14.1-2 the payload is regenerative and hosts a gNB.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.1 Overview · <a href="../../specs/5G/ts_138300v190400p.pdf#page=234">PDF p.234</a></span></blockquote>
+<figure class="illu">
+<svg viewBox="0 0 760 318" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="8" y="8" width="366" height="270" rx="10" fill="#fff" stroke="#9aa3ad"/>
+  <rect x="386" y="8" width="366" height="270" rx="10" fill="#fff" stroke="#9aa3ad"/>
+  <text x="22" y="30" font-weight="700">Figure 16.14.1-1 — transparent payload</text>
+  <text x="400" y="30" font-weight="700">Figure 16.14.1-2 — regenerative payload</text>
+  <!-- left -->
+  <rect x="96" y="52" width="120" height="34" rx="8" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/><text x="156" y="74" text-anchor="middle" font-weight="700" fill="#b0457a">NTN payload</text>
+  <rect x="30" y="226" width="50" height="30" rx="6" fill="#fdf5e7" stroke="#c27a12"/><text x="55" y="246" text-anchor="middle" font-weight="700" fill="#c27a12">UE</text>
+  <rect x="236" y="120" width="124" height="30" rx="6" fill="#eef4fb" stroke="#2f6fb3"/><text x="298" y="140" text-anchor="middle" font-weight="700" fill="#2f6fb3">NTN Gateway</text>
+  <rect x="266" y="172" width="64" height="30" rx="6" fill="#edf7f1" stroke="#2e8b57"/><text x="298" y="192" text-anchor="middle" font-weight="700" fill="#2e8b57">gNB</text>
+  <rect x="250" y="236" width="96" height="30" rx="6" fill="#f4effb" stroke="#7a4bb5"/><text x="298" y="256" text-anchor="middle" font-weight="700" fill="#7a4bb5">AMF/UPF</text>
+  <line x1="62" y1="224" x2="130" y2="88" stroke="#b0457a" stroke-width="2"/>
+  <line x1="200" y1="88" x2="280" y2="118" stroke="#2f6fb3" stroke-width="2" stroke-dasharray="6 4"/>
+  <line x1="298" y1="150" x2="298" y2="172" stroke="#5f6670" stroke-width="1.5"/>
+  <line x1="298" y1="202" x2="298" y2="236" stroke="#5f6670" stroke-width="1.5"/>
+  <text x="306" y="224" font-size="12">NG</text>
+  <text x="24" y="150" font-size="12" fill="#b0457a">service link</text>
+  <text x="246" y="94" font-size="12" fill="#2f6fb3">feeder link</text>
+  <text x="96" y="196" font-size="11.5" fill="#5f6670">NR Uu는 UE와</text>
+  <text x="96" y="212" font-size="11.5" fill="#5f6670">땅의 gNB 사이에서 끝남</text>
+  <!-- right -->
+  <rect x="412" y="52" width="150" height="34" rx="8" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/><text x="487" y="74" text-anchor="middle" font-weight="700" fill="#b0457a">gNB · NTN payload</text>
+  <rect x="672" y="52" width="70" height="34" rx="8" fill="#fbeef4" stroke="#b0457a" stroke-dasharray="4 3"/><text x="707" y="67" text-anchor="middle" font-size="11" fill="#b0457a">다른</text><text x="707" y="81" text-anchor="middle" font-size="11" fill="#b0457a">payload</text>
+  <line x1="562" y1="69" x2="672" y2="69" stroke="#b0457a" stroke-width="1.5" stroke-dasharray="3 3"/>
+  <text x="617" y="50" text-anchor="middle" font-size="11" fill="#b0457a">Xn</text>
+  <text x="617" y="62" text-anchor="middle" font-size="10.5" fill="#b0457a">inter-satellite link</text>
+  <rect x="404" y="226" width="50" height="30" rx="6" fill="#fdf5e7" stroke="#c27a12"/><text x="429" y="246" text-anchor="middle" font-weight="700" fill="#c27a12">UE</text>
+  <rect x="604" y="140" width="124" height="30" rx="6" fill="#eef4fb" stroke="#2f6fb3"/><text x="666" y="160" text-anchor="middle" font-weight="700" fill="#2f6fb3">NTN Gateway</text>
+  <rect x="618" y="236" width="96" height="30" rx="6" fill="#f4effb" stroke="#7a4bb5"/><text x="666" y="256" text-anchor="middle" font-weight="700" fill="#7a4bb5">AMF/UPF</text>
+  <line x1="436" y1="224" x2="470" y2="88" stroke="#b0457a" stroke-width="2"/>
+  <line x1="540" y1="88" x2="640" y2="138" stroke="#2f6fb3" stroke-width="2" stroke-dasharray="6 4"/>
+  <line x1="666" y1="170" x2="666" y2="236" stroke="#5f6670" stroke-width="1.5"/>
+  <text x="400" y="150" font-size="12" fill="#b0457a">service link</text>
+  <text x="600" y="108" font-size="12" fill="#2f6fb3">feeder link</text>
+  <text x="470" y="182" font-size="11.5" fill="#5f6670">NR Uu는 하늘의</text>
+  <text x="470" y="198" font-size="11.5" fill="#5f6670">gNB에서 끝남</text>
+  <text x="580" y="206" font-size="11.5" fill="#5f6670">NG가 feeder</text>
+  <text x="580" y="222" font-size="11.5" fill="#5f6670">link를 지나감</text>
+  <text x="14" y="300" font-size="11.5" fill="#5f6670">자주 = 하늘에 있는 것 · 파랑 = 땅의 Gateway · 초록 = gNB · 실선 = service link · 점선 = feeder link</text>
+</svg>
+<figcaption>Figure 16.14.1-1과 16.14.1-2를 <b>다시 그린 것</b>입니다. 상자와 link의 이름은 원문 그대로이고, 회색 글씨와 "다른 payload"는 이 노트의 풀이입니다.</figcaption>
+</figure>
+<p><span class="check diff">확인하지 못함</span> 원문 그림을 눈으로 대조하지 못했습니다. PDF에서 뽑은 글자의 자리(AMF/UPF, NG, gNB, NTN Gateway, NTN payload, NR Uu, service link, feeder link, Xn, Inter-satellite link)와 아래 본문 문장으로 그렸습니다. 오른쪽 그림의 "NG가 feeder link를 지나감"은 그림 글자가 아니라 "The regenerative NTN payload terminates the Uu (via the service link), NG and Xn interfaces"라는 문장에서 끌어낸 것입니다.</p>
+
+<blockquote class="spec-quote">The transparent NTN payload transparently forwards the radio protocol received from the UE (via the service link) to the NTN Gateway (via the feeder link) and vice-versa. The regenerative NTN payload terminates the Uu (via the service link), NG and Xn interfaces. The following connectivity is supported by the NTN payload:<br>
+- An NTN gateway may serve multiple NTN payloads;<br>
+- An NTN payload may be served by multiple NTN gateways.<br>
+NOTE 2: In this release, the transparent NTN-payload may change the carrier frequency, before re-transmitting it on the service link, and vice versa (respectively on the feeder link).
+<span class="cite">— TS 38.300 v19.4.0 §16.14.1 Overview · <a href="../../specs/5G/ts_138300v190400p.pdf#page=236">PDF p.236</a></span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① transparently forwards the radio protocol</td><td>transparent payload는 UE가 보낸 무선 신호를 <b>해석하지 않고</b> Gateway로 넘깁니다. 반대 방향도 같습니다. 그래서 NR Uu의 상대(gNB)는 땅에 있습니다</td></tr>
+  <tr><td>② terminates the Uu, NG and Xn</td><td>regenerative payload는 gNB이므로 Uu가 <b>하늘에서 끝납니다</b>. core로 가는 NG, 이웃 gNB로 가는 Xn도 payload에서 시작합니다</td></tr>
+  <tr><td>③ may serve multiple · may be served by multiple</td><td>Gateway와 payload는 <b>여럿 대 여럿</b>입니다. Gateway 하나가 위성 여러 대를 맡을 수 있고, 위성 하나가 Gateway 여럿과 이어질 수 있습니다. 위성이 움직여 Gateway를 바꾸는 일(feeder link switchover)의 바탕입니다</td></tr>
+  <tr><td>④ NOTE 2 — may change the carrier frequency</td><td>transparent라고 해서 아무것도 안 하는 것은 아닙니다. <b>주파수는 바꿀 수 있습니다</b>. feeder link와 service link가 서로 다른 대역을 쓰기 때문입니다. 바꾸지 않는 것은 신호의 <b>내용</b>(waveform)입니다</td></tr>
+</table>
+<p><b>TR과 견주어 보기.</b> 아래는 연구 단계의 글과 규격의 글을 나란히 놓은 것입니다.</p>
+<table>
+  <tr><th>항목</th><th>TR (연구 단계)</th><th>TS 38.300 v19.4.0</th><th>판정</th></tr>
+  <tr><td>Gateway의 성격</td><td>TR 38.821 §3.1: "NTN Gateway is a transport network layer (TNL) node"</td><td>§3.1: "An NTN Gateway is a TNL node"</td><td><span class="check ok">규격에 채택됨</span></td></tr>
+  <tr><td>transparent의 뜻</td><td>TR 38.821 §4.1: "Radio Frequency filtering, Frequency conversion and amplification. Hence, the waveform signal repeated by the payload is un-changed"</td><td>§16.14.1: "transparently forwards the radio protocol", NOTE 2의 주파수 변환</td><td><span class="check ok">규격에 채택됨</span></td></tr>
+  <tr><td>이름</td><td>TR 38.811은 "bent pipe payload", "Gateways"라 부르고, TR 38.821 §4.1 본문은 "sat-gateway"라고도 부름</td><td>"transparent payload", "NTN Gateway", 그리고 위성과 HAPS를 함께 가리키는 "NTN payload"</td><td><span class="check diff">다르게 채택됨</span> (이름을 정리)</td></tr>
+  <tr><td>GEO 셀과 Gateway</td><td>TR 38.821 §4.1: "We assume that UE in a cell are served by only one sat-gateway"</td><td>이 가정을 적은 문장은 §16.14.1에서 찾지 못함. "An NTN payload may be served by multiple NTN gateways"만 있음</td><td><span class="check new">TR에만 있음</span></td></tr>
+  <tr><td>feeder link의 무선 방식</td><td>TR 38.821 Table 4.2-2: "3GPP or non-3GPP defined Radio interface"</td><td>정의는 "wireless transport link"라고만 함. Annex B.4의 NOTE는 NR-Uu protocol을 나르는 방법이 "out of 3GPP scope"라고 함</td><td><span class="check diff">확인하지 못함</span> (feeder link 무선 규격을 정한 글은 읽은 범위에서 못 찾음)</td></tr>
+  <tr><td>Inter-satellite link</td><td>TR 38.821 §4.2: "Regenerative payload is mandatory in the case of inter-satellite links"</td><td>§3.1: "between two regenerative NTN payloads"</td><td><span class="check ok">규격에 채택됨</span></td></tr>
+</table>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 길 하나에 이름을 둘 붙인 이유</span>
+<p class="q">Q. 지상망에서는 기지국과 단말 사이를 그냥 Uu라고 부릅니다. NTN에서는 왜 같은 길을 service link와 feeder link 둘로 나눠 이름 붙였을까?</p>
+<p><b>두 구간의 주인이 다르고, 지연은 둘의 합이기 때문</b>입니다. transparent payload에서 gNB는 땅에 있습니다. gNB가 보낸 신호는 feeder link로 올라갔다가 service link로 내려옵니다. 단말이 응답하면 같은 길을 거꾸로 갑니다. 왕복 한 번에 <b>네 구간</b>을 지납니다.</p>
+<p>그런데 단말이 알 수 있는 것은 service link뿐입니다. 단말은 자기 위치와 위성의 위치로 service link의 길이를 셈할 수 있지만(1.7절), Gateway가 어디 있는지는 모릅니다. feeder link는 망이 알고 망이 책임져야 합니다. 이름을 나눠야 "어느 구간의 지연을 누가 메우는가"를 적을 수 있습니다. 단원 4의 Timing Advance가 바로 이 나눔 위에 서 있습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 300" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="24" font-weight="700">Scenario C (transparent, 600 km, 가장 먼 경우)의 왕복</text>
+  <g font-size="12" font-weight="700"><text x="14" y="66" fill="#2e8b57">gNB · Gateway</text><text x="14" y="136" fill="#b0457a">위성 (payload)</text><text x="14" y="206" fill="#c27a12">UE</text></g>
+  <g stroke="#9aa3ad"><line x1="150" y1="62" x2="740" y2="62"/><line x1="150" y1="132" x2="740" y2="132"/><line x1="150" y1="202" x2="740" y2="202"/></g>
+  <rect x="150" y="132" width="590" height="70" fill="#fbeef4" opacity="0.5"/>
+  <text x="604" y="174" font-size="11.5" fill="#b0457a">단말이 셈할 수 있는 구간</text>
+  <g stroke-width="2.2" fill="none">
+    <line x1="190" y1="62" x2="320" y2="132" stroke="#2f6fb3" stroke-dasharray="6 4"/>
+    <line x1="320" y1="132" x2="450" y2="202" stroke="#b0457a"/>
+    <line x1="450" y1="202" x2="580" y2="132" stroke="#b0457a"/>
+    <line x1="580" y1="132" x2="710" y2="62" stroke="#2f6fb3" stroke-dasharray="6 4"/>
+  </g>
+  <g font-size="11.5">
+    <text x="282" y="82" fill="#2f6fb3">feeder</text><text x="282" y="96" fill="#2f6fb3">6.44 ms</text>
+    <text x="330" y="176" fill="#b0457a">service</text><text x="330" y="190" fill="#b0457a">6.44 ms</text>
+    <text x="528" y="176" fill="#b0457a">service</text><text x="528" y="190" fill="#b0457a">6.44 ms</text>
+    <text x="556" y="82" fill="#2f6fb3">feeder</text><text x="556" y="96" fill="#2f6fb3">6.44 ms</text>
+  </g>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="190 62;320 132;450 202;450 202;580 132;710 62;710 62" keyTimes="0;0.2;0.4;0.45;0.65;0.85;1"/><circle r="7" fill="#c0392b"/></g>
+  <g font-size="11" fill="#5f6670" text-anchor="middle"><text x="190" y="226">0</text><text x="320" y="226">6.44</text><text x="450" y="226">12.89</text><text x="580" y="226">19.33</text><text x="710" y="226">25.77 ms</text></g>
+  <g stroke="#9aa3ad"><line x1="190" y1="206" x2="190" y2="214"/><line x1="320" y1="206" x2="320" y2="214"/><line x1="450" y1="206" x2="450" y2="214"/><line x1="580" y1="206" x2="580" y2="214"/><line x1="710" y1="206" x2="710" y2="214"/></g>
+  <text x="14" y="256" font-size="12">transparent: 왕복 = feeder 2번 + service 2번 = <tspan font-weight="700" fill="#c0392b">25.77 ms</tspan> (Table 4.2-2, Scenario C)</text>
+  <text x="14" y="280" font-size="12">regenerative: gNB가 위성에 있으므로 service 2번만 = <tspan font-weight="700" fill="#2e8b57">12.89 ms</tspan> (Scenario D)</text>
+</svg>
+<figcaption>움직이는 그림: 빨간 점이 gNB에서 떠나 위성을 거쳐 UE에 닿고 같은 길로 돌아옵니다. 25.77 ms와 12.89 ms는 TR 38.821 Table 4.2-2의 값이고, 구간별 6.44 ms는 최대 거리 1,932 km를 빛의 속도로 나눈 이 노트의 계산입니다.</figcaption>
+</figure>
+<table>
+  <tr><th>만약 이랬다면</th><th>생기는 문제</th></tr>
+  <tr><td>두 구간을 뭉뚱그려 "기지국까지의 거리"로 다룸</td><td>단말은 Gateway의 위치를 모르므로 전체 지연을 셈할 수 없음. Gateway가 바뀌면 단말이 모르는 사이에 지연이 달라짐</td></tr>
+  <tr><td>payload를 gNB라고 부름</td><td>transparent payload는 gNB가 아님. 누가 Uu를 끝내는지가 흐려져, 타이머와 지연을 어디 기준으로 재는지 적을 수 없음</td></tr>
+</table>
+<ul class="think">
+  <li>regenerative payload에서는 feeder link가 Uu의 지연에서 빠집니다. 그러면 feeder link의 지연은 누구의 문제가 될까요? NG interface의 입장에서 생각해 보세요.</li>
+  <li>transparent payload가 주파수를 바꾸면 Doppler는 feeder link에서 한 번, service link에서 한 번 생깁니다. 두 Doppler를 누가 각각 메워야 할까요? (단원 4)</li>
+</ul>
+<p class="basis"><b>근거</b>: 두 link의 정의는 TS 38.300 §3.1에, RTD가 Scenario A·C에서는 "service and feeder links", B·D에서는 "service link only"로 적힌 것은 TR 38.821 Table 4.2-2에 있습니다. TS 38.300 §16.14.2.1이 Service link RTT와 Feeder link RTT를 따로 다루는 것은 <a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a>에서 읽습니다. "주인이 다르다"는 설명과 위 표는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 본부는 여러 비행선을 맡고, 비행선은 본부를 갈아탄다</span>
+<p>본부(NTN Gateway)는 우체국이 아닙니다. 하늘로 편지를 올려 보내는 <b>발착장</b>입니다. 접수와 분류를 하는 창구 직원(gNB)은 본부 옆 건물에 있거나(transparent), 비행선에 타고 있습니다(regenerative). 본부 하나는 비행선 여러 대와 줄을 대고, 비행선은 날아가다 가까운 본부로 줄을 바꿔 답니다. 중계만 하는 비행선도 한 가지 일은 합니다. 본부에서 받은 편지를 마을용 <b>다른 색 봉투</b>에 옮겨 담습니다(주파수 변환). 내용은 건드리지 않습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="0" y="204" width="760" height="12" fill="#edf7f1" stroke="#2e8b57"/>
+  <g fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"><rect x="190" y="166" width="70" height="38"/><rect x="500" y="166" width="70" height="38"/></g>
+  <text x="225" y="190" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">본부 1</text>
+  <text x="535" y="190" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">본부 2</text>
+  <g stroke="#2f6fb3" stroke-width="1.8" stroke-dasharray="6 4">
+    <line x1="215" y1="164" x2="150" y2="72"/>
+    <line x1="545" y1="164" x2="610" y2="72"/>
+    <line x1="238" y1="164" x2="362" y2="72"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="1;1;0.18;0.18;1" keyTimes="0;0.4;0.5;0.9;1"/></line>
+    <line x1="522" y1="164" x2="398" y2="72" opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18" keyTimes="0;0.4;0.5;0.9;1"/></line>
+  </g>
+  <g fill="#f4effb" stroke="#7a4bb5" stroke-width="1.5"><ellipse cx="140" cy="54" rx="44" ry="17"/><ellipse cx="380" cy="54" rx="44" ry="17"/><ellipse cx="620" cy="54" rx="44" ry="17"/></g>
+  <g text-anchor="middle" font-weight="700" font-size="12" fill="#7a4bb5"><text x="140" y="59">비행선 가</text><text x="380" y="59">비행선 나</text><text x="620" y="59">비행선 다</text></g>
+  <text x="380" y="24" text-anchor="middle" font-size="11.5" fill="#5f6670">비행선 나는 본부 1의 줄을 쓰다가 본부 2의 줄로 바꿉니다 →</text>
+  <text x="20" y="120" font-size="12" fill="#2f6fb3">점선 = feeder link</text>
+  <text x="20" y="238" font-size="12">본부 1 → 비행선 가, 나 (<tspan font-weight="700">하나가 여럿을 맡음</tspan>) · 비행선 나 ← 본부 1, 2 (<tspan font-weight="700">하나가 여럿에게 맡겨짐</tspan>)</text>
+</svg>
+<figcaption>움직이는 그림: 가운데 비행선의 줄이 본부 1에서 본부 2로 넘어갑니다. "An NTN gateway may serve multiple NTN payloads", "An NTN payload may be served by multiple NTN gateways"를 그린 것입니다. 본부와 비행선의 수는 예시입니다.</figcaption>
+</figure>
+<p><b>비유가 깨지는 곳.</b> 줄을 바꾸는 순간에 무슨 일이 생기는지는 이 그림에 없습니다. 실제로는 줄 두 개를 잠깐 함께 쓰는 방법(soft)과 하나를 끊고 다른 하나를 잇는 방법(hard)이 따로 있고, <a class="xlink to-ntn" href="u09-network-procedures.html">🛰️ 단원 9</a>가 다룹니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — 기지국과 안테나가 한자리에</span>
+<p>LTE의 구조는 UE, eNB, EPC 셋이 한 줄로 이어집니다(<a class="xlink to-radio" href="../radio/ch01-introduction.html#s1-5">📡 무선 노트 1.5절</a>). eNB와 그 안테나는 사실상 한자리에 있어서 Uu의 길이는 "단말에서 기지국까지"로 하나입니다. 무선 구간을 두 토막으로 나눠 부를 까닭이 없었습니다.</p>
+<p>무선 구간이 둘인 장비는 LTE에도 있었습니다. <b>Relay Node</b>는 단말 쪽으로 Uu, eNB 쪽으로 Un을 가집니다(<a class="xlink to-radio" href="../radio/ch13-relay.html#s13-2">📡 무선 노트 13.2절</a>). 다만 Relay Node는 protocol을 스스로 끝내는 장비입니다. transparent payload는 끝내지 않고 넘기기만 한다는 점이 다릅니다. regenerative payload가 Relay Node 쪽에 더 가깝습니다. 이 견줌은 TS에 적힌 것이 아니라 이 노트의 풀이입니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 다른 단원</span>
+<ul>
+  <li><b>Annex B.4</b>(<a href="../../specs/5G/ts_138300v190400p.pdf#page=296">PDF p.296</a>)는 transparent payload의 구현 예를 듭니다. gNB를 "non-NTN infrastructure gNB functions"와 "NTN Service Link provisioning system"으로 나눠 볼 수 있다고 하고, 위성과 무선 자원을 조종하는 "NTN Control function"이 ephemeris 같은 제어 데이터를 gNB에 준다고 적습니다. 그 전달 방법은 "out of 3GPP scope"입니다.</li>
+  <li>transparent와 regenerative의 구조, protocol stack, TR 38.821 §5의 여러 후보는 <a class="xlink to-ntn" href="u02-architecture.html">🛰️ 단원 2</a>가 맡습니다. v19.4.0에는 regenerative payload가 그림과 본문에 있습니다. <span class="check diff">확인하지 못함</span> 어느 Release에서 이 글이 들어왔는지는 이 판의 본문만으로는 알 수 없었습니다.</li>
+  <li>Gateway를 바꾸는 절차(feeder link switchover, §16.14.4)는 <a class="xlink to-ntn" href="u09-network-procedures.html">🛰️ 단원 9</a>.</li>
+  <li>TS 23.501 §5.4.11.1은 core 쪽 설명이 "applicable to both transparent satellite payload and regenerative satellite payload, unless otherwise stated"라고 적습니다(<a href="../../specs/5G/ts_123501v190900p.pdf#page=139">PDF p.139</a>). core에서 보면 둘 다 NG-RAN입니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 1.3 ============================ -->
+<h2 id="s3"><span class="num">1.3</span>플랫폼의 종류 — GEO · MEO · LEO · HAPS</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TS 38.300 §3.1의 궤도 정의, TR 38.821 Table 4.1-1</span>
+<blockquote class="spec-quote">Geosynchronous Orbit: earth-centered orbit at approximately 35786 kilometres above Earth's surface and synchronised with Earth's rotation. A geostationary orbit is a non-inclined geosynchronous orbit, i.e. in the Earth's equator plane.<br>…<br>
+Non-Geosynchronous orbit: earth-centered orbit with an orbital period that does not match Earth's rotation on its axis. This includes Low and Medium Earth Orbit (LEO and MEO). LEO operates at altitudes between 300 km and 1500 km and MEO at altitudes between 7000 km and 25000 km, approximately.<br>…<br>
+High Altitude Platform Station: airborne vehicle embarking the NTN payload placed at an altitude between 8 and 50 km.<br>…<br>
+Satellite: a space-borne vehicle orbiting the Earth embarking the NTN payload.
+<span class="cite">— TS 38.300 v19.4.0 §3.1 Definitions · <a href="../../specs/5G/ts_138300v190400p.pdf#page=24">PDF p.24</a>, <a href="../../specs/5G/ts_138300v190400p.pdf#page=26">p.26</a>, <a href="../../specs/5G/ts_138300v190400p.pdf#page=27">p.27</a></span></blockquote>
+<p>규격은 궤도를 <b>둘로</b> 나눕니다. 기준은 높이가 아니라 <b>지구의 자전과 맞는가</b>입니다.</p>
+<table>
+  <tr><th>규격의 이름</th><th>뜻</th><th>속하는 것</th></tr>
+  <tr><td><b>GSO</b> (Geosynchronous Orbit)</td><td>공전 주기가 지구 자전과 같음. 높이 약 35,786 km</td><td>그 가운데 적도면 위에 있어 기울지 않은 것이 <b>geostationary</b>(흔히 GEO). 땅에서 보면 하늘의 한 점에 멈춰 있습니다</td></tr>
+  <tr><td><b>NGSO</b> (Non-Geosynchronous Orbit)</td><td>공전 주기가 자전과 맞지 않음. 땅에서 보면 <b>움직입니다</b></td><td><b>LEO</b> 300–1,500 km, <b>MEO</b> 7,000–25,000 km</td></tr>
+  <tr><td><b>HAPS</b></td><td>궤도가 아니라 공중에 떠 있는 비행체. 8–50 km</td><td>—</td></tr>
+</table>
+<p>TR은 GEO, LEO처럼 낱낱의 이름을 쓰고 규격 본문(§16.14)은 주로 GSO, NGSO를 씁니다. 뒤 단원에서 "NGSO에서는 …"이라고 하면 LEO와 MEO를 함께 가리킵니다.</p>
+<p>TR 38.821 §4.1의 <b>Table 4.1-1 Types of NTN platforms</b>가 종류마다 높이, 궤도, 빔 크기를 줍니다. 연구 단계의 정리입니다.</p>
+<table>
+  <tr><th>Platforms</th><th>Altitude range</th><th>Orbit</th><th>Typical beam footprint size</th></tr>
+  <tr><td>Low-Earth Orbit (LEO) satellite</td><td>300 – 1500 km</td><td rowspan="2">Circular around the earth</td><td>100 – 1000 km</td></tr>
+  <tr><td>Medium-Earth Orbit (MEO) satellite</td><td>7000 – 25000 km</td><td>100 – 1000 km</td></tr>
+  <tr><td>Geostationary Earth Orbit (GEO) satellite</td><td>35 786 km</td><td rowspan="2">notional station keeping position fixed in terms of elevation/azimuth with respect to a given earth point</td><td>200 – 3500 km</td></tr>
+  <tr><td>UAS platform (including HAPS)</td><td>8 – 50 km (20 km for HAPS)</td><td>5 - 200 km</td></tr>
+  <tr><td>High Elliptical Orbit (HEO) satellite</td><td>400 – 50000 km</td><td>Elliptical around the earth</td><td>200 – 3500 km</td></tr>
+</table>
+<p class="src">Orbit 열의 칸이 어느 행까지 걸쳐 있는지는 Word에서 뽑은 글자만으로는 뚜렷하지 않습니다. 빈칸의 자리로 보아 위와 같이 옮겼고, 원문 표의 칸 합침은 <span class="check diff">확인하지 못함</span>입니다.</p>
+<ul>
+  <li><b>"notional station keeping position fixed"</b>는 땅의 한 점에서 볼 때 올려다보는 각(elevation)과 방위(azimuth)가 고정이라는 뜻입니다. GEO와 HAPS가 여기에 듭니다. 둘은 높이가 천 배 넘게 다르지만 <b>"땅에서 보면 멈춰 있다"</b>는 점이 같습니다.</li>
+  <li>표 아래에 "HEO satellite systems are not considered in this document"가 있습니다. HEO는 TR 38.821이 연구하지 않았습니다.</li>
+  <li>TR 38.821 §3.1은 Non-Geostationary 위성의 공전 주기를 "approximately between 1.5 hour and 10 hours"라고 하고, 서비스를 이어 가려면 "a constellation of several Non-Geostationary satellites associated with handover mechanisms"가 필요하다고 적습니다.</li>
+</ul>
+<h3>문서마다 숫자가 조금 다릅니다</h3>
+<table>
+  <tr><th>항목</th><th>TR 38.811 (Rel-15)</th><th>TR 38.821 (Rel-16)</th><th>TS 38.300 v19.4.0</th></tr>
+  <tr><td>LEO 높이</td><td>§3.1: 500–2,000 km · Table 4.5-1: 600–1,500 km</td><td>§3.1, Table 4.1-1: 300–1,500 km</td><td>300–1,500 km <span class="check ok">TR 38.821과 같음</span></td></tr>
+  <tr><td>MEO 높이</td><td>§3.1: 8,000–20,000 km · Table 4.5-1: 7,000–20,000 km</td><td>Table 4.1-1: 7,000–25,000 km</td><td>7,000–25,000 km <span class="check ok">TR 38.821과 같음</span></td></tr>
+  <tr><td>GEO 높이</td><td>35,786 km</td><td>35,786 km</td><td>approximately 35786 km <span class="check ok">같음</span></td></tr>
+  <tr><td>공중 플랫폼</td><td>8–50 km</td><td>8–50 km (HAPS는 20 km)</td><td>HAPS: 8–50 km <span class="check ok">같음</span></td></tr>
+  <tr><td>빔 지름</td><td>Table 4.6-1: GEO 200–1,000 km · Non-GEO 100–500 km · Aerial 5–200 km</td><td>Table 4.1-1: GEO 200–3,500 km · LEO, MEO 100–1,000 km · UAS 5–200 km</td><td><span class="check new">TR에만 있음</span> (§16.14.1에 빔 크기 숫자는 없음)</td></tr>
+  <tr><td>HEO</td><td>§3.1에 이름만 나옴</td><td>"not considered"</td><td><span class="check new">규격에서 못 찾음</span></td></tr>
+</table>
+<h3>이 노트의 계산 — 원궤도의 주기와 속도</h3>
+<p>TR의 "1.5 hour"가 어디서 나오는지 손으로 확인합니다. 원궤도의 주기는 T = 2π√(a³/μ), 속도는 v = √(μ/a)입니다. a는 지구 중심에서 잰 반지름(지구 반지름 6,371 km + 높이), μ는 지구의 중력 상수 398,600 km³/s²입니다. 두 식과 두 상수는 spec에 없는 일반 물리이고, 아래 값은 모두 <b>이 노트의 계산</b>입니다.</p>
+<table>
+  <tr><th>높이</th><th>a</th><th>주기 T</th><th>궤도 속도 v</th><th>바로 아래 땅까지의 편도 지연 (높이 ÷ 빛의 속도)</th></tr>
+  <tr><td>600 km (LEO)</td><td>6,971 km</td><td>5,792초 ≈ <b>96.5분</b></td><td><b>7.56 km/s</b></td><td>2.0 ms</td></tr>
+  <tr><td>1,200 km (LEO)</td><td>7,571 km</td><td>6,556초 ≈ 109.3분</td><td>7.26 km/s</td><td>4.0 ms</td></tr>
+  <tr><td>35,786 km (GEO)</td><td>42,157 km</td><td>86,142초 ≈ <b>23.9시간</b></td><td>3.07 km/s</td><td>119.4 ms</td></tr>
+  <tr><td>20 km (HAPS)</td><td colspan="3">궤도를 돌지 않음</td><td>0.07 ms</td></tr>
+</table>
+<p>600 km에서 약 1.6시간이니 TR 38.821의 "1.5 hour"와 맞습니다. 7.56 km/s는 TR 38.821 Table 7.1-1이 LEO 600 km에 적은 "7.56 km per second"와 같습니다. GEO의 23.9시간은 지구가 한 바퀴 도는 시간과 같습니다. <span class="check diff">어긋나는 곳</span> TR 38.811 §3.1은 LEO를 "500 kilometres (orbital period of about 88 minutes)"에서 "2,000 kilometres (about 127 minutes)"까지라고 적습니다. 위 식으로 셈하면 2,000 km는 127분으로 맞지만 500 km는 약 <b>95분</b>이 나옵니다. 88분이 어떤 조건의 값인지는 확인하지 못했습니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 높이를 하나로 정하지 않은 이유</span>
+<p class="q">Q. 규격을 간단히 하려면 "NTN 위성은 600 km"처럼 높이를 하나로 정하면 될 텐데, 왜 20 km부터 35,786 km까지 모두 받아들였을까?</p>
+<p><b>높이마다 얻는 것과 잃는 것이 달라서 어느 하나가 모든 쓰임새에 맞지 않기 때문</b>입니다. 그리고 높이는 3GPP가 정하는 것이 아니라 위성을 띄우는 쪽이 고르는 것입니다. 규격이 할 수 있는 일은 어느 높이에서나 NR이 돌게 하는 것입니다.</p>
+<table>
+  <tr><th>높이</th><th>얻는 것</th><th>잃는 것</th></tr>
+  <tr><td>GEO</td><td>멈춰 있음. 위성 몇 대로 넓은 지역. 셀이 움직이지 않음</td><td>지연이 가장 큼(바로 아래에서도 편도 119 ms). 거리가 멀어 신호가 약함</td></tr>
+  <tr><td>LEO</td><td>지연이 작음(편도 2–4 ms부터). 거리가 가까워 신호가 셈</td><td>초속 7 km대로 움직임. Doppler가 크고 셀이 지나감. 끊기지 않으려면 위성이 여러 대(constellation) 있어야 함</td></tr>
+  <tr><td>MEO</td><td>둘의 중간</td><td>둘의 중간</td></tr>
+  <tr><td>HAPS</td><td>지연과 Doppler가 가장 작음</td><td>덮는 땅이 좁음(빔 5–200 km)</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 318" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <g stroke="#9aa3ad" stroke-dasharray="4 5"><line x1="150" y1="50" x2="560" y2="50"/><line x1="150" y1="112" x2="560" y2="112"/><line x1="150" y1="174" x2="560" y2="174"/><line x1="150" y1="230" x2="560" y2="230"/></g>
+  <rect x="150" y="268" width="410" height="12" fill="#edf7f1" stroke="#2e8b57"/>
+  <text x="348" y="266" font-size="15">🧑</text>
+  <defs><clipPath id="n01c"><rect x="150" y="154" width="410" height="40"/></clipPath></defs>
+  <g font-weight="700"><text x="14" y="48" fill="#7a4bb5">GEO</text><text x="14" y="110" fill="#2f6fb3">MEO</text><text x="14" y="172" fill="#b0457a">LEO</text><text x="14" y="228" fill="#c27a12">HAPS</text></g>
+  <g font-size="11.5" fill="#5f6670"><text x="14" y="64">35,786 km</text><text x="14" y="126">7,000–25,000 km</text><text x="14" y="188">300–1,500 km</text><text x="14" y="244">8–50 km</text><text x="14" y="278">땅</text></g>
+  <!-- GEO 정지 -->
+  <text x="346" y="56" font-size="18">🛰️</text>
+  <!-- MEO 느리게 -->
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;90 0" keyTimes="0;1"/><text x="300" y="118" font-size="18">🛰️</text></g>
+  <!-- LEO 빠르게, 여러 대 -->
+  <g clip-path="url(#n01c)"><g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;130 0" keyTimes="0;1"/>
+    <text x="410" y="180" font-size="18">🛰️</text><text x="280" y="180" font-size="18">🛰️</text><text x="150" y="180" font-size="18">🛰️</text><text x="20" y="180" font-size="18">🛰️</text>
+  </g></g>
+  <!-- HAPS -->
+  <ellipse cx="355" cy="226" rx="20" ry="8" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.5"/>
+  <g font-size="11.5">
+    <text x="572" y="44">주기 ≈ 23.9시간, 땅에서 보면 정지</text><text x="572" y="60" fill="#c0392b">편도 119.4 ms</text>
+    <text x="572" y="106">땅에서 보면 천천히 움직임</text><text x="572" y="122" fill="#c0392b">편도 23–83 ms</text>
+    <text x="572" y="168">600 km: 주기 ≈ 96.5분, 7.56 km/s</text><text x="572" y="184" fill="#c0392b">편도 2.0 ms (600 km)</text>
+    <text x="572" y="224">거의 제자리</text><text x="572" y="240" fill="#c0392b">편도 0.07 ms (20 km)</text>
+  </g>
+  <text x="14" y="304" font-size="11.5" fill="#5f6670">편도 = 위성 바로 아래 땅까지 빛이 가는 시간 (이 노트의 계산). 높이 축과 움직이는 빠르기는 비례가 아닙니다</text>
+</svg>
+<figcaption>움직이는 그림: 사람 머리 위에서 GEO와 HAPS는 멈춰 있고, MEO는 천천히, LEO는 여러 대가 줄지어 빠르게 지나갑니다. 높이 범위는 TS 38.300 §3.1의 값입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>GEO와 HAPS는 둘 다 "땅에서 보면 멈춰 있다"로 묶입니다. 그렇다면 NR을 고칠 때 둘을 같은 경우로 다뤄도 될까요? 무엇이 같고 무엇이 다를까요?</li>
+  <li>LEO 위성 한 대가 머리 위를 지나는 동안만 보인다면, 한 지역을 24시간 덮는 데 위성이 몇 대쯤 필요할지 어림해 보세요. 필요한 값은 주기와 한 대가 보이는 시간입니다.</li>
+</ul>
+<p class="basis"><b>근거</b>: 높이 범위는 TS 38.300 §3.1, 빔 크기는 TR 38.821 Table 4.1-1, constellation과 handover가 필요하다는 말은 TR 38.821 §3.1(Non-Geostationary Satellites)에 있습니다. HAPS가 "lower delay/Doppler value"인 특수한 경우라는 말은 TR 38.821 §1입니다. 편도 지연과 주기는 이 노트의 계산이고, 얻는 것과 잃는 것의 표는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 가까이 내려오면 위성이 움직인다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>GEO에서는 <b>시간</b>과 <b>신호 세기</b>. 왕복 지연이 수백 ms이고, 손에 든 단말의 전력으로 3만 km 넘게 보내야 합니다</div>
+  <div class="spare"><b>남는 것</b>낮은 하늘의 자리. 위성을 <b>여러 대</b> 띄울 수 있습니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>위성을 단말 <b>가까이</b>로 내립니다(LEO) <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-6">🧭 6.6절 Locality</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>가까운 위성은 땅에서 볼 때 멈춰 있을 수 없습니다. 위성이 지나가므로 여러 대가 이어받아야 하고, Doppler와 잦은 handover가 생깁니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>왕복 지연 (GEO 541 ms → LEO 600 km 26 ms)</span><div class="g"><i style="--from:95%;--to:5%"></i></div></div>
+  <div class="spare"><span>필요한 위성의 수</span><div class="g"><i style="--from:5%;--to:80%"></i></div></div>
+  <div class="paid"><span>Doppler (0.93 ppm → 24 ppm)</span><div class="g"><i style="--from:4%;--to:95%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: GEO → LEO. 첫째와 셋째 막대의 비율은 TR 38.821 Table 4.2-2의 값(Scenario A와 C)을 따랐고, 둘째 막대의 길이는 예시입니다.</p>
+<p>그래서 TR의 기준 시나리오가 GEO와 LEO 둘을 모두 잡았습니다. 한쪽은 지연이, 다른 쪽은 움직임이 가장 나쁜 경우이기 때문입니다(1.5절).</p>
+<p class="basis"><b>근거</b>: 지연과 Doppler의 값은 TR 38.821 Table 4.2-2, constellation이 필요하다는 것은 TR 38.821 §3.1에 있습니다. 가까움과 움직임을 맞바꿨다는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 높이 뜬 비행선, 낮게 도는 비행선, 기구</span>
+<p>우편 회사가 띄우는 것은 세 가지입니다. <b>아주 높이 떠서 한자리에 머무는 비행선</b>(GEO)은 탐조등이 넓습니다. 한 대로 나라 하나를 비춥니다. 대신 너무 높아서 깃발 신호가 오가는 데 오래 걸립니다. <b>낮게 도는 비행선</b>(LEO)은 신호가 금방 닿습니다. 하지만 머리 위를 몇 분 만에 지나가므로 여러 대가 줄지어 돌면서 차례로 이어받습니다. <b>기구</b>(HAPS)는 아주 낮게 한자리에 떠서 읍 하나만 비춥니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 262" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="0" y="222" width="760" height="12" fill="#edf7f1" stroke="#2e8b57"/>
+  <!-- 높은 비행선 -->
+  <path d="M130 46 L20 222 L330 222 z" fill="#f4effb" stroke="#7a4bb5" opacity="0.55"/>
+  <ellipse cx="130" cy="34" rx="40" ry="14" fill="#f4effb" stroke="#7a4bb5" stroke-width="1.5"/>
+  <text x="180" y="30" font-weight="700" fill="#7a4bb5">높이 뜬 비행선 (GEO)</text>
+  <text x="180" y="47" font-size="11.5" fill="#5f6670">한자리 · 넓은 탐조등 · 신호가 늦음</text>
+  <!-- 낮게 도는 비행선: 줄지어 -->
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;200 0" keyTimes="0;1"/>
+    <g><path d="M380 142 L346 222 L414 222 z" fill="#fbeef4" stroke="#b0457a" opacity="0.7"/><ellipse cx="380" cy="132" rx="26" ry="10" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/></g>
+    <g><path d="M180 142 L146 222 L214 222 z" fill="#fbeef4" stroke="#b0457a" opacity="0.7"/><ellipse cx="180" cy="132" rx="26" ry="10" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/></g>
+    <g><path d="M-20 142 L-54 222 L14 222 z" fill="#fbeef4" stroke="#b0457a" opacity="0.7"/><ellipse cx="-20" cy="132" rx="26" ry="10" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/></g>
+  </g>
+  <text x="330" y="94" font-weight="700" fill="#b0457a">낮게 도는 비행선 (LEO)</text>
+  <text x="330" y="111" font-size="11.5" fill="#5f6670">빨리 지나감 · 여러 대가 이어받음</text>
+  <!-- 기구 -->
+  <path d="M668 196 L640 222 L696 222 z" fill="#fdf5e7" stroke="#c27a12" opacity="0.8"/>
+  <circle cx="668" cy="182" r="13" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.5"/>
+  <text x="668" y="150" text-anchor="middle" font-weight="700" fill="#c27a12">기구 (HAPS)</text>
+  <text x="668" y="166" text-anchor="middle" font-size="11.5" fill="#5f6670">낮고 좁음</text>
+  <text x="446" y="219" font-size="15">🧑</text>
+  <text x="380" y="254" text-anchor="middle" font-size="11.5" fill="#5f6670">가운데 사람 위로 낮은 비행선의 탐조등이 차례로 지나갑니다</text>
+</svg>
+<figcaption>움직이는 그림: 낮게 도는 비행선 여러 대가 줄지어 지나가고, 높이 뜬 비행선과 기구는 제자리에 있습니다. 크기와 빠르기는 비례가 아닙니다.</figcaption>
+</figure>
+<p><b>비유가 깨지는 곳.</b> 비행선은 엔진으로 높이와 빠르기를 마음대로 고르지만, 위성은 높이가 정해지면 빠르기가 정해집니다(위 계산의 v = √(μ/a)). 낮은 위성은 천천히 갈 수 없습니다. "낮게, 그리고 멈춰서"는 위성으로는 되지 않고 HAPS만 할 수 있습니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — 기지국은 서 있고 셀은 100 km 안쪽</span>
+<p>지상망의 기지국은 땅에 서 있습니다. 높이와 빠르기를 따질 일이 없었습니다. 거리의 한계는 Timing Advance가 정했습니다. LTE의 Random Access Response에 실리는 TA의 최대값은 약 <b>100 km</b>에 해당합니다(<a class="xlink to-radio" href="../radio/ch06-mac.html#s6-10">📡 무선 노트 6.10절</a>). HAPS의 20 km는 이 범위 안이지만, LEO의 가장 가까운 600 km만 해도 여섯 배이고 GEO는 358배입니다. 지상 규격이 "먼 기지국"이라고 여긴 범위 밖에서 NTN이 시작합니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · core가 보는 궤도의 종류</span>
+<blockquote class="spec-quote">The AMF determines the RAT Type for NR satellite access, i.e. NR(LEO), NR(MEO), NR(GEO) and NR(OTHERSAT).
+<span class="cite">— TS 23.501 v19.9.0 §5.4.10 · <a href="../../specs/5G/ts_123501v190900p.pdf#page=139">PDF p.139</a></span></blockquote>
+<ul>
+  <li>core는 궤도의 종류를 <b>RAT Type</b>으로 구분합니다. 같은 쪽에 "cells of each NR satellite RAT Type … need to be deployed in TAs different from TAs for other NR satellite RAT Types as well as different from TAs supporting terrestrial access RAT Types"라는 문장이 있습니다. 궤도 종류마다, 그리고 지상망과도 Tracking Area를 따로 두라는 뜻입니다. 자세한 것은 <a class="xlink to-ntn" href="u09-network-procedures.html">🛰️ 단원 9</a>.</li>
+  <li>TS 38.300 §16.19는 <b>Air to Ground (ATG)</b>를 따로 다룹니다. 땅의 gNB가 약 10,000 m 높이의 비행기를 향해 쏘는 망으로, 기지국이 땅에 있으므로 NTN의 정의에 들지 않습니다(<a href="../../specs/5G/ts_138300v190400p.pdf#page=251">PDF p.251</a>). 이 트랙에서는 다루지 않습니다.</li>
+  <li>단말의 종류(handheld와 VSAT), 대역, RF 요구사항은 <a class="xlink to-ntn" href="u10-iot-rf-releases.html">🛰️ 단원 10</a>.</li>
+</ul>
+</div>
+
+<!-- ============================ 1.4 ============================ -->
+<h2 id="s4"><span class="num">1.4</span>숫자로 보는 NTN — 거리, 지연, Doppler (TR 38.821 Table 4.2-2)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TR 38.821 §4.2 Table 4.2-2 Reference scenario parameters</span>
+<p>이 트랙에서 가장 자주 돌아와 볼 표입니다. 연구 단계에서 <b>평가에 쓰려고 정한 가정</b>이고, 값은 모두 원문 그대로 옮겼습니다. 지연과 Doppler에 관계된 행만 먼저 봅니다(나머지 행은 1.5절).</p>
+<table>
+  <tr><th>행</th><th>GEO (Scenario A, B)</th><th>LEO (Scenario C, D)</th></tr>
+  <tr><td>Altitude</td><td>35,786 km</td><td>600 km · 1,200 km</td></tr>
+  <tr><td>Min Elevation angle for both sat-gateway and user equipment</td><td>10° for service link and 10° for feeder link</td><td>10° for service link and 10° for feeder link</td></tr>
+  <tr><td>Max distance between satellite and user equipment at min elevation angle</td><td>40,581 km</td><td>1,932 km (600 km altitude) · 3,131 km (1,200 km altitude)</td></tr>
+  <tr><td>Max Round Trip Delay (propagation delay only)</td><td>Scenario A: <b>541.46 ms</b> (service and feeder links)<br>Scenario B: <b>270.73 ms</b> (service link only)</td><td>Scenario C (transparent payload: service and feeder links): <b>25.77 ms</b> (600km), 41.77 ms (1200km)<br>Scenario D (regenerative payload: service link only): <b>12.89 ms</b> (600km), 20.89 ms (1200km)</td></tr>
+  <tr><td>Max differential delay within a cell (Note 6)</td><td>10.3 ms</td><td>3.12 ms and 3.18 ms for respectively 600km and 1200km</td></tr>
+  <tr><td>Max Doppler shift (earth fixed user equipment)</td><td>0.93 ppm</td><td><b>24 ppm</b> (600km) · 21ppm(1200km)</td></tr>
+  <tr><td>Max Doppler shift variation (earth fixed user equipment)</td><td>0.000 045 ppm/s</td><td>0.27ppm/s (600km) · 0.13ppm/s(1200km)</td></tr>
+  <tr><td>Max beam foot print size (edge to edge) regardless of the elevation angle</td><td>3500 km (Note 5)</td><td>1000 km</td></tr>
+</table>
+<blockquote class="spec-quote">NOTE 3: Max differential delay within a beam is calculated based on Max beam foot print diameter at nadir<br>
+NOTE 4: Speed of light used for delay calculation is 299792458 m/s.<br><br>
+The NTN study results apply to GEO scenarios as well as all NGSO scenarios with circular orbit at altitude greater than or equal to 600 km.
+<span class="cite">— TR 38.821 v16.2.0 §4.2 Non-Terrestrial Networks reference scenarios, Table 4.2-2의 NOTE와 표 아래 문장 (연구 보고서, PDF 없음)</span></blockquote>
+<h3>행마다 무슨 뜻인가</h3>
+<table>
+  <tr><th>행</th><th>풀이</th></tr>
+  <tr><td>Min Elevation angle 10°</td><td>elevation은 단말이 위성을 <b>올려다보는 각</b>입니다. 90°가 머리 바로 위입니다. 각이 작을수록 위성이 지평선 쪽에 있어 거리가 멉니다. 표는 "10°보다 낮으면 쓰지 않는다"고 가정했습니다. feeder link의 Gateway에도 같은 10°를 씁니다</td></tr>
+  <tr><td>Max distance</td><td>그 10°에서의 거리입니다. <b>가장 먼 경우</b>입니다. 600 km 높이의 위성도 비스듬히 보면 1,932 km 떨어져 있습니다</td></tr>
+  <tr><td>Max Round Trip Delay</td><td>gNB와 UE 사이를 <b>갔다가 오는</b> 전파 시간입니다. "propagation delay only"이므로 장비의 처리 시간은 빠져 있습니다. transparent(A, C)는 feeder link까지 넣고, regenerative(B, D)는 service link만 넣습니다. gNB가 어디 있는지에 따라 Uu의 길이가 달라지기 때문입니다(1.2절)</td></tr>
+  <tr><td>Max differential delay within a cell</td><td>같은 셀 안에서 위성에 <b>가장 가까운 단말과 가장 먼 단말의 지연 차이</b>입니다. 셀이 넓을수록 큽니다</td></tr>
+  <tr><td>Max Doppler shift</td><td>단위 ppm은 백만분의 일입니다. <b>반송파 주파수에 곱하면</b> Hz가 됩니다. "earth fixed user equipment"이므로 단말은 서 있고 위성의 움직임만 본 값입니다</td></tr>
+  <tr><td>Max Doppler shift variation</td><td>Doppler가 <b>1초에 얼마나 변하는가</b>입니다. 위성이 머리 위를 지날 때 Doppler가 +에서 −로 넘어가므로 값이 계속 바뀝니다</td></tr>
+</table>
+<h3>이 노트의 계산 — 표의 숫자를 손으로 다시 내 보기</h3>
+<p><b>① 가장 먼 거리.</b> 지구 반지름 R = 6,371 km, 높이 h, elevation ε일 때 위성까지의 거리는 d = √(R²sin²ε + h² + 2Rh) − R sin ε입니다(삼각형의 기하이고 spec에 적힌 식은 아닙니다). ε = 10°이면 R sin ε = 1,106 km입니다.</p>
+<table>
+  <tr><th>높이 h</th><th>d (ε = 10°)</th><th>표의 값</th><th>편도 지연 d ÷ c</th></tr>
+  <tr><td>600 km</td><td>√(1,223,930 + 8,005,200) − 1,106 = 3,038 − 1,106 = <b>1,932 km</b></td><td>1,932 km <span class="check ok">일치</span></td><td>6.44 ms</td></tr>
+  <tr><td>1,200 km</td><td>4,237 − 1,106 = <b>3,131 km</b></td><td>3,131 km <span class="check ok">일치</span></td><td>10.44 ms</td></tr>
+  <tr><td>35,786 km</td><td>41,687 − 1,106 = <b>40,581 km</b></td><td>40,581 km <span class="check ok">일치</span></td><td>135.36 ms</td></tr>
+</table>
+<p><b>② 왕복 지연.</b> service link와 feeder link를 둘 다 가장 먼 거리로 잡습니다.</p>
+<pre class="asn">Scenario A (GEO, transparent)   4 × 40,581 km ÷ 299,792.458 km/s = <span class="k">541.46 ms</span>   <span class="c">표와 일치</span>
+Scenario B (GEO, regenerative)  2 × 40,581 km ÷ 299,792.458 km/s = <span class="k">270.73 ms</span>   <span class="c">표와 일치</span>
+Scenario C (LEO 600, transp.)   4 ×  1,932 km ÷ 299,792.458 km/s =  <span class="k">25.78 ms</span>   <span class="c">표는 25.77 (거리의 반올림 차이)</span>
+Scenario D (LEO 600, regen.)    2 ×  1,932 km ÷ 299,792.458 km/s =  <span class="k">12.89 ms</span>   <span class="c">표와 일치</span></pre>
+<p>가장 가까운 경우(위성이 단말과 Gateway의 머리 바로 위)는 TR 38.821 §7.1.1의 Table 7.1-1에 있습니다. A는 477.48 ms, B는 238.74 ms, LEO transparent는 8 ms, LEO regenerative는 4 ms입니다. 4 × 35,786 ÷ c = 477.48 ms, 4 × 600 ÷ c = 8.0 ms로 확인됩니다.</p>
+<p><b>③ Doppler를 Hz로.</b> ppm에 반송파를 곱합니다. 표의 Spectrum 행이 든 예(2 GHz, DL 20 GHz, UL 30 GHz)로 셈합니다.</p>
+<table>
+  <tr><th>경우</th><th>2 GHz</th><th>20 GHz</th><th>30 GHz</th></tr>
+  <tr><td>LEO 600 km, 24 ppm</td><td><b>48 kHz</b></td><td>480 kHz</td><td>720 kHz</td></tr>
+  <tr><td>GEO, 0.93 ppm</td><td>1.86 kHz</td><td>18.6 kHz</td><td>27.9 kHz</td></tr>
+  <tr><td>LEO 600 km의 변화율, 0.27 ppm/s</td><td>540 Hz/s</td><td>5.4 kHz/s</td><td>8.1 kHz/s</td></tr>
+</table>
+<p>LTE와 NR의 기본 subcarrier 간격이 15 kHz이니, LEO의 48 kHz는 2 GHz에서도 subcarrier 세 칸을 넘습니다. 24 ppm이 어디서 오는지도 어림할 수 있습니다. Table 7.1-1이 준 위성의 빠르기 7.56 km/s를 빛의 속도로 나누면 25.2 ppm입니다. 표의 24 ppm은 그 가운데 단말 쪽을 향한 성분입니다. 정확한 유도와 지연의 변화율은 <a class="xlink to-ntn" href="u03-channel.html">🛰️ 단원 3</a>이 맡습니다.</p>
+<p><b>규격에서 어떻게 되었나.</b> <span class="check new">TR에만 있음</span> 이 표의 숫자는 평가용 가정이고 TS 38.300 §16.14에는 이런 숫자표가 없습니다. 규격은 최댓값을 못 박지 않고, 지연을 망이 설정하는 값(Common TA, K<sub>offset</sub>, K<sub>mac</sub>)으로 받습니다. §16.14.2.1의 "To accommodate the propagation delay in NTNs, several timing relationships are enhanced by a Common Timing Advance (Common TA) and two offsets"가 그 자리입니다(<a href="../../specs/5G/ts_138300v190400p.pdf#page=237">PDF p.237</a>). 내용은 <a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a>. <span class="check diff">다르게 채택됨</span> "600 km 이상"이라는 TR의 범위와 달리 TS 38.300 §3.1은 LEO를 300 km부터로 정의합니다. 600 km 아래에서 무엇이 달라지는지를 적은 글은 읽은 범위에서 찾지 못했습니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 지연이 길면 그냥 기다리면 되지 않나</span>
+<p class="q">Q. 전파가 늦게 닿는 것뿐이라면 양쪽이 조금 더 기다리면 될 텐데, 왜 이 숫자들이 NR을 고쳐야 하는 이유가 될까?</p>
+<p><b>지상용 protocol에는 "이 시간 안에 답이 온다"는 가정이 숫자로 박혀 있기 때문</b>입니다. 기다리는 시간은 타이머의 값이고, 타이머의 범위는 지상 셀의 크기에 맞춰 정해졌습니다. LTE를 예로 들면 Timing Advance가 표현할 수 있는 거리는 약 100 km(왕복 0.67 ms)이고, FDD의 HARQ는 같은 process가 8 ms마다 돌아옵니다. GEO의 왕복 541 ms는 앞의 것의 800배, 뒤의 것의 68배입니다. 범위를 조금 늘려서 될 차이가 아닙니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 300" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="22" font-weight="700">왕복 지연을 같은 눈금에 놓으면 (0 – 541 ms)</text>
+  <g font-size="12">
+    <text x="14" y="56">지상 셀 100 km 왕복</text>
+    <text x="14" y="90">LTE FDD HARQ 한 바퀴</text>
+    <text x="14" y="124" fill="#b0457a">Scenario D (LEO, regen.)</text>
+    <text x="14" y="158" fill="#b0457a">Scenario C (LEO, transp.)</text>
+    <text x="14" y="192" fill="#7a4bb5">Scenario B (GEO, regen.)</text>
+    <text x="14" y="226" fill="#7a4bb5">Scenario A (GEO, transp.)</text>
+  </g>
+  <line x1="200" y1="36" x2="200" y2="240" stroke="#5f6670"/>
+  <g>
+    <rect x="200" y="44" width="2" height="16" fill="#2e8b57"/>
+    <rect x="200" y="78" width="7" height="16" fill="#2e8b57"/>
+    <rect x="200" y="112" width="11" height="16" fill="#b0457a" opacity="0.25"/><rect x="200" y="112" width="0" height="16" fill="#b0457a"><animate attributeName="width" dur="9s" repeatCount="indefinite" values="0;11;11" keyTimes="0;0.02;1"/></rect>
+    <rect x="200" y="146" width="22" height="16" fill="#b0457a" opacity="0.25"/><rect x="200" y="146" width="0" height="16" fill="#b0457a"><animate attributeName="width" dur="9s" repeatCount="indefinite" values="0;22;22" keyTimes="0;0.04;1"/></rect>
+    <rect x="200" y="180" width="235" height="16" fill="#7a4bb5" opacity="0.25"/><rect x="200" y="180" width="0" height="16" fill="#7a4bb5"><animate attributeName="width" dur="9s" repeatCount="indefinite" values="0;235;235" keyTimes="0;0.425;1"/></rect>
+    <rect x="200" y="214" width="470" height="16" fill="#7a4bb5" opacity="0.25"/><rect x="200" y="214" width="0" height="16" fill="#7a4bb5"><animate attributeName="width" dur="9s" repeatCount="indefinite" values="0;470;470" keyTimes="0;0.85;1"/></rect>
+  </g>
+  <g font-size="12" font-weight="700">
+    <text x="210" y="57" fill="#2e8b57">0.67 ms</text>
+    <text x="215" y="91" fill="#2e8b57">8 ms</text>
+    <text x="219" y="125" fill="#b0457a">12.89 ms</text>
+    <text x="230" y="159" fill="#b0457a">25.77 ms</text>
+    <text x="443" y="193" fill="#7a4bb5">270.73 ms</text>
+    <text x="678" y="227" fill="#7a4bb5">541.46 ms</text>
+  </g>
+  <line x1="200" y1="36" x2="200" y2="240" stroke="#c0392b" stroke-width="1.5"><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;470 0;470 0" keyTimes="0;0.85;1"/></line>
+  <g font-size="11" fill="#5f6670" text-anchor="middle"><text x="200" y="256">0</text><text x="374" y="256">200 ms</text><text x="547" y="256">400 ms</text></g>
+  <g stroke="#9aa3ad"><line x1="374" y1="240" x2="374" y2="246"/><line x1="547" y1="240" x2="547" y2="246"/><line x1="200" y1="240" x2="700" y2="240"/></g>
+  <text x="14" y="282" font-size="11.5" fill="#5f6670">초록 = 지상 protocol이 가정한 크기 (LTE 예) · 자주, 보라 = TR 38.821 Table 4.2-2의 최대 왕복 지연. 막대 길이는 값에 비례합니다</text>
+</svg>
+<figcaption>움직이는 그림: 빨간 선이 시간입니다. 지상의 두 값은 선이 떠나자마자 끝나고, GEO transparent는 선이 끝까지 가야 응답이 돌아옵니다. 0.67 ms와 8 ms는 무선 노트 6.10절, 6.8절의 LTE 값입니다.</figcaption>
+</figure>
+<table>
+  <tr><th>지상에서 박힌 가정</th><th>NTN에서 깨지는 모습</th><th>다루는 단원</th></tr>
+  <tr><td>TA는 수백 µs 안쪽, 기지국이 재서 알려 줌</td><td>왕복 지연이 수십–수백 ms. 셀 안에서의 차이만도 3–10 ms</td><td><a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a></td></tr>
+  <tr><td>Random Access의 응답은 곧 옴</td><td>응답을 기다리는 창이 응답이 오기 전에 닫힘</td><td><a class="xlink to-ntn" href="u05-rach-mac.html">🛰️ 단원 5</a></td></tr>
+  <tr><td>HARQ는 몇 ms 안에 한 바퀴</td><td>한 바퀴가 수백 ms. 기다리는 동안 process가 모자람</td><td><a class="xlink to-ntn" href="u06-harq-rlc-pdcp.html">🛰️ 단원 6</a></td></tr>
+  <tr><td>주파수 오차는 단말의 속도에서만 옴</td><td>단말이 서 있어도 수십 kHz의 Doppler</td><td><a class="xlink to-ntn" href="u03-channel.html">🛰️ 단원 3</a>, <a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a></td></tr>
+</table>
+<ul class="think">
+  <li>타이머를 모두 "541 ms를 견디게" 늘리면 LEO 단말(26 ms)은 쓸데없이 오래 기다리게 됩니다. 값을 늘리는 것 말고 어떤 방법이 있을까요? (TR 38.821 §9.2는 "Offset based solutions for timer adaptations are preferred"라고 적었습니다.)</li>
+  <li>지연의 <b>크기</b>와 지연의 <b>변화</b> 가운데 어느 쪽이 더 다루기 어려울까요? GEO와 LEO가 각각 어느 쪽의 대표인지 생각해 보세요.</li>
+</ul>
+<p class="basis"><b>근거</b>: 왕복 지연의 값은 TR 38.821 Table 4.2-2에 있습니다. "the maximum round trip delay is 541.46ms for GEO and 25.77ms for LEO. The timing advance in NR … is far from sufficient"는 TR 38.821 §7.2.1.1.1.2에, 긴 지연, 큰 Doppler, 움직이는 셀이 문제라는 것은 §9.1에 있습니다. LTE의 100 km와 8 ms는 <a class="xlink to-radio" href="../radio/ch06-mac.html#s6-10">📡 무선 노트 6.10절</a>과 <a class="xlink to-radio" href="../radio/ch06-mac.html#s6-8">6.8절</a>의 값입니다. NR의 해당 값은 이 단원에서 확인하지 않았습니다. 800배, 68배는 이 노트의 계산이고 위 표의 "깨지는 모습"은 뒤 단원에서 spec으로 확인할 <b>이 노트의 요약</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 깃발 신호는 늦게 닿고, 지나가는 비행선의 기적은 음이 변한다</span>
+<p>마을 사람이 비행선에 깃발로 묻고 답을 기다립니다. 비행선이 높을수록 답이 늦습니다. 창구 직원이 본부에 있으면(중계 비행선) 물음이 본부까지 내려갔다 와야 하니 두 배로 늦습니다. 이것이 <b>propagation delay</b>입니다. 또 비행선이 기적을 울리며 지나가면, 다가올 때는 음이 높고 멀어질 때는 낮게 들립니다. 이것이 <b>Doppler</b>입니다. 머리 위를 지나는 순간에 음이 가장 빨리 변합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 262" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="0" y="196" width="760" height="12" fill="#edf7f1" stroke="#2e8b57"/>
+  <text x="371" y="194" font-size="17">🧑</text>
+  <line x1="120" y1="52" x2="640" y2="52" stroke="#9aa3ad" stroke-dasharray="5 5"/>
+  <line x1="140" y1="62" x2="380" y2="176" stroke="#b0457a" stroke-width="1.8"><animate attributeName="x1" dur="9s" repeatCount="indefinite" values="140;620" keyTimes="0;1"/></line>
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;480 0" keyTimes="0;1"/>
+    <ellipse cx="140" cy="48" rx="40" ry="14" fill="#f4effb" stroke="#7a4bb5" stroke-width="1.5"/>
+    <text x="140" y="26" text-anchor="middle" font-size="11.5" fill="#7a4bb5">→ 지나가는 방향</text>
+  </g>
+  <g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="1;1;0.18;0.18" keyTimes="0;0.45;0.55;1"/>
+    <text x="20" y="110" font-weight="700" fill="#c0392b">다가올 때</text>
+    <text x="20" y="128" font-size="12" fill="#c0392b">음이 높게 들림 (주파수 +)</text>
+  </g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.45;0.55;1"/>
+    <text x="740" y="110" text-anchor="end" font-weight="700" fill="#2f6fb3">멀어질 때</text>
+    <text x="740" y="128" text-anchor="end" font-size="12" fill="#2f6fb3">음이 낮게 들림 (주파수 −)</text>
+  </g>
+  <!-- 음높이 눈금 -->
+  <line x1="230" y1="236" x2="530" y2="236" stroke="#5f6670"/>
+  <line x1="380" y1="230" x2="380" y2="242" stroke="#5f6670"/>
+  <text x="222" y="240" text-anchor="end" font-size="11.5" fill="#2f6fb3">낮은 음</text>
+  <text x="538" y="240" font-size="11.5" fill="#c0392b">높은 음</text>
+  <text x="380" y="256" text-anchor="middle" font-size="11" fill="#5f6670">원래 음</text>
+  <circle cx="520" cy="236" r="6" fill="#c0392b"><animate attributeName="cx" dur="9s" repeatCount="indefinite" values="520;500;260;240" keyTimes="0;0.35;0.65;1"/><animate attributeName="fill" dur="9s" repeatCount="indefinite" values="#c0392b;#c0392b;#2f6fb3;#2f6fb3" keyTimes="0;0.45;0.55;1"/></circle>
+  <text x="20" y="172" font-size="11.5" fill="#b0457a">줄의 길이 = 신호가 닿는 데 걸리는 시간</text>
+</svg>
+<figcaption>움직이는 그림: 비행선이 왼쪽에서 오른쪽으로 지나갑니다. 사람과 비행선을 잇는 줄은 머리 위에서 가장 짧고, 아래 눈금의 점(들리는 음높이)은 머리 위를 지날 때 빠르게 높은 쪽에서 낮은 쪽으로 넘어갑니다.</figcaption>
+</figure>
+<p><b>비유가 깨지는 곳.</b> 소리의 Doppler는 비행선 빠르기와 소리 빠르기의 비율이라 귀로도 들릴 만큼 큽니다. 전파에서는 비율이 24 ppm, 곧 십만분의 2.4로 아주 작습니다. 그런데도 문제가 되는 것은 반송파가 GHz 단위여서 작은 비율이 kHz가 되고, 수신기가 15 kHz 간격의 subcarrier를 가려내야 하기 때문입니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — µs 단위의 세계</span>
+<p>무선 노트의 숫자와 나란히 놓으면 자릿수가 다릅니다.</p>
+<table>
+  <tr><th>항목</th><th>지상 LTE (무선 노트)</th><th>NTN (TR 38.821 Table 4.2-2)</th></tr>
+  <tr><td>왕복 지연</td><td>10 km 셀에서 약 66.7 µs, 최대 100 km에서 약 0.67 ms (<a class="xlink to-radio" href="../radio/ch06-mac.html#s6-10">📡 6.10절</a>)</td><td>12.89 ms – 541.46 ms</td></tr>
+  <tr><td>셀 안 단말 사이의 지연 차이</td><td>위 값보다 클 수 없음. OFDM symbol 앞의 보호 구간(CP)이 약 4.7 µs</td><td>3.12 ms – 10.3 ms</td></tr>
+  <tr><td>HARQ 한 바퀴</td><td>FDD에서 8 ms (<a class="xlink to-radio" href="../radio/ch06-mac.html#s6-8">📡 6.8절</a>)</td><td>왕복 지연만으로 이미 그보다 김</td></tr>
+  <tr><td>Random Access</td><td>응답을 기다리는 창이 지상 지연에 맞춰져 있음 (<a class="xlink to-radio" href="../radio/ch06-mac.html#s6-9">📡 6.9절</a>)</td><td>창을 지연만큼 미뤄야 함 (단원 5)</td></tr>
+</table>
+<p>지상에서는 Timing Advance가 "셀 안의 단말들이 보낸 신호를 기지국에서 같은 때에 닿게 하는" 미세 조정이었습니다. NTN에서는 같은 일이 ms 단위의 큰 조정이 됩니다. 하는 일은 같고 크기가 천 배쯤 다릅니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 다른 단원</span>
+<ul>
+  <li>TR 38.811 §5.3은 지연, differential delay, Doppler를 GEO, HAPS, Non-GEO별로 따로 계산합니다. 그 유도와 채널 모델은 <a class="xlink to-ntn" href="u03-channel.html">🛰️ 단원 3</a>.</li>
+  <li>TR 38.821 §7.1.1 Table 7.1-1은 위 표를 L2/L3 관점에서 다시 정리한 것입니다. 위성의 빠르기 "7.56 km per second", 왕복 지연의 변화율 "Up to +/- 93.0 µs/sec (Worst case)"(LEO transparent)가 더 들어 있습니다.</li>
+  <li>이 숫자들이 타이머와 offset으로 바뀌는 곳: <a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a>(TA, K<sub>offset</sub>), <a class="xlink to-ntn" href="u05-rach-mac.html">🛰️ 단원 5</a>(RAR window, 경쟁 해결 타이머), <a class="xlink to-ntn" href="u06-harq-rlc-pdcp.html">🛰️ 단원 6</a>(HARQ, RLC, PDCP 타이머).</li>
+</ul>
+</div>
+
+<!-- ============================ 1.5 ============================ -->
+<h2 id="s5"><span class="num">1.5</span>기준 시나리오 A–D (TR 38.821 §4.2)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TR 38.821 §4.2 Non-Terrestrial Networks reference scenarios</span>
+<blockquote class="spec-quote">We shall consider in this document non-terrestrial networks providing access to user equipment in six reference scenarios including<br>
+● Circular orbiting and notional station keeping platforms.<br>
+● Highest RTD constraint<br>
+● Highest Doppler constraint<br>
+● A transparent and a regenerative payload<br>
+● One ISL case and one without ISL. Regenerative payload is mandatory in the case of inter-satellite links.<br>
+● Fixed or steerable beams resulting respectively in moving or fixed beam foot print on the ground
+<span class="cite">— TR 38.821 v16.2.0 §4.2 Non-Terrestrial Networks reference scenarios (연구 보고서, PDF 없음)</span></blockquote>
+<p>여섯 줄은 시나리오를 고른 <b>기준</b>입니다. 가능한 위성 망을 모두 연구할 수는 없으니, 이 기준을 다 건드리는 가장 적은 수의 경우를 골랐습니다. 결과가 <b>Table 4.2-1</b>입니다.</p>
+<table>
+  <tr><th>Table 4.2-1: Reference scenarios</th><th>Transparent satellite</th><th>Regenerative satellite</th></tr>
+  <tr><td>GEO based non-terrestrial access network</td><td><b>Scenario A</b></td><td><b>Scenario B</b></td></tr>
+  <tr><td>LEO based non-terrestrial access network: steerable beams</td><td><b>Scenario C1</b></td><td><b>Scenario D1</b></td></tr>
+  <tr><td>LEO based non-terrestrial access network: the beams move with the satellite</td><td><b>Scenario C2</b></td><td><b>Scenario D2</b></td></tr>
+</table>
+<p>축이 둘입니다. 가로는 <b>payload의 종류</b>(1.2절), 세로는 <b>궤도와 빔</b>입니다. 이름을 외우는 요령은 이렇습니다. 앞 글자 둘(A, B)은 GEO, 뒤 둘(C, D)은 LEO입니다. 짝의 앞쪽(A, C)이 transparent, 뒤쪽(B, D)이 regenerative입니다. LEO에서 숫자 1은 빔을 땅에 고정하는 경우, 2는 빔이 위성과 함께 움직이는 경우입니다.</p>
+<p>Table 4.2-2에서 1.4절이 남겨 둔 행들입니다.</p>
+<table>
+  <tr><th>행</th><th>GEO (Scenario A, B)</th><th>LEO (Scenario C, D)</th></tr>
+  <tr><td>Orbit type</td><td>notional station keeping position fixed in terms of elevation/azimuth with respect to a given earth point</td><td>circular orbiting around the earth</td></tr>
+  <tr><td>Payload</td><td>A: Transparent (including radio frequency function only)<br>B: regenerative (including all or part of RAN functions)</td><td>C: Transparent (including radio frequency function only)<br>D: Regenerative (including all or part of RAN functions)</td></tr>
+  <tr><td>Inter-Satellite link</td><td>No</td><td>C: No · D: Yes/No (Both cases are possible.)</td></tr>
+  <tr><td>Earth-fixed beams</td><td>Yes</td><td>C1, D1: Yes (steerable beams), see note 1<br>C2, D2: No (the beams move with the satellite)</td></tr>
+  <tr><td>Service link</td><td colspan="2">3GPP defined New Radio</td></tr>
+  <tr><td>Feeder link</td><td colspan="2">3GPP or non-3GPP defined Radio interface</td></tr>
+</table>
+<p>표에는 주파수와 단말에 관한 행도 있습니다. Spectrum (service link)은 "&lt;6 GHz (e.g. 2 GHz)"와 "&gt;6 GHz (e.g. DL 20 GHz, UL 30 GHz)" 둘이고, 단말 안테나는 "Omnidirectional antenna (linear polarisation), assuming 0 dBi"와 "Directive antenna (up to 60 cm equivalent aperture diameter in circular polarisation)" 둘입니다. 앞의 것이 손에 드는 단말(UE power class 3, 200 mW까지), 뒤의 것이 접시 안테나 단말(20 W까지)입니다. <span class="check diff">확인하지 못함</span> 이 행들이 GEO 열과 LEO 열에 어떻게 나뉘어 있는지는 뽑은 글자에서 칸의 경계가 보이지 않아 알 수 없었습니다. 값만 옮깁니다.</p>
+
+<h3>한 단계 앞의 시나리오 — TR 38.811 Table 5.1-1의 D1–D5</h3>
+<p>Rel-15 연구(TR 38.811)는 다섯 가지 배치를 잡았습니다. TR 38.821의 A–D는 이것을 다시 추린 것입니다. 이름이 비슷하니 헷갈리지 않게 나란히 둡니다.</p>
+<table>
+  <tr><th>TR 38.811</th><th>Platform orbit and altitude</th><th>주파수 (UE 쪽 link)</th><th>Beam pattern</th><th>단말</th><th>NTN architecture option</th></tr>
+  <tr><td>Deployment-D1</td><td>GEO at 35 786 km</td><td>Ka band (DL 20 GHz, UL 30 GHz 부근)</td><td>Earth fixed beams</td><td>VSAT (relay node)</td><td>A3</td></tr>
+  <tr><td>Deployment-D2</td><td>GEO at 35 786 km</td><td>S band (2 GHz 부근)</td><td>Earth fixed beams</td><td>class 3 UE까지</td><td>A1</td></tr>
+  <tr><td>Deployment-D3</td><td>Non-GEO down to 600 km</td><td>S band (2 GHz 부근)</td><td>Moving beams</td><td>class 3 UE까지</td><td>A2</td></tr>
+  <tr><td>Deployment-D4</td><td>Non-GEO down to 600 km</td><td>Ka band</td><td>Earth fixed beams</td><td>VSAT (relay node)</td><td>A4</td></tr>
+  <tr><td>Deployment-D5</td><td>UAS between 8 km and 50 km including HAPS</td><td>Below and above 6 GHz</td><td>Earth fixed beams</td><td>class 3 UE까지, VSAT도</td><td>A2</td></tr>
+</table>
+<p>architecture option A1–A4는 TR 38.811 Table 4.7-1의 이름입니다. A1은 bent pipe 위성으로 UE를 직접, A2는 gNB를 실은 위성으로 UE를 직접, A3과 A4는 같은 두 방식으로 <b>Relay Node</b>를 잇는 것입니다. 다섯 배치 모두 Duplexing 행은 <b>FDD</b>입니다. <span class="check diff">주의</span> TR 38.811의 "D1–D5"(Deployment)와 TR 38.821의 "Scenario D1, D2"는 <b>다른 것</b>입니다.</p>
+
+<h3>규격에서 어떻게 되었나</h3>
+<table>
+  <tr><th>TR의 축</th><th>TS 38.300 v19.4.0에서</th><th>판정</th></tr>
+  <tr><td>Transparent / Regenerative</td><td>§16.14.1에 둘 다 있음(Figure 16.14.1-1, 16.14.1-2)</td><td><span class="check ok">규격에 채택됨</span></td></tr>
+  <tr><td>GEO / LEO</td><td>§3.1이 GSO와 NGSO(LEO, MEO)로 정의. §16.14.1이 궤도별로 줄 수 있는 service link의 종류를 적음. HAPS도 NTN payload를 싣는 것으로 정의됨</td><td><span class="check ok">규격에 채택됨</span> (MEO, HAPS까지 넓어짐)</td></tr>
+  <tr><td>steerable beams / beams move with the satellite</td><td>service link의 세 종류: Earth-fixed, Quasi-Earth-fixed, Earth-moving (1.6절)</td><td><span class="check diff">다르게 채택됨</span> (둘이 아니라 셋, 이름도 바뀜)</td></tr>
+  <tr><td>"Scenario A–D"라는 이름</td><td>§16.14에는 나오지 않음. Annex B.3에 "Scenario A–E"가 있지만 shared spectrum의 배치 이야기로 NTN과 상관없음</td><td><span class="check new">TR에만 있음</span></td></tr>
+  <tr><td>Relay Node를 잇는 A3, A4 (TR 38.811)</td><td>§16.14에서 못 찾음</td><td><span class="check new">규격에서 못 찾음</span></td></tr>
+  <tr><td>FDD</td><td>§16.14.1: "In this release, NTN is only applicable to FDD system."</td><td><span class="check ok">규격에 채택됨</span> (1.7절)</td></tr>
+</table>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 시나리오를 여섯 개만 고른 이유</span>
+<p class="q">Q. 위성의 높이는 수백 가지가 될 수 있습니다. 왜 GEO 하나와 LEO 600 km, 1,200 km만 놓고 연구했을까?</p>
+<p><b>가장 나쁜 경우에서 돌면 나머지에서도 돌기 때문</b>입니다. NR을 괴롭히는 것은 크게 둘입니다. 지연의 크기와, 움직임에서 오는 Doppler와 지연 변화입니다. 지연은 GEO에서 가장 크고, 움직임은 낮은 LEO에서 가장 큽니다. 두 TR이 이 뜻을 글로 적었습니다.</p>
+<blockquote class="spec-quote">The intent is to assess relatively worst-case scenarios with respect to Doppler shift, Doppler variation rate, Delay and Delay variation rate. For non-GEO deployment scenarios, the altitude has been set to 600 km, which is pessimistic with respect to the Doppler, and Doppler rate, related effects.
+<span class="cite">— TR 38.811 v15.4.0 §8.2 Reference deployment scenarios (연구 보고서, PDF 없음)</span></blockquote>
+<blockquote class="spec-quote">In order to reduce the standardization work, the table here below identifies the worst case NTN scenarios to be considered for the delay constraint.
+<span class="cite">— TR 38.821 v16.2.0 §7.1.1 Delay (연구 보고서, PDF 없음)</span></blockquote>
+<p>TR 38.821 §7.1.1은 이어서 "When several non-terrestrial network scenarios feature a maximum in terms of delay constraints, it is sufficient to study only one of these scenarios"라고 하고 대표 둘을 듭니다. 왕복 지연과 지연 차이는 <b>GEO transparent</b>, 지연의 변화는 <b>LEO transparent, moving beams</b>입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 330" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="22" font-weight="700">여섯 점을 "지연"과 "Doppler" 두 축에 놓으면</text>
+  <line x1="150" y1="262" x2="690" y2="262" stroke="#5f6670"/>
+  <line x1="150" y1="262" x2="150" y2="44" stroke="#5f6670"/>
+  <g font-size="11" fill="#5f6670" text-anchor="middle"><text x="150" y="278">10 ms</text><text x="400" y="278">100 ms</text><text x="650" y="278">1000 ms</text></g>
+  <g stroke="#9aa3ad"><line x1="400" y1="262" x2="400" y2="268"/><line x1="650" y1="262" x2="650" y2="268"/><line x1="144" y1="182" x2="150" y2="182"/><line x1="144" y1="102" x2="150" y2="102"/><line x1="144" y1="62" x2="150" y2="62"/></g>
+  <g font-size="11" fill="#5f6670" text-anchor="end"><text x="140" y="266">0</text><text x="140" y="186">10 ppm</text><text x="140" y="106">20 ppm</text><text x="140" y="66">25 ppm</text></g>
+  <text x="420" y="298" text-anchor="middle" font-size="12">최대 왕복 지연 (log 눈금) →</text>
+  <text x="14" y="150" font-size="12">최대</text><text x="14" y="166" font-size="12">Doppler ↑</text>
+  <!-- LEO -->
+  <circle cx="178" cy="70" r="7" fill="#b0457a"/><text x="166" y="58" font-size="11.5" fill="#b0457a">D · 600 km</text>
+  <circle cx="253" cy="70" r="7" fill="#b0457a"/><text x="262" y="58" font-size="11.5" fill="#b0457a">C · 600 km</text>
+  <circle cx="230" cy="94" r="7" fill="#fbeef4" stroke="#b0457a" stroke-width="2"/><text x="160" y="116" font-size="11.5" fill="#b0457a">D · 1,200 km</text>
+  <circle cx="305" cy="94" r="7" fill="#fbeef4" stroke="#b0457a" stroke-width="2"/><text x="296" y="116" font-size="11.5" fill="#b0457a">C · 1,200 km</text>
+  <!-- GEO -->
+  <circle cx="508" cy="255" r="7" fill="#7a4bb5"/><text x="496" y="240" font-size="11.5" fill="#7a4bb5">B</text>
+  <circle cx="583" cy="255" r="7" fill="#7a4bb5"/><text x="578" y="240" font-size="11.5" fill="#7a4bb5">A</text>
+  <!-- 강조 -->
+  <circle cx="253" cy="70" r="14" fill="none" stroke="#c0392b" stroke-width="2"><animate attributeName="r" dur="8s" repeatCount="indefinite" values="9;18;9;9;9" keyTimes="0;0.2;0.4;0.5;1"/></circle>
+  <circle cx="583" cy="255" r="9" fill="none" stroke="#c0392b" stroke-width="2"><animate attributeName="r" dur="8s" repeatCount="indefinite" values="9;9;9;18;9" keyTimes="0;0.4;0.5;0.75;1"/></circle>
+  <text x="350" y="62" font-size="12" font-weight="700" fill="#c0392b">← 움직임이 가장 나쁜 모서리 (24 ppm)</text>
+  <text x="602" y="236" font-size="12" font-weight="700" fill="#c0392b">지연이 가장</text><text x="602" y="252" font-size="12" font-weight="700" fill="#c0392b">나쁜 모서리</text>
+  <rect x="440" y="88" width="250" height="60" rx="8" fill="#fff" stroke="#9aa3ad" stroke-dasharray="4 3"/>
+  <text x="565" y="112" text-anchor="middle" font-size="12" fill="#5f6670">지연도 크고 Doppler도 큰 자리는</text>
+  <text x="565" y="130" text-anchor="middle" font-size="12" fill="#5f6670">비어 있습니다 (높으면 느리게 보임)</text>
+  <text x="14" y="320" font-size="11.5" fill="#5f6670">점의 자리는 TR 38.821 Table 4.2-2의 값입니다 (A 541.46 ms, B 270.73 ms, 0.93 ppm · C 25.77 / 41.77 ms, D 12.89 / 20.89 ms, 24 / 21 ppm)</text>
+</svg>
+<figcaption>움직이는 그림: 빨간 고리가 두 모서리를 차례로 짚습니다. 왼쪽 위(LEO 600 km)가 움직임의 최악, 오른쪽 아래(GEO transparent)가 지연의 최악입니다.</figcaption>
+</figure>
+<table>
+  <tr><th>만약 이랬다면</th><th>생기는 문제</th></tr>
+  <tr><td>GEO만 놓고 연구함</td><td>지연은 풀리지만 Doppler, 움직이는 셀, 잦은 handover가 빠짐</td></tr>
+  <tr><td>LEO만 놓고 연구함</td><td>수백 ms의 지연에서 타이머와 HARQ가 버티는지 알 수 없음</td></tr>
+  <tr><td>높이마다 따로 연구함</td><td>평가할 조합이 끝없이 늘어남. TR 38.821 §7.1.1의 말로는 "reduce the standardization work"가 되지 않음</td></tr>
+</table>
+<ul class="think">
+  <li>MEO는 기준 시나리오에 없습니다. 위 그림에서 MEO의 점은 어디쯤 찍힐까요? 두 모서리 사이에 있다면 따로 연구하지 않아도 되는 까닭은 무엇일까요?</li>
+  <li>1,200 km의 LEO는 600 km보다 Doppler가 작은데도 표에 들어 있습니다. 1,200 km가 600 km보다 나쁜 것은 무엇일까요? (1.4절 표에서 찾아보세요.)</li>
+</ul>
+<p class="basis"><b>근거</b>: 여섯 기준은 TR 38.821 §4.2, "worst-case"와 "600 km는 pessimistic"은 TR 38.811 §8.2, 표준화 일을 줄이려 최악의 시나리오를 고른다는 것은 TR 38.821 §7.1.1에 있습니다. "높으면 느리게 보인다"와 위 표는 <b>이 노트의 공학적 해석</b>입니다. MEO의 지연과 Doppler 값은 읽은 범위에서 찾지 못해 그림에 찍지 않았습니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 비행선 우체국의 여섯 가지 운영 방식</span>
+<p>우편 회사가 시험해 볼 운영 방식을 여섯으로 추렸습니다. 가로는 <b>누가 접수하는가</b>입니다. 중계만 하는 비행선이면 본부의 창구 직원이, 직원이 탄 비행선이면 하늘에서 바로 합니다. 세로는 <b>비행선과 탐조등이 어떻게 움직이는가</b>입니다. 높이 떠서 멈춰 있거나, 낮게 돌면서 탐조등을 한 마을에 계속 겨누거나, 낮게 돌면서 탐조등도 함께 쓸고 지나갑니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 330" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <g font-weight="700" text-anchor="middle"><text x="330" y="24">중계만 하는 비행선 (transparent)</text><text x="610" y="24">창구 직원이 탄 비행선 (regenerative)</text></g>
+  <g font-size="12"><text x="10" y="70" font-weight="700" fill="#7a4bb5">높이 떠서 멈춤</text><text x="10" y="88" fill="#5f6670">GEO</text>
+  <text x="10" y="166" font-weight="700" fill="#b0457a">낮게 돌고</text><text x="10" y="184" font-weight="700" fill="#b0457a">탐조등은 마을에 고정</text><text x="10" y="202" fill="#5f6670">LEO, steerable beams</text>
+  <text x="10" y="262" font-weight="700" fill="#b0457a">낮게 돌고</text><text x="10" y="280" font-weight="700" fill="#b0457a">탐조등도 따라감</text><text x="10" y="298" fill="#5f6670">LEO, moving beams</text></g>
+  <g fill="#fff" stroke="#9aa3ad"><rect x="196" y="34" width="268" height="88" rx="8"/><rect x="476" y="34" width="268" height="88" rx="8"/><rect x="196" y="130" width="268" height="88" rx="8"/><rect x="476" y="130" width="268" height="88" rx="8"/><rect x="196" y="226" width="268" height="88" rx="8"/><rect x="476" y="226" width="268" height="88" rx="8"/></g>
+  <g font-weight="700" font-size="15"><text x="206" y="56" fill="#7a4bb5">A</text><text x="486" y="56" fill="#7a4bb5">B</text><text x="206" y="152" fill="#b0457a">C1</text><text x="486" y="152" fill="#b0457a">D1</text><text x="206" y="248" fill="#b0457a">C2</text><text x="486" y="248" fill="#b0457a">D2</text></g>
+  <!-- 땅과 마을 -->
+  <g stroke="#2e8b57" stroke-width="2"><line x1="206" y1="112" x2="454" y2="112"/><line x1="486" y1="112" x2="734" y2="112"/><line x1="206" y1="208" x2="454" y2="208"/><line x1="486" y1="208" x2="734" y2="208"/><line x1="206" y1="304" x2="454" y2="304"/><line x1="486" y1="304" x2="734" y2="304"/></g>
+  <g fill="#fdf5e7" stroke="#c27a12"><rect x="322" y="100" width="16" height="12"/><rect x="602" y="100" width="16" height="12"/><rect x="322" y="196" width="16" height="12"/><rect x="602" y="196" width="16" height="12"/><rect x="322" y="292" width="16" height="12"/><rect x="602" y="292" width="16" height="12"/></g>
+  <!-- 행 1: 정지 -->
+  <g fill="#f4effb" stroke="#7a4bb5"><path d="M330 58 L290 112 L370 112 z" opacity="0.7"/><ellipse cx="330" cy="50" rx="26" ry="9"/><path d="M610 58 L570 112 L650 112 z" opacity="0.7"/><ellipse cx="610" cy="50" rx="26" ry="9"/></g>
+  <!-- 행 2: 비행선은 가고 탐조등은 마을을 겨눔 -->
+  <g fill="#fbeef4" stroke="#b0457a">
+    <path d="M250 154 L306 208 L354 208 z" opacity="0.7"><animate attributeName="d" dur="8s" repeatCount="indefinite" values="M250 154 L306 208 L354 208 z;M410 154 L306 208 L354 208 z" keyTimes="0;1"/></path>
+    <ellipse cx="250" cy="146" rx="26" ry="9"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="250;410" keyTimes="0;1"/></ellipse>
+    <path d="M530 154 L586 208 L634 208 z" opacity="0.7"><animate attributeName="d" dur="8s" repeatCount="indefinite" values="M530 154 L586 208 L634 208 z;M690 154 L586 208 L634 208 z" keyTimes="0;1"/></path>
+    <ellipse cx="530" cy="146" rx="26" ry="9"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="530;690" keyTimes="0;1"/></ellipse>
+  </g>
+  <!-- 행 3: 탐조등이 함께 감 -->
+  <g fill="#fbeef4" stroke="#b0457a">
+    <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;160 0" keyTimes="0;1"/><path d="M250 250 L226 304 L274 304 z" opacity="0.7"/><ellipse cx="250" cy="242" rx="26" ry="9"/></g>
+    <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;160 0" keyTimes="0;1"/><path d="M530 250 L506 304 L554 304 z" opacity="0.7"/><ellipse cx="530" cy="242" rx="26" ry="9"/></g>
+  </g>
+  <!-- 창구 직원 표시 -->
+  <g font-size="10.5" fill="#5f6670"><text x="380" y="52">접수는 본부에서</text><text x="660" y="52">접수는 하늘에서</text></g>
+</svg>
+<figcaption>움직이는 그림: 가운데 줄에서는 비행선이 가도 탐조등이 마을을 계속 겨누고, 아랫줄에서는 탐조등이 비행선과 함께 마을을 지나갑니다. 칸의 이름은 TR 38.821 Table 4.2-1의 Scenario입니다.</figcaption>
+</figure>
+<p><b>비유가 깨지는 곳.</b> 그림에서는 두 열의 차이가 글자 한 줄뿐이지만, 실제로는 지연이 두 배 차이 나고(1.4절) 하늘에 실어야 하는 장비가 크게 다릅니다. 그 차이는 단원 2에서 봅니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — 요구사항을 먼저 숫자로</span>
+<p>LTE도 설계에 앞서 조건을 숫자로 잡았습니다. 무선 노트의 <a class="xlink to-radio" href="../radio/ch01-introduction.html#s1-4">📡 1.4절 LTE 요구사항</a>에는 Mobility가 "120 km/h까지 고성능, 대역에 따라 500 km/h까지 연결 유지", Coverage가 "5 km 최적, 30 km까지 허용"으로 적혀 있습니다. NTN의 기준 시나리오는 같은 자리에 "셀 3,500 km까지", "기지국이 초속 7.56 km로 움직임"을 놓은 셈입니다. 단말의 빠르기도 TR 38.821 Table 4.2-2는 1,200 km/h(비행기)까지 잡았습니다.</p>
+<p>다른 점이 하나 있습니다. LTE의 요구사항은 "이만큼 해내라"는 <b>목표</b>였습니다. NTN의 시나리오는 "이런 조건에서도 돌아야 한다"는 <b>환경</b>입니다. 그래서 표의 대부분이 성능이 아니라 거리, 각도, 빠르기입니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · TR의 논의</span>
+<ul>
+  <li>TR 38.821 §9.3(RAN3의 권고)은 "There are no showstoppers to support any identified architecture options"라고 하고 transparent와 regenerative 구조를 모두 듭니다. 구조별 논의는 <a class="xlink to-ntn" href="u02-architecture.html">🛰️ 단원 2</a>.</li>
+  <li>TR 38.821 §7.1.1은 duplex에 관해 "Down-prioritize TDD in this study item"이라고 적었습니다. 규격의 FDD 전제는 1.7절.</li>
+  <li>TR 38.821 §9.1(RAN1의 결론)은 class 3 UE가 S-band에서 LEO와 GEO로 서비스될 수 있고, VSAT 같은 고이득 안테나 단말은 S-band와 Ka-band 모두에서 될 수 있다고 적었습니다. link budget은 <a class="xlink to-ntn" href="u03-channel.html">🛰️ 단원 3</a>, 실제로 규격이 된 대역과 단말 RF는 <a class="xlink to-ntn" href="u10-iot-rf-releases.html">🛰️ 단원 10</a>.</li>
+</ul>
+</div>
+
+<!-- ============================ 1.6 ============================ -->
+<h2 id="s6"><span class="num">1.6</span>빔과 셀 — Earth-fixed, Quasi-Earth-fixed, Earth-moving</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TS 38.300 §16.14.1의 service link 세 종류</span>
+<blockquote class="spec-quote">NTN can be deployed to provide coverage with earth-moving cell, quasi-earth-fixed cell and earth-fixed cell which are supported respectively by the following three types of service link:<br>
+- Earth-fixed: provisioned by beam(s) continuously covering the same geographical areas all the time (e.g., the case of GSO satellites);<br>
+- Quasi-Earth-fixed: provisioned by beam(s) covering one geographic area for a limited period and a different geographic area during another period (e.g., the case of NGSO satellites generating steerable beams);<br>
+- Earth-moving: provisioned by beam(s) whose coverage area slides over the Earth surface (e.g., the case of NGSO satellites generating fixed or non-steerable beams).<br><br>
+With NGSO satellites, the gNB can provide either quasi-Earth-fixed service link or Earth-moving service link, while gNB operating with GSO satellite can provide Earth fixed service link or quasi-Earth-fixed service link.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.1 Overview · <a href="../../specs/5G/ts_138300v190400p.pdf#page=236">PDF p.236</a>–<a href="../../specs/5G/ts_138300v190400p.pdf#page=237">237</a></span></blockquote>
+<table>
+  <tr><th>종류</th><th>빔이 땅을 덮는 방식</th><th>땅에 선 단말이 보는 것</th><th>줄 수 있는 궤도</th></tr>
+  <tr><td><b>Earth-fixed</b></td><td>같은 땅을 <b>늘</b> 덮음("continuously … all the time")</td><td>셀이 바뀌지 않음. 지상 셀과 같음</td><td>GSO</td></tr>
+  <tr><td><b>Quasi-Earth-fixed</b></td><td><b>한동안</b> 한 땅을 덮다가 다른 때에는 다른 땅을 덮음. 빔의 방향을 돌릴 수 있어야 함(steerable)</td><td>셀이 한동안 그대로 있다가, 위성이 멀어지면 <b>통째로</b> 다른 위성의 셀로 바뀜</td><td>NGSO, GSO</td></tr>
+  <tr><td><b>Earth-moving</b></td><td>덮는 자리가 땅 위를 <b>미끄러져 감</b>("slides"). 빔의 방향이 위성에 고정</td><td>가만히 있어도 셀이 차례로 머리 위를 지나감</td><td>NGSO</td></tr>
+</table>
+<ul>
+  <li>첫 문장이 <b>cell</b>과 <b>service link(beam)</b>을 나눠 말합니다. 빔이 덮는 방식이 셋이고, 그 위에 얹힌 셀이 그에 따라 earth-fixed cell, quasi-earth-fixed cell, earth-moving cell이 됩니다.</li>
+  <li>"beam(s)"의 복수형도 눈여겨봅니다. 셀 하나가 빔 여럿으로 이루어질 수 있습니다. TR 38.821 Table 4.2-2의 NOTE 6도 "cell may include more than one beam"이라고 적었고, §7.3은 위성 빔과 SSB index의 대응이 "left for implementation"이라고 했습니다.</li>
+  <li>마지막 문장이 짝을 정합니다. NGSO는 quasi-Earth-fixed 아니면 Earth-moving이고, GSO는 Earth-fixed 아니면 quasi-Earth-fixed입니다. NGSO가 "늘 같은 땅"을 덮을 수는 없습니다. 위성이 지평선 아래로 내려가기 때문입니다.</li>
+</ul>
+<p><b>TR과 견주어 보기.</b> TR 38.821은 둘로만 나눴습니다. Table 4.2-2의 "Earth-fixed beams" 행이 C1, D1을 "Yes (steerable beams)", C2, D2를 "No (the beams move with the satellite)"라고 하고, NOTE 1이 이렇게 덧붙입니다.</p>
+<blockquote class="spec-quote">NOTE 1: Each satellite has the capability to steer beams towards fixed points on earth using beamforming techniques. This is applicable for a period of time corresponding to the visibility time of the satellite
+<span class="cite">— TR 38.821 v16.2.0 §4.2 Table 4.2-2 NOTE 1 (연구 보고서, PDF 없음)</span></blockquote>
+<p><span class="check diff">다르게 채택됨</span> TR이 LEO의 C1, D1을 두고 Earth-fixed beams 행에 "Yes (steerable beams)"라고 적은 것은 위성이 보이는 동안만 고정입니다. 규격은 이것을 <b>Quasi-Earth-fixed</b>라는 따로 된 이름으로 떼어 내고, "Earth-fixed"는 늘 고정인 경우에만 씁니다. 뒤 단원에서 TR의 "Earth fixed"와 TS의 "Earth-fixed"를 읽을 때 이 차이를 기억해야 합니다. TS 38.300의 변경 이력에는 "Correction on service link types for GSO"(18.1.0), "Terminology alignment on the types of NR NTN deployment"(18.2.0)라는 항목이 있습니다(<a href="../../specs/5G/ts_138300v190400p.pdf#page=312">PDF p.312</a>–<a href="../../specs/5G/ts_138300v190400p.pdf#page=313">313</a>). 고친 내용 자체는 이 판에서 볼 수 없어 <span class="check diff">확인하지 못함</span>입니다.</p>
+<h3>이 노트의 계산 — 셀이 머리 위에 머무는 시간</h3>
+<p>600 km 위성의 빠르기는 7.56 km/s입니다(TR 38.821 Table 7.1-1). 빔이 땅을 쓸고 가는 빠르기는 이보다 조금 느립니다. 궤도 반지름과 지구 반지름의 비를 곱해 7.56 × 6,371 ÷ 6,971 = <b>6.91 km/s</b>입니다(지구 자전은 무시). Earth-moving 빔의 지름을 이 값으로 나누면, 빔의 한가운데 줄에 선 단말이 그 빔 안에 있는 시간이 나옵니다.</p>
+<table>
+  <tr><th>빔 지름 (출처)</th><th>머무는 시간 = 지름 ÷ 6.91 km/s</th></tr>
+  <tr><td>50 km (Table 7.1-1의 LEO 최소)</td><td>약 <b>7초</b></td></tr>
+  <tr><td>100 km (Table 4.1-1의 LEO 최소)</td><td>약 14초</td></tr>
+  <tr><td>1,000 km (Table 4.2-2의 LEO 최대)</td><td>약 <b>145초</b> (2.4분)</td></tr>
+</table>
+<p>Quasi-Earth-fixed에서는 위성이 보이는 동안 셀이 유지됩니다. elevation 10° 이상으로 보이는 구간은 지구 중심에서 잰 각으로 약 31.7°이고, 위성이 한 바퀴(360°)를 96.5분에 도니 머리 위를 지나는 경우 약 <b>8.5분</b>입니다. 두 값 모두 이 노트의 계산이고 spec에 적힌 수가 아닙니다. 이동성에 미치는 영향은 <a class="xlink to-ntn" href="u07-idle-mobility.html">🛰️ 단원 7</a>과 <a class="xlink to-ntn" href="u08-connected-mobility.html">🛰️ 단원 8</a>이 spec으로 읽습니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 빔을 땅에 묶는 방식을 따로 둔 이유</span>
+<p class="q">Q. 위성이 움직이면 빔도 따라 움직이는 것이 자연스럽습니다. 왜 굳이 빔을 돌려 가며 같은 땅을 겨누는 방식(Quasi-Earth-fixed)을 규격에 넣었을까?</p>
+<p><b>셀이 몇 초마다 바뀌면 이동통신의 바탕이 흔들리기 때문</b>입니다. 지상망의 절차는 "셀은 서 있고 단말이 움직인다"를 깔고 있습니다. 걷는 사람은 몇 분에 한 번 셀을 넘습니다. Earth-moving에서는 서 있는 단말도 위의 계산대로 7–145초마다 셀이 바뀝니다. 그 셀 안의 <b>모든 단말이</b> 그렇습니다. 빔을 땅에 묶어 두면 이 일이 수 분에 한 번으로 줄어듭니다.</p>
+<p>그렇다고 Earth-moving을 버리지도 않았습니다. 빔을 돌리려면 위성에 조향할 수 있는 안테나가 있어야 합니다. 그런 장비가 없는 위성도 NR을 쓸 수 있게 두 방식을 모두 두었습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 330" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <g font-size="12" font-weight="700"><text x="10" y="56" fill="#7a4bb5">Earth-fixed</text><text x="10" y="158" fill="#b0457a">Quasi-Earth-fixed</text><text x="10" y="262" fill="#b0457a">Earth-moving</text></g>
+  <g font-size="11.5" fill="#5f6670"><text x="10" y="74">GSO: 위성이 멈춰 있음</text><text x="10" y="176">위성은 가고 빔은 겨눔</text><text x="10" y="280">빔이 위성과 함께 감</text></g>
+  <g stroke="#2e8b57" stroke-width="2"><line x1="180" y1="96" x2="750" y2="96"/><line x1="180" y1="198" x2="750" y2="198"/><line x1="180" y1="302" x2="750" y2="302"/></g>
+  <g font-size="14"><text x="455" y="94">🧑</text><text x="455" y="196">🧑</text><text x="455" y="300">🧑</text></g>
+  <!-- row1 -->
+  <path d="M464 30 L384 96 L544 96 z" fill="#f4effb" stroke="#7a4bb5" opacity="0.7"/><text x="454" y="30" font-size="16">🛰️</text>
+  <text x="560" y="60" font-size="12" fill="#7a4bb5">셀이 바뀌지 않음</text>
+  <!-- row2: 위성들이 지나가며 같은 땅을 겨누고, 다음 위성이 이어받음 -->
+  <path d="M460 134 L384 198 L544 198 z" fill="#fbeef4" stroke="#b0457a" opacity="0.7"><animate attributeName="d" dur="9s" repeatCount="indefinite" values="M460 134 L384 198 L544 198 z;M540 134 L384 198 L544 198 z;M380 134 L384 198 L544 198 z;M460 134 L384 198 L544 198 z" keyTimes="0;0.5;0.501;1"/></path>
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;160 0" keyTimes="0;1"/><text x="450" y="132" font-size="16">🛰️</text><text x="290" y="132" font-size="16">🛰️</text></g>
+  <text x="650" y="162" font-size="12" fill="#b0457a">한동안 같은 셀,</text><text x="650" y="178" font-size="12" fill="#b0457a">그러다 통째로 교대</text>
+  <!-- row3: 빔 여러 개가 미끄러짐 -->
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;360 0" keyTimes="0;1"/>
+    <text x="290" y="236" font-size="16">🛰️</text>
+    <path d="M300 238 L190 302 L260 302 z" fill="#eef4fb" stroke="#2f6fb3" opacity="0.8"/>
+    <path d="M300 238 L260 302 L340 302 z" fill="#fbeef4" stroke="#b0457a" opacity="0.8"/>
+    <path d="M300 238 L340 302 L410 302 z" fill="#edf7f1" stroke="#2e8b57" opacity="0.8"/>
+    <g font-size="11" font-weight="700"><text x="219" y="298" fill="#2f6fb3">가</text><text x="294" y="298" fill="#b0457a">나</text><text x="369" y="298" fill="#2e8b57">다</text></g>
+  </g>
+    <text x="182" y="324" font-size="11.5" fill="#5f6670">서 있는 사람 위로 셀 다, 나, 가가 차례로 지나갑니다 (LEO 600 km에서 셀 하나에 약 7–145초, 이 노트의 계산)</text>
+</svg>
+<figcaption>움직이는 그림: 맨 위는 아무것도 움직이지 않습니다. 가운데는 위성이 지나가며 같은 땅을 겨누다가 뒤따르는 위성이 이어받습니다. 맨 아래는 색이 다른 세 빔이 사람 위를 미끄러져 지나갑니다. 크기와 빠르기는 비례가 아닙니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>Quasi-Earth-fixed에서 위성이 교대하는 순간에는 그 셀의 단말 <b>전부</b>가 한꺼번에 새 위성으로 옮겨야 합니다. 지상망의 handover와 무엇이 다를까요? 한 명씩 옮기는 절차를 그대로 쓰면 어떤 일이 생길까요?</li>
+  <li>Earth-moving에서 셀이 지나가는 때는 위성의 궤도로 미리 알 수 있습니다. 미리 아는 일이라면 측정 없이 처리할 수 있지 않을까요? (단원 7, 8의 시간·위치 조건이 이 생각에서 나옵니다.)</li>
+</ul>
+<p class="basis"><b>근거</b>: 세 종류와 궤도의 짝은 TS 38.300 §16.14.1에, 빔을 돌리는 능력과 "visibility time" 동안만이라는 한정은 TR 38.821 Table 4.2-2 NOTE 1에 있습니다. 움직이는 빔에서 handover가 잦다는 문제는 TR 38.821 §9.2("frequent handover and high handover rate due to satellite movement")에 있습니다. 머무는 시간은 이 노트의 계산이고, "조향 안테나가 없는 위성도 쓰게 하려고"는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 셀을 위성이 아니라 땅에 묶는다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>셀이 머무는 <b>시간</b>. 빔이 위성을 따라가면 셀 하나가 수 초에서 2분 남짓이고, 그때마다 셀 안의 모든 단말에 signalling이 생깁니다</div>
+  <div class="spare"><b>남는 것</b>위성의 궤도는 정해져 있어 미리 알 수 있고, 안테나로 빔의 방향을 돌릴 수 있습니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>셀을 "이 위성의 이 빔"이 아니라 <b>"이 땅"</b>에 묶습니다. 어느 위성이 비추는지는 뒤에서 바꿉니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-8">🧭 6.8절 Binding과 Indirection</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>위성에 조향 안테나가 있어야 합니다. 그리고 위성이 교대할 때 셀 안의 단말이 <b>한꺼번에</b> 옮겨야 합니다. 드물지만 큰 일이 됩니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>셀이 바뀌는 잦기</span><div class="g"><i style="--from:90%;--to:15%"></i></div></div>
+  <div class="spare"><span>위성 안테나가 해야 하는 일</span><div class="g"><i style="--from:10%;--to:70%"></i></div></div>
+  <div class="paid"><span>한 번에 함께 옮기는 단말 수</span><div class="g"><i style="--from:20%;--to:85%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: Earth-moving → Quasi-Earth-fixed. 길이는 예시입니다.</p>
+<p>같은 생각이 1.7절의 Tracking Area에서도 나옵니다. 거기서는 셀조차 움직일 수 있으니 등록 구역을 셀이 아니라 땅에 묶습니다.</p>
+<p class="basis"><b>근거</b>: Quasi-Earth-fixed의 정의는 TS 38.300 §16.14.1, 조향 능력은 TR 38.821 Table 4.2-2 NOTE 1에 있습니다. 한꺼번에 옮기는 일을 다루는 절차는 <a class="xlink to-ntn" href="u08-connected-mobility.html">🛰️ 단원 8</a>에서 읽습니다. 맞바꿈의 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 내 머리 위의 탐조등은 누구 것인가</span>
+<p>마을 사람이 하루 동안 "지금 나를 비추는 탐조등이 어느 것인가"를 적어 봅니다. 높이 뜬 비행선 아래에서는 하루 내내 같은 탐조등입니다. 탐조등을 마을에 겨누며 도는 비행선 아래에서는 몇 분마다 <b>비행선이</b> 바뀌지만, 비추는 자리는 그대로입니다. 탐조등을 고정한 채 도는 비행선 아래에서는 탐조등 자체가 몇 초, 몇십 초마다 지나가서 번호가 계속 바뀝니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 222" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="22" font-weight="700">한 자리에 선 사람이 보는 "나를 비추는 탐조등"</text>
+  <g font-size="12"><text x="14" y="62" fill="#7a4bb5">높이 뜬 비행선</text><text x="14" y="112" fill="#b0457a">겨누며 도는 비행선</text><text x="14" y="162" fill="#b0457a">고정한 채 도는 비행선</text></g>
+  <rect x="190" y="46" width="540" height="24" fill="#f4effb" stroke="#7a4bb5"/><text x="460" y="63" text-anchor="middle" font-size="12" fill="#7a4bb5">탐조등 하나 (Earth-fixed)</text>
+  <g stroke="#b0457a"><rect x="190" y="96" width="180" height="24" fill="#fbeef4"/><rect x="370" y="96" width="180" height="24" fill="#fdf5e7"/><rect x="550" y="96" width="180" height="24" fill="#fbeef4"/></g>
+  <g font-size="12" text-anchor="middle" fill="#b0457a"><text x="280" y="113">비행선 1</text><text x="460" y="113">비행선 2</text><text x="640" y="113">비행선 3</text></g>
+  <g stroke="#b0457a">
+    <rect x="190" y="146" width="36" height="24" fill="#eef4fb"/><rect x="226" y="146" width="36" height="24" fill="#fbeef4"/><rect x="262" y="146" width="36" height="24" fill="#edf7f1"/><rect x="298" y="146" width="36" height="24" fill="#eef4fb"/><rect x="334" y="146" width="36" height="24" fill="#fbeef4"/><rect x="370" y="146" width="36" height="24" fill="#edf7f1"/><rect x="406" y="146" width="36" height="24" fill="#eef4fb"/><rect x="442" y="146" width="36" height="24" fill="#fbeef4"/><rect x="478" y="146" width="36" height="24" fill="#edf7f1"/><rect x="514" y="146" width="36" height="24" fill="#eef4fb"/><rect x="550" y="146" width="36" height="24" fill="#fbeef4"/><rect x="586" y="146" width="36" height="24" fill="#edf7f1"/><rect x="622" y="146" width="36" height="24" fill="#eef4fb"/><rect x="658" y="146" width="36" height="24" fill="#fbeef4"/><rect x="694" y="146" width="36" height="24" fill="#edf7f1"/>
+  </g>
+  <line x1="190" y1="36" x2="190" y2="180" stroke="#c0392b" stroke-width="2"><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;540 0" keyTimes="0;1"/></line>
+  <text x="190" y="198" font-size="11" fill="#5f6670">시간 →</text>
+  <text x="730" y="198" text-anchor="end" font-size="11" fill="#5f6670">칸이 바뀌는 곳 = 셀이 바뀌는 때. 칸의 너비는 예시입니다</text>
+</svg>
+<figcaption>움직이는 그림: 빨간 선이 시간입니다. 맨 위 줄은 한 번도 바뀌지 않고, 가운데 줄은 드물게, 아랫줄은 자주 바뀝니다.</figcaption>
+</figure>
+<p><b>비유가 깨지는 곳.</b> 탐조등은 비추는 자리의 가장자리가 또렷하지만 빔은 가장자리로 갈수록 서서히 약해집니다. 그리고 탐조등 하나가 셀 하나라고 볼 수도 없습니다. 셀 하나가 빔 여럿으로 이루어질 수 있습니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — 셀은 서 있고 단말이 움직인다</span>
+<p>지상망의 이동성은 모두 "단말이 움직여서 생기는 일"입니다. Idle 단말은 camp한 뒤에도 더 나은 셀을 계속 찾고(<a class="xlink to-idle" href="../idle/u04-cell-selection.html#s1">🌙 Idle 단원 4.1절</a>의 "shall regularly search for a better cell"), Connected 단말은 측정을 보고하고 망이 handover를 지시합니다(<a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-8">📡 무선 노트 3.8절</a>). 어느 쪽이든 방아쇠는 <b>측정한 신호 세기의 변화</b>이고, 그 변화는 단말이 걸어가거나 차를 타고 갈 때 생깁니다.</p>
+<p>NTN에서는 셀이 움직입니다. 서 있는 단말에게도 재선택과 handover가 생기고, 그 때가 측정 없이도 예측됩니다. 또 위성 빔 안에서는 가운데와 가장자리의 신호 세기가 크게 다르지 않습니다. TR 38.821 §9.2는 이것을 "small signal strength variation in regions of beam overlap"이라고 적었습니다. 측정만으로는 방아쇠를 당기기 어렵다는 뜻입니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 다른 단원</span>
+<ul>
+  <li>TR 38.811 §4.6은 같은 것을 한 문단으로 적었습니다. "The beam footprint may be moving over the earth with the satellite or the aerial vehicle motion on its orbit. Alternatively, the beam foot print may be earth fixed, in such case some beam pointing mechanisms (mechanical or electronic steering feature) will compensate for the satellite or the aerial vehicle motion."</li>
+  <li>TS 38.300 Annex B.4는 O&amp;M이 gNB에 주어야 하는 값을 세 종류로 나눠 적습니다(<a href="../../specs/5G/ts_138300v190400p.pdf#page=296">PDF p.296</a>). Earth-fixed는 빔마다의 Cell identifier와 reference location, Quasi-Earth-fixed는 거기에 <b>time window</b>와 교대 일정, Earth moving은 Uu Cell identifier를 <b>고정된 지리 영역</b>에 대응시키는 정보입니다.</li>
+  <li>Idle에서의 영향(재선택, Tracking Area)은 <a class="xlink to-ntn" href="u07-idle-mobility.html">🛰️ 단원 7</a>, Connected에서의 영향(시간·위치 조건의 CHO, satellite switch)은 <a class="xlink to-ntn" href="u08-connected-mobility.html">🛰️ 단원 8</a>.</li>
+</ul>
+</div>
+
+<!-- ============================ 1.7 ============================ -->
+<h2 id="s7"><span class="num">1.7</span>NTN의 기본 전제 — 땅에 고정한 TA, GNSS, FDD</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TS 38.300 §16.14.1의 나머지 문장들</span>
+<blockquote class="spec-quote">For NTN, the following applies in addition to Network Identities as described in clause 8.2:<br>
+- A Tracking Area corresponds to a fixed geographical area. Any respective mapping is configured in the RAN;<br>
+- A Mapped Cell ID as specified in clause 16.14.5.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.1 Overview · <a href="../../specs/5G/ts_138300v190400p.pdf#page=236">PDF p.236</a></span></blockquote>
+<blockquote class="spec-quote">In this release, the UE supporting NTN is GNSS-capable.<br><br>
+In NTN, the distance refers to Euclidean distance.<br><br>
+In this release, NTN is only applicable to FDD system.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.1 Overview · <a href="../../specs/5G/ts_138300v190400p.pdf#page=237">PDF p.237</a></span></blockquote>
+<p>§16.14.1의 끝에 짧은 문장 다섯이 있습니다. 한 줄씩이지만 뒤 단원 전체가 이 위에 서 있습니다.</p>
+<table>
+  <tr><th>문장</th><th>풀이</th><th>이어지는 단원</th></tr>
+  <tr><td>① A Tracking Area corresponds to a fixed geographical area</td><td>Tracking Area는 <b>땅의 정해진 구역</b>입니다. 셀이 움직여도 TA는 움직이지 않습니다. 움직이는 셀과 고정된 TA를 어떻게 대응시킬지는 "configured in the RAN", 곧 RAN이 설정합니다</td><td><a class="xlink to-ntn" href="u07-idle-mobility.html">🛰️ 단원 7</a></td></tr>
+  <tr><td>② A Mapped Cell ID</td><td>core에 알리는 셀의 이름도 땅에 묶습니다. §16.14.5는 User Location Information, Paging Optimization, PWS 같은 데 쓰는 Cell Identity가 "irrespective of the orbit of the NTN payload or the types of service links supported" Mapped Cell ID라고 적습니다(<a href="../../specs/5G/ts_138300v190400p.pdf#page=242">PDF p.242</a>)</td><td><a class="xlink to-ntn" href="u09-network-procedures.html">🛰️ 단원 9</a></td></tr>
+  <tr><td>③ the UE supporting NTN is GNSS-capable</td><td>NTN 단말은 <b>자기 위치를 스스로 알 수 있어야</b> 합니다. "In this release"라는 단서가 붙어 있습니다. 이 판(Release 19)에서 그렇다는 뜻이고, 영원한 조건이라고 적은 것은 아닙니다</td><td><a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a></td></tr>
+  <tr><td>④ the distance refers to Euclidean distance</td><td>NTN 규격에서 "거리"는 땅 위를 따라 잰 거리가 아니라 <b>두 점을 곧게 이은 길이</b>입니다. 단말과 위성 사이, 단말과 기준 위치 사이의 거리 조건을 읽을 때 쓰는 약속입니다</td><td>단원 7, 8</td></tr>
+  <tr><td>⑤ NTN is only applicable to FDD system</td><td>이 판의 NTN은 <b>FDD</b>뿐입니다. 올리는 주파수와 내리는 주파수가 다릅니다</td><td><a class="xlink to-ntn" href="u10-iot-rf-releases.html">🛰️ 단원 10</a></td></tr>
+</table>
+<p>③이 왜 필요한지는 바로 다음 절(§16.14.2.2)의 한 문장이 보여 줍니다.</p>
+<blockquote class="spec-quote">The UE shall have valid GNSS position as well as ephemeris and Common TA before connecting to an NTN cell.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.2.2 Timing Advance and Frequency Pre-compensation · <a href="../../specs/5G/ts_138300v190400p.pdf#page=238">PDF p.238</a></span></blockquote>
+<p>단말은 접속하기 <b>전에</b> 셋을 갖고 있어야 합니다. 자기 위치(GNSS), 위성의 궤도 정보(<b>ephemeris</b>), 그리고 Common TA입니다. 앞의 둘로 service link의 길이를 스스로 셈합니다. 같은 절은 이것이 없으면 "it shall not transmit until both are regained"라고도 적습니다. 계산식과 절차는 단원 4의 몫입니다.</p>
+<p>단말이 지금 듣는 셀이 위성 셀인지 아는 방법도 규격에 있습니다.</p>
+<blockquote class="spec-quote">The UE can determine the network type (terrestrial or non-terrestrial) implicitly by the existence of cellBarredNTN in SIB1.<br><br>
+The NTN ephemeris is provided in SIB19. In an NTN cell, it includes serving cell's NTN payload ephemeris and optionally neighbouring cell's NTN payload ephemeris.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.3.1 Mobility in RRC_IDLE and RRC_INACTIVE · <a href="../../specs/5G/ts_138300v190400p.pdf#page=239">PDF p.239</a></span></blockquote>
+<pre class="asn"><span class="k">if</span> SIB1에 cellBarredNTN이 있다   → 이 셀은 NTN 셀  <span class="c">(따로 "나는 위성 셀"이라는 표시는 없음. 있고 없음으로 판단)</span>
+     → SIB19에서 ephemeris를 읽음 → GNSS 위치와 함께 거리, 지연, Doppler를 셈함
+<span class="k">else</span>                            → 지상 셀</pre>
+<h3>TR과 견주어 보기</h3>
+<table>
+  <tr><th>항목</th><th>TR 38.821 (연구 단계)</th><th>TS 38.300 v19.4.0</th><th>판정</th></tr>
+  <tr><td>Tracking Area</td><td>§7.3.1.3.1: "the tracking area may be designed to be fixed on ground" · §9.2: "Earth fixed tracking area is recommended"</td><td>"A Tracking Area corresponds to a fixed geographical area"</td><td><span class="check ok">규격에 채택됨</span></td></tr>
+  <tr><td>단말의 GNSS</td><td>§7.3: "Two different type of UE categories are supported by NTN: 1) with GNSS support, 2) without GNSS support"</td><td>"In this release, the UE supporting NTN is GNSS-capable"</td><td><span class="check diff">다르게 채택됨</span> (GNSS 없는 단말은 이 판에 없음)</td></tr>
+  <tr><td>Duplex</td><td>§7.1.1: "Down-prioritize TDD in this study item" · TR 38.811 Table 5.1-1의 다섯 배치 모두 FDD</td><td>"In this release, NTN is only applicable to FDD system"</td><td><span class="check ok">규격에 채택됨</span></td></tr>
+  <tr><td>ephemeris의 쓰임</td><td>§7.3: "The use of satellite ephemeris, time and UE location can be used in RAN for mobility purposes"</td><td>SIB19로 방송. O&amp;M이 gNB에 주는 값의 첫째(§16.14.7)</td><td><span class="check ok">규격에 채택됨</span></td></tr>
+</table>
+<p>TS 38.300의 변경 이력에는 "Correction on TDD support in NTN"(18.4.0)이라는 항목이 있습니다(<a href="../../specs/5G/ts_138300v190400p.pdf#page=313">PDF p.313</a>). 무엇을 고쳤는지는 이 판에서 볼 수 없어 <span class="check diff">확인하지 못함</span>입니다. v19.4.0의 문장은 FDD만이라고 적습니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 단말에게 GNSS를 요구한 이유</span>
+<p class="q">Q. 지상망에서는 기지국이 단말의 Timing Advance를 재서 알려 줍니다. NTN에서도 그렇게 하면 단말에 GNSS가 없어도 될 텐데, 왜 "NTN 단말은 GNSS-capable"이라고 못 박았을까?</p>
+<p><b>기지국이 재서 알려 주기에는 값이 너무 크고 너무 빨리 변하기 때문</b>입니다. 지상에서 기지국이 TA를 잴 수 있는 것은 단말이 처음 보낸 신호가 "조금만" 늦게 닿기 때문입니다. 늦는 정도가 수신기가 기다리는 범위 안에 들어옵니다. NTN에서는 같은 셀 안의 두 단말 사이에서만 3–10 ms가 차이 납니다(1.4절의 differential delay). 처음 보내는 신호부터 서로 겹치고 수신 범위를 벗어납니다. 게다가 LEO에서는 위성이 움직여서 값이 계속 변합니다.</p>
+<p>그런데 이 지연은 <b>셈할 수 있는</b> 값입니다. 위성이 어디 있는지(ephemeris)와 내가 어디 있는지(GNSS)만 알면 거리가 나오고, 거리를 빛의 속도로 나누면 지연이 나옵니다. Doppler도 같습니다. 그래서 규격은 재서 알려 주는 대신 <b>재료를 방송하고 단말이 셈하게</b> 했습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 320" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="350" y="40" font-size="18">🛰️</text>
+  <rect x="20" y="20" width="230" height="46" rx="8" fill="#fbeef4" stroke="#b0457a"/>
+  <text x="32" y="40" font-size="12" font-weight="700" fill="#b0457a">방송: ephemeris (SIB19)</text>
+  <text x="32" y="57" font-size="11.5" fill="#5f6670">위성이 지금 어디 있고 어디로 가는가</text>
+  <ellipse cx="400" cy="226" rx="250" ry="16" fill="#fbeef4" stroke="#b0457a" opacity="0.7"/>
+  <text x="490" y="262" text-anchor="middle" font-size="11.5" fill="#b0457a">셀 하나 (빔이 덮는 땅)</text>
+  <line x1="362" y1="46" x2="372" y2="210" stroke="#2e8b57" stroke-width="1.8"/>
+  <line x1="364" y1="46" x2="620" y2="214" stroke="#c0392b" stroke-width="1.8"/>
+  <text x="362" y="226" font-size="15">🧑</text><text x="356" y="246" font-size="11.5" font-weight="700" fill="#2e8b57">단말 가</text>
+  <text x="612" y="230" font-size="15">🧑</text><text x="606" y="250" font-size="11.5" font-weight="700" fill="#c0392b">단말 나</text>
+  <text x="300" y="140" text-anchor="end" font-size="11.5" fill="#2e8b57">가까움: 일찍 닿음</text>
+  <text x="520" y="120" font-size="11.5" fill="#c0392b">멂: 늦게 닿음</text>
+  <!-- 같은 순간에 보낸 신호 -->
+  <circle r="6" fill="#2e8b57"><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="372 210;362 46;362 46" keyTimes="0;0.45;1"/></circle>
+  <circle r="6" fill="#c0392b"><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="620 214;364 46;364 46" keyTimes="0;0.8;1"/></circle>
+  <!-- 도착 시각 -->
+  <line x1="500" y1="52" x2="740" y2="52" stroke="#5f6670"/>
+  <text x="500" y="18" font-size="11.5" fill="#5f6670">위성에 닿는 때 →</text>
+  <line x1="560" y1="44" x2="560" y2="60" stroke="#2e8b57" stroke-width="3"/><text x="560" y="76" text-anchor="middle" font-size="11" fill="#2e8b57">가</text>
+  <line x1="700" y1="44" x2="700" y2="60" stroke="#c0392b" stroke-width="3"/><text x="700" y="76" text-anchor="middle" font-size="11" fill="#c0392b">나</text>
+  <text x="630" y="38" text-anchor="middle" font-size="11.5" font-weight="700">차이: 최대 3.12 ms</text>
+  <text x="630" y="92" text-anchor="middle" font-size="11" fill="#5f6670">(LEO 600 km · GEO는 10.3 ms)</text>
+  <text x="20" y="290" font-size="12">같은 순간에 보내도 닿는 때가 ms 단위로 어긋납니다. 단말마다 <tspan font-weight="700">다른 만큼</tspan> 앞당겨 보내야 합니다</text>
+  <text x="20" y="310" font-size="12" fill="#b0457a">내 위치(GNSS) + 위성 위치(ephemeris) → 거리 → 지연. 단말이 스스로 셈합니다</text>
+</svg>
+<figcaption>움직이는 그림: 두 단말이 같은 순간에 신호를 올려 보냅니다. 가까운 단말의 신호가 먼저 닿습니다. 3.12 ms와 10.3 ms는 TR 38.821 Table 4.2-2의 "Max differential delay within a cell"이고, 그림의 거리는 비례가 아닙니다.</figcaption>
+</figure>
+<table>
+  <tr><th>만약 이랬다면</th><th>생기는 문제</th></tr>
+  <tr><td>지상처럼 기지국이 처음부터 재서 알려 줌</td><td>처음 보내는 신호(preamble)가 ms 단위로 어긋나 닿음. 그 범위를 견디는 새 preamble과 훨씬 넓은 TA 범위가 필요함. LEO에서는 알려 준 값이 곧 낡음</td></tr>
+  <tr><td>단말이 ephemeris 없이 GNSS만 가짐</td><td>자기 위치는 알아도 위성의 위치를 몰라 거리를 셈할 수 없음</td></tr>
+  <tr><td>단말의 위치를 망이 그대로 믿음</td><td>단말이 알려 준 위치가 틀리거나 거짓일 수 있음. 규격은 위치를 따로 검증하는 절을 둠(§16.14.10, 단원 9)</td></tr>
+</table>
+<ul class="think">
+  <li>단말은 service link의 길이는 셈할 수 있지만 feeder link의 길이는 모릅니다. 그 몫은 누가 어떻게 알려 줄까요? 위 원문에 낱말 하나가 이미 나와 있습니다.</li>
+  <li>GNSS 수신기는 전력을 씁니다. 배터리로 몇 년을 버텨야 하는 IoT 단말에게 "보내기 전에 늘 유효한 GNSS 위치"는 어떤 짐이 될까요? (단원 10)</li>
+</ul>
+<p class="basis"><b>근거</b>: GNSS-capable은 TS 38.300 §16.14.1, 접속 전에 GNSS 위치와 ephemeris와 Common TA가 있어야 한다는 것과 단말이 스스로 셈해 미리 보상한다는 것은 §16.14.2.2에 있습니다. differential delay의 값은 TR 38.821 Table 4.2-2입니다. 단말이 미리 보상하지 않는 경우를 위해 TR 38.821 §9.1은 "Enhancement on the PRACH sequence and/or format in the case pre-compensation of timing and frequency offset is not done at UE side"를, §9.2는 "extension of the ra-ResponseWindow duration to support UE without location information"을 후보로 남겼습니다. "값이 너무 크고 빨리 변해서"라는 설명과 위 표의 첫 두 줄은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 재서 알려 주는 대신 재료를 방송한다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>기지국이 단말 하나하나의 지연과 주파수 오차를 재고 고쳐 줄 <b>시간과 signalling</b>. 값이 크고, LEO에서는 계속 변합니다</div>
+  <div class="spare"><b>남는 것</b>단말의 계산 능력과 GNSS 수신기, 그리고 몇 대가 듣든 값이 같은 <b>방송</b>(SIB19의 ephemeris)</div>
+  <div class="tech"><b>맞바꾼 방법</b>망은 드물게 바뀌는 <b>재료</b>(위성의 궤도)만 방송하고, 자주 바뀌는 <b>값</b>(지연, Doppler)은 단말이 셈합니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-12">🧭 6.12절 Data와 Control의 분리</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>GNSS가 없는 단말은 이 판의 NTN을 쓸 수 없습니다. GNSS를 켜는 전력이 듭니다. 망은 단말이 말한 위치가 맞는지 따로 확인해야 합니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>단말마다 오가는 보정 signalling</span><div class="g"><i style="--from:90%;--to:15%"></i></div></div>
+  <div class="spare"><span>단말이 스스로 하는 계산</span><div class="g"><i style="--from:8%;--to:75%"></i></div></div>
+  <div class="paid"><span>단말에 요구하는 것 (GNSS, 전력)</span><div class="g"><i style="--from:5%;--to:65%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 기지국이 재서 알려 줌 → 단말이 셈함. 길이는 예시입니다.</p>
+<p>Idle 노트에서 본 "판단은 단말이, 규칙은 방송으로"와 같은 모양입니다(<a class="xlink to-idle" href="../idle/u04-cell-selection.html#why-selection">🌙 Idle 단원 4.1절</a>). 거기서는 셀을 고르는 판단이었고, 여기서는 타이밍과 주파수의 계산입니다.</p>
+<p class="basis"><b>근거</b>: "the network broadcast valid ephemeris information and Common TA parameters", "the UE shall compute the RTT … and autonomously pre-compensate"는 TS 38.300 §16.14.2.2에 있습니다. 위치 검증은 §16.14.10의 제목으로만 확인했고 내용은 단원 9에서 읽습니다. 맞바꿈의 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 우편 구역은 땅에 붙고, 주민은 항로표로 스스로 셈한다</span>
+<p>우편 구역(Tracking Area)을 "3번 탐조등 아래"처럼 탐조등으로 정하면, 탐조등이 지나갈 때마다 온 마을의 주소가 바뀝니다. 그래서 구역은 <b>땅에 선을 그어</b> 정합니다. 탐조등은 구역 위를 지나갈 뿐입니다. 그리고 마을 사람은 <b>지도</b>(GNSS)로 자기 자리를 알고, 우편 회사가 나눠 준 <b>항로표</b>(ephemeris)로 비행선의 자리를 압니다. 둘을 맞대면 비행선까지의 거리가 나오고, 깃발 신호를 얼마나 일찍 올려야 제때 닿는지 스스로 셈할 수 있습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 262" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="20" y="176" width="240" height="34" fill="#eef4fb" stroke="#2f6fb3"/><rect x="260" y="176" width="240" height="34" fill="#edf7f1" stroke="#2e8b57"/><rect x="500" y="176" width="240" height="34" fill="#fdf5e7" stroke="#c27a12"/>
+  <g font-size="12" font-weight="700"><text x="30" y="198" fill="#2f6fb3">우편 구역 1</text><text x="270" y="198" fill="#2e8b57">우편 구역 2</text><text x="510" y="198" fill="#c27a12">우편 구역 3</text></g>
+  <g font-size="11.5" fill="#5f6670"><text x="140" y="198">(땅에 고정)</text><text x="380" y="198">(땅에 고정)</text><text x="620" y="198">(땅에 고정)</text></g>
+  <g fill="#fff" stroke="#5f6670"><rect x="352" y="160" width="18" height="16"/><path d="M348 160 L361 150 L374 160 z"/></g>
+  <text x="380" y="166" font-size="11.5" font-weight="700" fill="#2e8b57">우리 집: 늘 구역 2</text>
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;460 0" keyTimes="0;1"/>
+    <path d="M150 62 L90 176 L210 176 z" fill="#fbeef4" stroke="#b0457a" opacity="0.6"/>
+    <ellipse cx="150" cy="48" rx="40" ry="14" fill="#f4effb" stroke="#7a4bb5" stroke-width="1.5"/>
+  </g>
+  <rect x="540" y="14" width="206" height="62" rx="8" fill="#fff" stroke="#9aa3ad"/>
+  <text x="552" y="34" font-size="12" font-weight="700">주민이 가진 것</text>
+  <text x="552" y="52" font-size="11.5">🗺️ 지도 = GNSS 위치</text>
+  <text x="552" y="68" font-size="11.5">📋 항로표 = ephemeris</text>
+  <text x="20" y="236" font-size="12">탐조등(셀)은 구역 위를 지나갑니다. 구역(Tracking Area)과 집 주소는 그대로입니다</text>
+  <text x="20" y="254" font-size="11.5" fill="#5f6670">지도와 항로표를 맞대면 비행선까지의 거리가 나옵니다 → 신호를 얼마나 일찍 올릴지 스스로 셈</text>
+</svg>
+<figcaption>움직이는 그림: 비행선과 탐조등이 세 구역 위를 지나갑니다. 땅에 그은 구역의 경계와 집의 구역 번호는 바뀌지 않습니다.</figcaption>
+</figure>
+<p><b>비유가 깨지는 곳.</b> 집은 우편 구역을 문패에 적어 두면 되지만, 단말은 자기가 어느 Tracking Area에 있는지를 <b>셀이 방송하는 값</b>으로 압니다. 탐조등이 구역의 경계에 걸쳐 있을 때 무엇을 방송할지가 문제가 됩니다. 규격은 NTN 셀이 TAC를 여럿 방송할 수 있다고 적었고(§16.14.3.1), 그 이야기는 단원 7에서 읽습니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — 셀이 서 있으니 저절로 되던 것들</span>
+<table>
+  <tr><th>일</th><th>지상망</th><th>NTN에서 달라진 것</th></tr>
+  <tr><td>Tracking Area</td><td>셀이 SIB1로 TAC 하나를 방송합니다. 셀이 땅에 서 있으니 TA도 저절로 땅에 고정됩니다 (<a class="xlink to-idle" href="../idle/u08-ta-registration-csg.html#s2">🌙 Idle 단원 8.2절</a>)</td><td>셀이 움직일 수 있어서 "TA는 땅의 구역"이라고 <b>따로 적어야</b> 했습니다</td></tr>
+  <tr><td>Timing Advance</td><td>기지국이 Random Access의 preamble로 재서 응답에 실어 줍니다 (<a class="xlink to-radio" href="../radio/ch06-mac.html#s6-9">📡 무선 노트 6.9절</a>, <a class="xlink to-radio" href="../radio/ch06-mac.html#s6-10">6.10절</a>)</td><td>큰 몫은 단말이 GNSS와 ephemeris로 먼저 셈하고, 기지국은 남은 오차를 고칩니다 (단원 4)</td></tr>
+  <tr><td>단말의 위치</td><td>망은 단말이 어느 셀에 있는지로 위치를 압니다. 셀이 곧 장소입니다</td><td>셀이 수백 km이고 움직여서 셀만으로는 장소를 알 수 없습니다. 땅에 묶은 Mapped Cell ID를 씁니다 (단원 9)</td></tr>
+  <tr><td>System Information</td><td>SIB에 그 셀의 설정이 실립니다 (<a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-2">📡 무선 노트 3.2절</a>)</td><td>위성의 궤도 정보를 싣는 SIB19가 더해졌습니다</td></tr>
+</table>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · Release별 변화</span>
+<ul>
+  <li><b>stage 3의 이름.</b> TS 38.331 v19.4.0의 ASN.1에서 이 절의 낱말은 <code>cellBarredNTN-r17</code>(SIB1, <a href="../../specs/5G/ts_138331v190400p.pdf#page=602">PDF p.602</a>), <code>SIB19-r17</code>(<a href="../../specs/5G/ts_138331v190400p.pdf#page=708">p.708</a>), <code>NTN-Config-r17</code>(<a href="../../specs/5G/ts_138331v190400p.pdf#page=1020">p.1020</a>)으로 나옵니다. 이름 끝의 <code>-r17</code>이 Release 17에서 들어왔다는 표시입니다. SIB19 안에는 <code>-r18</code>, <code>-r19</code>가 붙은 필드도 있습니다(<code>satSwitchWithReSync-r18</code>, <code>refLocList-r19</code>).</li>
+</ul>
+<pre class="asn">NTN-Config-r17 ::=   SEQUENCE {
+    epochTime-r17                   <span class="c">-- ephemeris와 Common TA의 기준 시각</span>
+    ntn-UlSyncValidityDuration-r17  <span class="c">-- 받은 값을 믿어도 되는 기간 (s5 … s900)</span>
+    cellSpecificKoffset-r17         <span class="c">-- INTEGER(1..1023)</span>
+    kmac-r17                        <span class="c">-- INTEGER(1..512)</span>
+    ta-Info-r17                     <span class="c">-- Common TA에 쓰는 값</span>
+    ntn-PolarizationDL-r17 , ntn-PolarizationUL-r17
+    ephemerisInfo-r17               <span class="c">-- 위성의 궤도 정보</span>
+    ta-Report-r17
+    ...
+}</pre>
+<p class="src">TS 38.331 v19.4.0 NTN-Config (<a href="../../specs/5G/ts_138331v190400p.pdf#page=1020">PDF p.1020</a>)에서 <b>필드 이름만</b> 옮겼습니다. PDF에서 뽑은 글자의 열이 섞여 있어 타입과 OPTIONAL 표시의 줄 맞춤은 <span class="check diff">확인하지 못함</span>이고, 주석(--)은 이 노트의 풀이입니다. 필드의 뜻은 <a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a>에서 원문으로 읽습니다.</p>
+<ul>
+  <li><b>ephemeris의 두 형식.</b> §16.14.7(<a href="../../specs/5G/ts_138300v190400p.pdf#page=243">PDF p.243</a>)은 O&amp;M이 gNB에 주어야 하는 ephemeris의 형식을 둘로 적습니다. Set 1은 위치와 속도의 state vector, Set 2는 궤도 요소(Semi-major axis, Eccentricity, Argument of periapsis, Longitude of ascending node, Inclination, Mean anomaly at epoch time)입니다. NTN Gateway의 위치도 같은 목록에 있습니다.</li>
+  <li><b>위치의 신뢰.</b> §16.14.10 Verification of UE location(<a href="../../specs/5G/ts_138300v190400p.pdf#page=244">PDF p.244</a>)은 <a class="xlink to-ntn" href="u09-network-procedures.html">🛰️ 단원 9</a>.</li>
+  <li>TR 38.821 §7.3.6은 ephemeris를 어떻게 나타내고 단말에 줄지를 따로 논의했습니다(Ephemeris Data for NTN). 이 단원에서는 제목만 확인했습니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 1.8 ============================ -->
+<h2 id="s8"><span class="num">1.8</span>이 트랙의 지도 — 단원 2–10</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TR 38.821 §9의 권고가 곧 차례입니다</span>
+<blockquote class="spec-quote">Existing Rel-15 and Rel-16 NR functionalities form a very good basis for supporting NTN scenarios (LEO and GEO).<br>
+There are however issues due to long propagation delays, large Doppler effects, and moving cells in NTN.
+<span class="cite">— TR 38.821 v16.2.0 §9.1 Recommendations from RAN1 (연구 보고서, PDF 없음)</span></blockquote>
+<p>이 두 문장이 트랙 전체의 요약입니다. NR은 거의 그대로 쓴다. 다만 문제가 <b>셋</b> 있다. <b>긴 지연</b>, <b>큰 Doppler</b>, <b>움직이는 셀</b>입니다. 단원 2–10은 이 셋이 계층마다 무엇을 건드리는지를 아래에서 위로 따라갑니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 372" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <g font-size="11.5" font-weight="700" fill="#5f6670"><text x="14" y="62">PART 1</text><text x="14" y="78">전체 그림</text><text x="14" y="146">PART 2</text><text x="14" y="162">물리 계층 · L2</text><text x="14" y="230">PART 3</text><text x="14" y="246">움직이는 셀</text><text x="14" y="314">PART 4</text><text x="14" y="330">넓혀 보기</text></g>
+  <!-- row 1 -->
+  <rect x="120" y="34" width="200" height="66" rx="10" fill="#fbeef4" stroke="#b0457a" stroke-width="2"/>
+  <text x="132" y="56" font-weight="700" fill="#b0457a">단원 1 · 지금 여기</text><text x="132" y="74" font-size="12">NTN이란 무엇인가</text><text x="132" y="90" font-size="11" fill="#5f6670">등장인물, 종류, 숫자, 시나리오</text>
+  <rect x="332" y="34" width="200" height="66" rx="10" fill="#fff" stroke="#9aa3ad"/>
+  <text x="344" y="56" font-weight="700">단원 2 · 구조</text><text x="344" y="74" font-size="12">위성은 중계기인가 기지국인가</text><text x="344" y="90" font-size="11" fill="#5f6670">transparent, regenerative</text>
+  <rect x="544" y="34" width="200" height="66" rx="10" fill="#fff" stroke="#9aa3ad"/>
+  <text x="556" y="56" font-weight="700">단원 3 · 위성 채널</text><text x="556" y="74" font-size="12">긴 지연과 큰 Doppler</text><text x="556" y="90" font-size="11" fill="#5f6670">지연과 Doppler의 유도, link budget</text>
+  <!-- row 2 -->
+  <rect x="120" y="118" width="200" height="66" rx="10" fill="#fff" stroke="#9aa3ad"/>
+  <text x="132" y="140" font-weight="700">단원 4 · 타이밍과 동기</text><text x="132" y="158" font-size="12">TA, K_offset, 주파수 보상</text><text x="132" y="174" font-size="11" fill="#5f6670">ephemeris 방송 (SIB19)</text>
+  <rect x="332" y="118" width="200" height="66" rx="10" fill="#fff" stroke="#9aa3ad"/>
+  <text x="344" y="140" font-weight="700">단원 5 · RACH와 MAC</text><text x="344" y="158" font-size="12">RAR window, 타이머 미루기</text><text x="344" y="174" font-size="11" fill="#5f6670">DRX, Scheduling Request</text>
+  <rect x="544" y="118" width="200" height="66" rx="10" fill="#fff" stroke="#9aa3ad"/>
+  <text x="556" y="140" font-weight="700">단원 6 · HARQ · RLC · PDCP</text><text x="556" y="158" font-size="12">HARQ 피드백 끄기</text><text x="556" y="174" font-size="11" fill="#5f6670">t-Reassembly, discardTimer</text>
+  <!-- row 3 -->
+  <rect x="120" y="202" width="200" height="66" rx="10" fill="#fff" stroke="#9aa3ad"/>
+  <text x="132" y="224" font-weight="700">단원 7 · Idle 이동성</text><text x="132" y="242" font-size="12">재선택, Tracking Area, Paging</text><text x="132" y="258" font-size="11" fill="#5f6670">시간과 위치를 쓰는 재선택</text>
+  <rect x="332" y="202" width="200" height="66" rx="10" fill="#fff" stroke="#9aa3ad"/>
+  <text x="344" y="224" font-weight="700">단원 8 · Connected 이동성</text><text x="344" y="242" font-size="12">CHO, satellite switch</text><text x="344" y="258" font-size="11" fill="#5f6670">측정 구간(SMTC) 조정</text>
+  <rect x="544" y="202" width="200" height="66" rx="10" fill="#fff" stroke="#9aa3ad"/>
+  <text x="556" y="224" font-weight="700">단원 9 · 망 쪽 절차</text><text x="556" y="242" font-size="12">feeder link switchover</text><text x="556" y="258" font-size="11" fill="#5f6670">위치 보고와 검증, AMF 선택</text>
+  <!-- row 4 -->
+  <rect x="120" y="286" width="412" height="56" rx="10" fill="#fff" stroke="#9aa3ad"/>
+  <text x="132" y="308" font-weight="700">단원 10 · IoT NTN · RF · Release별 정리</text><text x="132" y="328" font-size="12">NB-IoT와 eMTC의 위성 지원, 대역과 단말 RF, Rel-15부터 Rel-19까지</text>
+  <!-- 문제 표시 점 -->
+  <g>
+    <circle cx="724" cy="34" r="6" fill="#c0392b"/><circle cx="708" cy="34" r="6" fill="#2f6fb3"/>
+    <circle cx="300" cy="118" r="6" fill="#c0392b"/><circle cx="284" cy="118" r="6" fill="#2f6fb3"/>
+    <circle cx="512" cy="118" r="6" fill="#c0392b"/>
+    <circle cx="724" cy="118" r="6" fill="#c0392b"/>
+    <circle cx="300" cy="202" r="6" fill="#2e8b57"/>
+    <circle cx="512" cy="202" r="6" fill="#2e8b57"/><circle cx="496" cy="202" r="6" fill="#c0392b"/>
+    <circle cx="724" cy="202" r="6" fill="#2e8b57"/>
+  </g>
+  <g font-size="12"><circle cx="556" cy="300" r="6" fill="#c0392b"/><text x="568" y="304">긴 지연</text><circle cx="556" cy="318" r="6" fill="#2f6fb3"/><text x="568" y="322">큰 Doppler</text><circle cx="556" cy="336" r="6" fill="#2e8b57"/><text x="568" y="340">움직이는 셀</text></g>
+  <text x="120" y="362" font-size="11.5" fill="#5f6670">상자 위의 점 = 그 단원이 주로 다루는 문제 (TR 38.821 §9.1의 세 가지). 점의 배치는 이 노트의 정리입니다</text>
+</svg>
+<figcaption>단원 2–10의 지도입니다. 빨강은 긴 지연, 파랑은 큰 Doppler, 초록은 움직이는 셀에서 나온 일입니다.</figcaption>
+</figure>
+<table>
+  <tr><th>단원</th><th>파일</th><th>TR 38.821 §9가 권고한 것 (연구 단계)</th><th>TS 38.300 v19.4.0의 자리</th></tr>
+  <tr><td>2 구조</td><td><a class="xlink to-ntn" href="u02-architecture.html">🛰️ u02-architecture.html</a></td><td>§9.3: transparent, regenerative 구조 모두 "no showstoppers"</td><td>§16.14.1</td></tr>
+  <tr><td>3 위성 채널</td><td><a class="xlink to-ntn" href="u03-channel.html">🛰️ u03-channel.html</a></td><td>§9.1: class 3 UE를 S-band의 LEO, GEO로 서비스할 수 있음</td><td>(TR 38.811 §5.3, §6이 교재)</td></tr>
+  <tr><td>4 타이밍과 동기</td><td><a class="xlink to-ntn" href="u04-timing.html">🛰️ u04-timing.html</a></td><td>§9.1: "Timing relationship enhancements", "Enhancements on UL time and frequency synchronization"</td><td>§16.14.2</td></tr>
+  <tr><td>5 Random Access와 MAC 타이머</td><td><a class="xlink to-ntn" href="u05-rach-mac.html">🛰️ u05-rach-mac.html</a></td><td>§9.2: ra-ResponseWindow와 ra-ContentionResolutionTimer의 시작을 미루는 offset, sr-ProhibitTimer의 범위 확장, DRX의 HARQ RTT timer offset</td><td>§16.14.2.1 (K<sub>mac</sub>, RAR window), TS 38.321</td></tr>
+  <tr><td>6 HARQ · RLC · PDCP</td><td><a class="xlink to-ntn" href="u06-harq-rlc-pdcp.html">🛰️ u06-harq-rlc-pdcp.html</a></td><td>§9.2: HARQ feedback을 켜고 끄기, t-Reassembly의 범위 확장, discardTimer와 SN은 "will be discussed during the work item phase"</td><td>TS 38.321, 38.322, 38.323</td></tr>
+  <tr><td>7 Idle / Inactive 이동성과 Paging</td><td><a class="xlink to-ntn" href="u07-idle-mobility.html">🛰️ u07-idle-mobility.html</a></td><td>§9.2: "Use earth-fixed tracking area to avoid frequent TAU", 위치와 ephemeris를 쓰는 재선택 보조 정보</td><td>§16.14.3.1</td></tr>
+  <tr><td>8 Connected 이동성</td><td><a class="xlink to-ntn" href="u08-connected-mobility.html">🛰️ u08-connected-mobility.html</a></td><td>§9.2: "Additional CHO triggering conditions (e.g. location/time based)", 잦은 handover를 다루는 방법</td><td>§16.14.3.2, §16.14.3.3</td></tr>
+  <tr><td>9 망 쪽 절차</td><td><a class="xlink to-ntn" href="u09-network-procedures.html">🛰️ u09-network-procedures.html</a></td><td>§9.1: "Feeder link switch impact"</td><td>§16.14.4–§16.14.14</td></tr>
+  <tr><td>10 IoT NTN · RF · Release별 정리</td><td><a class="xlink to-ntn" href="u10-iot-rf-releases.html">🛰️ u10-iot-rf-releases.html</a></td><td>(TR 38.821의 범위 밖)</td><td>TS 36.300, TS 38.101-5</td></tr>
+</table>
+<p class="src">셋째 열은 TR 38.821 §9.1–§9.3의 글에서 골라 옮긴 것이고, 권고가 규격에 그대로 들어갔는지는 각 단원이 TS에서 확인합니다. 이 표의 넷째 열은 TS 38.300의 절 제목으로 대응시킨 것입니다.</p>
+<h3>이 단원에서 찾은 "TR의 후보 → TS의 결과"</h3>
+<table>
+  <tr><th>항목</th><th>TR (연구 단계)</th><th>TS 38.300 v19.4.0</th><th>판정</th><th>절</th></tr>
+  <tr><td>단말을 직접 잇는 위성 접속</td><td>TR 38.811 Table 4.7-1의 A1, A2</td><td>NTN = gNB들로 이루어진 NG-RAN</td><td><span class="check ok">채택</span></td><td>1.1</td></tr>
+  <tr><td>Relay Node를 위성으로 잇기</td><td>TR 38.811의 A3, A4</td><td>§16.14에서 못 찾음</td><td><span class="check new">못 찾음</span></td><td>1.1, 1.5</td></tr>
+  <tr><td>Gateway는 TNL node</td><td>TR 38.821 §3.1</td><td>§3.1</td><td><span class="check ok">채택</span></td><td>1.2</td></tr>
+  <tr><td>bent pipe, sat-gateway라는 이름</td><td>TR 38.811, TR 38.821 §4.1</td><td>transparent payload, NTN Gateway, NTN payload</td><td><span class="check diff">이름이 바뀜</span></td><td>1.2</td></tr>
+  <tr><td>LEO 300–1,500 km, MEO 7,000–25,000 km</td><td>TR 38.821 Table 4.1-1 (TR 38.811은 다른 범위)</td><td>§3.1</td><td><span class="check ok">TR 38.821과 같음</span></td><td>1.3</td></tr>
+  <tr><td>HEO</td><td>TR 38.821: "not considered"</td><td>못 찾음</td><td><span class="check new">못 찾음</span></td><td>1.3</td></tr>
+  <tr><td>지연과 Doppler의 최댓값 표</td><td>TR 38.821 Table 4.2-2</td><td>숫자표 없음. 망이 설정하는 offset으로 받음</td><td><span class="check new">TR에만</span></td><td>1.4</td></tr>
+  <tr><td>"600 km 이상"</td><td>TR 38.821 §4.2</td><td>LEO를 300 km부터로 정의</td><td><span class="check diff">다름</span></td><td>1.4</td></tr>
+  <tr><td>Scenario A–D라는 이름</td><td>TR 38.821 Table 4.2-1</td><td>나오지 않음</td><td><span class="check new">TR에만</span></td><td>1.5</td></tr>
+  <tr><td>빔의 두 종류 (steerable / move with the satellite)</td><td>TR 38.821 Table 4.2-2</td><td>세 종류: Earth-fixed, Quasi-Earth-fixed, Earth-moving</td><td><span class="check diff">다르게 채택</span></td><td>1.6</td></tr>
+  <tr><td>땅에 고정한 Tracking Area</td><td>TR 38.821 §9.2 권고</td><td>§16.14.1</td><td><span class="check ok">채택</span></td><td>1.7</td></tr>
+  <tr><td>GNSS가 없는 단말</td><td>TR 38.821 §7.3: 두 종류를 모두 지원</td><td>"In this release, the UE supporting NTN is GNSS-capable"</td><td><span class="check diff">다르게 채택</span></td><td>1.7</td></tr>
+  <tr><td>FDD 우선</td><td>TR 38.821 §7.1.1, TR 38.811 Table 5.1-1</td><td>"only applicable to FDD system"</td><td><span class="check ok">채택</span></td><td>1.7</td></tr>
+</table>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — TR을 먼저 읽고 TS로 확인하는 까닭</span>
+<p class="q">Q. 규격(TS)에 정해진 것만 읽으면 빠를 텐데, 왜 이 트랙은 연구 보고서(TR)를 먼저 읽을까?</p>
+<p><b>TS에는 "무엇을"만 있고 "왜"가 없기 때문</b>입니다. TS 38.300 §16.14.1은 "the UE supporting NTN is GNSS-capable"이라고 한 줄로 적습니다. 왜 그런지, 다른 길은 없었는지는 적지 않습니다. 그 이야기는 TR에 있습니다. TR 38.811이 "위성에서는 무엇이 달라지는가"를 숫자로 적고, TR 38.821이 "그래서 어떻게 풀 수 있는가"의 후보를 늘어놓습니다.</p>
+<p>다만 TR은 <b>후보</b>입니다. TR에 있다고 규격이 된 것이 아닙니다. 이 단원에서만도 세 가지 운명이 다 나왔습니다. 그대로 채택된 것, 모양이 바뀌어 채택된 것, 규격에서 찾을 수 없는 것입니다. 그래서 단원마다 TR의 글 옆에 TS의 글을 놓고 판정을 붙입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 290" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs><marker id="n01b" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5f6670"/></marker></defs>
+  <rect x="20" y="30" width="210" height="76" rx="10" fill="#eef4fb" stroke="#2f6fb3"/>
+  <text x="125" y="52" text-anchor="middle" font-weight="700" fill="#2f6fb3">TR 38.811 (Rel-15)</text>
+  <text x="125" y="72" text-anchor="middle" font-size="12">무엇이 달라지는가</text>
+  <text x="125" y="92" text-anchor="middle" font-size="11.5" fill="#5f6670">쓰임새, 지연과 Doppler, 채널</text>
+  <rect x="275" y="30" width="210" height="76" rx="10" fill="#fdf5e7" stroke="#c27a12"/>
+  <text x="380" y="52" text-anchor="middle" font-weight="700" fill="#c27a12">TR 38.821 (Rel-16)</text>
+  <text x="380" y="72" text-anchor="middle" font-size="12">어떻게 풀 수 있는가</text>
+  <text x="380" y="92" text-anchor="middle" font-size="11.5" fill="#5f6670">계층별 후보와 권고</text>
+  <rect x="530" y="30" width="210" height="76" rx="10" fill="#edf7f1" stroke="#2e8b57"/>
+  <text x="635" y="52" text-anchor="middle" font-weight="700" fill="#2e8b57">TS 38.300 등 (Rel-17–19)</text>
+  <text x="635" y="72" text-anchor="middle" font-size="12">무엇을 정했는가</text>
+  <text x="635" y="92" text-anchor="middle" font-size="11.5" fill="#5f6670">단말과 망이 지켜야 하는 것</text>
+  <g stroke="#5f6670" stroke-width="1.6" marker-end="url(#n01b)"><line x1="232" y1="68" x2="272" y2="68"/><line x1="487" y1="68" x2="527" y2="68"/></g>
+  <circle r="8" fill="#b0457a"><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="125 124;380 124;380 124;635 124;635 124" keyTimes="0;0.3;0.45;0.75;1"/></circle>
+  <text x="20" y="128" font-size="11.5" fill="#5f6670">읽는 순서 →</text>
+  <text x="20" y="166" font-weight="700">TR의 후보가 맞는 세 가지 운명 (이 단원의 예)</text>
+  <g font-size="12">
+    <rect x="20" y="178" width="236" height="62" rx="8" fill="#fff" stroke="#2e8b57"/>
+    <text x="32" y="198" font-weight="700" fill="#2e8b57">그대로 채택됨</text>
+    <text x="32" y="216">땅에 고정한 Tracking Area</text>
+    <text x="32" y="232" font-size="11" fill="#5f6670">TR §9.2 권고 → TS §16.14.1</text>
+    <rect x="266" y="178" width="236" height="62" rx="8" fill="#fff" stroke="#c27a12"/>
+    <text x="278" y="198" font-weight="700" fill="#c27a12">다르게 채택됨</text>
+    <text x="278" y="216">빔 두 종류 → service link 세 종류</text>
+    <text x="278" y="232" font-size="11" fill="#5f6670">Quasi-Earth-fixed라는 이름이 생김</text>
+    <rect x="512" y="178" width="228" height="62" rx="8" fill="#fff" stroke="#c0392b"/>
+    <text x="524" y="198" font-weight="700" fill="#c0392b">규격에서 못 찾음</text>
+    <text x="524" y="216">Relay Node를 위성으로 잇는 구조</text>
+    <text x="524" y="232" font-size="11" fill="#5f6670">TR 38.811의 A3, A4 · TS §16.14에 없음</text>
+  </g>
+  <text x="20" y="268" font-size="11.5" fill="#5f6670">Release 표기는 TR의 표지(Rel-15, Rel-16)와 TS 38.300 변경 이력의 17.0.0, 18.0.0, 19.0.0 항목에서 읽은 것입니다</text>
+</svg>
+<figcaption>움직이는 그림: 자주색 점이 읽는 순서를 따라 세 문서를 지나갑니다. 아래 세 상자는 1.7절, 1.6절, 1.1절에서 실제로 나온 예입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>TS에 "In this release"가 붙은 문장이 이 단원에만 셋 있었습니다(GNSS, FDD, transparent payload의 주파수 변환). 이 단서는 읽는 사람에게 무엇을 알려 줄까요?</li>
+  <li>TR에 후보가 여럿 적혀 있고 TS에 하나만 남았을 때, 떨어진 후보를 아는 것이 구현하는 사람에게 어떤 도움이 될까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 두 TR의 목적은 각 문서의 §1 Scope에 있습니다. 세 가지 예는 1.7절, 1.6절, 1.1절에서 원문으로 확인한 것입니다. "TS에는 왜가 없다"는 말과 읽는 순서는 <b>이 노트의 방침</b>입니다. 표준화 회의에서 어떤 논의로 후보가 갈렸는지는 읽은 문서에 없어 적지 않았습니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 함께 보는 노트</span>
+<ul>
+  <li>TS 38.300 §16.14의 절 차례(<a href="../../specs/5G/ts_138300v190400p.pdf#page=234">PDF p.234</a>–245): 16.14.1 Overview · 16.14.2 Timing and Synchronization · 16.14.3 Mobility and State transition · 16.14.4 Switchover · 16.14.5 NG-RAN signalling · 16.14.6 AMF (Re-)Selection · 16.14.7 O&amp;M Requirements · 16.14.8 Coarse UE location reporting · 16.14.9 Support for NR NTN coverage enhancements · 16.14.10 Verification of UE location · 16.14.11 Support for NR NTN capacity enhancements · 16.14.12 Support of ISA for MBS Broadcast in NTN · 16.14.13 Support of Half-Duplex UE in NR NTN · 16.14.14 NG Removal.</li>
+  <li>지상망의 같은 주제는 <a class="xlink to-radio" href="../radio/ch06-mac.html#intro">📡 무선 노트 6장 MAC</a>(TA, RACH, HARQ), <a class="xlink to-radio" href="../radio/ch03-rrc.html#intro">📡 3장 RRC</a>(측정, handover), <a class="xlink to-idle" href="../idle/u01-overview.html#intro">🌙 Idle 노트</a>(셀 선택과 재선택)에 있습니다. NTN 단원은 "거기서 무엇을 고쳤나"로 읽으면 됩니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 정리 ============================ -->
+<h2 id="summary"><span class="num">✔</span>핵심 정리 · 셀프 퀴즈</h2>
+<div class="key"><b class="t">단원 1을 한 문단으로</b>
+NTN은 gNB가 <b>NTN payload</b>(위성이나 HAPS에 실린 장비)와 <b>NTN Gateway</b>(땅의 지구국)를 써서 단말에 NR 접속을 주는 NG-RAN입니다. payload와 단말 사이가 <b>service link</b>, Gateway와 payload 사이가 <b>feeder link</b>입니다. payload는 신호를 그대로 넘기는 <b>transparent</b>이거나 gNB를 실은 <b>regenerative</b>입니다. 궤도는 자전과 맞는 <b>GSO</b>(약 35,786 km)와 맞지 않는 <b>NGSO</b>(LEO 300–1,500 km, MEO 7,000–25,000 km)로 나뉘고, HAPS는 8–50 km의 비행체입니다. 연구의 기준은 TR 38.821의 <b>Scenario A–D</b>였습니다. GEO transparent(A)가 지연의 최악(왕복 <b>541.46 ms</b>), LEO 600 km가 움직임의 최악(Doppler <b>24 ppm</b>)입니다. 빔이 땅을 덮는 방식은 <b>Earth-fixed</b>, <b>Quasi-Earth-fixed</b>, <b>Earth-moving</b> 셋입니다. 규격은 몇 가지를 전제로 깝니다. <b>Tracking Area는 땅의 고정된 구역</b>이고, NTN 단말은 <b>GNSS-capable</b>이며, 이 판에서는 <b>FDD</b>뿐입니다. 풀어야 할 문제는 긴 지연, 큰 Doppler, 움직이는 셀 셋이고, 단원 2–10이 계층별로 따라갑니다.</div>
+
+<details class="quiz"><summary>Q1. NTN Gateway는 기지국입니까? transparent payload일 때 gNB는 어디에 있습니까?</summary>기지국이 아닙니다. TS 38.300 §3.1은 "An NTN Gateway is a TNL node"라고 정의합니다. feeder link로 payload와 이어 주는 전달 장비입니다. transparent payload도 TNL node이므로 gNB는 땅에 있고, NR Uu는 UE와 땅의 gNB 사이에서 끝납니다(1.2절, §16.14.1 "transparently forwards the radio protocol").</details>
+<details class="quiz"><summary>Q2. Scenario A의 최대 왕복 지연 541.46 ms를 거리에서 계산해 보십시오. Scenario B는 왜 그 절반입니까?</summary>elevation 10°에서 GEO 위성까지의 최대 거리가 40,581 km입니다. transparent에서는 gNB가 땅에 있으므로 왕복이 feeder 2번 + service 2번 = 4 × 40,581 km이고, 빛의 속도 299,792.458 km/s로 나누면 541.46 ms입니다. Scenario B는 regenerative여서 gNB가 위성에 있습니다. Uu가 service link만이므로 2 × 40,581 ÷ c = 270.73 ms입니다(1.4절, TR 38.821 Table 4.2-2 "service and feeder links" / "service link only").</details>
+<details class="quiz"><summary>Q3. LEO 600 km의 최대 Doppler 24 ppm은 2 GHz에서 몇 Hz입니까? GEO는 얼마입니까?</summary>24 × 10⁻⁶ × 2 × 10⁹ Hz = 48 kHz입니다. GEO는 0.93 ppm이므로 1.86 kHz입니다. 48 kHz는 15 kHz subcarrier 간격의 세 배가 넘습니다(1.4절, TR 38.821 Table 4.2-2 "Max Doppler shift (earth fixed user equipment)").</details>
+<details class="quiz"><summary>Q4. TR 38.821의 Scenario C1과 C2는 무엇이 다릅니까? TS 38.300의 용어로는 각각 무엇입니까?</summary>둘 다 LEO, transparent payload입니다. C1은 steerable beams로 빔을 땅의 한 자리에 겨누고, C2는 "the beams move with the satellite"입니다(TR 38.821 Table 4.2-1, 4.2-2). TS 38.300 §16.14.1의 말로는 C1이 Quasi-Earth-fixed service link, C2가 Earth-moving service link입니다. TR은 C1을 Earth-fixed beams 행에서 "Yes (steerable beams)"라고 적었지만 TS에서 Earth-fixed는 GSO처럼 늘 같은 땅을 덮는 경우입니다(1.5절, 1.6절).</details>
+<details class="quiz"><summary>Q5. GSO 위성으로 Earth-moving service link를 줄 수 있습니까? NGSO 위성으로 Earth-fixed는?</summary>둘 다 규격의 짝에 없습니다. §16.14.1은 "With NGSO satellites, the gNB can provide either quasi-Earth-fixed service link or Earth-moving service link, while gNB operating with GSO satellite can provide Earth fixed service link or quasi-Earth-fixed service link"라고 적습니다. GSO는 Earth-fixed 또는 quasi-Earth-fixed, NGSO는 quasi-Earth-fixed 또는 Earth-moving입니다(1.6절).</details>
+<details class="quiz"><summary>Q6. 단말은 지금 듣는 셀이 NTN 셀인지 어떻게 압니까? NTN 셀에 접속하기 전에 무엇을 갖고 있어야 합니까?</summary>SIB1에 cellBarredNTN이 있는지로 압니다(§16.14.3.1 "implicitly by the existence of cellBarredNTN in SIB1"). 접속 전에는 유효한 GNSS 위치, ephemeris, Common TA가 있어야 합니다(§16.14.2.2 "The UE shall have valid GNSS position as well as ephemeris and Common TA before connecting to an NTN cell"). ephemeris는 SIB19로 방송됩니다(1.7절).</details>
+<details class="quiz"><summary>Q7. Earth-moving 셀에서 Tracking Area는 셀과 함께 움직입니까? TR 38.821은 무엇을 권고했고 TS는 어떻게 적었습니까?</summary>움직이지 않습니다. TR 38.821 §9.2가 "Earth fixed tracking area is recommended", "Use earth-fixed tracking area to avoid frequent TAU"라고 권고했고, TS 38.300 §16.14.1이 "A Tracking Area corresponds to a fixed geographical area. Any respective mapping is configured in the RAN"이라고 적었습니다. 움직이는 셀과 고정된 TA를 대응시키는 일은 RAN의 설정입니다(1.7절, 자세한 것은 단원 7).</details>
+
+<div class="pager"><a href="index.html">← NTN 목차</a><a href="u02-architecture.html">단원 2 구조: 위성은 중계기인가 기지국인가 →</a></div>
+</main></div></body></html>

@@ -1,0 +1,1483 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>단원 3 위성 채널: 긴 지연과 큰 도플러 — NTN 학습 노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav class="toc">
+  <a class="home" href="index.html">← NTN 목차</a>
+  <ol>
+    <li><a href="#intro">3.0 이 단원에서 읽는 곳</a></li>
+    <li><a href="#s1">3.1 전파 지연 — 거리가 곧 시간</a></li>
+    <li><a href="#s2">3.2 Differential delay — 같은 beam 안의 시간차</a></li>
+    <li><a href="#s3">3.3 지연의 변화율 (delay drift)</a></li>
+    <li><a href="#s4">3.4 Doppler shift와 Doppler rate</a></li>
+    <li><a href="#s5">3.5 Large scale model — LOS 확률, path loss, 대기</a></li>
+    <li><a href="#s6">3.6 Fast fading — 지상 채널과 다른 점</a></li>
+    <li><a href="#s7">3.7 Link budget — 신호가 얼마나 남는가</a></li>
+    <li><a href="#summary">핵심 정리 · 셀프 퀴즈</a></li>
+  </ol>
+</nav>
+<main>
+<header class="chapter-head">
+  <div class="kicker">UNIT 3 · TR 38.811 v15.4.0 §5.3, §6 · TR 38.821 v16.2.0 §4.2, §6.1.3, §7.1 · TS 38.300 v19.4.0 §16.14.2</div>
+  <h1>위성 채널: 긴 지연과 큰 도플러 — 하늘이 멀고, 하늘이 움직인다</h1>
+  <p>단원 2에서 위성이 중계기인지 기지국인지를 봤습니다. 이 단원은 그 위성과 단말 사이의 <b>전파가 겪는 일</b>을 읽습니다. 프로토콜은 한 줄도 나오지 않습니다. 대신 뒤 단원의 프로토콜이 왜 그렇게 바뀌었는지를 정하는 <b>숫자</b>가 나옵니다. 지연이 몇 ms인지, 같은 beam 안에서 얼마나 차이 나는지, 1초에 얼마나 변하는지, 주파수가 몇 kHz 밀리는지, 신호가 잡음보다 몇 dB 위에 남는지입니다. 숫자는 TR의 표에서 읽고, 600 km LEO와 GEO에 대해서는 <b>직접 계산</b>해 표와 맞춰 봅니다. 비유는 이 트랙의 <b>하늘을 도는 비행선 우체국</b>을 이어 씁니다(소리가 늦게 닿음 = propagation delay, 지나가며 음이 변함 = Doppler).</p>
+  <div class="legend">
+    <span class="l-spec">📜 ① spec 원문과 풀이</span>
+    <span class="l-why">🤔 왜 이렇게 만들었을까</span>
+    <span class="l-trade">⚖️ 무엇이 모자라서 무엇을 내줬나</span>
+    <span class="l-analogy">🏠 ② 일상 비유</span>
+    <span class="l-book">📖 ③ 지상망에서는 어땠나</span>
+    <span class="l-ref">📚 ④ 관련 spec · Release별 변화</span>
+  </div>
+</header>
+
+<h2 id="intro"><span class="num">3.0</span>이 단원에서 읽는 곳</h2>
+<div class="block spec" style="margin-top:0"><span class="tag">📜 이 단원에서 쓰는 문서</span>
+<table>
+  <tr><th>문서</th><th>읽는 곳</th><th>역할</th></tr>
+  <tr><td>TR 38.811 v15.4.0 (Rel-15 연구 보고서)</td><td>§5.3 Doppler and Propagation delay characterisation, §6 Non-Terrestrial Networks channel models, §7.1 Table 7.1-1</td><td><b>교재</b>. 지연, Doppler, 채널 모델의 숫자</td></tr>
+  <tr><td>TR 38.821 v16.2.0 (Rel-16 연구 보고서)</td><td>§4.2 Table 4.2-2, §6.1.1.1의 위성 · 단말 파라미터 표, §6.1.3 Link Budget Analysis, §6.3, §7.1 Table 7.1-1</td><td>기준 시나리오의 최댓값, link budget</td></tr>
+  <tr><td><a href="../../specs/5G/ts_138300v190400p.pdf#page=237">TS 38.300</a> v19.4.0</td><td>§16.14.1(끝 문단), §16.14.2, §16.14.9</td><td>규격이 이 물리에 <b>어떻게 답했는지</b> 확인</td></tr>
+  <tr><td><a href="../../specs/5G/ts_138331v190400p.pdf#page=1020">TS 38.331</a> v19.4.0</td><td>NTN-Config, TA-Info와 그 필드 설명</td><td>지연과 그 변화율이 <b>어느 필드로</b> 방송되는지</td></tr>
+  <tr><td><a href="../../specs/5G/ts_13810105v190600p.pdf#page=62">TS 38.101-5</a> v19.6.0</td><td>§6.4.1 Frequency error</td><td>Doppler를 미리 고친 뒤 남아도 되는 오차</td></tr>
+</table>
+<p class="src">두 TR은 이 사이트에 PDF가 없어 절 번호와 표 번호로만 인용합니다. TR의 <b>수식과 그림은 추출한 텍스트에 남아 있지 않습니다</b>. 수식이 필요한 곳은 본문의 "where …" 설명과 표의 숫자로 다시 세웠고, 그렇게 한 곳마다 <span class="check diff">확인하지 못함</span>이나 "이 노트의 계산"이라고 적었습니다. TR 38.901(지상 채널 모델), ITU-R 권고(P.618, P.676, P.681)는 열어 보지 않았습니다.</p>
+<h3>이 단원의 물리가 뒤 단원에서 만드는 일</h3>
+<table>
+  <tr><th>이 단원의 숫자</th><th>600 km LEO</th><th>GEO</th><th>흔들리는 지상망의 전제</th><th>다루는 단원</th></tr>
+  <tr><td>왕복 지연 (<a href="#s1">3.1</a>)</td><td>최대 25.77 ms</td><td>최대 541.46 ms</td><td>왕복 지연은 1 ms보다 훨씬 짧다</td><td><a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a> <a class="xlink to-ntn" href="u05-rach-mac.html">🛰️ 단원 5</a> <a class="xlink to-ntn" href="u06-harq-rlc-pdcp.html">🛰️ 단원 6</a></td></tr>
+  <tr><td>cell 안의 지연차 (<a href="#s2">3.2</a>)</td><td>최대 3.12 ms</td><td>최대 10.3 ms</td><td>cell 안의 차이는 preamble의 보호 구간에 들어간다</td><td><a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a> <a class="xlink to-ntn" href="u05-rach-mac.html">🛰️ 단원 5</a></td></tr>
+  <tr><td>지연의 변화율 (<a href="#s3">3.3</a>)</td><td>왕복 최대 ±93.0 µs/s</td><td>무시할 만함</td><td>Timing Advance는 가끔 고치면 된다</td><td><a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a></td></tr>
+  <tr><td>Doppler (<a href="#s4">3.4</a>)</td><td>최대 24 ppm, 0.27 ppm/s</td><td>0.93 ppm</td><td>주파수 오차는 subcarrier 간격보다 훨씬 작다</td><td><a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a> <a class="xlink to-ntn" href="u08-connected-mobility.html">🛰️ 단원 8</a></td></tr>
+  <tr><td>채널과 link budget (<a href="#s5">3.5</a>–<a href="#s7">3.7</a>)</td><td colspan="2">handheld UL의 CNR이 0 dB 근처이거나 그 아래</td><td>cell 가장자리와 가운데의 신호 세기가 크게 다르다</td><td><a class="xlink to-ntn" href="u07-idle-mobility.html">🛰️ 단원 7</a> <a class="xlink to-ntn" href="u09-network-procedures.html">🛰️ 단원 9</a> <a class="xlink to-ntn" href="u10-iot-rf-releases.html">🛰️ 단원 10</a></td></tr>
+</table>
+<p class="src">LEO와 GEO 칸의 값은 TR 38.821 Table 4.2-2와 Table 7.1-1에서 옮겼습니다(각 절에서 다시 계산해 봅니다). "지상망의 전제" 칸은 TR의 문장이 아니라 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<!-- ============================ 3.1 ============================ -->
+<h2 id="s1"><span class="num">3.1</span>전파 지연 — 거리가 곧 시간</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TR 38.811 §5.3.1.1, §5.3.2.1, §5.3.4.1 · TR 38.821 Table 4.2-2</span>
+<blockquote class="spec-quote">We consider the one way propagation delay as the delay:<br>
+- from the Gateway to the UE via the space/airborne platform (bent pipe payload)<br>
+- from the space/airborne platform to the UE (regenerative payload)<br>
+The Round Trip Time corresponds to the two way propagation delay:<br>
+- from the Gateway to the UE via the space/airborne platform and return (bent pipe payload)<br>
+- from the space/airborne platform to the UE and return (regenerative payload)<br>
+For the propagation delay analysis, we consider a minimum gateway elevation angle of 5° (the elevation angle of the space/air borne platform from the Gateway). While the minimum terminal elevation angle is typically 10°.<br>
+The actual propagation delay depends on the space/airborne platform altitude and respective position of the gateway and terminal.
+<span class="cite">— TR 38.811 v15.4.0 §5.3.1.1 Propagation delay (연구 단계의 정의)</span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① one way propagation delay … (bent pipe payload)</td><td><b>bent pipe</b>는 단원 2의 transparent payload입니다. 위성은 받은 전파를 되쏘기만 하므로 기지국(gNB)은 땅에 있습니다. 그래서 "편도"는 <b>Gateway → 위성 → UE</b>, 곧 feeder link와 service link를 <b>더한</b> 길입니다.</td></tr>
+  <tr><td>② … (regenerative payload)</td><td>gNB가 위성에 타고 있으면 무선 구간의 끝이 위성입니다. "편도"는 <b>위성 → UE</b>, service link 하나입니다.</td></tr>
+  <tr><td>③ Round Trip Time</td><td>편도의 두 배입니다. TR 38.811 §5.3.2.1은 "transit time and/or processing time are not taken into account"라고 덧붙입니다. 위성 안에서 걸리는 시간은 뺀, <b>전파가 날아가는 시간만</b>입니다.</td></tr>
+  <tr><td>④ gateway elevation angle of 5° … terminal … 10°</td><td><b>elevation angle</b>(앙각)은 땅에서 위성을 올려다보는 각도입니다. 90°가 머리 바로 위, 0°가 지평선입니다. 각도가 낮을수록 위성까지의 거리가 깁니다. TR 38.811은 최악의 경우를 Gateway 5°, 단말 10°로 잡았습니다.</td></tr>
+</table>
+
+<h3>거리 계산 — 삼각형 하나</h3>
+<figure class="illu">
+<svg viewBox="0 0 760 300" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <circle cx="300" cy="900" r="660" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/>
+  <text x="20" y="24" font-weight="700">d = √(R²·sin²α + h² + 2hR) − R·sinα</text>
+  <text x="20" y="46" font-size="11.5" fill="#5f6670">지구를 반지름 R인 공으로 본 삼각형</text>
+  <text x="20" y="78" font-size="12" font-weight="700">h = 600 km (이 노트의 계산)</text>
+  <text x="20" y="98" font-size="12">α = 90° → d = 600 km → 2.00 ms</text>
+  <text x="20" y="116" font-size="12">α = 30° → d = 1075 km → 3.59 ms</text>
+  <text x="20" y="134" font-size="12">α = 10° → d = 1932 km → 6.44 ms</text>
+  <line x1="120" y1="240" x2="720" y2="240" stroke="#9aa3ad" stroke-dasharray="5 4"/>
+  <text x="716" y="256" text-anchor="end" font-size="11.5" fill="#5f6670">UE의 지평선</text>
+  <line x1="300" y1="240" x2="300" y2="78" stroke="#9aa3ad" stroke-dasharray="3 4"/>
+  <g opacity="0.45"><rect x="291" y="62" width="18" height="12" rx="2" fill="#b0457a"/><rect x="277" y="65" width="12" height="6" fill="#b0457a"/><rect x="311" y="65" width="12" height="6" fill="#b0457a"/></g>
+  <text x="330" y="72" font-size="11.5" fill="#5f6670">머리 위(α = 90°)면 d = h</text>
+  <line x1="300" y1="240" x2="560" y2="90" stroke="#b0457a" stroke-width="2.5"/>
+  <line x1="560" y1="90" x2="502" y2="272" stroke="#5f6670" stroke-dasharray="4 3"/>
+  <rect x="551" y="84" width="18" height="12" rx="2" fill="#b0457a"/><rect x="537" y="87" width="12" height="6" fill="#b0457a"/><rect x="571" y="87" width="12" height="6" fill="#b0457a"/>
+  <text x="592" y="94" font-weight="700" fill="#b0457a">위성</text>
+  <text x="352" y="150" font-weight="700" fill="#b0457a">d (slant range)</text>
+  <text x="540" y="196" fill="#5f6670">h (고도)</text>
+  <path d="M352 240 A52 52 0 0 0 345 214" fill="none" stroke="#c27a12" stroke-width="1.5"/>
+  <text x="362" y="232" fill="#c27a12">α (elevation angle)</text>
+  <circle cx="300" cy="240" r="6" fill="#2f6fb3"/>
+  <text x="288" y="232" text-anchor="end" font-weight="700" fill="#2f6fb3">UE</text>
+  <line x1="300" y1="246" x2="300" y2="296" stroke="#2f6fb3" stroke-width="1.5"/>
+  <text x="308" y="286" fill="#2f6fb3">R = 6371 km (지구 중심 쪽)</text>
+</svg>
+<figcaption>TR 38.811 Figure 6.6.2-1 "Slant range d between a satellite and a ground terminal"을 본문 설명으로 <b>다시 그린 것</b>입니다(원 그림은 보지 못했습니다). 비율은 실제와 다릅니다. 식은 삼각형(지구 중심, UE, 위성)에 코사인 법칙을 써서 이 노트가 유도했습니다.</figcaption>
+</figure>
+<p><span class="check diff">확인하지 못함</span> TR 38.811 §6.6.2는 slant range를 식 (6.6-3)으로 주는데, 추출한 텍스트에 식이 남아 있지 않습니다. "can be determined by the satellite/HAPS altitude and elevation angle α … where … denotes Earth radius"라는 설명과 §6.3의 "radius of 6371 km"만 읽을 수 있습니다. 위 식은 같은 입력으로 이 노트가 세운 것이고, 아래처럼 TR의 표와 맞습니다.</p>
+
+<h3>TR의 표와 이 노트의 계산</h3>
+<table>
+  <tr><th rowspan="2">경로</th><th colspan="4">TR 38.811 Table 5.3.2.1-1, Table 5.3.4.1-1 (Gateway 5°, UE 10°)</th></tr>
+  <tr><th>LEO 600 km</th><th>LEO 1500 km</th><th>MEO 10000 km</th><th>GEO 35786 km</th></tr>
+  <tr><td>위성 – UE, 10°</td><td>1932.24 km · 6.440 ms</td><td>3647.5 km · 12.158 ms</td><td>14018.16 km · 46.727 ms</td><td>40586 km · 135.286 ms</td></tr>
+  <tr><td>위성 – Gateway, 5°</td><td>2329.01 km · 7.763 ms</td><td>4101.6 km · 13.672 ms</td><td>14539.4 km · 48.464 ms</td><td>41126.6 km · 137.088 ms</td></tr>
+  <tr><td>위성 – UE, 90°</td><td>600 km · 2 ms</td><td>1500 km · 5 ms</td><td>10000 km · 33.333 ms</td><td>35786 km · 119.286 ms</td></tr>
+  <tr><td><b>bent pipe</b> one way delay</td><td>14.204 ms</td><td>25.83 ms</td><td>95.192 ms</td><td>272.375 ms</td></tr>
+  <tr><td><b>bent pipe</b> Round Trip</td><td><b>28.408 ms</b></td><td>51.661 ms</td><td>190.38 ms</td><td><b>544.751 ms</b></td></tr>
+  <tr><td><b>regenerative</b> one way delay</td><td>6.44 ms</td><td>12.16 ms</td><td>46.73 ms</td><td>135.286 ms</td></tr>
+  <tr><td><b>regenerative</b> Round Trip</td><td><b>12.88 ms</b></td><td>24.32 ms</td><td>93.45 ms</td><td><b>270.572 ms</b></td></tr>
+</table>
+<p class="src">LEO 600 km의 첫 칸은 TR 원문에 "6,440"으로 찍혀 있습니다(쉼표). 옆 칸들과 맞추면 6.440 ms입니다.</p>
+<table>
+  <tr><th>이 노트의 계산 (R = 6371 km, c = 299,792.458 km/s)</th><th>LEO 600 km</th><th>GEO 35786 km</th></tr>
+  <tr><td>d(10°) = √(R²sin²10° + h² + 2hR) − R·sin10°</td><td>√(1,223,900 + 360,000 + 7,645,200) − 1106.3 = <b>1931.6 km</b></td><td><b>40,581 km</b></td></tr>
+  <tr><td>편도, service link만 = d ÷ c</td><td>6.44 ms</td><td>135.36 ms</td></tr>
+  <tr><td>regenerative 왕복 = 2d ÷ c</td><td><b>12.89 ms</b></td><td><b>270.73 ms</b></td></tr>
+  <tr><td>transparent 왕복, Gateway도 10° = 4d ÷ c</td><td><b>25.77 ms</b></td><td><b>541.46 ms</b></td></tr>
+  <tr><td>가장 짧은 transparent 왕복(둘 다 90°) = 4h ÷ c</td><td>8.01 ms</td><td>477.48 ms</td></tr>
+</table>
+<p>아래 표의 굵은 숫자 넷은 TR 38.821 Table 4.2-2의 "Max Round Trip Delay (propagation delay only)"와 <b>소수 둘째 자리까지 같습니다</b>(Scenario A 541.46 ms, B 270.73 ms, C 25.77 ms, D 12.89 ms). 마지막 줄은 TR 38.821 Table 7.1-1의 "Minimum propagation delay contribution"(477.48 ms, 8 ms)과 같습니다. 두 TR의 값이 조금 다른 까닭은 가정이 달라서입니다.</p>
+<table>
+  <tr><th>가정</th><th>TR 38.811 (Rel-15)</th><th>TR 38.821 (Rel-16)</th></tr>
+  <tr><td>Gateway의 최소 elevation</td><td>5°</td><td>10° ("10° for service link and 10° for feeder link")</td></tr>
+  <tr><td>빛의 속도</td><td>300,000 km/s로 나눈 값과 맞음 (1932.24 ÷ 300,000 = 6.4408 ms, 이 노트의 계산)</td><td>"Speed of light used for delay calculation is 299792458 m/s" (NOTE 4)</td></tr>
+  <tr><td>LEO의 두 번째 고도</td><td>1500 km</td><td>1200 km</td></tr>
+  <tr><td>transparent LEO 600 km 왕복</td><td>28.408 ms</td><td>25.77 ms</td></tr>
+</table>
+
+<blockquote class="spec-quote">The propagation delays in terrestrial mobile systems are usually less than 1 ms. In contrast, the propagation delays in NTN are much longer, ranging from several milliseconds to hundreds of milliseconds depending on the altitudes of the spaceborne or airborne platforms and payload type in NTN. Dealing with such long propagation delays requires modifications of many timing aspects in NR from physical layer to higher layers, including the timing advance (TA) mechanism.
+<span class="cite">— TR 38.821 v16.2.0 §6.2.1 Timing relationships</span></blockquote>
+<p>이 문단이 뒤 단원 전체의 출발점입니다. "from physical layer to higher layers"가 가리키는 것은 Timing Advance만이 아닙니다. 응답을 기다리는 창, 재전송을 기다리는 타이머, 명령이 적용되는 시점이 모두 "왕복은 1 ms 안"을 전제로 정해져 있었습니다.</p>
+
+<blockquote class="spec-quote">To accommodate the propagation delay in NTNs, several timing relationships are enhanced by a Common Timing Advance (Common TA) and two offsets … Common TA is a configured timing offset that is equal to the RTT between the RP and the NTN payload.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.2.1 Scheduling and Timing · <a href="../../specs/5G/ts_138300v190400p.pdf#page=237">PDF p.237</a> (두 offset의 기호는 추출한 텍스트에서 빠져 "…"로 줄였습니다. 같은 절의 다음 줄에 K<sub>mac</sub>이 보이고, 다른 하나는 TS 38.331의 필드 이름으로 보아 K<sub>offset</sub>입니다)</span></blockquote>
+<p><span class="check ok">규격에 채택됨</span> 규격은 긴 지연을 없애려 하지 않고 <b>숫자로 알려 주는 길</b>을 택했습니다. feeder link 쪽 왕복은 Common TA로, 스케줄링에 필요한 여유는 offset 둘로 알립니다. RP(uplink time synchronization reference point), Common TA, 두 offset의 정의와 계산은 <a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a>가 다룹니다.</p>
+</div>
+
+<div class="block why" id="why-delay"><span class="tag">🤔 왜 이렇게 만들었을까 — 지연은 줄일 수 없으니 재서 알려 준다</span>
+<p class="q">Q. 25 ms나 541 ms는 사람이 느끼기에도 짧습니다. 그런데 왜 이 숫자가 NR 프로토콜을 "물리 계층부터 상위 계층까지" 고치게 만들었을까?</p>
+<p><b>NR의 시간 단위가 1 ms 아래이기 때문</b>입니다. 15 kHz subcarrier spacing에서 slot 하나가 1 ms입니다. 지상망의 왕복 지연은 그 slot의 몇십 분의 1이어서, 규격은 "보낸 slot과 받은 slot이 거의 같은 순간"이라고 보고 타이밍을 짰습니다. 위성에서는 기지국이 slot 0에 보낸 것의 답이 slot 26에 옵니다(LEO 600 km, transparent). GEO에서는 slot 541에 옵니다.</p>
+<p>거리는 궤도가 정합니다. 프로토콜로는 줄일 수 없습니다. 남은 길은 둘입니다. 지연을 <b>재서 미리 계산에 넣거나</b>, 지연을 기다릴 수 없는 절차를 <b>끄거나 늘리는</b> 것입니다. 뒤 단원은 이 둘의 조합입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs><pattern id="n03m1p" x="60" y="0" width="24" height="10" patternUnits="userSpaceOnUse"><line x1="0" y1="0" x2="0" y2="10" stroke="#9aa3ad" stroke-width="0.6"/></pattern></defs>
+  <rect x="60" y="64" width="672" height="112" fill="url(#n03m1p)" opacity="0.5"/>
+  <g font-size="11.5" fill="#5f6670" text-anchor="middle">
+    <text x="60" y="30">0 ms</text><text x="180" y="30">5</text><text x="300" y="30">10</text><text x="420" y="30">15</text><text x="540" y="30">20</text><text x="660" y="30">25</text>
+  </g>
+  <g stroke="#5f6670" stroke-width="1.2">
+    <line x1="60" y1="70" x2="732" y2="70"/><line x1="60" y1="120" x2="732" y2="120"/><line x1="60" y1="170" x2="732" y2="170"/>
+  </g>
+  <text x="8" y="74" font-weight="700">gNB</text>
+  <text x="8" y="124" font-weight="700" fill="#b0457a">위성</text>
+  <text x="8" y="174" font-weight="700" fill="#2f6fb3">UE</text>
+  <path d="M60,70 L214.6,120 L369.4,170 L523.9,120 L678.5,70" fill="none" stroke="#b0457a" stroke-width="2"/>
+  <rect x="60" y="64" width="2" height="12" fill="#c0392b"/>
+  <text x="68" y="58" font-size="11.5" fill="#c0392b">지상 10 km 왕복 = 이 빨간 금 (0.067 ms)</text>
+  <text x="678" y="58" text-anchor="end" font-size="11.5" font-weight="700" fill="#b0457a">25.77 ms에 gNB로 돌아옴</text>
+  <text x="369" y="190" text-anchor="middle" font-size="11.5" fill="#2f6fb3">12.89 ms에 UE 도착</text>
+  <circle cx="60" cy="70" r="6" fill="#b0457a"><animateMotion dur="8s" repeatCount="indefinite" path="M0,0 L154.6,50 L309.4,100 L463.9,50 L618.5,0"/></circle>
+  <text x="20" y="216" font-size="12">세로 금 한 칸 = 1 ms slot. 신호 하나가 다녀오는 동안 slot이 약 <tspan font-weight="700" fill="#b0457a">26개</tspan> 지나갑니다.</text>
+  <text x="20" y="236" font-size="12">GEO transparent의 왕복 541.46 ms는 이 그림 폭의 약 <tspan font-weight="700" fill="#b0457a">21배</tspan>입니다.</text>
+</svg>
+<figcaption>움직이는 그림: LEO 600 km, transparent payload, Gateway와 UE가 모두 elevation 10°일 때 신호 하나의 왕복입니다(구간마다 6.44 ms, 이 노트의 계산. 합은 TR 38.821 Table 4.2-2의 25.77 ms). 위성 안의 처리 시간은 넣지 않았습니다.</figcaption>
+</figure>
+<table>
+  <tr><th>만약 이랬다면</th><th>생기는 문제</th></tr>
+  <tr><td>지상망의 타이밍을 그대로 씀</td><td>단말의 답이 기지국이 기다리는 slot보다 수십~수백 slot 늦게 옵니다. 기지국은 답이 없다고 판단합니다</td></tr>
+  <tr><td>모든 타이머를 GEO에 맞춰 길게 고정</td><td>LEO와 지상망 단말까지 0.5초씩 기다리게 됩니다. 값은 위성마다 달라야 합니다</td></tr>
+  <tr><td>지연을 단말이 알아서 추측</td><td>단말마다 추측이 달라 같은 slot에 모이지 않습니다(<a href="#s2">3.2절</a>)</td></tr>
+</table>
+<ul class="think">
+  <li>regenerative payload는 왕복이 절반입니다(12.89 ms). 그런데도 규격의 틀은 transparent와 같습니다. 절반으로는 왜 문제가 사라지지 않을까요?</li>
+  <li>지연이 길어도 <b>늘 같은 값</b>이라면 쉬웠을 것입니다. LEO에서 지연이 2 ms에서 6.44 ms 사이를 오간다는 사실은 무엇을 더 어렵게 할까요? (<a href="#s3">3.3절</a>)</li>
+</ul>
+<p class="basis"><b>근거</b>: 지연의 값은 TR 38.811 §5.3과 TR 38.821 Table 4.2-2에, "from physical layer to higher layers"는 TR 38.821 §6.2.1에, Common TA와 두 offset은 TS 38.300 §16.14.2.1에 있습니다. 15 kHz에서 slot이 1 ms라는 것은 NR의 기본 구조입니다. "재서 알려 주거나, 끄거나 늘린다"로 묶은 것과 위 표는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 높이 뜬 비행선일수록 나팔 소리가 늦게 닿는다</span>
+<p>지상 본부가 비행선을 거쳐 마을에 나팔로 전갈을 보냅니다. 소리는 정해진 빠르기로만 갑니다. 낮게 도는 비행선은 가깝지만 그래도 탑 위의 종보다는 훨씬 멉니다. 아주 높이 뜬 비행선은 늘 같은 자리에 있어 편하지만, 전갈 하나가 다녀오는 데 한참이 걸립니다. 비행선에 창구 직원이 타고 있으면(regenerative) 마을은 비행선하고만 말하면 되므로 길이 절반입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 240" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <line x1="0" y1="200" x2="760" y2="200" stroke="#9aa3ad"/>
+  <rect x="56" y="160" width="48" height="40" fill="#fbeef4" stroke="#b0457a"/><path d="M50 160 L80 138 L110 160 z" fill="#b0457a"/>
+  <text x="20" y="224" font-size="12">지상 본부 (NTN Gateway)</text>
+  <g fill="#eef4fb" stroke="#2f6fb3"><rect x="598" y="176" width="24" height="24"/><rect x="636" y="170" width="28" height="30"/><rect x="678" y="178" width="22" height="22"/></g>
+  <text x="650" y="224" text-anchor="middle" font-size="12">마을 (UE)</text>
+  <ellipse cx="340" cy="38" rx="46" ry="14" fill="#f4effb" stroke="#7a4bb5"/><rect x="328" y="50" width="24" height="7" fill="#7a4bb5"/>
+  <text x="396" y="34" font-size="12" fill="#7a4bb5">높이 뜬 비행선 (GEO)</text>
+  <text x="396" y="51" font-size="12" fill="#7a4bb5">다녀오는 데 약 541 ms</text>
+  <ellipse cx="340" cy="112" rx="46" ry="14" fill="#fbeef4" stroke="#b0457a"/><rect x="328" y="124" width="24" height="7" fill="#b0457a"/>
+  <text x="340" y="164" text-anchor="middle" font-size="12" fill="#b0457a">낮게 도는 비행선 (LEO 600 km)</text>
+  <text x="340" y="181" text-anchor="middle" font-size="12" fill="#b0457a">다녀오는 데 약 26 ms</text>
+  <g fill="none" stroke-dasharray="5 4">
+    <path d="M92 150 L296 44" stroke="#7a4bb5"/><path d="M384 44 L620 166" stroke="#7a4bb5"/>
+    <path d="M100 156 L296 118" stroke="#b0457a" stroke-width="1.6"/><path d="M384 118 L600 170" stroke="#b0457a" stroke-width="1.6"/>
+  </g>
+  <text font-size="15" x="100" y="156">♪<animateMotion dur="7s" repeatCount="indefinite" path="M0,0 L196,-38 L284,-38 L500,14"/></text>
+  <text x="190" y="112" font-size="11.5" fill="#5f6670">feeder link</text>
+  <text x="500" y="128" font-size="11.5" fill="#5f6670">service link</text>
+</svg>
+<figcaption>움직이는 그림: 나팔 소리(♪)가 본부에서 낮은 비행선을 거쳐 마을로 갑니다. 높이는 실제 비율이 아닙니다(GEO는 LEO 600 km의 약 60배 높이입니다).</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>나팔 소리가 날아가는 시간</td><td>propagation delay (거리 ÷ 빛의 속도)</td></tr>
+  <tr><td>본부 → 비행선 → 마을</td><td>bent pipe(transparent)의 one way delay = feeder link + service link</td></tr>
+  <tr><td>비행선의 창구 직원 → 마을</td><td>regenerative의 one way delay = service link만</td></tr>
+  <tr><td>비행선을 올려다보는 각도</td><td>elevation angle. 낮을수록 멂</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 소리는 바람과 기온에 따라 빠르기가 달라지지만, 이 단원의 계산에서 전파의 빠르기는 늘 c입니다. 그리고 비행선은 구름 높이지만 LEO는 600 km입니다. 실제 지연을 정하는 것은 "높다"는 느낌이 아니라 위 식의 d입니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — 왕복 지연은 symbol 하나 길이였다</span>
+<p>LTE에서 전파 지연은 <b>µs 단위</b>의 문제였습니다. 무선 노트 6.10절의 계산으로 10 km 떨어진 UE의 왕복 지연이 약 66.7 µs이고, Random Access Response의 Timing Advance 필드가 담을 수 있는 최댓값(1282)은 약 667 µs, 거리로 약 100 km입니다. <a class="xlink to-radio" href="../radio/ch06-mac.html#s6-10">📡 무선 노트 6.10절 Time Alignment</a></p>
+<table>
+  <tr><th>항목</th><th>지상망</th><th>NTN</th></tr>
+  <tr><td>왕복 지연의 크기</td><td>10 km cell에서 약 0.067 ms. TR 38.811 Table 5.3.5-1의 "Cellular (10 km Radius)" 칸은 편도 0.03333 ms</td><td>12.89 ms ~ 541.46 ms (TR 38.821 Table 4.2-2)</td></tr>
+  <tr><td>slot(1 ms)과 견주면</td><td>slot의 약 1/15</td><td>slot 13개 ~ 541개</td></tr>
+  <tr><td>HARQ가 한 바퀴 도는 시간</td><td>LTE FDD는 8 subframe이고 process가 8개 <a class="xlink to-radio" href="../radio/ch06-mac.html#s6-8">📡 6.8절 HARQ</a></td><td>전파 왕복만으로 8 ms를 넘습니다. 어떻게 했는지는 <a class="xlink to-ntn" href="u06-harq-rlc-pdcp.html">🛰️ 단원 6</a></td></tr>
+</table>
+<p>네트워크 공학 노트는 같은 숫자를 다른 눈으로 봅니다. propagation delay를 packet 전송 시간으로 나눈 값 a가 크면 "듣고 나서 말하기"가 쓸모없어진다는 설명에서 GEO 위성(한 번 건너는 데 약 240 ms)이 보기로 나옵니다. <a class="xlink to-neteng" href="../neteng/ch07-multiple-access.html#s7-2">🧭 네트워크 공학 7.2절</a></p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · TR의 논의와 규격</span>
+<table>
+  <tr><th>TR의 숫자</th><th>규격에서 받는 곳</th><th>확인</th></tr>
+  <tr><td>feeder link 왕복 (transparent)</td><td>TS 38.331 <code>ta-Common</code>. TS 38.300은 Common TA를 "the RTT between the RP and the NTN payload"로 정의</td><td><span class="check ok">규격에 채택됨</span></td></tr>
+  <tr><td>service link 왕복</td><td>방송하지 않습니다. UE가 자기 위치와 ephemeris로 계산합니다(TS 38.300 §16.14.2.2, <a href="#s2">3.2절</a>)</td><td><span class="check ok">규격에 채택됨</span></td></tr>
+  <tr><td>스케줄링이 기다려야 하는 왕복 전체</td><td>TS 38.331 <code>cellSpecificKoffset</code>, <code>kmac</code></td><td><span class="check ok">규격에 채택됨</span></td></tr>
+</table>
+<pre class="asn">NTN-Config-r17 ::=   SEQUENCE {
+    epochTime-r17                  EpochTime-r17
+    ntn-UlSyncValidityDuration-r17 ENUMERATED{ s5, s10, s15, s20, s25, s30, s35,
+                                               s40, s45, s50, s55, s60, s120, s180, s240, s900}
+    cellSpecificKoffset-r17        INTEGER(1..1023)
+    kmac-r17                       INTEGER(1..512)
+    ta-Info-r17                    TA-Info-r17
+    ntn-PolarizationDL-r17         ENUMERATED {rhcp,lhcp,linear}
+    ntn-PolarizationUL-r17         ENUMERATED {rhcp,lhcp,linear}
+    ephemerisInfo-r17              EphemerisInfo-r17
+    ta-Report-r17                  ENUMERATED {enabled}
+    ...
+}
+TA-Info-r17 ::=      SEQUENCE {
+    ta-Common-r17                  INTEGER(0..66485757),
+    ta-CommonDrift-r17             INTEGER(-257303..257303)
+    ta-CommonDriftVariant-r17      INTEGER(0..28949)
+}</pre>
+<p class="src">— TS 38.331 v19.4.0 NTN-Config · <a href="../../specs/5G/ts_138331v190400p.pdf#page=1020">PDF p.1020–1021</a>. <span class="check diff">확인하지 못함</span> 추출한 텍스트에서 줄 끝의 OPTIONAL과 Need 표시가 다른 줄과 섞여 있어 <b>뺐습니다</b>. 필드 이름과 값의 범위만 믿으세요.</p>
+<ul>
+  <li><b>ta-Common의 범위를 TR의 숫자와 맞춰 보기</b>(이 노트의 계산): 필드 설명은 "The granularity of ta-Common is 4.072 × 10^(-3) …s"입니다(단위 앞 글자가 추출 과정에서 빠졌습니다). µs로 읽으면 최댓값이 66,485,757 × 0.004072 µs = <b>270.73 ms</b>이고, 이것은 TR 38.821 Table 4.2-2의 GEO service link 왕복(270.73 ms, elevation 10°)과 같습니다. feeder link도 10°까지 내려갈 수 있다고 보면 딱 맞는 크기입니다. 단위가 µs라는 것은 이 맞음으로 미루어 본 것이고, 원문 글자로는 <span class="check diff">확인하지 못함</span>.</li>
+  <li>필드 이름의 <code>-r17</code>로 보아 이 구조는 Release 17에 들어왔습니다. 같은 IE 안에 <code>ntn-LinearPolarizationDL-r19</code> 같은 Release 19 확장도 보입니다.</li>
+  <li>이 숫자를 쓰는 곳: Timing Advance와 K<sub>offset</sub>은 <a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a>(u04-timing.html), Random Access의 창과 MAC 타이머는 <a class="xlink to-ntn" href="u05-rach-mac.html">🛰️ 단원 5</a>(u05-rach-mac.html), HARQ와 RLC · PDCP 타이머는 <a class="xlink to-ntn" href="u06-harq-rlc-pdcp.html">🛰️ 단원 6</a>(u06-harq-rlc-pdcp.html)입니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 3.2 ============================ -->
+<h2 id="s2"><span class="num">3.2</span>Differential delay — 같은 beam 안의 시간차</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TR 38.811 §5.3.1.2, §5.3.2.2, §5.3.4.2 · TR 38.821 Table 4.2-2</span>
+<blockquote class="spec-quote">The differential delay corresponds to the difference of propagation delays between two chosen points that are at some specific positions within the beam foot print: for example the points can be selected at nadir and Edge of Coverage.<br>
+The path to gateway is likely to be the same for all terminals, but this just to simplify the computation.
+<span class="cite">— TR 38.811 v15.4.0 §5.3.1.2 Differential delay</span></blockquote>
+<table>
+  <tr><th>말</th><th>풀이</th></tr>
+  <tr><td>beam foot print</td><td>위성의 beam 하나가 땅에 비추는 자리입니다. 규격에서는 이것이 cell(또는 cell의 일부)이 됩니다.</td></tr>
+  <tr><td>nadir</td><td>위성 바로 아래 지점입니다. 위성까지 가장 가깝습니다(거리 = h).</td></tr>
+  <tr><td>Edge of Coverage (EOC)</td><td>위성이 서비스하는 영역의 끝, 곧 최소 elevation(10°)인 지점입니다. 가장 멉니다.</td></tr>
+  <tr><td>The path to gateway … the same</td><td>같은 beam의 단말들은 같은 위성, 같은 Gateway를 씁니다. feeder link의 지연은 모두에게 같으므로 <b>차이는 service link에서만</b> 생깁니다.</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 270" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="20" y="26" font-size="12" fill="#5f6670">LEO 600 km. 이 노트의 계산 (R = 6371 km)</text>
+  <text x="20" y="50" font-weight="700" fill="#b0457a">두 끝의 편도 거리 차 935 km → 3.12 ms</text>
+  <text x="20" y="72" font-size="12">왕복으로는 6.24 ms. 1 ms slot 여섯 개가 넘습니다.</text>
+  <line x1="0" y1="226" x2="760" y2="226" stroke="#9aa3ad"/>
+  <path d="M600 40 L120 226 L420 226 z" fill="#fbeef4" stroke="none"/>
+  <line x1="600" y1="40" x2="120" y2="226" stroke="#c27a12" stroke-width="2"/>
+  <line x1="600" y1="40" x2="420" y2="226" stroke="#2e8b57" stroke-width="2"/>
+  <line x1="600" y1="46" x2="600" y2="226" stroke="#9aa3ad" stroke-dasharray="4 3"/>
+  <rect x="591" y="28" width="18" height="12" rx="2" fill="#b0457a"/><rect x="577" y="31" width="12" height="6" fill="#b0457a"/><rect x="611" y="31" width="12" height="6" fill="#b0457a"/>
+  <text x="632" y="38" font-weight="700" fill="#b0457a">위성</text>
+  <line x1="120" y1="232" x2="420" y2="232" stroke="#b0457a" stroke-width="3"/>
+  <text x="270" y="218" text-anchor="middle" font-size="12" fill="#b0457a">beam footprint 1000 km</text>
+  <circle cx="120" cy="226" r="5" fill="#c27a12"/><circle cx="420" cy="226" r="5" fill="#2e8b57"/><circle cx="600" cy="226" r="4" fill="#9aa3ad"/>
+  <g font-size="12" text-anchor="middle">
+    <text x="120" y="250" fill="#c27a12">먼 끝 (elevation 10°)</text>
+    <text x="120" y="266" fill="#c27a12">1932 km · 6.44 ms</text>
+    <text x="420" y="250" fill="#2e8b57">가까운 끝</text>
+    <text x="420" y="266" fill="#2e8b57">996 km · 3.32 ms</text>
+    <text x="650" y="250" fill="#5f6670">nadir</text>
+    <text x="650" y="266" fill="#5f6670">600 km · 2.00 ms</text>
+  </g>
+</svg>
+<figcaption>beam 하나의 두 끝에서 위성까지의 거리입니다. 먼 끝을 elevation 10°에 두고, 땅 위로 1000 km 안쪽을 가까운 끝으로 잡았습니다(TR 38.821 Table 4.2-2의 LEO 최대 footprint). 그림의 비율은 실제와 다릅니다.</figcaption>
+</figure>
+<table>
+  <tr><th>출처</th><th>무엇과 무엇의 차이</th><th>LEO 600 km</th><th>GEO</th></tr>
+  <tr><td>TR 38.811 Table 5.3.4.2-1, Table 5.3.2.2-1</td><td>nadir와 EOC (위성이 보는 영역 전체의 두 끝)</td><td>1332.2 km · <b>4.44 ms</b></td><td>4800 km · <b>16 ms</b></td></tr>
+  <tr><td>TR 38.821 Table 4.2-2 "Max differential delay within a cell"</td><td>가장 큰 beam 하나의 두 끝 (footprint LEO 1000 km, GEO 3500 km)</td><td><b>3.12 ms</b> (1200 km 고도는 3.18 ms)</td><td><b>10.3 ms</b></td></tr>
+  <tr><td>이 노트의 계산</td><td>먼 끝 elevation 10°, 가까운 끝은 땅 위로 footprint만큼 안쪽</td><td>(1931.6 − 996.4) km ÷ c = 3.12 ms</td><td>(40,581 − 37,498) km ÷ c = 10.28 ms</td></tr>
+</table>
+<p>TR 38.811은 이 차이가 최대 지연의 몇 %인지도 적습니다. LEO 600 km에서 bent pipe의 31.26 %, regenerative의 67 %입니다(4.44 ÷ 6.44는 이 노트의 계산으로 69 %입니다. TR의 67 %가 어떤 값을 나눈 것인지는 <span class="check diff">확인하지 못함</span>). GEO는 5.9 %와 11.9 %입니다. <b>고도가 낮을수록 차이의 비율이 큽니다.</b> 전체 지연은 작아지는데 beam 안의 차이는 그만큼 줄지 않기 때문입니다.</p>
+<p>TR 38.811 Table 5.3.2.2-2는 GEO(동경 10°)에서 도시 둘 사이의 차이를 보기로 듭니다. Paris–Marseille 1.722 ms, Lille–Toulouse 2.029 ms, Oslo–Svalbard −6.555 ms입니다. 한 나라 안에서도 ms 단위입니다.</p>
+
+<blockquote class="spec-quote">These large cells especially at low operational elevation angles will create a significant differential propagation delay between a UE at cell centre and UE at cell edge and the ratio of the differential increases as the altitude of the satellite and HAPS decreases. …<br>
+This will impact contention based access channels when the position of UEs is not known by the network.
+<span class="cite">— TR 38.811 v15.4.0 §7.1 Table 7.1-1 "Cell pattern generation"</span></blockquote>
+<p>마지막 문장이 핵심입니다. Random Access의 첫 신호(preamble)는 단말이 어디 있는지 망이 <b>모르는 채로</b> 받습니다. 지상망은 cell 안의 지연차를 preamble 앞의 보호 구간이 받아 냈습니다. 지연차가 ms 단위가 되면 그 방법이 통하지 않습니다.</p>
+
+<blockquote class="spec-quote">The UE shall have valid GNSS position as well as ephemeris and Common TA before connecting to an NTN cell. To achieve synchronisation, before and during connection to an NTN cell, the UE shall compute the RTT between UE and the RP based on the GNSS position, the ephemeris, and the Common TA parameters (see clause 4.2 in TS 38.213 [38]), and autonomously pre-compensate the T<sub>TA</sub> for the RTT between the UE and the RP as illustrated in Figure 16.14.2.1-1
+<span class="cite">— TS 38.300 v19.4.0 §16.14.2.2 Timing Advance and Frequency Pre-compensation · <a href="../../specs/5G/ts_138300v190400p.pdf#page=238">PDF p.238</a></span></blockquote>
+<p><span class="check diff">다르게 채택됨</span> TR 38.821 §6.3.4는 후보를 둘 적었습니다. 규격은 둘을 <b>나눠서 합쳤습니다</b>.</p>
+<table>
+  <tr><th>TR 38.821 §6.3.4의 후보 (연구 단계)</th><th>TS 38.300 §16.14.2.2</th></tr>
+  <tr><td>Option 1: "Autonomous acquisition of the TA at UE with UE known location and satellite ephemeris"</td><td>service link 쪽에 채택. UE가 GNSS 위치와 ephemeris로 자기 지연을 계산합니다. beam 안의 지연차는 <b>단말마다 자기 값을 계산하므로</b> 사라집니다</td></tr>
+  <tr><td>Option 2: "Timing advanced adjustment based on network indication". common TA를 beam/cell마다 방송, RAR의 TA 범위 확장</td><td>common TA의 방송만 채택(feeder link 쪽). RAR의 TA 범위를 늘렸는지는 이 단원에서 <span class="check diff">확인하지 못함</span>(단원 4, 5의 범위)</td></tr>
+</table>
+<p>이 선택의 전제가 TS 38.300 §16.14.1 끝의 한 문장입니다. "In this release, the UE supporting NTN is GNSS-capable."(<a href="../../specs/5G/ts_138300v190400p.pdf#page=237">PDF p.237</a>) 단말이 자기 위치를 안다는 것이 differential delay 문제를 푸는 열쇠입니다.</p>
+</div>
+
+<div class="block why" id="why-diff"><span class="tag">🤔 왜 이렇게 만들었을까 — 같은 beam인데 왜 단말마다 따로 계산하게 했나</span>
+<p class="q">Q. beam마다 지연 하나를 방송하면 간단할 텐데, 왜 단말마다 GNSS로 자기 위치를 구해 따로 계산하게 했을까?</p>
+<p><b>beam 하나가 너무 넓어서 값 하나로는 slot 하나 안에도 못 모이기 때문</b>입니다. uplink는 여러 단말의 신호가 기지국에 <b>같은 순간</b>에 도착해야 서로 방해하지 않습니다. 지상망에서 그 "같은 순간"의 허용 폭은 cyclic prefix, 15 kHz에서 약 4.7 µs입니다. 그런데 LEO의 가장 큰 beam에서 두 끝의 왕복 차이는 6.24 ms입니다. 허용 폭의 천 배가 넘습니다.</p>
+<p>방송되는 값은 beam 안의 모두에게 같습니다. 차이를 지우려면 단말마다 다른 값이 필요합니다. 망이 단말마다 재서 알려 주려면 먼저 그 단말의 신호를 받아야 하는데, 첫 신호가 바로 어긋나서 오는 그 신호입니다. 그래서 <b>단말이 스스로 아는 것</b>(자기 위치)에서 값을 만들게 했습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 232" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="20" y="12" width="12" height="12" fill="#2e8b57"/><text x="38" y="23" font-size="12">가까운 끝의 UE</text>
+  <rect x="150" y="12" width="12" height="12" fill="#c27a12"/><text x="168" y="23" font-size="12">먼 끝의 UE</text>
+  <text x="300" y="23" font-size="12" fill="#5f6670">기지국이 받는 시간표. 한 칸 = 1 ms slot</text>
+  <text x="10" y="66" font-weight="700">① 보정 없음</text>
+  <text x="10" y="84" font-size="11.5" fill="#5f6670">둘 다 같은 slot을 받음</text>
+  <g fill="#fff" stroke="#9aa3ad"><rect x="200" y="50" width="60" height="42"/><rect x="260" y="50" width="60" height="42"/><rect x="320" y="50" width="60" height="42"/><rect x="380" y="50" width="60" height="42"/><rect x="440" y="50" width="60" height="42"/><rect x="500" y="50" width="60" height="42"/><rect x="560" y="50" width="60" height="42"/><rect x="620" y="50" width="60" height="42"/><rect x="680" y="50" width="60" height="42"/></g>
+  <rect x="261" y="52" width="58" height="18" fill="#2e8b57"/>
+  <rect x="635" y="72" width="58" height="18" fill="none" stroke="#c27a12" stroke-dasharray="4 3"/>
+  <rect x="261" y="72" width="58" height="18" fill="#c27a12"><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;0 0;374 0;374 0" keyTimes="0;0.12;0.5;1"/></rect>
+  <text x="664" y="44" text-anchor="middle" font-size="11.5" font-weight="700" fill="#c0392b">6.24 ms 늦게 도착</text>
+  <text x="290" y="44" text-anchor="middle" font-size="11.5" fill="#5f6670">받으려던 slot</text>
+  <text x="10" y="150" font-weight="700">② 미리 당겨 보냄</text>
+  <text x="10" y="168" font-size="11.5" fill="#5f6670">각자 자기 왕복만큼 일찍</text>
+  <g fill="#fff" stroke="#9aa3ad"><rect x="200" y="134" width="60" height="42"/><rect x="260" y="134" width="60" height="42"/><rect x="320" y="134" width="60" height="42"/><rect x="380" y="134" width="60" height="42"/><rect x="440" y="134" width="60" height="42"/><rect x="500" y="134" width="60" height="42"/><rect x="560" y="134" width="60" height="42"/><rect x="620" y="134" width="60" height="42"/><rect x="680" y="134" width="60" height="42"/></g>
+  <rect x="261" y="136" width="58" height="18" fill="#2e8b57"/>
+  <rect x="261" y="156" width="58" height="18" fill="#c27a12"/>
+  <text x="290" y="127" text-anchor="middle" font-size="11.5" fill="#2e8b57">같은 slot에 나란히 도착</text>
+  <text x="10" y="206" font-size="12">6.24 ms = 2 × 3.12 ms. 가장 큰 LEO beam(1000 km)의 두 끝 사이 왕복 차이입니다(이 노트의 계산).</text>
+  <text x="10" y="224" font-size="12" fill="#5f6670">먼 끝의 신호는 남의 slot 여섯 칸 뒤에 떨어집니다. 그 slot을 받은 다른 단말과 겹칩니다.</text>
+</svg>
+<figcaption>움직이는 그림: 위 줄에서 먼 끝 단말의 신호(주황)가 받으려던 slot에서 6.24 ms 뒤로 밀려납니다. 아래 줄은 단말마다 자기 지연만큼 미리 보낸 결과입니다.</figcaption>
+</figure>
+<table>
+  <tr><th>만약 이랬다면</th><th>생기는 문제</th></tr>
+  <tr><td>beam마다 지연 값 하나만 방송</td><td>beam 가운데에만 맞습니다. 끝의 단말은 ms 단위로 어긋납니다</td></tr>
+  <tr><td>beam을 아주 작게 쪼갬</td><td>차이는 줄지만 beam 수와 beam 사이 이동이 늘어납니다. TR 38.821 Table 7.1-1은 LEO footprint를 50 km ~ 1000 km로 봅니다</td></tr>
+  <tr><td>preamble의 보호 구간을 ms 단위로 늘림</td><td>접속할 때마다 그만큼의 무선 자원이 비어 있어야 합니다. TR 38.821 §6.3.3은 단말이 미리 보정하지 않는 경우에 새 PRACH 형식 네 가지를 후보로 적었습니다</td></tr>
+</table>
+<ul class="think">
+  <li>GNSS 위치가 100 m 틀리면 지연은 얼마나 틀릴까요? 100 m ÷ c는 약 0.33 µs입니다. cyclic prefix 4.7 µs와 견주면 넉넉한가요?</li>
+  <li>GNSS를 잃은 단말은 어떻게 해야 할까요? TS 38.300 §16.14.2.2는 "it shall not transmit until both are regained"라고 적습니다. 왜 "대충이라도 보내라"가 아닐까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: differential delay의 값은 TR 38.811 §5.3.4.2와 TR 38.821 Table 4.2-2에, 접속 채널에 미치는 영향은 TR 38.811 Table 7.1-1에, PRACH 후보는 TR 38.821 §6.3.3에, UE가 스스로 계산한다는 것은 TS 38.300 §16.14.2.2에 있습니다. cyclic prefix 4.7 µs는 TR 38.811 §7.3.2.2에 "CP length is 4.7 µs in 15kHz SCS case"로 나옵니다. "방송은 모두에게 같으므로 차이를 못 지운다"는 설명과 위 표의 첫 두 줄은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 지연을 공통 부분과 단말별 부분으로 쪼갠다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>단말마다 다른 지연을 망이 하나하나 재서 알려 줄 신호와 시간. 첫 접속 전에는 잴 방법도 없습니다</div>
+  <div class="spare"><b>남는 것</b>단말 안의 GNSS 수신기와 계산 능력. 그리고 모두에게 같은 값은 방송 한 번이면 된다는 점</div>
+  <div class="tech"><b>맞바꾼 방법</b>지연을 두 층으로 나눕니다. 모두에게 같은 부분(Common TA)은 망이 방송하고, 단말마다 다른 부분(service link)은 단말이 계산합니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-7">🧭 6.7절 Hierarchy</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>NTN 단말은 GNSS가 있어야 합니다. 위치를 잃으면 보내지 못합니다. GNSS를 켜 두는 전력과 시간이 새 짐입니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>cell 안에 남는 지연차 (왕복)</span><div class="g"><i style="--from:92%;--to:2%"></i></div></div>
+  <div class="spare"><span>단말이 스스로 하는 계산</span><div class="g"><i style="--from:5%;--to:70%"></i></div></div>
+  <div class="paid"><span>GNSS에 기대는 정도</span><div class="g"><i style="--from:0%;--to:85%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 길이는 예시입니다.</p>
+<p>나누는 금은 "누가 아는 값인가"에 그어졌습니다. feeder link의 길이는 Gateway와 위성만 아는 값이라 망이 알립니다. service link의 길이는 단말의 위치에 달려 있어 단말이 가장 잘 압니다.</p>
+<p class="basis"><b>근거</b>: Common TA의 정의는 TS 38.300 §16.14.2.1, 단말의 계산과 GNSS 요구는 §16.14.2.2와 §16.14.1에 있습니다. 두 층으로 나눴다는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 탐조등 자리 안에서도 집마다 소리가 닿는 때가 다르다</span>
+<p>비행선의 탐조등이 마을 여러 채를 한꺼번에 비춥니다. 비행선 바로 밑의 집에는 나팔 소리가 먼저 닿고, 빛 자리 가장자리의 집에는 나중에 닿습니다. 모두가 "소리를 듣자마자 깃발을 든다"면 비행선에서 보기에 깃발이 제각각 올라옵니다. 그래서 집마다 <b>자기 집이 비행선에서 얼마나 먼지를 스스로 재서</b>, 먼 집일수록 더 일찍 깃발을 듭니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 230" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <line x1="0" y1="190" x2="760" y2="190" stroke="#9aa3ad"/>
+  <path d="M500 46 L150 190 L560 190 z" fill="#fdf5e7"/>
+  <ellipse cx="500" cy="34" rx="46" ry="14" fill="#fbeef4" stroke="#b0457a"/><rect x="488" y="46" width="24" height="7" fill="#b0457a"/>
+  <text x="556" y="38" fill="#b0457a" font-weight="700">비행선</text>
+  <ellipse cx="355" cy="190" rx="205" ry="9" fill="none" stroke="#c27a12" stroke-dasharray="5 4"/>
+  <rect x="488" y="166" width="24" height="24" fill="#edf7f1" stroke="#2e8b57"/><path d="M484 166 L500 152 L516 166 z" fill="#2e8b57"/>
+  <rect x="168" y="166" width="24" height="24" fill="#fdf5e7" stroke="#c27a12"/><path d="M164 166 L180 152 L196 166 z" fill="#c27a12"/>
+  <line x1="500" y1="56" x2="500" y2="150" stroke="#2e8b57" stroke-width="1.6" stroke-dasharray="5 4"/>
+  <line x1="492" y1="54" x2="184" y2="150" stroke="#c27a12" stroke-width="1.6" stroke-dasharray="5 4"/>
+  <text x="520" y="120" font-size="12" fill="#2e8b57">바로 밑 집: 소리가 먼저 닿음</text>
+  <text x="20" y="120" font-size="12" fill="#c27a12">가장자리 집: 더 늦게 닿음</text>
+  <text x="20" y="138" font-size="12" fill="#c27a12">그만큼 일찍 깃발을 듦</text>
+  <text x="355" y="216" text-anchor="middle" font-size="12" fill="#5f6670">탐조등이 비추는 자리 = beam footprint (cell)</text>
+</svg>
+<figcaption>탐조등 자리 하나 안의 두 집입니다. 비행선까지의 거리가 달라 소리가 닿는 때가 다릅니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>탐조등이 비추는 자리</td><td>beam footprint, cell</td></tr>
+  <tr><td>바로 밑 집과 가장자리 집의 시간차</td><td>differential delay (LEO 최대 3.12 ms, GEO 최대 10.3 ms)</td></tr>
+  <tr><td>집마다 스스로 거리를 잼</td><td>GNSS 위치 + ephemeris로 service link 지연을 계산</td></tr>
+  <tr><td>먼 집일수록 일찍 깃발을 듦</td><td>Timing Advance의 UE별 부분</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 마을 사람은 눈으로 비행선을 보고 거리를 어림하지만, 단말은 위성을 "보지" 않습니다. 위성의 자리는 방송된 ephemeris(항로표)에서, 자기 자리는 GNSS에서 얻어 계산합니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — 망이 재서 알려 줬다</span>
+<p>LTE에서는 단말이 자기 지연을 계산하지 않습니다. preamble을 그냥 보내면 기지국이 도착 시각을 재서 Random Access Response의 11 bit Timing Advance Command로 알려 줍니다. 그 뒤로는 6 bit 명령으로 조금씩 고칩니다. <a class="xlink to-radio" href="../radio/ch06-mac.html#s6-10">📡 무선 노트 6.10절</a> <a class="xlink to-radio" href="../radio/ch06-mac.html#s6-9">📡 6.9절 Random Access</a></p>
+<table>
+  <tr><th>항목</th><th>지상망 (LTE)</th><th>NTN</th></tr>
+  <tr><td>첫 신호 전에 단말이 아는 지연</td><td>없음. 0으로 보고 보냄</td><td>스스로 계산한 값(service link) + 방송된 Common TA</td></tr>
+  <tr><td>cell 안의 지연차</td><td>RAR의 TA 최댓값이 약 100 km 왕복(약 0.67 ms)</td><td>beam 하나에서 왕복 6.24 ms(LEO), 20.6 ms(GEO, 2 × 10.3 ms)</td></tr>
+  <tr><td>누가 재는가</td><td>기지국</td><td>먼저 단말, 그 뒤 기지국이 남은 오차를 고침</td></tr>
+</table>
+<p class="src">NTN 칸의 "그 뒤 기지국이 남은 오차를 고침"은 TR 38.821 §6.3.4의 "additional TA signalling from network to UE for TA refinement"에 따른 것입니다. 규격의 식은 단원 4에서 확인합니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · TR의 논의와 규격</span>
+<ul>
+  <li>TR 38.821 Table 4.2-2 NOTE 6: "The maximum differential delay at cell level has been computed considering the one at beam level for largest beam size. It does not preclude that cell may include more than one beam when beam size are small or medium size." cell 하나가 beam 여러 개일 수 있지만, 합쳐도 표의 최댓값을 넘지 않는다는 전제입니다.</li>
+  <li>TR 38.811 §5.3.3: HAPS(고도 20 km 안팎)는 편도 1.526 ms, 왕복 3.053 ms, nadir와 EOC의 차이 0.697 ms입니다. 지상망에 가깝습니다.</li>
+  <li>TR 38.811 Table 5.3.5-1의 "Cellular (10 km Radius)" 칸은 differential delay를 "0.00333 (between cell centre and cell edge) equal to maximum delay"라고 적습니다. 같은 표의 최대 편도 지연은 0.03333 ms여서 두 값이 열 배 다릅니다. 어느 쪽이 맞는지 원문만으로는 <span class="check diff">확인하지 못함</span>(10 km ÷ c는 0.0333 ms입니다, 이 노트의 계산).</li>
+  <li>이 숫자를 쓰는 곳: 단말별 Timing Advance의 식은 <a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a>(u04-timing.html), preamble을 보낸 뒤 응답을 기다리는 창은 <a class="xlink to-ntn" href="u05-rach-mac.html">🛰️ 단원 5</a>(u05-rach-mac.html)입니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 3.3 ============================ -->
+<h2 id="s3"><span class="num">3.3</span>지연의 변화율 (delay drift)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TR 38.821 §7.1 Table 7.1-1 · TR 38.811 §7.3.2.2.2 · TS 38.300 §16.14.2.2</span>
+<p>LEO 위성은 초속 7.56 km로 움직입니다. 그래서 지연은 값만 큰 것이 아니라 <b>계속 바뀝니다</b>. TR 38.821은 이것을 표의 한 줄로 적었습니다.</p>
+<table>
+  <tr><th>TR 38.821 Table 7.1-1 (Source: TR 38.811)</th><th>GEO transparent (A)</th><th>GEO regenerative (B)</th><th>LEO transparent (C1, C2)</th><th>LEO regenerative (D1, D2)</th></tr>
+  <tr><td>Satellite altitude</td><td colspan="2">35786 km</td><td colspan="2">600 km</td></tr>
+  <tr><td>Relative speed of Satellite with respect to earth</td><td colspan="2">negligible</td><td colspan="2">7.56 km per second</td></tr>
+  <tr><td>Maximum propagation delay contribution to the Round Trip Delay</td><td>541.46 ms (Worst case)</td><td>270.73 ms</td><td>25.77 ms</td><td>12.89 ms</td></tr>
+  <tr><td>Minimum propagation delay contribution to the Round Trip Delay</td><td>477.48 ms</td><td>238.74 ms</td><td>8 ms</td><td>4 ms</td></tr>
+  <tr><td><b>Maximum Round Trip Delay variation as seen by the UE</b></td><td colspan="2">Negligible</td><td><b>Up to +/- 93.0 µs/sec (Worst case)</b></td><td><b>Up to +/- 47.6 µs/sec</b></td></tr>
+</table>
+<blockquote class="spec-quote">The delay variation measures how fast the round trip delay (function of UE-satellite-NTN gateway distance) varies over time. The worst case is when the satellite moves towards/away from the UE at 10⁰ elevation angle, assuming the UE speed is 1200 km/h. It is expressed in µs/s and is negligible for GEO scenario.
+<span class="cite">— TR 38.821 v16.2.0 §7.1.1 Table 7.1-1 NOTE 2</span></blockquote>
+
+<h3>93.0 µs/s를 직접 계산해 보기</h3>
+<p>지연의 변화율은 <b>거리가 줄어드는 빠르기 ÷ c</b>입니다. 위성은 궤도를 따라 옆으로 가므로, 속도 가운데 단말 쪽을 향하는 몫만 거리를 바꿉니다.</p>
+<table>
+  <tr><th>단계 (이 노트의 계산)</th><th>식과 입력</th><th>값</th></tr>
+  <tr><td>① 원궤도 속도</td><td>v = √(GM ÷ (R + h)), GM = 398,600 km³/s², R + h = 6971 km</td><td>7.562 km/s (표의 7.56과 같음)</td></tr>
+  <tr><td>② 단말 쪽을 향하는 몫 (elevation α)</td><td>v × R·cos α ÷ (R + h). α = 10°: 7.562 × 6371 × 0.9848 ÷ 6971</td><td>6.806 km/s</td></tr>
+  <tr><td>③ 링크 하나, 편도의 변화율</td><td>6.806 ÷ 299,792</td><td>22.70 µs/s</td></tr>
+  <tr><td>④ 단말의 속도</td><td>1200 km/h = 0.3333 km/s, ÷ c</td><td>1.11 µs/s</td></tr>
+  <tr><td>⑤ regenerative 왕복</td><td>2 × (22.70 + 1.11)</td><td><b>47.6 µs/s</b></td></tr>
+  <tr><td>⑥ transparent 왕복 (feeder link도 10°에서 같은 빠르기라고 봄)</td><td>2 × (22.70 + 22.70 + 1.11)</td><td><b>93.0 µs/s</b></td></tr>
+</table>
+<p>⑤와 ⑥이 표의 두 값과 같습니다. ②의 식은 지구 중심, UE, 위성이 이루는 삼각형에 사인 법칙을 쓰면 나옵니다(위성의 속도와 UE 방향 사이 각의 cos이 R·cos α ÷ (R + h)입니다). ⑥은 위성이 UE와 Gateway 양쪽으로 동시에 가장 빨리 다가간다고 본 <b>최악의 합</b>입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 292" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="80" y="20" font-size="12" fill="#5f6670">LEO 600 km가 UE 머리 위를 지나는 pass. service link의 편도 지연 (이 노트의 계산)</text>
+  <g stroke="#e3e6ea"><line x1="80" y1="200" x2="700" y2="200"/><line x1="80" y1="160" x2="700" y2="160"/><line x1="80" y1="120" x2="700" y2="120"/><line x1="80" y1="80" x2="700" y2="80"/></g>
+  <line x1="80" y1="240" x2="700" y2="240" stroke="#5f6670"/><line x1="80" y1="50" x2="80" y2="240" stroke="#5f6670"/>
+  <g font-size="11.5" fill="#5f6670" text-anchor="end"><text x="74" y="204">2 ms</text><text x="74" y="164">4 ms</text><text x="74" y="124">6 ms</text><text x="74" y="84">8 ms</text></g>
+  <g font-size="11.5" fill="#5f6670" text-anchor="middle"><text x="80" y="258">−360 s</text><text x="235" y="258">−180 s</text><text x="390" y="258">0</text><text x="545" y="258">+180 s</text><text x="700" y="258">+360 s</text></g>
+  <line x1="170" y1="111" x2="170" y2="240" stroke="#c27a12" stroke-dasharray="4 3"/><line x1="610" y1="111" x2="610" y2="240" stroke="#c27a12" stroke-dasharray="4 3"/>
+  <text x="176" y="234" font-size="11.5" fill="#c27a12">elevation 10°</text><text x="604" y="234" text-anchor="end" font-size="11.5" fill="#c27a12">elevation 10°</text>
+  <polyline fill="none" stroke="#b0457a" stroke-width="2.5" points="80,63 131.7,90.4 183.3,117.8 235,144.6 286.7,169.6 338.3,190.6 364,197.5 390,200 416,197.5 441.7,190.6 493.3,169.6 545,144.6 596.7,117.8 648.3,90.4 700,63"/>
+  <text x="96" y="46" font-size="12" fill="#2f6fb3">다가올 때: 매초 약 23 µs씩 짧아짐</text>
+  <text x="684" y="46" text-anchor="end" font-size="12" fill="#c0392b">멀어질 때: 매초 약 23 µs씩 길어짐</text>
+  <text x="390" y="226" text-anchor="middle" font-size="12">머리 위: 2.00 ms, 변화율 0</text>
+  <text x="80" y="282" font-size="11.5" fill="#5f6670">elevation 10° 위에 머무는 시간은 약 510초입니다(지구 자전을 뺀 계산).</text>
+  <circle cx="80" cy="63" r="5" fill="#b0457a"><animateMotion dur="9s" repeatCount="indefinite" path="M0,0 L51.7,27.4 L103.3,54.8 L155,81.6 L206.7,106.6 L258.3,127.6 L284,134.5 L310,137 L336,134.5 L361.7,127.6 L413.3,106.6 L465,81.6 L516.7,54.8 L568.3,27.4 L620,0"/></circle>
+</svg>
+<figcaption>움직이는 그림: 위성이 지나가는 동안 편도 지연이 8.85 ms에서 2.00 ms로 내려갔다가 다시 올라갑니다. 기울기가 변화율입니다. 양 끝에서 기울기가 가장 크고 가운데에서 0입니다. TR에 있는 그림이 아니라 3.1절의 식으로 이 노트가 그린 것입니다.</figcaption>
+</figure>
+
+<blockquote class="spec-quote">In case of satellite, the high delay drift of individual non-GEO satellites is quite predictable because the motion of the satellites follows known paths. The very fast update of the TA is neither required in terrestrial links, nor in GEO satellite links. In both scenarios, the terminal mobility is dominating the TA requirements.<br>…<br>
+It means that the number of Ta commands to be sent per second to track the maximum drift of 35 µs/s is about 10 per second for 15 kHz SCS case, 40 per second for 60 kHz SCS, and 80 per second for 120 kHz SCS case.
+<span class="cite">— TR 38.811 v15.4.0 §7.3.2.2.2 (연구 단계의 평가)</span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① quite predictable … known paths</td><td>변화가 크지만 <b>미리 알 수 있습니다</b>. 위성은 정해진 궤도를 돕니다. 이 한 문장이 해법의 방향을 정합니다.</td></tr>
+  <tr><td>② neither required in terrestrial links, nor in GEO</td><td>지상망과 GEO에서는 기지국(위성)이 서 있습니다. Timing Advance를 바꾸는 것은 단말의 움직임뿐이어서 가끔 고치면 됩니다.</td></tr>
+  <tr><td>③ about 10 per second</td><td>Rel-15 연구 때의 셈입니다. 기존처럼 <b>명령으로 따라간다면</b> 15 kHz에서 단말 하나에 초당 10번쯤 TA 명령이 필요하다는 것입니다. 한 번에 고치는 폭이 cyclic prefix(4.7 µs)를 넘지 않게 하려는 계산입니다(35 ÷ 10 = 3.5 µs).</td></tr>
+</table>
+<p class="src">이 절의 35 µs/s가 어떤 고도와 각도를 가정한 값인지는 절 안에서 <span class="check diff">확인하지 못함</span>. TR 38.821의 93.0 µs/s(transparent, 왕복)와는 가정이 다릅니다.</p>
+
+<blockquote class="spec-quote">In connected mode, the UE shall be able to continuously update the Timing Advance and frequency pre-compensation.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.2.2 · <a href="../../specs/5G/ts_138300v190400p.pdf#page=238">PDF p.238</a></span></blockquote>
+<blockquote class="spec-quote">A validity duration configured by the network for assistance information (i.e. Serving and/or neighbour satellite ephemeris and Common TA parameters) which indicates the maximum time duration (from epochTime) during which the UE can apply assistance information without having acquired new assistance information.
+<span class="cite">— TS 38.331 v19.4.0 NTN-Config field descriptions, ntn-UlSyncValidityDuration · <a href="../../specs/5G/ts_138331v190400p.pdf#page=1022">PDF p.1022</a></span></blockquote>
+<p><span class="check diff">다르게 채택됨</span> 규격은 "초당 10번의 명령" 쪽으로 가지 않았습니다. 단말이 <b>스스로 계속 고칩니다</b>("continuously update"). 그러려면 단말이 변화를 예측할 재료가 있어야 합니다. 그 재료가 둘이고, 재료마다 유효 기간이 붙습니다.</p>
+<table>
+  <tr><th>바뀌는 것</th><th>단말이 예측하는 재료</th><th>TS 38.331의 필드</th></tr>
+  <tr><td>service link의 지연</td><td>위성의 위치와 속도, 자기 위치</td><td><code>ephemerisInfo</code>, <code>epochTime</code></td></tr>
+  <tr><td>feeder link의 지연 (Common TA)</td><td>어느 시각의 값, 그 변화율, 변화율의 변화율</td><td><code>ta-Common</code>, <code>ta-CommonDrift</code> ("Indicate drift rate of the common TA"), <code>ta-CommonDriftVariant</code> ("Indicate drift rate variation of the common TA")</td></tr>
+  <tr><td>이 재료를 믿어도 되는 시간</td><td>epochTime부터의 최대 시간</td><td><code>ntn-UlSyncValidityDuration</code> (5초 ~ 900초)</td></tr>
+</table>
+<p><span class="check ok">규격에 채택됨</span> TR 38.821 §6.3.4의 "indication of timing drift rate, from the network to UE, is also supported to enable the TA adjustment at UE side"는 <code>ta-CommonDrift-r17</code>로 들어왔습니다.</p>
+<p><b>필드의 범위를 이 절의 숫자와 맞춰 보기</b>(이 노트의 계산): <code>ta-CommonDrift</code>는 −257303 ~ 257303이고 "granularity … is 0.2 × 10^(-3) …s/s"입니다. µs/s로 읽으면 ±51.46 µs/s입니다. feeder link 하나의 왕복 변화율은 위 ③의 두 배인 45.4 µs/s(10°)이므로 이 범위에 들어갑니다. <code>ta-CommonDriftVariant</code>는 0 ~ 28949, "0.2 × 10^(-4) …s/s^2"이고 µs/s²로 읽으면 최대 0.579 µs/s²입니다. 위성이 머리 위를 지날 때 왕복 지연의 변화율이 바뀌는 빠르기는 2 × R·v² ÷ ((R + h)·h·c) = 0.581 µs/s²입니다. 두 필드의 범위가 600 km LEO의 물리와 거의 맞아떨어집니다. 다만 단위 앞 글자는 추출한 텍스트에서 빠져 있어 원문으로는 <span class="check diff">확인하지 못함</span>.</p>
+</div>
+
+<div class="block why" id="why-drift"><span class="tag">🤔 왜 이렇게 만들었을까 — 명령으로 쫓아가지 않고 예측하게 한 이유</span>
+<p class="q">Q. 지상망처럼 기지국이 재서 "조금 당겨라, 조금 늦춰라" 명령하면 될 텐데, 왜 변화율까지 방송하고 단말이 스스로 고치게 했을까?</p>
+<p><b>명령이 변화보다 느리기 때문</b>입니다. 왕복 지연이 초당 93 µs 바뀌면 cyclic prefix 4.7 µs를 약 0.05초에 써 버립니다(4.7 ÷ 93, 이 노트의 계산). 기지국이 어긋남을 재서 명령을 보내고 단말이 그것을 적용하기까지는 적어도 왕복 한 번(25.77 ms)이 듭니다. 그 사이에 또 2.4 µs가 움직입니다. 명령은 늘 지나간 값을 고칩니다.</p>
+<p>반면 이 변화는 <b>우연이 아닙니다</b>. 위성이 어디로 갈지는 궤도가 정합니다. 그래서 망은 재료(궤도, 변화율)를 한 번 알려 주고, 계산은 단말에 맡겼습니다. 연결이 없는 단말도 첫 신호를 맞춰 보낼 수 있다는 점이 덤입니다. 명령으로 쫓아가는 방식은 연결이 있어야만 돕니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="20" y="18" font-size="12" fill="#5f6670">LEO 600 km transparent, UE 1200 km/h의 최악값 (TR 38.821 Table 7.1-1)</text>
+  <line x1="60" y1="46" x2="700" y2="46" stroke="#e3e6ea" stroke-dasharray="3 4"/>
+  <line x1="0" y1="170" x2="760" y2="170" stroke="#9aa3ad"/>
+  <line x1="380" y1="166" x2="80" y2="46" stroke="#b0457a" stroke-width="1.6" stroke-dasharray="6 4"><animate attributeName="x2" dur="9s" repeatCount="indefinite" values="80;680"/></line>
+  <g transform="translate(80,46)"><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="80 46;680 46"/><rect x="-9" y="-6" width="18" height="12" rx="2" fill="#b0457a"/><rect x="-23" y="-3" width="12" height="6" fill="#b0457a"/><rect x="11" y="-3" width="12" height="6" fill="#b0457a"/></g>
+  <circle cx="380" cy="168" r="6" fill="#2f6fb3"/><text x="392" y="162" font-weight="700" fill="#2f6fb3">UE</text>
+  <text x="20" y="200" font-size="12">지금 필요한 Timing Advance</text>
+  <rect x="210" y="189" width="520" height="13" rx="6" fill="none" stroke="#9aa3ad"/>
+  <rect x="210" y="189" width="500" height="13" rx="6" fill="#b0457a"><animate attributeName="width" dur="9s" repeatCount="indefinite" values="500;300;160;300;500" keyTimes="0;0.25;0.5;0.75;1"/></rect>
+  <text x="20" y="238" font-size="12" font-weight="700" fill="#2f6fb3">다가옴: 왕복 지연 최대 −93 µs/s<animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="1;1;0.18;0.18" keyTimes="0;0.4;0.45;1"/></text>
+  <text x="380" y="238" text-anchor="middle" font-size="12" font-weight="700" opacity="0.18">머리 위: 변화율 0<animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18;0.18" keyTimes="0;0.4;0.45;0.55;0.6;1"/></text>
+  <text x="740" y="238" text-anchor="end" font-size="12" font-weight="700" fill="#c0392b" opacity="0.18">멀어짐: 최대 +93 µs/s<animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.55;0.6;1"/></text>
+</svg>
+<figcaption>움직이는 그림: 위성이 지나가는 동안 필요한 Timing Advance(막대)가 줄었다가 다시 늘어납니다. 막대는 한 번도 멈춰 있지 않습니다. 막대 길이는 예시입니다.</figcaption>
+</figure>
+<table>
+  <tr><th>만약 이랬다면</th><th>생기는 문제</th></tr>
+  <tr><td>TA 명령만으로 따라감</td><td>단말마다 초당 10번쯤의 명령(TR 38.811 §7.3.2.2.2의 셈). 명령이 도착하면 이미 값이 달라져 있습니다</td></tr>
+  <tr><td>변화율 없이 지연 값만 방송</td><td>방송을 받은 순간에만 맞습니다. 다음 방송까지 초당 수십 µs씩 틀려 갑니다</td></tr>
+  <tr><td>한 번 받은 재료를 끝없이 씀</td><td>예측은 시간이 갈수록 틀립니다. 그래서 유효 기간(<code>ntn-UlSyncValidityDuration</code>)을 붙였습니다</td></tr>
+</table>
+<ul class="think">
+  <li>변화율(<code>ta-CommonDrift</code>)만이 아니라 변화율의 변화율(<code>ta-CommonDriftVariant</code>)까지 둔 까닭은 무엇일까요? 위 그래프에서 기울기가 일정한 구간은 얼마나 됩니까?</li>
+  <li>GEO에서는 이 변화가 "Negligible"입니다. 그렇다면 GEO cell은 유효 기간을 길게, LEO cell은 짧게 줄 것이라고 짐작할 수 있습니다. 필드 값이 5초부터 900초까지 넓게 퍼져 있는 것과 어떻게 이어질까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 93.0 µs/s와 그 조건은 TR 38.821 Table 7.1-1에, "quite predictable"과 초당 10번의 셈은 TR 38.811 §7.3.2.2.2에, "continuously update"는 TS 38.300 §16.14.2.2에, 필드와 유효 기간은 TS 38.331에 있습니다. "명령이 변화보다 느리다"는 설명, 0.05초와 2.4 µs의 계산, 위 표는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 잦은 명령 대신 유효 기간이 붙은 예측 재료</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>되먹임의 빠르기. 재서 고치는 고리가 한 바퀴 도는 데 왕복 지연이 들어, 초당 93 µs의 변화를 쫓지 못합니다</div>
+  <div class="spare"><b>남는 것</b>궤도의 규칙성. 위성의 몇 초 뒤 자리는 미리 계산할 수 있습니다. 단말의 계산 능력도 남습니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>재료(ephemeris, Common TA와 그 변화율)를 주고 <b>유효 기간</b>을 붙입니다. 기간이 지나면 버리고 새로 받습니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-10">🧭 6.10절 Soft State</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>재료를 다시 받지 못하면 uplink를 보낼 수 없게 됩니다. 재료를 실은 방송을 유효 기간보다 자주 들어야 합니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>단말마다 필요한 TA 명령</span><div class="g"><i style="--from:90%;--to:12%"></i></div></div>
+  <div class="spare"><span>단말이 하는 예측 계산</span><div class="g"><i style="--from:5%;--to:75%"></i></div></div>
+  <div class="paid"><span>방송을 다시 읽어야 하는 부담</span><div class="g"><i style="--from:5%;--to:55%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 길이는 예시입니다.</p>
+<p>유효 기간은 "이 예측을 얼마나 오래 믿어도 되는가"에 대한 망의 답입니다. 지우라는 신호를 따로 보내지 않아도, 새로 받지 못하면 저절로 못 쓰게 됩니다. 유효 기간이 끝났을 때 단말이 하는 일은 단원 4가 다룹니다.</p>
+<p class="basis"><b>근거</b>: 유효 기간의 정의는 TS 38.331 ntn-UlSyncValidityDuration 필드 설명에, GNSS 위치나 ephemeris · Common TA가 유효하지 않으면 보내지 않는다는 것은 TS 38.300 §16.14.2.2에 있습니다. soft state로 읽은 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 항로표를 보고 "10초 뒤의 소리"를 미리 셈한다</span>
+<p>비행선은 쉬지 않고 날아갑니다. 다가올 때는 나팔 소리가 닿는 시간이 조금씩 짧아지고, 지나간 뒤에는 조금씩 길어집니다. 본부가 그때마다 "지금은 이만큼"이라고 알려 주면 그 말이 닿을 때는 이미 틀린 값입니다. 그래서 본부는 <b>항로표</b>(비행선이 언제 어디에 있는지)를 미리 나눠 줍니다. 마을 사람은 시계와 항로표를 보고 "10초 뒤에는 소리가 이만큼 덜 걸린다"를 스스로 셈합니다. 항로표에는 "이 표는 몇 분까지만 믿으시오"라고 적혀 있습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 220" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="30" y="40" width="210" height="140" rx="8" fill="#fff" stroke="#b0457a" stroke-width="1.5"/>
+  <text x="135" y="62" text-anchor="middle" font-weight="700" fill="#b0457a">항로표 (ephemeris)</text>
+  <line x1="46" y1="72" x2="224" y2="72" stroke="#b0457a"/>
+  <g font-size="12"><text x="46" y="94">12:00:00 · 서쪽 언덕 위</text><text x="46" y="114">12:00:10 · 방앗간 위</text><text x="46" y="134">12:00:20 · 마을 위</text></g>
+  <text x="46" y="164" font-size="11.5" fill="#c0392b">12:01:00까지만 믿으시오</text>
+  <line x1="290" y1="60" x2="560" y2="60" stroke="#9aa3ad" stroke-dasharray="5 4"/>
+  <ellipse cx="330" cy="60" rx="40" ry="13" fill="#fbeef4" stroke="#b0457a"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="330;520"/></ellipse>
+  <text x="425" y="36" text-anchor="middle" font-size="12" fill="#b0457a">비행선은 표대로 움직임</text>
+  <line x1="0" y1="190" x2="760" y2="190" stroke="#9aa3ad"/>
+  <circle cx="640" cy="150" r="10" fill="#2f6fb3"/><rect x="630" y="160" width="20" height="30" fill="#2f6fb3"/>
+  <circle cx="700" cy="140" r="16" fill="#fff" stroke="#5f6670" stroke-width="1.5"/><line x1="700" y1="140" x2="700" y2="130" stroke="#5f6670" stroke-width="1.5"/><line x1="700" y1="140" x2="708" y2="144" stroke="#5f6670" stroke-width="1.5"/>
+  <text x="620" y="96" text-anchor="middle" font-size="12">"10초 뒤엔 소리가</text>
+  <text x="620" y="113" text-anchor="middle" font-size="12">0.9 ms 덜 걸린다"</text>
+  <text x="640" y="210" text-anchor="middle" font-size="12" fill="#2f6fb3">마을 사람 (UE)</text>
+</svg>
+<figcaption>움직이는 그림: 비행선이 항로표대로 움직이고, 마을 사람은 표와 시계로 앞으로의 지연을 셈합니다. 0.9 ms는 93 µs/s × 10초의 어림값입니다. 표의 시각과 장소는 예시입니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>항로표</td><td>ephemeris (<code>ephemerisInfo</code>)와 기준 시각 <code>epochTime</code></td></tr>
+  <tr><td>소리 걸리는 시간이 매초 달라짐</td><td>delay drift. 왕복 최대 ±93.0 µs/s</td></tr>
+  <tr><td>"몇 분까지만 믿으시오"</td><td><code>ntn-UlSyncValidityDuration</code></td></tr>
+  <tr><td>본부–비행선 구간의 변화는 본부가 적어 줌</td><td><code>ta-CommonDrift</code>, <code>ta-CommonDriftVariant</code></td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 사람에게 0.9 ms는 느낄 수 없는 차이입니다. 단말에게는 cyclic prefix의 약 200배입니다. 이 절의 어려움은 변화가 "크다"가 아니라, 맞춰야 하는 눈금(µs)에 견줘 크다는 데 있습니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — 가끔 고치는 Timing Advance</span>
+<p>LTE의 Timing Advance는 기지국이 6 bit MAC Control Element로 조금씩 고치고, 단말은 timeAlignmentTimer가 도는 동안 그 값을 믿습니다. 한 step이 16 T<sub>s</sub>, 약 0.52 µs입니다. <a class="xlink to-radio" href="../radio/ch06-mac.html#s6-10">📡 무선 노트 6.10절 Time Alignment</a></p>
+<table>
+  <tr><th>항목</th><th>지상망</th><th>NTN (LEO)</th></tr>
+  <tr><td>지연을 바꾸는 것</td><td>단말의 움직임뿐</td><td>위성의 움직임이 대부분. TR 38.811의 "the terminal mobility is dominating"은 지상망과 GEO 이야기입니다</td></tr>
+  <tr><td>왕복 지연의 변화율</td><td>시속 350 km 열차가 기지국에서 곧장 멀어질 때 2 × 97.2 m/s ÷ c = 약 0.65 µs/s (이 노트의 계산)</td><td>최대 93.0 µs/s (TR 38.821). 약 140배</td></tr>
+  <tr><td>cyclic prefix 4.7 µs를 쓰는 데 걸리는 시간</td><td>약 7초</td><td>약 0.05초</td></tr>
+  <tr><td>고치는 방법</td><td>기지국의 명령(닫힌 고리)</td><td>단말의 예측(열린 고리) + 기지국의 미세 보정</td></tr>
+</table>
+<p>지상망에도 "값을 믿어도 되는 시간"이라는 생각은 있었습니다. timeAlignmentTimer입니다. NTN의 <code>ntn-UlSyncValidityDuration</code>은 같은 생각을 <b>재료</b>(궤도와 Common TA)에 붙인 것입니다. 두 타이머의 관계는 단원 4에서 확인하세요.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · TR의 논의와 규격</span>
+<ul>
+  <li>TS 38.331 필드 설명에 따르면 <code>ta-CommonDrift</code>, <code>ta-CommonDriftVariant</code>, <code>ephemerisInfo</code>, <code>ntn-UlSyncValidityDuration</code>의 변화는 "should neither result in system information change notifications nor in a modification of valueTag in SIB1"입니다. 계속 바뀌는 값이어서 바뀔 때마다 알림을 내지 않습니다(<a href="../../specs/5G/ts_138331v190400p.pdf#page=1022">PDF p.1022–1023</a>).</li>
+  <li>TS 38.300 §16.14.9는 uplink coverage 개선 가운데 하나로 "NTN-specific PUSCH DMRS bundling enhancement that enables DMRS bundling in presence of timing drift"를 듭니다(<a href="../../specs/5G/ts_138300v190400p.pdf#page=244">PDF p.244</a>). 지연의 변화가 여러 slot에 걸친 채널 추정까지 건드린다는 뜻입니다. <a class="xlink to-ntn" href="u09-network-procedures.html">🛰️ 단원 9</a></li>
+  <li>TR 38.821 §6.3.4는 Doppler 쪽에 대해서는 "indication of Doppler drift rate is not necessary"라고 적었습니다. 지연의 변화율은 방송하고 Doppler의 변화율은 방송하지 않는다는 구분입니다(<a href="#s4">3.4절</a>).</li>
+  <li>이 숫자를 쓰는 곳: Timing Advance의 식, epoch time, 유효 기간 타이머는 <a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a>(u04-timing.html)입니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 3.4 ============================ -->
+<h2 id="s4"><span class="num">3.4</span>Doppler shift와 Doppler rate</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TR 38.811 §5.3.1.3, §5.3.4.3, §5.3.5 · TR 38.821 Table 4.2-2 · TS 38.300 §16.14.2.2</span>
+<blockquote class="spec-quote">Doppler shift: Shift of the signal frequency due to the motion of the receiver, the transmitter or both.<br>
+Doppler variation rate: During time, the Doppler shift is evolving. This is called the Doppler variation rate or simply Doppler rate.<br>
+The Doppler shift and Doppler variation depend on the relative speed of the space/airborne platforms, the speed of the UE, and the carrier frequency.<br>…<br>
+Doppler shift formula: ∆F = Fo*V* cos (θ)/c<br>…<br>
+When a transmitter is moving away from a receiver, ∆F is negative.<br>
+When a transmitter is moving towards a receiver, ∆F is positive.
+<span class="cite">— TR 38.811 v15.4.0 §5.3.1.3 Doppler shift/variation</span></blockquote>
+<table>
+  <tr><th>기호</th><th>뜻</th></tr>
+  <tr><td>Fo</td><td>"nominal carrier frequency". 보낸 쪽의 반송파 주파수입니다. Doppler는 여기에 <b>비례</b>합니다. 그래서 Hz보다 ppm(백만분율)으로 적으면 주파수에 상관없이 한 숫자가 됩니다.</td></tr>
+  <tr><td>V · cos θ</td><td>속도 가운데 <b>상대 쪽을 향하는 몫</b>입니다. θ는 속도 방향과 전파가 가는 방향 사이의 각입니다. 3.3절의 ②와 같은 값입니다.</td></tr>
+  <tr><td>∆F의 부호</td><td>다가오면 +(높게 들림), 멀어지면 −(낮게 들림).</td></tr>
+  <tr><td>Doppler rate</td><td>Doppler가 1초에 얼마나 바뀌는가. 단위 Hz/s 또는 ppm/s.</td></tr>
+</table>
+<p>3.3절의 지연 변화율과 이 절의 Doppler는 <b>같은 것의 두 얼굴</b>입니다. 둘 다 "거리가 변하는 빠르기 ÷ c"입니다. 편도 지연이 초당 22.70 µs 줄어들면 주파수는 22.70 ppm 높게 들립니다.</p>
+
+<h3>TR의 표</h3>
+<table>
+  <tr><th>TR 38.811 Table 5.3.4.3.2-7</th><th>주파수</th><th>Max Doppler</th><th>Relative Doppler</th><th>Max Doppler shift variation</th></tr>
+  <tr><td rowspan="3">LEO at 600 km altitude</td><td>2 GHz</td><td>+/- 48 kHz</td><td>0.0024 %</td><td>- 544 Hz/s</td></tr>
+  <tr><td>20 GHz</td><td>+/- 480 kHz</td><td>0.0024 %</td><td>-5.44 kHz/s</td></tr>
+  <tr><td>30 GHz</td><td>+/- 720 kHz</td><td>0.0024 %</td><td>-8.16 kHz/s</td></tr>
+  <tr><td rowspan="3">LEO at 1500 km altitude</td><td>2 GHz</td><td>+/- 40 kHz</td><td>0.002 %</td><td>-180 Hz/s</td></tr>
+  <tr><td>20 GHz</td><td>+/- 400 kHz</td><td>0.002 %</td><td>-1.8 kHz/s</td></tr>
+  <tr><td>30 GHz</td><td>+/- 600 kHz</td><td>0.002 %</td><td>-2.7 kHz/s</td></tr>
+  <tr><td rowspan="3">MEO at 10000 km altitude</td><td>2 GHz</td><td>+/- 15 kHz</td><td>0.00075 %</td><td>-6 Hz/s</td></tr>
+  <tr><td>20 GHz</td><td>+/- 150 kHz</td><td>0.00075 %</td><td>-60 Hz/s</td></tr>
+  <tr><td>30 GHz</td><td>+/- 225 kHz</td><td>0.00075 %</td><td>-90 Hz/s</td></tr>
+</table>
+<p>표 아래의 한 줄이 그래프의 모양을 말해 줍니다. "Note that the Maximum Doppler shift variation in absolute value is always negative and observed when the Doppler shift is zero." Doppler가 0인 순간, 곧 위성이 <b>머리 위를 지나는 순간</b>에 가장 빨리 바뀌고, 그 방향은 늘 내려가는 쪽입니다.</p>
+<table>
+  <tr><th>TR 38.821 Table 4.2-2</th><th>GEO (Scenario A, B)</th><th>LEO (Scenario C, D)</th></tr>
+  <tr><td>Max Doppler shift (earth fixed user equipment)</td><td>0.93 ppm</td><td>24 ppm (600km), 21ppm(1200km)</td></tr>
+  <tr><td>Max Doppler shift variation (earth fixed user equipment)</td><td>0.000 045 ppm/s</td><td>0.27ppm/s (600km), 0.13ppm/s(1200km)</td></tr>
+</table>
+
+<h3>600 km LEO와 GEO를 직접 계산해 보기</h3>
+<table>
+  <tr><th>이 노트의 계산</th><th>식과 입력</th><th>값</th><th>TR의 값</th></tr>
+  <tr><td>LEO 600 km, 위성이 지평선에 있을 때 (가장 큼)</td><td>v·R ÷ (R + h) = 7.562 × 6371 ÷ 6971 = 6.911 km/s, ÷ c</td><td>23.05 ppm. 2 GHz에서 46.1 kHz</td><td rowspan="2">24 ppm, ±48 kHz</td></tr>
+  <tr><td>여기에 시속 1000 km로 나는 UE를 더하면</td><td>0.2778 km/s ÷ c = 0.93 ppm</td><td>23.98 ppm. 2 GHz에서 <b>47.96 kHz</b></td></tr>
+  <tr><td>elevation 10°일 때</td><td>6.806 km/s ÷ c (3.3절 ②)</td><td>22.70 ppm. 2 GHz에서 45.4 kHz</td><td>—</td></tr>
+  <tr><td>머리 위를 지날 때의 Doppler rate</td><td>R·v² ÷ ((R + h)·h) = 6371 × 57.18 ÷ (6971 × 600) = 0.0871 km/s², ÷ c</td><td><b>0.291 ppm/s</b>. 2 GHz에서 −581 Hz/s</td><td>0.27 ppm/s, −544 Hz/s</td></tr>
+  <tr><td>GEO, 시속 1000 km로 나는 UE</td><td>0.2778 km/s ÷ c</td><td><b>0.93 ppm</b>. 2 GHz에서 1.85 kHz, 20 GHz에서 18.5 kHz</td><td>0.93 ppm. Table 5.3.5-1: "@ 20 GHz: +/- 18.51 kHz"</td></tr>
+</table>
+<ul>
+  <li><b>48 kHz가 어디서 왔나</b>: 위성만으로는 46.1 kHz입니다. TR 38.811 §7.1 Table 7.1-1이 "assuming a worst case UE velocity of 1000 km/h"라고 적고 있어, 여기에 비행기의 1.85 kHz를 더한 값으로 보면 47.96 kHz로 맞습니다.</li>
+  <li><b>0.93 ppm</b>: TR 38.821의 표 머리는 "earth fixed user equipment"이지만 GEO 칸의 0.93 ppm은 1000 km/h ÷ c와 같습니다. TR 38.811 §5.3.2.3에 따르면 위성 자체의 움직임으로 생기는 Doppler는 2 GHz에서 2.25 Hz쯤(약 0.001 ppm)입니다. 표 머리와 값이 왜 어긋나는지는 <span class="check diff">확인하지 못함</span>.</li>
+  <li><b>Doppler rate의 차이</b>: 이 노트의 0.291 ppm/s와 TR의 0.27 ppm/s는 약 7 % 다릅니다. TR이 어떤 조건으로 계산했는지(TR의 식은 추출한 텍스트에 남아 있지 않습니다)는 <span class="check diff">확인하지 못함</span>. 크기의 자릿수는 같습니다.</li>
+  <li>TR 38.811 Table 5.3.5-1의 Deployment-D2(GEO, S band) 칸에는 "For plane 1.851 kHz @ 20 GHz"라고 찍혀 있습니다. 1.851 kHz는 2 GHz에서의 값이므로(위 표) 오기로 보입니다.</li>
+</ul>
+<figure class="illu">
+<svg viewBox="0 0 760 292" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="80" y="18" font-size="12" fill="#5f6670">LEO 600 km가 서 있는 UE 머리 위를 지나는 pass의 Doppler (이 노트의 계산)</text>
+  <line x1="80" y1="150" x2="700" y2="150" stroke="#9aa3ad" stroke-dasharray="5 4"/>
+  <line x1="80" y1="48" x2="80" y2="252" stroke="#5f6670"/>
+  <g font-size="11.5" fill="#5f6670" text-anchor="end"><text x="74" y="62">+23 ppm</text><text x="74" y="154">0</text><text x="74" y="246">−23 ppm</text></g>
+  <g font-size="11.5" fill="#5f6670"><text x="706" y="62">+46 kHz</text><text x="706" y="246">−46 kHz</text></g>
+  <g font-size="11.5" fill="#5f6670" text-anchor="middle"><text x="80" y="284">−360 s</text><text x="235" y="284">−180 s</text><text x="390" y="284">0</text><text x="545" y="284">+180 s</text><text x="700" y="284">+360 s</text></g>
+  <polyline fill="none" stroke="#b0457a" stroke-width="2.5" points="80,58 131.7,58.4 183.3,59.6 235,62.8 286.7,70.8 312,79 338.3,93.6 364,118 390,150 416,182 441.7,206.4 468,221 493.3,229.2 545,237.2 596.7,240.4 648.3,241.6 700,242"/>
+  <text x="96" y="42" font-size="12" fill="#2f6fb3">다가옴: 주파수가 높게 들림 (+)</text>
+  <text x="684" y="264" text-anchor="end" font-size="12" fill="#c0392b">멀어짐: 낮게 들림 (−)</text>
+  <text x="414" y="110" font-size="12" font-weight="700">머리 위를 지날 때 가장 빨리 변함</text>
+  <text x="414" y="128" font-size="12">약 −0.29 ppm/s (2 GHz에서 −581 Hz/s)</text>
+  <circle cx="390" cy="150" r="4" fill="#1f2328"/>
+  <circle cx="80" cy="58" r="5" fill="#b0457a"><animateMotion dur="9s" repeatCount="indefinite" path="M0,0 L51.7,0.4 L103.3,1.6 L155,4.8 L206.7,12.8 L232,21 L258.3,35.6 L284,60 L310,92 L336,124 L361.7,148.4 L388,163 L413.3,171.2 L465,179.2 L516.7,182.4 L568.3,183.6 L620,184"/></circle>
+</svg>
+<figcaption>움직이는 그림: 위성이 다가오는 동안 +23 ppm 가까이에 머물다가, 머리 위를 지나는 2분쯤 사이에 −23 ppm 쪽으로 넘어갑니다. 오른쪽 눈금은 2 GHz일 때의 값입니다. TR 38.811 Figure 5.3.4.3.1-1은 보지 못했고, 이 그림은 같은 기하로 이 노트가 계산해 그린 것입니다.</figcaption>
+</figure>
+
+<h3>규격은 어떻게 답했나</h3>
+<blockquote class="spec-quote">Note, although these values are high, most of the Doppler shift and Doppler variation rate can be pre/post compensated, exploiting the knowledge of the satellite/HAPS motion that can be anticipated through modelling (e.g. ephemeris of satellites) as well as UE location if known.
+<span class="cite">— TR 38.811 v15.4.0 §7.1 Table 7.1-1 "Mobility of the infrastructure's transmission equipment"</span></blockquote>
+<blockquote class="spec-quote">The UE shall compute the frequency Doppler shift of the service link, and autonomously pre-compensate for it in the uplink transmissions, by considering UE position and the ephemeris. If the UE does not have a valid GNSS position and/or valid ephemeris and Common TA, it shall not transmit until both are regained.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.2.2 · <a href="../../specs/5G/ts_138300v190400p.pdf#page=238">PDF p.238</a></span></blockquote>
+<blockquote class="spec-quote">While the pre-compensation of the instantaneous Doppler shift experienced on the service link is to be performed by the UE, the management of Doppler shift experienced over the feeder link and transponder frequency error is left to the network implementation.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.2.2 · <a href="../../specs/5G/ts_138300v190400p.pdf#page=239">PDF p.239</a></span></blockquote>
+<table>
+  <tr><th>TR 38.821 §6.3.4의 후보 (연구 단계)</th><th>TS 38.300 §16.14.2.2</th><th>확인</th></tr>
+  <tr><td>Option-1: "Both the estimation and pre-compensation of UE-specific frequency offset are conducted at the UE side." 재료는 "DL reference signals, UE location and satellite ephemeris"</td><td>UE가 service link의 Doppler를 계산해 uplink에서 미리 고칩니다. 규격의 문장은 재료로 "UE position and the ephemeris"를 듭니다</td><td><span class="check ok">규격에 채택됨</span></td></tr>
+  <tr><td>Option-2: "The required frequency offset for UL frequency compensation at least in LEO systems is indicated by the network to UE."</td><td>NTN-Config에 주파수 offset을 알리는 필드는 보이지 않습니다(3.1절의 ASN.1)</td><td><span class="check new">TR에만 있음 / 규격에서 못 찾음</span></td></tr>
+  <tr><td>"indication of Doppler drift rate is not necessary"</td><td>Doppler의 변화율을 알리는 필드도 없습니다</td><td><span class="check ok">규격에 채택됨</span> (넣지 않음)</td></tr>
+  <tr><td>§6.3.2: downlink는 "beam specific pre-compensation of common frequency shift, e.g., conducted with respect to the spot beam center at network side"이면 Rel-15 SSB로 충분</td><td>feeder link의 Doppler와 transponder의 주파수 오차는 "left to the network implementation". service link downlink를 망이 미리 고치라는 문장은 §16.14.2에서 찾지 못했습니다</td><td><span class="check new">TR에만 있음 / 규격에서 못 찾음</span></td></tr>
+</table>
+<blockquote class="spec-quote">The NTN satellite UE pre-compensates the uplink modulated carrier frequency by the estimated Doppler shift according to 3GPP TS 38.300 [9] clause 16.14.2. The mean value of basic measurements of NTN UE modulated carrier frequency shall be accurate to within [±] 0.1 PPM observed over a period of 1 ms of cumulated measurement intervals compared to ideally pre-compensated reference uplink carrier frequency.
+<span class="cite">— TS 38.101-5 v19.6.0 §6.4.1 Frequency error · <a href="../../specs/5G/ts_13810105v190600p.pdf#page=62">PDF p.62–63</a> ("±" 글자는 추출한 텍스트에서 깨져 있어 대괄호로 적었습니다)</span></blockquote>
+<p>이 문장이 "미리 고친 뒤 얼마까지 남아도 되는가"의 답입니다. ±0.1 ppm은 2 GHz에서 ±200 Hz입니다. 고치기 전의 24 ppm(48 kHz)과 견주면 <b>240분의 1</b>로 줄여야 합니다(이 노트의 계산).</p>
+</div>
+
+<div class="block why" id="why-doppler"><span class="tag">🤔 왜 이렇게 만들었을까 — 48 kHz는 subcarrier 세 칸이 넘는다</span>
+<p class="q">Q. 기지국 수신기가 주파수 오차를 스스로 찾아 고치면 될 텐데, 왜 단말이 보내기 전에 미리 고치게 했을까?</p>
+<p><b>uplink에서는 여러 단말의 신호가 한 수신기에 섞여 들어오기 때문</b>입니다. OFDM은 subcarrier가 정해진 간격(15 kHz)으로 서 있을 때만 서로 방해하지 않습니다. beam의 한쪽 끝 단말과 반대쪽 끝 단말은 위성을 보는 각도가 달라 Doppler의 크기도 다릅니다. 수신기가 주파수를 어느 한쪽에 맞추면 나머지 단말의 subcarrier가 칸 사이에 걸칩니다. 수신기는 하나인데 고칠 값은 단말마다 다릅니다.</p>
+<p>3.2절의 지연차와 같은 구조입니다. 단말마다 다른 값은 <b>단말이 보내기 전에</b> 지워야 수신기에서 한 줄로 섭니다. 재료도 같습니다. 자기 위치와 ephemeris입니다. 위성의 위치와 <b>속도</b>를 알면 지연과 Doppler가 함께 나옵니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 232" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="20" y="22" font-size="12" fill="#5f6670">회색: 수신기가 기대하는 subcarrier 자리 (15 kHz 간격)</text>
+  <g stroke="#9aa3ad" stroke-width="2"><line x1="80" y1="34" x2="80" y2="78"/><line x1="130" y1="34" x2="130" y2="78"/><line x1="180" y1="34" x2="180" y2="78"/><line x1="230" y1="34" x2="230" y2="78"/><line x1="280" y1="34" x2="280" y2="78"/><line x1="330" y1="34" x2="330" y2="78"/><line x1="380" y1="34" x2="380" y2="78"/><line x1="430" y1="34" x2="430" y2="78"/><line x1="480" y1="34" x2="480" y2="78"/><line x1="530" y1="34" x2="530" y2="78"/><line x1="580" y1="34" x2="580" y2="78"/><line x1="630" y1="34" x2="630" y2="78"/><line x1="680" y1="34" x2="680" y2="78"/></g>
+  <line x1="380" y1="28" x2="380" y2="150" stroke="#1f2328" stroke-dasharray="4 3"/>
+  <g transform="translate(160,0)"><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="160 0;160 0;-160 0;-160 0;160 0" keyTimes="0;0.15;0.5;0.65;1"/>
+    <g stroke="#b0457a" stroke-width="3"><line x1="230" y1="92" x2="230" y2="140"/><line x1="280" y1="92" x2="280" y2="140"/><line x1="330" y1="92" x2="330" y2="140"/><line x1="430" y1="92" x2="430" y2="140"/><line x1="480" y1="92" x2="480" y2="140"/><line x1="530" y1="92" x2="530" y2="140"/></g>
+    <line x1="380" y1="86" x2="380" y2="146" stroke="#b0457a" stroke-width="5"/>
+  </g>
+  <text x="380" y="166" text-anchor="middle" font-size="11.5">원래 중심</text>
+  <text x="540" y="166" text-anchor="middle" font-size="11.5" fill="#2f6fb3">+48 kHz (다가올 때)</text>
+  <text x="220" y="166" text-anchor="middle" font-size="11.5" fill="#c0392b">−48 kHz (멀어질 때)</text>
+  <text x="20" y="194" font-size="12">고치지 않고 받은 신호(자주)는 최대 <tspan font-weight="700" fill="#b0457a">3.2칸</tspan> 밀립니다(48 ÷ 15). 2 GHz, LEO 600 km.</text>
+  <text x="20" y="214" font-size="12">고친 뒤 남아도 되는 오차: ±0.1 ppm = ±200 Hz, 한 칸의 1.3 % (TS 38.101-5 §6.4.1)</text>
+</svg>
+<figcaption>움직이는 그림: 위성이 지나가는 동안 받은 신호의 subcarrier(자주)가 +48 kHz에서 −48 kHz로 미끄러집니다. 회색이 수신기가 기대하는 자리입니다. 실제로는 위 그래프처럼 가운데에서 빨리 넘어갑니다.</figcaption>
+</figure>
+<table>
+  <tr><th>만약 이랬다면</th><th>생기는 문제</th></tr>
+  <tr><td>아무도 고치지 않음</td><td>단말은 downlink를 찾을 때 ±48 kHz를 뒤져야 하고, 기지국은 단말마다 다른 오차가 섞인 uplink를 받습니다</td></tr>
+  <tr><td>기지국만 고침</td><td>beam 가운데 기준의 공통 값 하나만 고칠 수 있습니다. 단말마다 다른 나머지는 남습니다</td></tr>
+  <tr><td>subcarrier 간격을 크게 넓힘</td><td>오차의 비율은 줄지만 symbol이 짧아져 cyclic prefix도 짧아집니다. 3.2절과 3.3절의 문제가 더 커집니다</td></tr>
+</table>
+<ul class="think">
+  <li>TR 38.821 §6.3.4는 Doppler의 변화율을 알릴 필요가 없다고 했습니다. 지연의 변화율(<code>ta-CommonDrift</code>)은 방송하면서 Doppler의 변화율은 왜 필요 없을까요? 단말이 ephemeris에서 무엇을 이미 얻는지 생각해 보세요.</li>
+  <li>GEO에서는 위성이 거의 서 있어 Doppler의 주인이 단말입니다. 시속 1000 km 비행기의 0.93 ppm은 누가 고치는 것이 자연스러울까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: Doppler의 값은 TR 38.811 Table 5.3.4.3.2-7과 TR 38.821 Table 4.2-2에, 미리 고칠 수 있다는 것은 TR 38.811 Table 7.1-1에, UE가 service link의 Doppler를 미리 고친다는 것은 TS 38.300 §16.14.2.2에, 허용 오차는 TS 38.101-5 §6.4.1에 있습니다. "수신기는 하나인데 고칠 값은 단말마다 다르다"는 설명과 위 표, 3.2칸과 1.3 %의 계산은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 지나가는 비행선의 나팔은 음이 변한다</span>
+<p>비행선이 나팔을 불며 마을 위를 지나갑니다. 다가올 때는 음이 높게, 지나간 뒤에는 낮게 들립니다. 음이 가장 빨리 떨어지는 때는 바로 머리 위를 지나는 순간입니다. 마을 사람들이 비행선을 향해 피리로 답할 때, 비행선 앞쪽 집과 뒤쪽 집의 피리는 비행선에서 서로 다른 음으로 들립니다. 그래서 집마다 항로표를 보고 <b>자기 피리의 음을 미리 낮추거나 높여서</b> 붑니다. 그러면 비행선에서는 모두 약속한 음으로 들립니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 230" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <line x1="0" y1="190" x2="760" y2="190" stroke="#9aa3ad"/>
+  <ellipse cx="380" cy="50" rx="50" ry="15" fill="#fbeef4" stroke="#b0457a"/><rect x="366" y="63" width="28" height="7" fill="#b0457a"/>
+  <path d="M440 50 L480 50 M470 43 L482 50 L470 57" fill="none" stroke="#b0457a" stroke-width="2"/>
+  <text x="380" y="24" text-anchor="middle" font-size="12" fill="#b0457a">비행선이 오른쪽으로 날아감</text>
+  <g fill="none" stroke="#2f6fb3" stroke-width="1.5"><path d="M450 84 A40 40 0 0 1 462 110"/><path d="M462 78 A54 54 0 0 1 478 114"/><path d="M474 72 A68 68 0 0 1 494 118"/><path d="M486 66 A82 82 0 0 1 510 122"/></g>
+  <g fill="none" stroke="#c0392b" stroke-width="1.5"><path d="M310 84 A40 40 0 0 0 298 110"/><path d="M286 74 A62 62 0 0 0 268 116"/><path d="M262 64 A84 84 0 0 0 238 122"/></g>
+  <rect x="628" y="166" width="24" height="24" fill="#eef4fb" stroke="#2f6fb3"/><path d="M624 166 L640 152 L656 166 z" fill="#2f6fb3"/>
+  <rect x="108" y="166" width="24" height="24" fill="#fde8e4" stroke="#c0392b"/><path d="M104 166 L120 152 L136 166 z" fill="#c0392b"/>
+  <rect x="368" y="166" width="24" height="24" fill="#fff" stroke="#5f6670"/><path d="M364 166 L380 152 L396 166 z" fill="#5f6670"/>
+  <text x="640" y="140" text-anchor="middle" font-size="12" fill="#2f6fb3">앞쪽 집: 높은 음 ♪</text>
+  <text x="120" y="140" text-anchor="middle" font-size="12" fill="#c0392b">뒤쪽 집: 낮은 음 ♩</text>
+  <text x="380" y="140" text-anchor="middle" font-size="12">바로 밑: 음이 가장 빨리 떨어짐</text>
+  <text x="380" y="214" text-anchor="middle" font-size="12" fill="#5f6670">물결 간격이 좁으면 높은 음, 넓으면 낮은 음</text>
+</svg>
+<figcaption>비행선 앞쪽으로는 소리의 물결이 촘촘하고 뒤쪽으로는 성깁니다. 같은 나팔 소리가 집의 자리에 따라 다른 음으로 들립니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>음이 높게 / 낮게 들림</td><td>Doppler shift의 + / −</td></tr>
+  <tr><td>머리 위를 지날 때 음이 가장 빨리 떨어짐</td><td>Doppler rate가 Doppler shift 0에서 최대 (TR 38.811 Table 5.3.4.3.2-7 아래의 Note)</td></tr>
+  <tr><td>피리의 음을 미리 바꿔서 붊</td><td>uplink frequency pre-compensation</td></tr>
+  <tr><td>항로표</td><td>ephemeris. 위치와 함께 <b>속도</b>가 들어 있음</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 소리의 Doppler는 바람(매질)의 영향을 받지만 전파는 매질이 없어 상대 속도만으로 정해집니다. 그리고 귀는 음이 조금 달라도 알아듣지만, OFDM 수신기는 한 칸의 1.3 %만 어긋나도 규격 밖입니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — 기지국은 서 있었다</span>
+<p>이 사이트의 무선 노트와 Idle Mode 노트에는 Doppler를 다룬 절이 없습니다. 지상망에서는 무선 프로토콜이 신경 쓸 크기가 아니었기 때문입니다. 기지국은 땅에 서 있고, Doppler를 만드는 것은 단말의 속도뿐입니다.</p>
+<table>
+  <tr><th>항목</th><th>지상망</th><th>NTN</th></tr>
+  <tr><td>Doppler의 주인</td><td>단말의 움직임</td><td>LEO는 위성, GEO와 HAPS는 단말. TR 38.811 §5.3.4.4: "In case of Non Geostationary satellites, the Doppler shift due to satellite movement is much higher than the one caused by UE movement. For GEO and HAPS, the Doppler shift component is mainly caused by the UE movement."</td></tr>
+  <tr><td>크기 (2 GHz)</td><td>TR 38.811 Table 5.3.5-1의 Cellular 칸: 고속 열차에서 "+/- 925 Hz" (시속 500 km ÷ c × 2 GHz = 927 Hz, 이 노트의 계산)</td><td>LEO 600 km ±48 kHz. 약 50배</td></tr>
+  <tr><td>변화율</td><td>같은 표: "Negligible"</td><td>−544 Hz/s</td></tr>
+  <tr><td>누가 고치는가</td><td>수신기가 reference signal로 따라감</td><td>단말이 보내기 전에 계산해서 고침 + 수신기가 남은 것을 따라감</td></tr>
+</table>
+<p class="src">"수신기가 reference signal로 따라감"은 일반적인 수신기 동작에 대한 이 노트의 설명이고, 이 단원에서 지상망 규격의 해당 문장을 열어 확인하지는 않았습니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · TR의 논의와 규격</span>
+<ul>
+  <li>TR 38.811 §5.3.2.3: GEO 위성도 완전히 서 있지는 않습니다. 정해진 상자(위도 · 경도 방향 ±37.5 km, 적도면에서 ±17.5 km) 안에서 24시간에 "8"자를 한 번 그립니다. 그 Doppler는 2 GHz에서 −0.25 Hz ~ 2.25 Hz입니다. 궤도 경사가 6°까지 벌어진 near GEO는 2 GHz에서 약 300 Hz까지 갑니다("still compatible with OFDM").</li>
+  <li>TR 38.811 §5.3.3: HAPS는 최대 초속 15 m로 움직여 2 GHz에서 최대 100 Hz입니다.</li>
+  <li>TR 38.811 §6.8.1 Time-varying Doppler shift: 채널 모델 안에서는 송신기와 수신기의 속도 벡터가 시간에 따라 바뀌는 일반식으로 Doppler를 넣습니다(식은 추출한 텍스트에 없습니다).</li>
+  <li>TS 38.101-5는 NTN 단말의 RF 요구사항입니다. 이 단원에서는 §6.4.1 한 문단만 읽었습니다. 대역과 나머지 요구사항은 <a class="xlink to-ntn" href="u10-iot-rf-releases.html">🛰️ 단원 10</a>(u10-iot-rf-releases.html)입니다.</li>
+  <li>이 숫자를 쓰는 곳: uplink의 주파수 pre-compensation과 그 재료(ephemeris)는 <a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a>(u04-timing.html), 위성이 바뀔 때 다시 맞추는 일은 <a class="xlink to-ntn" href="u08-connected-mobility.html">🛰️ 단원 8</a>(u08-connected-mobility.html)입니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 3.5 ============================ -->
+<h2 id="s5"><span class="num">3.5</span>Large scale model — LOS 확률, path loss, 대기</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TR 38.811 §6.1.2, §6.6 Large scale model</span>
+<p>여기부터는 지연과 주파수가 아니라 <b>신호의 세기</b>입니다. TR 38.811 6장은 시뮬레이션에 쓸 채널 모델을 정합니다. 규격(TS)에 들어가는 내용이 아니라, 3.7절의 link budget과 뒤 단원의 성능 평가가 딛고 서는 <b>가정</b>입니다. large scale model은 "평균적으로 얼마나 약해지는가"를 다룹니다.</p>
+<blockquote class="spec-quote">Only outdoor conditions are considered for satellite operations, since performance requirements are not expected to be met with the available link budget for indoor communications.
+<span class="cite">— TR 38.811 v15.4.0 §6.1.2 Targeted user environment</span></blockquote>
+<p>첫 전제입니다. 위성은 <b>실외만</b> 봅니다. 건물 안으로 들어가는 손실(O2I penetration loss, §6.6.3)은 path loss가 훨씬 작은 HAPS에만 넣습니다(Table 6.10.1-1: 위성은 "No", HAPS는 "Possible").</p>
+
+<h3>① LOS probability — 위성이 보이는가</h3>
+<blockquote class="spec-quote">Line-Of-Sight (LOS) probability depends on UE environment and elevation angle, and is obtained from Table 6.6.1-1. Reference elevation angles are considered from 10° to 90° with a 10° step. For an UE-to-satellite or UE-to-HAPS link, the LOS probability is taken from the nearest reference elevation angle.
+<span class="cite">— TR 38.811 v15.4.0 §6.6.1 LOS probability</span></blockquote>
+<table>
+  <tr><th>Elevation</th><th>10°</th><th>20°</th><th>30°</th><th>40°</th><th>50°</th><th>60°</th><th>70°</th><th>80°</th><th>90°</th></tr>
+  <tr><td>Dense urban scenario</td><td>28.2%</td><td>33.1%</td><td>39.8%</td><td>46.8%</td><td>53.7%</td><td>61.2%</td><td>73.8%</td><td>82.0%</td><td>98.1%</td></tr>
+  <tr><td>Urban scenario</td><td>24.6%</td><td>38.6%</td><td>49.3%</td><td>61.3%</td><td>72.6%</td><td>80.5%</td><td>91.9%</td><td>96.8%</td><td>99.2%</td></tr>
+  <tr><td>Suburban and Rural scenarios</td><td>78.2%</td><td>86.9%</td><td>91.9%</td><td>92.9%</td><td>93.5%</td><td>94.0%</td><td>94.9%</td><td>95.2%</td><td>99.8%</td></tr>
+</table>
+<p class="src">— TR 38.811 Table 6.6.1-1 LOS probability (값 전체)</p>
+<figure class="illu">
+<svg viewBox="0 0 760 282" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="110" y="20" font-size="12" fill="#5f6670">LOS probability (TR 38.811 Table 6.6.1-1의 값을 그대로 그림)</text>
+  <g stroke="#e3e6ea"><line x1="110" y1="50" x2="670" y2="50"/><line x1="110" y1="140" x2="670" y2="140"/></g>
+  <line x1="110" y1="230" x2="670" y2="230" stroke="#5f6670"/><line x1="110" y1="44" x2="110" y2="230" stroke="#5f6670"/>
+  <g font-size="11.5" fill="#5f6670" text-anchor="end"><text x="102" y="234">0%</text><text x="102" y="144">50%</text><text x="102" y="54">100%</text></g>
+  <g font-size="11.5" fill="#5f6670" text-anchor="middle"><text x="110" y="248">10°</text><text x="180" y="248">20°</text><text x="250" y="248">30°</text><text x="320" y="248">40°</text><text x="390" y="248">50°</text><text x="460" y="248">60°</text><text x="530" y="248">70°</text><text x="600" y="248">80°</text><text x="670" y="248">90°</text><text x="390" y="272">elevation angle (위성을 올려다보는 각도)</text></g>
+  <polyline fill="none" stroke="#2e8b57" stroke-width="2.5" points="110,89.2 180,73.6 250,64.6 320,62.8 390,61.7 460,60.8 530,59.2 600,58.6 670,50.4"/>
+  <polyline fill="none" stroke="#c27a12" stroke-width="2.5" points="110,185.7 180,160.5 250,141.3 320,119.7 390,99.3 460,85.1 530,64.6 600,55.8 670,51.4"/>
+  <polyline fill="none" stroke="#c0392b" stroke-width="2.5" points="110,179.2 180,170.4 250,158.4 320,145.8 390,133.3 460,119.8 530,97.2 600,82.4 670,53.4"/>
+  <text x="150" y="44" font-size="12" font-weight="700" fill="#2e8b57">Suburban · Rural</text>
+  <text x="330" y="96" text-anchor="end" font-size="12" font-weight="700" fill="#c27a12">Urban</text>
+  <text x="430" y="156" font-size="12" font-weight="700" fill="#c0392b">Dense urban</text>
+  <text x="120" y="216" font-size="11.5" fill="#5f6670">도시에서 10°: 넷 가운데 하나만 보임</text>
+</svg>
+<figcaption>도시에서는 elevation이 낮을수록 위성이 건물에 가립니다. 교외와 시골은 10°에서도 78 %가 LOS입니다. 표의 아홉 점을 직선으로 이었습니다.</figcaption>
+</figure>
+<p>읽는 법은 셋입니다. ① 표의 열쇠는 거리가 아니라 <b>elevation angle</b>입니다. ② 각도는 10° 간격의 기준값 가운데 <b>가장 가까운 것</b>을 씁니다(37°면 40° 칸). ③ dense urban에서 10°일 때 28.2 %입니다. 낮게 뜬 위성은 도시에서 넷 가운데 셋이 가려 있습니다.</p>
+
+<h3>② Path loss — 네 조각의 합</h3>
+<p>§6.6.2는 "The path loss (PL) is composed of components as follows"라고 하고 식 (6.6-1)을 둡니다. <span class="check diff">확인하지 못함</span> 식의 글자는 추출한 텍스트에 없습니다. 바로 아래의 "where" 설명에 조각 넷이 적혀 있어 그것으로 표를 세웠습니다. 기호(PL<sub>b</sub> 등)는 이 노트가 붙인 이름입니다.</p>
+<table>
+  <tr><th>조각 (TR의 설명 그대로)</th><th>무엇인가</th><th>정하는 절</th></tr>
+  <tr><td>"the basic path loss in dB"</td><td><b>free space path loss + clutter loss + shadow fading</b>. §6.6.2: "accounts for the signal's free space propagation, clutter loss, and shadow fading"</td><td>§6.6.2</td></tr>
+  <tr><td>"the attenuation due to atmospheric gasses in dB"</td><td>대기 기체의 흡수</td><td>§6.6.4</td></tr>
+  <tr><td>"the attenuation due to either ionospheric or tropospheric scintillation in dB"</td><td>전리층이나 대류권에서 생기는 빠른 출렁임</td><td>§6.6.6</td></tr>
+  <tr><td>"building entry loss in dB"</td><td>건물 안으로 들어가는 손실. 위성에서는 쓰지 않음</td><td>§6.6.3</td></tr>
+</table>
+<p><b>free space path loss (FSPL)</b>: §6.6.2는 "for a separation distance d in meter and frequency … in GHz"의 식 (6.6-2)를 둡니다. 식의 글자는 역시 빠져 있습니다. 자유 공간 손실의 정의 20·log<sub>10</sub>(4πd·f ÷ c)를 d는 m, f는 GHz로 풀면 다음이 됩니다(이 노트의 유도. 20·log<sub>10</sub>(4π × 10<sup>9</sup> ÷ 299,792,458) = 32.45).</p>
+<pre class="asn">FSPL [dB] = 32.45 + 20·log10(f [GHz]) + 20·log10(d [m])        <span class="c">← 이 노트의 유도. TR 식 (6.6-2)의 글자는 확인하지 못함</span></pre>
+<table>
+  <tr><th>경우 (이 노트의 계산, d는 3.1절의 식)</th><th>d</th><th>FSPL</th><th>TR 38.821 Table 6.1.3.3-1의 값</th></tr>
+  <tr><td>LEO 600 km, elevation 30°, 2 GHz</td><td>1075 km</td><td>32.45 + 6.02 + 120.63 = <b>159.1 dB</b></td><td>159.1</td></tr>
+  <tr><td>LEO 600 km, elevation 30°, 20 GHz</td><td>1075 km</td><td><b>179.1 dB</b></td><td>179.1</td></tr>
+  <tr><td>GEO, elevation 12.5°, 2 GHz</td><td>40,317 km</td><td><b>190.6 dB</b></td><td>190.6</td></tr>
+  <tr><td>GEO, elevation 12.5°, 20 GHz</td><td>40,317 km</td><td><b>210.6 dB</b></td><td>210.6</td></tr>
+  <tr><td>견줄 값: 지상 1 km, 2 GHz (자유 공간이라고 칠 때)</td><td>1 km</td><td>98.5 dB</td><td>—</td></tr>
+</table>
+<p>계산값 넷이 TR 38.821의 link budget 표와 소수 첫째 자리까지 같습니다. 식을 제대로 세웠다는 간접 확인입니다. LEO는 지상 1 km보다 약 60 dB, GEO는 약 92 dB 더 약합니다. 60 dB는 백만 배입니다.</p>
+
+<p><b>clutter loss (CL)와 shadow fading (SF)</b>: "Clutter loss (CL) models the attenuation of signal power caused by surrounding buildings and objects on the ground. It depends on the elevation angle α, the carrier frequency fc, and the environment." SF는 평균 0, 표준편차 σ<sub>SF</sub>인 정규분포(dB 단위)에서 뽑는 값입니다. 그리고 한 문장이 표의 구조를 정합니다. "When the UE is in LOS condition, clutter loss is negligible and should be set to 0 dB in the basic path loss model."</p>
+<table>
+  <tr><th rowspan="2">Elevation</th><th colspan="3">Dense urban, S-band (Table 6.6.2-1)</th><th colspan="3">Suburban and rural, S-band (Table 6.6.2-3)</th><th colspan="3">Dense urban, Ka-band (Table 6.6.2-1)</th></tr>
+  <tr><th>LOS σ<sub>SF</sub></th><th>NLOS σ<sub>SF</sub></th><th>NLOS CL</th><th>LOS σ<sub>SF</sub></th><th>NLOS σ<sub>SF</sub></th><th>NLOS CL</th><th>LOS σ<sub>SF</sub></th><th>NLOS σ<sub>SF</sub></th><th>NLOS CL</th></tr>
+  <tr><td>10°</td><td>3.5</td><td>15.5</td><td>34.3</td><td>1.79</td><td>8.93</td><td>19.52</td><td>2.9</td><td>17.1</td><td>44.3</td></tr>
+  <tr><td>30°</td><td>2.9</td><td>12.4</td><td>29.0</td><td>1.14</td><td>8.78</td><td>18.42</td><td>2.7</td><td>15.6</td><td>37.5</td></tr>
+  <tr><td>60°</td><td>2.7</td><td>10.5</td><td>26.2</td><td>1.56</td><td>10.74</td><td>17.68</td><td>2.7</td><td>12.6</td><td>33.8</td></tr>
+  <tr><td>90°</td><td>1.2</td><td>9.2</td><td>25.5</td><td>0.72</td><td>11.52</td><td>16.30</td><td>0.6</td><td>12.3</td><td>32.9</td></tr>
+</table>
+<p class="src">단위는 모두 dB. 표 셋(6.6.2-1 dense urban, 6.6.2-2 urban, 6.6.2-3 suburban and rural)은 각각 elevation 9줄 × (S-band, Ka-band) × 세 열입니다. 위는 그 가운데 네 줄만 옮긴 것입니다. <span class="check diff">확인하지 못함</span> 세 열의 머리 기호는 추출한 텍스트에서 "(dB)"만 남고 빠졌습니다. "LOS 한 열, NLOS 두 열"이라는 배치와 "LOS에서는 CL을 0 dB로 둔다"는 문장으로 미루어 LOS σ<sub>SF</sub> / NLOS σ<sub>SF</sub> / NLOS CL로 읽었습니다. urban 표(6.6.2-2)는 σ<sub>SF</sub>가 각도와 상관없이 LOS 4, NLOS 6이고 CL은 dense urban과 같습니다.</p>
+<p>이 표가 말하는 것: 위성이 <b>가려지면 16 ~ 44 dB를 한꺼번에 잃습니다</b>. 3.7절에서 보듯 handheld 단말의 여유는 몇 dB뿐입니다. 그래서 위성 링크는 사실상 "보일 때만 된다"에 가깝고, TR 38.811 Table 7.1-1도 "We shall assume outdoor conditions and line-of-sight operations for the UE for communication via satellite"라고 적습니다.</p>
+
+<h3>③ 대기, 비와 구름, scintillation — 주파수에 따라 켜고 끈다</h3>
+<blockquote class="spec-quote">Attenuation by atmospheric gases which is entirely caused by absorption depends mainly on frequency, elevation angle, altitude above sea level and water vapour density (absolute humidity). At frequencies below 10 GHz, it may normally be neglected. However, for elevation angles below 10 degrees it is recommended that the calculation is performed for any frequency above 1 GHz.
+<span class="cite">— TR 38.811 v15.4.0 §6.6.4 Atmospheric absorption</span></blockquote>
+<blockquote class="spec-quote">Rain and cloud attenuation is considered as negligible for frequencies below 6 GHz. …<br>
+For system-level simulations, the baseline is to consider clear sky conditions only.
+<span class="cite">— TR 38.811 v15.4.0 §6.6.5 Rain and cloud attenuation</span></blockquote>
+<blockquote class="spec-quote">Scintillation corresponds to rapid fluctuations of the received signal amplitude and phase. Ionosphere propagation shall only be considered for frequencies below 6 GHz.<br>…<br>
+Tropospheric propagation shall only be considered for frequencies above 6 GHz.
+<span class="cite">— TR 38.811 v15.4.0 §6.6.6.1 Ionospheric scintillation, §6.6.6.2 Tropospheric scintillation</span></blockquote>
+<table>
+  <tr><th>현상</th><th>S-band (2 GHz 안팎)</th><th>Ka-band (20 / 30 GHz)</th><th>elevation이 낮으면</th></tr>
+  <tr><td>대기 기체의 흡수</td><td>"Negligible"</td><td>"Mandatory"</td><td>대기를 비스듬히 길게 지나 커짐. 식 (6.6-8)로 천정 방향의 값을 각도에 맞춰 바꿈</td></tr>
+  <tr><td>비와 구름</td><td>"Negligible"</td><td>link budget에 이미 넣었으면 시뮬레이션에서는 빼도 됨(Note 3). baseline은 맑은 하늘</td><td>—</td></tr>
+  <tr><td>scintillation</td><td>"Ionospheric" (전리층)</td><td>"Tropospheric" (대류권)</td><td>대류권 쪽은 커짐(아래 표)</td></tr>
+</table>
+<p class="src">따옴표 안의 낱말은 TR 38.811 Table 6.10.1-1 "NTN channel model features per deployment scenarios"의 칸입니다(D2 · D3이 S-band, D1 · D4가 Ka-band). <span class="check diff">확인하지 못함</span> 식 (6.6-8)의 글자는 추출한 텍스트에 없습니다. TR 38.821의 link budget 표에서 Ka-band 대기 손실이 elevation 12.5°에 1.2 dB, 30°에 0.5 dB이고 그 비(2.4)가 1/sin 12.5° ÷ 1/sin 30° = 2.3과 가까워, 천정 값을 sin α로 나누는 꼴로 <b>짐작</b>합니다.</p>
+<table>
+  <tr><th>Elevation angle</th><th>10°</th><th>20°</th><th>30°</th><th>40°</th><th>50°</th><th>60°</th><th>70° ~ 90°</th></tr>
+  <tr><td>Tropospheric attenuation (99 %, 20 GHz, Toulouse)</td><td>1.08 dB</td><td>0.48 dB</td><td>0.30 dB</td><td>0.22 dB</td><td>0.17 dB</td><td>0.13 dB</td><td>0.12 dB</td></tr>
+</table>
+<p class="src">— TR 38.811 Table 6.6.6.2.1-1. 시스템 시뮬레이션의 baseline이 이 표입니다("the tropospheric attenuation level at 99% of the time").</p>
+<ul>
+  <li><b>Ionospheric scintillation</b>(6 GHz 아래): 세기를 S4 index로 나눕니다(Table 6.6.6.1.1-1: Weak은 S4 &lt; 0.3, Moderate는 0.3 ≤ S4 ≤ 0.6, Strong은 S4 &gt; 0.6). 모델은 자기 적도에서 남북 약 20° 안에서만 쓰고, 20° ~ 60°에서는 0으로 둡니다. 60° 위에서는 이 모델이 맞지 않지만 주로 위상을 흔들고 진폭에는 영향이 작다고 보아 역시 0으로 둡니다(§6.6.6.1.4). 2 GHz에서의 값을 적은 식은 추출한 텍스트에 없고, TR 38.821 Table 6.1.3.2-1이 "Ionospheric loss: = 2.2 dB"로 받아 씁니다.</li>
+  <li><b>Tropospheric scintillation</b>(6 GHz 위): "the effect of tropospheric scintillation increases with the carrier frequency of the signal, being especially significant above 10 GHz"이고 "the effects of scintillation also increase with low elevation angles"입니다.</li>
+</ul>
+</div>
+
+<div class="block why" id="why-elev"><span class="tag">🤔 왜 이렇게 만들었을까 — 표의 열쇠가 거리가 아니라 각도인 이유</span>
+<p class="q">Q. 지상망의 path loss 모델은 기지국과의 거리가 열쇠입니다. 위성 모델은 왜 거리 대신 elevation angle로 표를 만들었을까?</p>
+<p><b>위성까지의 길 가운데 "환경"이 있는 구간은 마지막 몇백 m뿐이기 때문</b>입니다. 600 km든 36,000 km든 그 길의 거의 전부는 빈 공간이고, 거기서 잃는 양은 FSPL 식 하나로 끝납니다. 건물과 나무가 끼어드는 것은 단말 바로 둘레입니다. 그 둘레에서 신호가 가려지느냐는 거리가 아니라 <b>어느 각도로 내려오느냐</b>가 정합니다. 낮은 각도로 오면 옆 건물에 걸리고, 높은 각도로 오면 건물 위를 넘어 옵니다.</p>
+<p>대기도 같습니다. 대기층의 두께는 정해져 있고, 그것을 수직으로 지나느냐 비스듬히 지나느냐가 손실을 정합니다. 그래서 LOS 확률, clutter loss, shadow fading, 대류권 scintillation의 표가 모두 elevation 10° ~ 90°의 아홉 줄로 되어 있습니다. TR 38.811 §6.7.2도 "The critical parameter is the elevation angle"이라고 적습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 252" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="0" y="130" width="760" height="76" fill="#eef4fb"/>
+  <text x="14" y="148" font-size="11.5" fill="#2f6fb3">대기층 (두께는 예시)</text>
+  <line x1="0" y1="206" x2="760" y2="206" stroke="#5f6670"/>
+  <rect x="300" y="106" width="60" height="100" fill="#f4f5f7" stroke="#5f6670"/>
+  <text x="330" y="166" text-anchor="middle" font-size="12" fill="#5f6670">건물</text>
+  <circle cx="240" cy="200" r="6" fill="#2f6fb3"/>
+  <text x="228" y="196" text-anchor="end" font-weight="700" fill="#2f6fb3">UE</text>
+  <line x1="240" y1="200" x2="700" y2="160" stroke="#c0392b" stroke-width="2" stroke-dasharray="6 4">
+    <animate attributeName="x2" dur="9s" repeatCount="indefinite" values="700;660;560;430;300;240" keyTimes="0;0.2;0.4;0.6;0.8;1"/>
+    <animate attributeName="y2" dur="9s" repeatCount="indefinite" values="160;90;40;24;20;20" keyTimes="0;0.2;0.4;0.6;0.8;1"/>
+    <animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="1;1;0;0" keyTimes="0;0.69;0.71;1"/>
+  </line>
+  <line x1="240" y1="200" x2="700" y2="160" stroke="#2e8b57" stroke-width="2.5" opacity="0">
+    <animate attributeName="x2" dur="9s" repeatCount="indefinite" values="700;660;560;430;300;240" keyTimes="0;0.2;0.4;0.6;0.8;1"/>
+    <animate attributeName="y2" dur="9s" repeatCount="indefinite" values="160;90;40;24;20;20" keyTimes="0;0.2;0.4;0.6;0.8;1"/>
+    <animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1" keyTimes="0;0.69;0.71;1"/>
+  </line>
+  <g transform="translate(700,160)"><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="700 160;660 90;560 40;430 24;300 20;240 20" keyTimes="0;0.2;0.4;0.6;0.8;1"/><rect x="-9" y="-6" width="18" height="12" rx="2" fill="#b0457a"/><rect x="-23" y="-3" width="12" height="6" fill="#b0457a"/><rect x="11" y="-3" width="12" height="6" fill="#b0457a"/></g>
+  <text x="14" y="232" font-size="12" font-weight="700" fill="#c0392b">낮은 elevation: 건물에 가림(NLOS), 대기를 길게 지남<animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="1;1;0.18;0.18" keyTimes="0;0.69;0.71;1"/></text>
+  <text x="746" y="232" text-anchor="end" font-size="12" font-weight="700" fill="#2e8b57" opacity="0.18">높은 elevation: LOS, 대기 구간 짧음<animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.69;0.71;1"/></text>
+</svg>
+<figcaption>움직이는 그림: 위성이 지평선 쪽에서 머리 위로 올라옵니다. 낮을 때는 UE와 위성을 잇는 선(빨강 점선)이 건물을 지나고 대기층을 길게 지납니다. 건물 모서리를 넘는 순간 선이 초록으로 바뀝니다. 건물 높이와 대기 두께는 예시입니다.</figcaption>
+</figure>
+<table>
+  <tr><th>만약 이랬다면</th><th>생기는 문제</th></tr>
+  <tr><td>지상 모델처럼 거리로 표를 만듦</td><td>같은 거리라도 머리 위의 LEO와 지평선 쪽의 LEO는 가려지는 정도가 전혀 다릅니다. 거리는 그 차이를 말해 주지 못합니다</td></tr>
+  <tr><td>궤도마다 표를 따로 만듦</td><td>둘레의 건물은 위성이 600 km에 있는지 36,000 km에 있는지 모릅니다. 같은 각도면 같은 일이 생기므로 표 하나로 충분합니다</td></tr>
+</table>
+<ul class="think">
+  <li>TR 38.821이 최소 elevation을 10°로 잡은 것과 dense urban에서 10°의 LOS 확률 28.2 %는 어떻게 함께 읽어야 할까요? 10°는 "쓸 만한 각도"일까요, "더 낮으면 따지지 않는 각도"일까요?</li>
+  <li>GEO는 한국에서 늘 같은 각도로 보입니다. LEO는 몇 분 사이에 10°에서 90°까지 오갑니다. 같은 자리의 단말이 겪는 LOS 확률은 두 경우에 어떻게 다를까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 표의 값과 "nearest reference elevation angle", "The critical parameter is the elevation angle"은 TR 38.811 §6.6.1, §6.7.2에 있습니다. "환경이 있는 구간은 마지막 몇백 m뿐"이라는 설명과 위 표는 TR에 적힌 이유가 아니라 <b>이 노트의 공학적 해석</b>입니다. TR 38.901(지상 모델)은 열어 보지 않았으므로 "지상 모델은 거리가 열쇠"라는 말은 일반 지식으로 적은 것입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 탐조등은 비스듬히 비출수록 지붕에 걸리고 안개에 흐려진다</span>
+<p>비행선의 탐조등이 마을 골목의 사람을 비추려 합니다. 비행선이 머리 위에 있으면 빛이 곧장 내려와 골목 바닥까지 닿습니다. 비행선이 멀리 낮게 떠 있으면 빛이 비스듬히 와서 옆집 지붕에 걸립니다. 땅 가까이 깔린 안개도 비스듬히 지날수록 길게 지나 더 흐려집니다. 넓은 들판의 사람은 비행선이 낮아도 잘 보입니다. 가릴 것이 없기 때문입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 232" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="0" y="150" width="760" height="40" fill="#eef0f3"/>
+  <text x="14" y="166" font-size="11.5" fill="#5f6670">땅 가까이 깔린 안개 (대기)</text>
+  <line x1="0" y1="190" x2="760" y2="190" stroke="#5f6670"/>
+  <ellipse cx="300" cy="36" rx="44" ry="13" fill="#fbeef4" stroke="#b0457a"/><rect x="288" y="47" width="24" height="7" fill="#b0457a"/>
+  <text x="300" y="18" text-anchor="middle" font-size="12" fill="#b0457a">머리 위의 비행선</text>
+  <ellipse cx="680" cy="110" rx="44" ry="13" fill="#fbeef4" stroke="#b0457a"/><rect x="668" y="121" width="24" height="7" fill="#b0457a"/>
+  <text x="680" y="92" text-anchor="middle" font-size="12" fill="#b0457a">낮게 뜬 비행선</text>
+  <rect x="330" y="118" width="46" height="72" fill="#fff" stroke="#5f6670"/><path d="M324 118 L353 98 L382 118 z" fill="#5f6670"/>
+  <rect x="222" y="126" width="46" height="64" fill="#fff" stroke="#5f6670"/><path d="M216 126 L245 106 L274 126 z" fill="#5f6670"/>
+  <circle cx="300" cy="176" r="7" fill="#2f6fb3"/><rect x="294" y="182" width="12" height="8" fill="#2f6fb3"/>
+  <line x1="300" y1="56" x2="300" y2="168" stroke="#2e8b57" stroke-width="2.5"/>
+  <line x1="640" y1="118" x2="380" y2="150" stroke="#c0392b" stroke-width="2.5" stroke-dasharray="6 4"/>
+  <text x="392" y="140" font-size="18" fill="#c0392b">✕</text>
+  <text x="100" y="80" text-anchor="middle" font-size="12" fill="#2e8b57">곧장 내려온 빛:</text>
+  <text x="100" y="97" text-anchor="middle" font-size="12" fill="#2e8b57">골목 바닥까지 닿음</text>
+  <text x="530" y="60" text-anchor="middle" font-size="12" fill="#c0392b">비스듬한 빛: 지붕에 걸림,</text>
+  <text x="530" y="77" text-anchor="middle" font-size="12" fill="#c0392b">안개도 길게 지남</text>
+  <text x="300" y="214" text-anchor="middle" font-size="12" fill="#2f6fb3">골목의 사람 (도시의 UE)</text>
+</svg>
+<figcaption>같은 골목의 사람을 두 비행선이 비춥니다. 머리 위의 빛은 닿고, 낮게 뜬 비행선의 빛은 옆집에 걸립니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>빛이 사람에게 곧장 닿는가</td><td>LOS / NLOS, LOS probability</td></tr>
+  <tr><td>지붕에 걸려 잃는 빛</td><td>clutter loss (NLOS일 때 16 ~ 44 dB)</td></tr>
+  <tr><td>안개</td><td>대기 기체의 흡수, 비와 구름</td></tr>
+  <tr><td>아지랑이에 빛이 일렁임</td><td>scintillation</td></tr>
+  <tr><td>골목과 들판</td><td>dense urban · urban과 suburban · rural</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 빛은 지붕에 걸리면 완전히 끊기지만 전파는 돌아 들어오거나 반사되어 약하게나마 닿습니다(그래서 NLOS에도 값이 있습니다). 그리고 안개는 어느 빛이든 흐리지만, 대기의 흡수는 2 GHz에서는 무시하고 20 GHz에서는 꼭 넣을 만큼 주파수를 가립니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — 신호 세기는 "어느 셀에 있을까"의 잣대였다</span>
+<p>이 사이트의 지상망 노트에서 신호 세기는 두 곳에 나옵니다. 하나는 Idle Mode의 cell 선택입니다. 단말이 잰 RSRP가 방송된 최소값보다 얼마나 위인가(Srxlev)로 그 cell에 머물 수 있는지를 정합니다. <a class="xlink to-idle" href="../idle/u04-cell-selection.html#s4">🌙 Idle Mode 4.4절 S criterion</a> 다른 하나는 MAC의 Power Headroom Report입니다. 단말이 path loss가 정해진 dB보다 많이 변하면 보고합니다. <a class="xlink to-radio" href="../radio/ch06-mac.html#s6-5">📡 무선 노트 6.5절</a></p>
+<table>
+  <tr><th>항목</th><th>지상망</th><th>NTN (위성)</th></tr>
+  <tr><td>path loss를 정하는 것</td><td>기지국과의 거리, 둘레의 지형과 건물</td><td>거의 전부가 FSPL. 나머지는 elevation angle이 정함</td></tr>
+  <tr><td>실내</td><td>실내 단말도 서비스 대상</td><td>실외만 봄(§6.1.2). 건물 진입 손실을 넣지 않음</td></tr>
+  <tr><td>대기와 날씨</td><td>이 사이트의 지상망 노트에서는 다루지 않음</td><td>Ka-band에서는 대기 흡수가 "Mandatory", scintillation도 넣음</td></tr>
+</table>
+<p class="src">지상 채널 모델의 규격(TR 38.901)은 이 단원에서 열어 보지 않았습니다. 왼쪽 칸은 일반적인 설명입니다. cell 가운데와 가장자리의 신호 차이가 위성에서 어떻게 달라지고 그것이 cell 재선택과 handover에 무엇을 뜻하는지는 <a class="xlink to-ntn" href="u07-idle-mobility.html">🛰️ 단원 7</a>과 <a class="xlink to-ntn" href="u08-connected-mobility.html">🛰️ 단원 8</a>에서 읽습니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · TR의 논의와 규격</span>
+<ul>
+  <li><span class="check new">TR에만 있음 / 규격에서 못 찾음</span> 채널 모델은 평가 도구입니다. TS 38.300 v19.4.0 본문에서 "38.811", "38.901", "channel model"을 찾아봤지만 나오지 않습니다. 규격에 남는 것은 모델이 아니라, 이 모델로 평가해서 정한 <b>기능</b>(반복 전송 같은 coverage 개선)입니다.</li>
+  <li>TR 38.811 §6.1.1은 모델의 뿌리를 ITU 권고로 밝힙니다. "ITU-R P.681 [10] defines the Land Mobile Satellite channel with measurements up to 20 GHz", "ITU-R P.618 [11] describes atmospheric effects such as gas attenuation, scintillation, rain and cloud attenuation". 대기 흡수는 ITU-R P.676, 건물 진입 손실은 ITU-R P.2109를 따릅니다. 이 권고들은 열어 보지 않았습니다.</li>
+  <li>§6.1.3 Modeling objectives: 주파수 0.5 GHz ~ 100 GHz, 단말 속도는 위성 모델이 시속 1000 km(비행기), HAPS 모델이 시속 500 km(고속 열차)까지입니다.</li>
+  <li>§6.3: 지구는 반지름 6371 km의 공으로 봅니다. 3.1절의 계산이 이 값을 썼습니다.</li>
+  <li>이 숫자를 쓰는 곳: 남는 신호가 얼마인지는 바로 <a href="#s7">3.7절</a>, 모자란 coverage를 메우는 기능은 <a class="xlink to-ntn" href="u09-network-procedures.html">🛰️ 단원 9</a>(u09-network-procedures.html), 대역과 RF 요구사항은 <a class="xlink to-ntn" href="u10-iot-rf-releases.html">🛰️ 단원 10</a>(u10-iot-rf-releases.html)입니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 3.6 ============================ -->
+<h2 id="s6"><span class="num">3.6</span>Fast fading — 지상 채널과 다른 점</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TR 38.811 §6.2, §6.7, §6.8.2, §6.9, §6.10</span>
+<p>fast fading은 짧은 거리와 짧은 시간에 생기는 출렁임입니다. 전파가 여러 길로 와서 서로 더해지거나 지워지는 일(multipath)이 원인입니다.</p>
+<blockquote class="spec-quote">Figures 6.2-1 and 6.2-2 compare the macro-cellular and satellite access links in NLOS and LOS cases, respectively. The terrestrial propagation is quite similar: multipath propagation is caused by objects near the user. However, the angular spread from satellite is almost zero (due to its distant location) while it can still be several degrees from the base station.
+<span class="cite">— TR 38.811 v15.4.0 §6.2 Differences between satellite/HAPS and cellular channel modelling</span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① multipath propagation is caused by objects near the user</td><td>단말 쪽은 지상망과 <b>같습니다</b>. 둘레의 건물과 나무가 전파를 튕깁니다.</td></tr>
+  <tr><td>② the angular spread from satellite is almost zero</td><td>송신 쪽이 다릅니다. 위성은 너무 멀어서, 단말 둘레의 여러 산란체로 가는 전파가 위성에서는 <b>모두 같은 방향</b>으로 떠납니다.</td></tr>
+  <tr><td>③ several degrees from the base station</td><td>지상 기지국은 가까워서 산란체마다 떠나는 방향이 몇 도씩 다릅니다. 기지국의 안테나 여럿이 이 차이를 이용합니다.</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 272" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <line x1="380" y1="10" x2="380" y2="262" stroke="#e3e6ea"/>
+  <text x="20" y="24" font-weight="700" fill="#2f6fb3">지상 macro cell</text>
+  <line x1="0" y1="220" x2="760" y2="220" stroke="#5f6670"/>
+  <line x1="50" y1="220" x2="50" y2="90" stroke="#2f6fb3" stroke-width="3"/><path d="M38 90 L62 90 L50 74 z" fill="#2f6fb3"/>
+  <text x="50" y="240" text-anchor="middle" font-size="12" fill="#2f6fb3">기지국</text>
+  <rect x="220" y="110" width="30" height="110" fill="#f4f5f7" stroke="#5f6670"/>
+  <rect x="135" y="170" width="30" height="50" fill="#f4f5f7" stroke="#5f6670"/>
+  <circle cx="310" cy="212" r="6" fill="#1f2328"/><text x="310" y="240" text-anchor="middle" font-size="12">UE</text>
+  <g fill="none" stroke="#2f6fb3" stroke-width="1.6"><path d="M50 88 L235 110 L310 208"/><path d="M50 88 L150 170 L310 208"/><path d="M50 88 L310 208" stroke-dasharray="5 4"/></g>
+  <path d="M96 93 A46 46 0 0 1 86 117" fill="none" stroke="#c27a12" stroke-width="2"/>
+  <text x="104" y="76" font-size="12" fill="#c27a12">떠나는 각도가</text>
+  <text x="104" y="92" font-size="12" fill="#c27a12">몇 도 퍼짐</text>
+  <text x="20" y="262" font-size="12" fill="#5f6670">산란체마다 기지국에서 다른 방향으로 떠남</text>
+  <text x="400" y="24" font-weight="700" fill="#b0457a">위성 (NTN)</text>
+  <rect x="505" y="150" width="30" height="70" fill="#f4f5f7" stroke="#5f6670"/>
+  <rect x="675" y="170" width="30" height="50" fill="#f4f5f7" stroke="#5f6670"/>
+  <circle cx="600" cy="212" r="6" fill="#1f2328"/><text x="600" y="240" text-anchor="middle" font-size="12">UE</text>
+  <g fill="none" stroke="#b0457a" stroke-width="1.6"><path d="M720 49 L600 206" stroke-dasharray="5 4"/><path d="M637.7 10 L530 150 L600 206"/><path d="M755 72.5 L680 170 L600 206"/></g>
+  <text x="400" y="80" font-size="12" fill="#b0457a">아주 먼 위성에서</text>
+  <text x="400" y="96" font-size="12" fill="#b0457a">나란히 내려옴</text>
+  <text x="400" y="262" font-size="12" fill="#5f6670">떠나는 각도 퍼짐 ≈ 0. 산란은 UE 둘레에서만</text>
+</svg>
+<figcaption>TR 38.811 Figure 6.2-1 "Macro-cellular vs. satellite channel, NLOS"의 뜻을 본문 설명으로 <b>다시 그린 것</b>입니다(원 그림은 보지 못했습니다). 점선이 직접 오는 길, 실선이 산란체를 거치는 길입니다.</figcaption>
+</figure>
+
+<h3>모델은 둘 — frequency selective와 flat</h3>
+<blockquote class="spec-quote">The generic fast fading model in 3GPP is based on TR 38.901 [12]. For narrowband SISO simulations, an optional simplified channel model can be used as long as the flat fading assumption is valid.<br>…<br>
+the ITU two-state model can at least (NOTE 1) be used as a simplified alternative to the TR 38.901 [12] methodology for satellite links if all of the following conditions are met:<br>
+- S-band scenario<br>
+- Minimum elevation angle is 20° or above<br>
+- Quasi-LOS conditions (i.e. fading margin is approx. 5dB maximum)<br>
+- Channel bandwidth is 5 MHz or below<br>
+- Environment is rural, suburban or urban
+<span class="cite">— TR 38.811 v15.4.0 §6.7 Fast fading model</span></blockquote>
+<pre class="asn"><span class="k">if</span>   S-band  <span class="k">AND</span>  elevation ≥ 20°  <span class="k">AND</span>  quasi-LOS (fading margin ≤ 약 5 dB)
+     <span class="k">AND</span>  channel bandwidth ≤ 5 MHz  <span class="k">AND</span>  환경이 rural / suburban / urban
+<span class="k">then</span> 단순한 모델을 써도 됨: flat fading, ITU two-state model          <span class="c">(§6.7.1, tap 하나)</span>
+<span class="k">else</span> 기본 모델: frequency selective fading, TR 38.901의 절차 + NTN용 표   <span class="c">(§6.7.2)</span></pre>
+<p><b>flat fading</b>은 쓰는 대역 전체가 함께 오르내린다는 뜻입니다. 여러 길의 도착 시간 차이(delay spread)가 작으면 그렇게 됩니다. TR은 "The channel is assumed to be flat if the UE bandwidth is lower than the coherence bandwidth of the channel"이라고 적습니다.</p>
+<blockquote class="spec-quote">In the two-state model, the signal level is statistically described with a good state (corresponding to LOS and slightly shadowed conditions) and a bad state (corresponding to severe shadowed conditions). The state duration is described by a semi-Markov model. Within each state fading is described by a Loo distribution where the received signal is the sum of the direct path signal and the diffuse multipath.
+<span class="cite">— TR 38.811 v15.4.0 §6.7.1 Flat fading</span></blockquote>
+<table>
+  <tr><th>낱말</th><th>풀이</th></tr>
+  <tr><td>good state / bad state</td><td>위성이 보이거나 살짝 가린 상태와 심하게 가린 상태. 단말이 움직이면 둘 사이를 오갑니다.</td></tr>
+  <tr><td>semi-Markov model</td><td>한 상태에 머무는 <b>길이</b>(m 단위)를 확률 분포에서 뽑습니다. TR의 Table 6.7.1-1은 그 분포를 log-normal로 두고 평균, 표준편차, 최소 길이를 파라미터로 둡니다.</td></tr>
+  <tr><td>Loo distribution</td><td>받은 신호 = 직접 온 신호 + 흩어져 온 multipath. 상태 안의 잔 출렁임을 이 분포로 그립니다.</td></tr>
+  <tr><td>NOTE (§6.7.1)</td><td>"Unlike the frequency selective case, the LOS probability defined in clause 6.6.1 is not used when considering the flat fading model". 이 모델은 LOS 여부를 제 안에 품고 있어 3.5절의 LOS 표를 따로 쓰지 않습니다. clutter loss와 shadow fading도 이미 들어 있습니다.</td></tr>
+</table>
+
+<h3>frequency selective 모델의 표 — 구조</h3>
+<p>§6.7.2는 TR 38.901 §7.5의 절차를 그대로 쓰되 파라미터 표만 NTN용으로 바꿉니다("Instead of the parameterization tables in TR 38.901 [12] … the following tables shall be used"). 표가 16개입니다.</p>
+<table>
+  <tr><th>축</th><th>값</th></tr>
+  <tr><td>표 번호</td><td>Table 6.7.2-1a ~ 8b. 환경 넷(Dense Urban, Urban, Suburban, Rural) × LOS/NLOS × 대역 둘(a = S band, b = Ka band)</td></tr>
+  <tr><td>열</td><td>elevation 10°, 20°, … 90°의 아홉 열</td></tr>
+  <tr><td>줄</td><td>Delay spread (DS), AOD spread (ASD), AOA spread (ASA), ZOA spread (ZSA), ZOD spread (ZSD)의 log<sub>10</sub> 평균과 표준편차, Shadow fading(Table 6.6.2로 넘김), K-factor, Cross-Correlations, Delay scaling parameter, XPR, Number of clusters, Number of rays per cluster, cluster별 퍼짐, Correlation distance</td></tr>
+</table>
+<table>
+  <tr><th>Table 6.7.2-1a Dense Urban LOS, S band에서 몇 줄</th><th>10°</th><th>50°</th><th>90°</th></tr>
+  <tr><td>lgDS = log<sub>10</sub>(DS/1s)의 첫 줄</td><td>−7.12</td><td>−7.91</td><td>−8.36</td></tr>
+  <tr><td>→ delay spread (이 노트의 계산, 10의 거듭제곱)</td><td>약 76 ns</td><td>약 12 ns</td><td>약 4.4 ns</td></tr>
+  <tr><td>K-factor (K) [dB]의 첫 줄</td><td>4.4</td><td>7.4</td><td>6.8</td></tr>
+  <tr><td>Number of clusters</td><td>3</td><td>3</td><td>3</td></tr>
+  <tr><td>Number of rays per cluster</td><td>20</td><td>20</td><td>20</td></tr>
+</table>
+<p class="src"><span class="check diff">확인하지 못함</span> 줄마다 둘씩 있는 값의 머리 기호(평균 μ와 표준편차 σ)는 추출한 텍스트에서 빠졌습니다. 표 아래 NOTE 4의 "mean (μlgX=mean{log10(X) }) and standard deviation (σlgX=std{log10(X) })"로 미루어 첫 줄을 평균으로 읽었습니다. 값은 한 칸에 한 줄씩 순서대로 남아 있어 옮기는 데 문제가 없었습니다.</p>
+<p>delay spread가 수십 ns입니다. 15 kHz의 cyclic prefix 4.7 µs와 견주면 1/60도 안 됩니다. 위성 채널에서 <b>multipath는 symbol을 겹치게 할 만큼 길지 않습니다</b>(이 노트의 계산). 표 아래 NOTE 8이 3.6절 첫 인용을 숫자로 못 박습니다. "For satellite (e.g.GEO/LEO), the departure angle spreads are zeros, i.e. µlgASD and µlgZSD are –∞, and corresponding standard deviations are zeros."</p>
+
+<h3>link level 모델과 그 밖의 요소</h3>
+<ul>
+  <li><b>CDL / TDL</b>(§6.9): link level 시뮬레이션용으로 정해 둔 tap 목록입니다. "NTN-CDL-A and NTN-CDL-B are constructed to represent two different channel profiles for NLOS, while NTN-CDL-C and NTN-CDL-D are constructed for LOS." TDL도 A ~ D 넷입니다. 예: Table 6.9.2-1 NTN-TDL-A는 tap이 셋이고(normalized delay 0, 1.0811, 2.8416, power 0, −4.675, −6.482 dB) 모두 Rayleigh입니다.</li>
+  <li>CDL에서도 같은 말이 되풀이됩니다. "Due to the long propagation distance between the NTN gNB and ground UE, the azimuth and elevation angular spreads of departure, ASD and ZSD, can be considered zero, and all cluster AOD and ZOD angles the same."</li>
+  <li><b>Faraday rotation</b>(§6.8.2): "the rotation of the polarization due to the interaction of the electromagnetic wave with the ionized medium in the earth's magnetic field along the path". 전리층을 지나면 편파가 돌아갑니다. 회전각의 식 (6.8-2)는 추출한 텍스트에 없습니다.</li>
+</ul>
+<table>
+  <tr><th>TR 38.811 Table 6.10.1-1</th><th>D1 (GEO, Ka)</th><th>D2 (GEO, S)</th><th>D3 (Non-GEO, S)</th><th>D4 (Non-GEO, Ka)</th><th>D5 (HAPS)</th></tr>
+  <tr><td>Doppler cause</td><td colspan="2">Mainly UE mobility</td><td colspan="2">UE + satellite mobility</td><td>UE + HAPS mobility</td></tr>
+  <tr><td>Fast fading models (system level)</td><td>Flat fading</td><td colspan="2">Flat fading or frequency selective fading according to elevation and environments</td><td>Flat fading</td><td>Frequency selective fading</td></tr>
+  <tr><td>Link level model</td><td>Flat fading</td><td colspan="2">CDL or TDL</td><td>Flat fading</td><td>CDL or TDL</td></tr>
+  <tr><td>Shadowing model</td><td colspan="4">LMS (Land Mobile Satellite)</td><td>3GPP TR38.901 based</td></tr>
+  <tr><td>UE type</td><td>Handheld, nomadic, fixed, moving platform mounted</td><td colspan="2">Handheld, moving platform mounted</td><td>Handheld, nomadic, fixed, moving platform mounted</td><td>Handheld, moving platform mounted</td></tr>
+</table>
+<p class="src">표에서 이 절에 관계된 줄만 옮겼습니다. 표의 Note 6: "Flat fading model refers to the 2 state model from ITU-R P681". Ka-band(D1, D4)는 지향성 안테나(VSAT)를 쓰는 경우가 많아 flat fading 하나로 봅니다. §6.7의 NOTE 1이 그 까닭을 적습니다. "Flat fading conditions are more easily achievable when using highly directive UE antennas located in less scattering environment".</p>
+</div>
+
+<div class="block why" id="why-fading"><span class="tag">🤔 왜 이렇게 만들었을까 — 위성 채널에 단순한 모델을 따로 둔 이유</span>
+<p class="q">Q. 3GPP에는 이미 정교한 채널 모델(TR 38.901)이 있습니다. 표만 바꿔 끼우면 되는데, 왜 "좋음/나쁨" 두 상태뿐인 단순한 모델을 따로 허락했을까?</p>
+<p><b>위성 채널에서 성능을 좌우하는 것이 multipath의 세부가 아니라 "가렸느냐"이기 때문</b>입니다. 위 표에서 delay spread는 수십 ns이고, 좁은 대역(5 MHz 아래)에서는 대역 전체가 함께 오르내립니다. 그러면 tap이 여러 개인 정교한 모델을 돌려도 결과는 tap 하나와 거의 같습니다. 반면 단말이 건물이나 나무 뒤로 들어가는 순간에는 신호가 20 dB 넘게 떨어집니다(3.5절의 clutter loss). 결과를 정하는 것은 이 큰 사건입니다.</p>
+<p>two-state 모델은 바로 그 사건을 한가운데에 둡니다. 얼마나 오래 보이고 얼마나 오래 가려지는지를 상태의 길이로 그립니다. 다만 조건을 붙였습니다. 대역이 넓거나, 각도가 낮거나, Ka-band면 원래의 정교한 모델로 돌아갑니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 246" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="20" y="20" font-size="12" fill="#5f6670">ITU two-state model (TR 38.811 §6.7.1). GOOD = LOS이거나 살짝 가림, BAD = 심하게 가림</text>
+  <g stroke="#f3d9e5" stroke-width="1.5"><line x1="150" y1="34" x2="80" y2="136"/><line x1="260" y1="34" x2="190" y2="136"/><line x1="480" y1="34" x2="410" y2="136"/><line x1="700" y1="34" x2="630" y2="136"/></g>
+  <text x="716" y="50" text-anchor="end" font-size="11.5" fill="#b0457a">위성에서 오는 전파</text>
+  <rect x="262" y="70" width="80" height="68" fill="#f4f5f7" stroke="#5f6670"/><text x="302" y="108" text-anchor="middle" font-size="12" fill="#5f6670">건물</text>
+  <ellipse cx="548" cy="96" rx="30" ry="26" fill="#edf7f1" stroke="#2e8b57"/><rect x="544" y="120" width="8" height="18" fill="#2e8b57"/><text x="548" y="100" text-anchor="middle" font-size="12" fill="#2e8b57">나무</text>
+  <line x1="60" y1="152" x2="700" y2="152" stroke="#5f6670" stroke-width="2"/>
+  <text x="20" y="182" font-size="12">상태</text>
+  <g font-size="11.5" font-weight="700" fill="#fff" text-anchor="middle">
+    <rect x="60" y="168" width="190" height="20" fill="#2e8b57"/><text x="155" y="182">GOOD</text>
+    <rect x="250" y="168" width="90" height="20" fill="#c0392b"/><text x="295" y="182">BAD</text>
+    <rect x="340" y="168" width="180" height="20" fill="#2e8b57"/><text x="430" y="182">GOOD</text>
+    <rect x="520" y="168" width="60" height="20" fill="#c0392b"/><text x="550" y="182">BAD</text>
+    <rect x="580" y="168" width="120" height="20" fill="#2e8b57"/><text x="640" y="182">GOOD</text>
+  </g>
+  <text x="20" y="218" font-size="12">세기</text>
+  <polyline fill="none" stroke="#b0457a" stroke-width="2" points="60,204 80,202 110,206 140,203 170,205 200,203 230,205 250,207 262,228 290,231 320,229 340,227 352,205 390,203 430,206 470,203 510,205 520,207 532,229 560,231 580,228 592,205 630,203 670,205 700,204"/>
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;640 0"/>
+    <line x1="60" y1="140" x2="60" y2="236" stroke="#1f2328" stroke-dasharray="3 3"/>
+    <rect x="48" y="138" width="24" height="12" rx="3" fill="#2f6fb3"/><circle cx="54" cy="152" r="3" fill="#1f2328"/><circle cx="66" cy="152" r="3" fill="#1f2328"/>
+  </g>
+</svg>
+<figcaption>움직이는 그림: 단말(파란 차)이 길을 따라 가며 건물과 나무 뒤를 지납니다. 가려진 구간에서 상태가 BAD가 되고 세기가 뚝 떨어집니다. 상태 안의 잔물결이 Loo 분포가 그리는 부분입니다. 구간의 길이와 떨어지는 폭은 예시입니다.</figcaption>
+</figure>
+<table>
+  <tr><th>만약 이랬다면</th><th>생기는 문제</th></tr>
+  <tr><td>늘 정교한 모델만 씀</td><td>좁은 대역의 평가에서도 cluster와 ray를 모두 계산합니다. 결과는 tap 하나와 거의 같은데 계산만 늘어납니다</td></tr>
+  <tr><td>늘 단순한 모델만 씀</td><td>넓은 대역, 낮은 각도, 안테나 여럿을 쓰는 평가에서 주파수 선택성과 각도 정보가 사라집니다</td></tr>
+</table>
+<ul class="think">
+  <li>떠나는 각도의 퍼짐이 0이면, 위성에 안테나를 여러 개 달아 한 단말에게 여러 stream을 보내는 일(spatial multiplexing)은 쉬울까요, 어려울까요? 지상 기지국과 무엇이 다릅니까?</li>
+  <li>BAD 상태가 수 초 이어진다면 HARQ 재전송으로 버틸 수 있을까요? 3.1절의 왕복 지연과 함께 생각해 보세요.</li>
+</ul>
+<p class="basis"><b>근거</b>: 두 모델과 조건 다섯은 TR 38.811 §6.7에, two-state 모델의 설명은 §6.7.1에, delay spread 값은 Table 6.7.2-1a에 있습니다. "성능을 좌우하는 것은 가렸느냐"라는 설명, delay spread와 cyclic prefix의 비교, 위 표는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 흔한 경우에는 tap 하나짜리 모델</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>시뮬레이션의 계산량과 시간. 시나리오(궤도 × 대역 × 환경 × 각도)가 많아 조합이 빠르게 늘어납니다</div>
+  <div class="spare"><b>남는 것</b>위성 채널의 단순함. 떠나는 각도 퍼짐 0, delay spread 수십 ns, 좁은 대역에서는 flat</div>
+  <div class="tech"><b>맞바꾼 방법</b>조건 다섯을 채우는 흔한 경우는 tap 하나의 two-state 모델로, 나머지만 정교한 모델로 돌립니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-6">🧭 6.6절 Common Case 최적화</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>모델이 둘이 되어, 어느 것을 썼는지에 따라 결과가 달라질 수 있습니다. 조건의 경계(elevation 20°, 5 MHz)에서 판단이 필요합니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>한 번 돌리는 계산량</span><div class="g"><i style="--from:90%;--to:20%"></i></div></div>
+  <div class="spare"><span>채널의 단순함을 쓰는 정도</span><div class="g"><i style="--from:10%;--to:75%"></i></div></div>
+  <div class="paid"><span>모델 선택에 따른 결과 차이</span><div class="g"><i style="--from:0%;--to:35%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 길이는 예시입니다.</p>
+<p>TR도 이 값을 알고 있습니다. §6.7.2의 NOTE 1은 정교한 모델 쪽에 대해 "Some channel models may lead to pessimistic results of the performance of satellite/HAPS to UE link especially in the higher elevations due to the high number of clusters and low K factor"라고 적습니다. 어느 모델도 현실 그대로는 아닙니다.</p>
+<p class="basis"><b>근거</b>: 조건 다섯과 "optional simplified channel model"은 TR 38.811 §6.7에, NOTE 1은 §6.7.2에 있습니다. 계산량을 아끼려는 선택이라는 풀이는 <b>이 노트의 공학적 해석</b>입니다(TR은 이유를 "as long as the flat fading assumption is valid"라고만 적습니다).</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 하늘에서 오는 소리는 한 방향에서 오고, 메아리는 내 둘레에서만 생긴다</span>
+<p>마을 종탑의 종소리는 골목골목을 돌아 여러 방향에서 들립니다. 종탑에서 보면 소리가 이 골목 저 골목으로 <b>갈라져 나갑니다</b>. 비행선의 나팔 소리는 다릅니다. 비행선은 아주 멀어서 마을 전체에 소리가 <b>나란히</b> 내려옵니다. 메아리는 내 옆의 담과 지붕에서만 생기고, 그 메아리는 본 소리와 거의 동시에 들립니다. 그러니 마을 사람에게 중요한 것은 메아리의 모양이 아니라 "지금 비행선이 지붕에 가렸느냐"입니다. 보이면 잘 들리고(GOOD), 가리면 뚝 줄어듭니다(BAD).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 226" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <line x1="0" y1="186" x2="760" y2="186" stroke="#5f6670"/>
+  <line x1="380" y1="10" x2="380" y2="216" stroke="#e3e6ea"/>
+  <text x="20" y="22" font-weight="700" fill="#2f6fb3">종탑의 종소리</text>
+  <rect x="50" y="96" width="24" height="90" fill="#eef4fb" stroke="#2f6fb3"/><path d="M44 96 L62 74 L80 96 z" fill="#2f6fb3"/>
+  <rect x="170" y="126" width="36" height="60" fill="#fff" stroke="#5f6670"/>
+  <rect x="250" y="106" width="36" height="80" fill="#fff" stroke="#5f6670"/>
+  <circle cx="330" cy="176" r="7" fill="#1f2328"/>
+  <g fill="none" stroke="#2f6fb3" stroke-width="1.5"><path d="M76 100 L188 126 L326 172"/><path d="M76 100 L268 106 L328 170"/><path d="M76 100 L140 186 L324 178" stroke-dasharray="4 3"/></g>
+  <text x="190" y="210" text-anchor="middle" font-size="12" fill="#5f6670">종탑에서 여러 방향으로 갈라져 나감</text>
+  <text x="400" y="22" font-weight="700" fill="#b0457a">비행선의 나팔 소리</text>
+  <g stroke="#b0457a" stroke-width="1.5"><line x1="500" y1="34" x2="450" y2="120"/><line x1="560" y1="34" x2="510" y2="120"/><line x1="620" y1="34" x2="570" y2="120"/><line x1="680" y1="34" x2="630" y2="120"/></g>
+  <text x="700" y="60" font-size="12" fill="#b0457a">나란히</text>
+  <text x="700" y="76" font-size="12" fill="#b0457a">내려옴</text>
+  <rect x="620" y="126" width="36" height="60" fill="#fff" stroke="#5f6670"/>
+  <circle cx="560" cy="176" r="7" fill="#1f2328"/>
+  <g fill="none" stroke="#b0457a" stroke-width="1.5"><path d="M510 120 L556 170"/><path d="M630 120 L632 126 L566 174" stroke-dasharray="4 3"/></g>
+  <text x="570" y="210" text-anchor="middle" font-size="12" fill="#5f6670">메아리는 내 옆 담에서만</text>
+</svg>
+<figcaption>왼쪽은 가까운 종탑, 오른쪽은 먼 비행선입니다. 실선이 곧장 오는 소리, 점선이 담에 한 번 닿고 오는 소리입니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>종탑에서 소리가 갈라져 나가는 각도</td><td>기지국의 departure angle spread(ASD, ZSD). 지상은 몇 도, 위성은 0</td></tr>
+  <tr><td>내 옆 담의 메아리</td><td>UE 둘레의 산란, arrival angle spread(ASA, ZSA)</td></tr>
+  <tr><td>메아리가 본 소리와 거의 동시에 들림</td><td>delay spread 수십 ns → flat fading</td></tr>
+  <tr><td>지붕에 가렸다 / 보인다</td><td>two-state model의 BAD / GOOD</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 소리의 메아리는 귀로 구별할 만큼 늦게 오기도 하지만, 위성 채널의 multipath는 symbol 길이의 수천 분의 1만큼만 늦습니다. 그리고 전리층이 편파를 돌리는 일(Faraday rotation)은 소리에는 짝이 없습니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — multipath가 설계의 한가운데였다</span>
+<p>지상망에서는 multipath가 길고 풍부합니다. cyclic prefix의 길이도, 기지국에 안테나를 여럿 다는 까닭도 거기서 나옵니다. 이 사이트의 무선 노트는 layer 2와 RRC를 다루므로 채널 모델 자체를 설명한 절은 없습니다. 견줄 수 있는 것은 다음 정도입니다.</p>
+<table>
+  <tr><th>항목</th><th>지상 macro cell</th><th>위성</th></tr>
+  <tr><td>기지국에서 떠나는 각도의 퍼짐</td><td>"several degrees" (TR 38.811 §6.2)</td><td>"almost zero"</td></tr>
+  <tr><td>cyclic prefix에 견준 지연 퍼짐</td><td>cyclic prefix는 multipath와 cell 안의 지연차를 받아 내려고 둔 보호 구간입니다 <a class="xlink to-radio" href="../radio/ch06-mac.html#s6-10">📡 무선 노트 6.10절</a></td><td>delay spread는 수십 ns. cyclic prefix를 위협하는 것은 multipath가 아니라 3.2절, 3.3절의 지연차와 그 변화</td></tr>
+  <tr><td>성능을 가르는 것</td><td>거리, 간섭, multipath</td><td>보이느냐(LOS), 그리고 3.7절의 link budget</td></tr>
+</table>
+<p class="src">TR 38.901의 지상 파라미터 표는 열어 보지 않아, 지상 쪽 delay spread의 숫자는 적지 않았습니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · TR의 논의와 규격</span>
+<ul>
+  <li><b>편파(polarization)</b>: TR 38.821 §6.2.4는 이웃 cell이 서로 다른 편파(RHCP, LHCP)를 쓸 수 있어 편파를 알려 주는 것이 "beneficial for NTN in certain scenarios"이고 "Whether to support the signalling can be discussed further when specifications are developed"라고 맺었습니다. <span class="check ok">규격에 채택됨</span> TS 38.331 NTN-Config에 <code>ntn-PolarizationDL-r17 ENUMERATED {rhcp,lhcp,linear}</code>가 있고, 필드 설명은 "If present, this parameter indicates polarization information for downlink transmission on service link: including Right hand, Left hand circular polarizations (RHCP, LHCP) and Linear polarization"입니다(<a href="../../specs/5G/ts_138331v190400p.pdf#page=1022">PDF p.1022</a>). <code>ntn-PolarizationUL</code>도 있고, Release 19에는 <code>ntn-LinearPolarizationDL-r19 ENUMERATED {xlp,ylp}</code>가 더해졌습니다.</li>
+  <li>TR 38.811 §6.4.2는 단말 안테나를 셋으로 둡니다. "Quasi Isotropic - Linear polarisation", "Co-phased array - Dual Linear polarisation", "VSAT type - circular polarization". 위성 안테나는 원형 개구의 Bessel 함수 패턴입니다(§6.4.1).</li>
+  <li>TR 38.811 §6.5.2: "For flat fading conditions (including AWGN) no channel model is needed for link-level simulations." 열린 곳(배, 비행기에 단 단말)은 AWGN으로 봅니다(§6.1.2).</li>
+  <li>이 절의 결과를 쓰는 곳: 가려지면 재전송으로 버티기 어렵다는 점은 <a class="xlink to-ntn" href="u06-harq-rlc-pdcp.html">🛰️ 단원 6</a>(u06-harq-rlc-pdcp.html)의 HARQ 논의와 이어지고, 편파와 대역은 <a class="xlink to-ntn" href="u10-iot-rf-releases.html">🛰️ 단원 10</a>(u10-iot-rf-releases.html)입니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 3.7 ============================ -->
+<h2 id="s7"><span class="num">3.7</span>Link budget — 신호가 얼마나 남는가</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TR 38.821 §6.1.3 Link Budget Analysis</span>
+<p>link budget은 가계부입니다. 보낸 전력에서 길에서 잃는 것을 빼고 받는 쪽의 잡음과 견줘, 신호가 잡음보다 몇 dB 위에 남는지를 셉니다. 3.5절의 손실이 모두 여기로 모입니다.</p>
+<blockquote class="spec-quote">Carrier-to-noise-and-interference ratio (CNIR) of transmission link between satellite and UE can be derived by carrier-to-noise ratio (CNR) and carrier-to-interference ratio (CIR) as follows<br>…<br>
+The formula for CNR calculation is<br>…<br>
+where EIRP is effective isotropic radiated power (EIRP), … is antenna-gain-to-noise-temperature, … is Boltzmann constant and equals to -228.6 dBW/K/Hz, … is free space path loss, … is atmospheric path loss due to gases and rain fades, … is shadowing margin, … is scintillation loss, … is additional loss, for example degradation due to feeder links in case of non-regenerative systems, and … is channel bandwidth.
+<span class="cite">— TR 38.821 v16.2.0 §6.1.3.1 Link Budget Calculation ("…"는 추출한 텍스트에서 빠진 식과 기호의 자리입니다)</span></blockquote>
+<p><span class="check diff">확인하지 못함</span> 식 (6.1.3.1-1) ~ (6.1.3.1-6)의 글자는 추출한 텍스트에 없습니다. "where" 문장에 나온 항을 순서대로 놓아 아래 식을 세웠고, 결과 표의 줄 여럿으로 검산했습니다(아래). 기호는 이 노트가 붙였습니다.</p>
+<pre class="asn">CNR [dB] =  EIRP [dBW]                 <span class="c">보내는 쪽: 안테나가 향한 방향으로 낸 것과 같은 전력</span>
+          + G/T [dB/K]                 <span class="c">받는 쪽의 품질: 안테나 이득 ÷ 잡음 온도</span>
+          − k [dBW/K/Hz]               <span class="c">Boltzmann 상수 −228.6. 빼므로 +228.6이 됩니다</span>
+          − PL_FS                      <span class="c">free space path loss (3.5절의 FSPL)</span>
+          − PL_A                       <span class="c">대기 (기체, 비)</span>
+          − PL_SM                      <span class="c">shadowing margin</span>
+          − PL_SL                      <span class="c">scintillation loss</span>
+          − PL_AD                      <span class="c">additional loss (transparent일 때 feeder link가 깎는 몫 등)</span>
+          − 10·log10(B [Hz])           <span class="c">channel bandwidth. 넓게 받을수록 잡음도 많이 들어옵니다</span>
+<span class="c">← TR 38.821 식 (6.1.3.1-2)를 "where" 문장으로 다시 세운 것. 원문 글자는 확인하지 못함</span></pre>
+<table>
+  <tr><th>항</th><th>TR의 설명</th><th>풀이</th></tr>
+  <tr><td>EIRP</td><td>"… is antenna transmit power, … is cable loss, and … is transmit antenna gain"</td><td>송신 전력 − 케이블 손실 + 송신 안테나 이득. 위성은 표에 <b>EIRP density</b>(dBW/MHz)로 주어져 대역폭을 곱해 씁니다</td></tr>
+  <tr><td>G/T</td><td>"… is receive antenna gain, … is noise figure, … is ambient temperature and … is antenna temperature"</td><td>수신 안테나 이득에서 수신기의 잡음을 뺀 것. 이 노트가 G − NF − 10·log<sub>10</sub>(T<sub>0</sub> + (T<sub>a</sub> − T<sub>0</sub>)·10<sup>−0.1·NF</sup>)로 놓고 계산하면 handheld(0 dBi, NF 7 dB, 290 K)는 −31.6 dB/K, VSAT(39.7 dBi, NF 1.2 dB, 안테나 150 K)는 15.9 dB/K로 표의 값과 같습니다</td></tr>
+  <tr><td>CNIR</td><td>CNR과 CIR에서 구함</td><td>간섭까지 넣은 값. 식은 빠져 있고, 흔히 쓰는 꼴은 1/CNIR = 1/CNR + 1/CIR(dB가 아닌 비율로)입니다. TR의 식이 이 꼴인지는 확인하지 못함</td></tr>
+</table>
+
+<h3>가정 — Table 6.1.3.2-1과 위성 · 단말 파라미터</h3>
+<table>
+  <tr><th>Parameters (Table 6.1.3.2-1)</th><th>Notes (원문)</th></tr>
+  <tr><td>Carrier frequency</td><td>2 GHz for DL and UL (S-band), 20 GHz for DL and 30 GHz for UL (Ka-band)</td></tr>
+  <tr><td>System bandwidth</td><td>30 MHz (S-band), 400 MHz (Ka-band)</td></tr>
+  <tr><td>Channel bandwidth</td><td>DL: system bandwidth/ frequency reuse factor. UL in S-band (handheld UE): <b>360 kHz</b>. Otherwise: system bandwidth/ frequency reuse factor. "Note: The UL bandwidth may be a challenge."</td></tr>
+  <tr><td>Satellite altitude</td><td>600 km, 1200 km, 35786 km</td></tr>
+  <tr><td>Target elevation angle</td><td>30° (LEO), 12.5° (GEO-Set 1), 20° (GEO –Set 2)</td></tr>
+  <tr><td>Shadowing margin</td><td>0 dB for VSAT as terminal and 3 dB for others</td></tr>
+  <tr><td>Scintillation loss</td><td>Ionospheric loss: = 2.2 dB. Tropospheric loss: Table 6.6.6.2.1-1 of [2] (3.5절의 표)</td></tr>
+  <tr><td>Additional loss / Clear sky conditions</td><td>0 dB / Yes</td></tr>
+  <tr><td>Frequency reuse factor</td><td>1, 2, 3</td></tr>
+  <tr><td>Terminal type</td><td>Ka-band: VSAT. S band: (M, N, P) = (1,1,2)</td></tr>
+  <tr><td>Outcome</td><td>CNIR</td></tr>
+</table>
+<table>
+  <tr><th rowspan="2">위성 (Table 6.1.1.1-1 Set-1, Table 6.1.1.1-2 Set-2)</th><th colspan="3">S-band (2 GHz)</th><th colspan="3">Ka-band (DL 20 GHz, UL 30 GHz)</th></tr>
+  <tr><th>GEO</th><th>LEO-1200</th><th>LEO-600</th><th>GEO</th><th>LEO-1200</th><th>LEO-600</th></tr>
+  <tr><td>Set-1 안테나 개구 (DL)</td><td>22 m</td><td>2 m</td><td>2 m</td><td>5 m</td><td>0.5 m</td><td>0.5 m</td></tr>
+  <tr><td>Set-1 EIRP density [dBW/MHz]</td><td>59</td><td>40</td><td>34</td><td>40</td><td>10</td><td>4</td></tr>
+  <tr><td>Set-1 G/T [dB/K]</td><td>19</td><td>1.1</td><td>1.1</td><td>28</td><td>13</td><td>13</td></tr>
+  <tr><td>Set-1 beam diameter (nadir)</td><td>250 km</td><td>90 km</td><td>50 km</td><td>110 km</td><td>40 km</td><td>20 km</td></tr>
+  <tr><td>Set-2 EIRP density [dBW/MHz]</td><td>53.5</td><td>34</td><td>28</td><td>32</td><td>2</td><td>−4</td></tr>
+  <tr><td>Set-2 G/T [dB/K]</td><td>14</td><td>−4.9</td><td>−4.9</td><td>20</td><td>5</td><td>5</td></tr>
+</table>
+<table>
+  <tr><th>단말 (Table 6.1.1.1-3)</th><th>VSAT (Ka band)</th><th>Handheld (S band)</th></tr>
+  <tr><td>Antenna</td><td>Directional, 60 cm equivalent aperture diameter, circular</td><td>(1, 1, 2) with omni-directional antenna element, linear ±45° X-pol</td></tr>
+  <tr><td>Rx antenna gain / Antenna temperature / Noise figure</td><td>39.7 dBi / 150 K / 1.2 dB</td><td>0 dBi per element / 290 K / 7 dB</td></tr>
+  <tr><td>Tx transmit power / Tx antenna gain</td><td>2 W (33 dBm) / 43.2 dBi</td><td>200 mW (23 dBm) / 0 dBi per element</td></tr>
+</table>
+
+<h3>결과 — Table 6.1.3.3-1 Link budgets results</h3>
+<p>표는 SC1 ~ SC30의 30가지 경우를 DL, UL 두 줄씩 적습니다. 번호는 Table 6.1.1.1-9 "List of calibration study cases"의 case 번호와 같은 차례입니다(EIRP density × 대역폭이 표의 EIRP와 맞는 것으로 확인했습니다. 예: SC9는 34 dBW/MHz + 10·log<sub>10</sub>30 = 48.8 dBW = 78.8 dBm). 아래는 frequency reuse factor 1인 경우를 중심으로 고른 줄입니다. 단위는 EIRP가 dBm, G/T가 dB/K, 나머지가 dB입니다.</p>
+<table>
+  <tr><th>Case</th><th>경우</th><th>방향</th><th>EIRP</th><th>G/T</th><th>Bandwidth [MHz]</th><th>Free space path loss</th><th>Atmospheric</th><th>Shadow margin</th><th>Scintillation</th><th>CNR [dB]</th></tr>
+  <tr><td rowspan="2">SC1</td><td rowspan="2">GEO, Set-1, Ka, VSAT</td><td>DL</td><td>96.0</td><td>15.9</td><td>400.0</td><td>210.6</td><td>1.2</td><td>0.0</td><td>1.1</td><td><b>11.6</b></td></tr>
+  <tr><td>UL</td><td>76.2</td><td>28.0</td><td>400.0</td><td>214.1</td><td>1.1</td><td>0.0</td><td>1.1</td><td><b>0.5</b></td></tr>
+  <tr><td rowspan="2">SC4</td><td rowspan="2">GEO, Set-1, S, handheld</td><td>DL</td><td>103.8</td><td>−31.6</td><td>30.0</td><td>190.6</td><td>0.2</td><td>3.0</td><td>2.2</td><td><b>0.0</b></td></tr>
+  <tr><td>UL</td><td>23.0</td><td>19.0</td><td>0.4</td><td>190.6</td><td>0.2</td><td>3.0</td><td>2.2</td><td><b>−10.9</b></td></tr>
+  <tr><td rowspan="2">SC6</td><td rowspan="2">LEO-600, Set-1, Ka, VSAT</td><td>DL</td><td>60.0</td><td>15.9</td><td>400.0</td><td>179.1</td><td>0.5</td><td>0.0</td><td>0.3</td><td><b>8.5</b></td></tr>
+  <tr><td>UL</td><td>76.2</td><td>13.0</td><td>400.0</td><td>182.6</td><td>0.5</td><td>0.0</td><td>0.3</td><td><b>18.4</b></td></tr>
+  <tr><td rowspan="2">SC9</td><td rowspan="2">LEO-600, Set-1, S, handheld</td><td>DL</td><td>78.8</td><td>−31.6</td><td>30.0</td><td>159.1</td><td>0.1</td><td>3.0</td><td>2.2</td><td><b>6.6</b></td></tr>
+  <tr><td>UL</td><td>23.0</td><td>1.1</td><td>0.4</td><td>159.1</td><td>0.1</td><td>3.0</td><td>2.2</td><td><b>2.8</b></td></tr>
+  <tr><td rowspan="2">SC14</td><td rowspan="2">LEO-1200, Set-1, S, handheld</td><td>DL</td><td>84.8</td><td>−31.6</td><td>30.0</td><td>164.5</td><td>0.1</td><td>3.0</td><td>2.2</td><td><b>7.2</b></td></tr>
+  <tr><td>UL</td><td>23.0</td><td>1.1</td><td>0.4</td><td>164.5</td><td>0.1</td><td>3.0</td><td>2.2</td><td><b>−2.6</b></td></tr>
+  <tr><td rowspan="2">SC19</td><td rowspan="2">GEO, Set-2, S, handheld</td><td>DL</td><td>98.3</td><td>−31.6</td><td>30.0</td><td>190.4</td><td>0.1</td><td>3.0</td><td>2.2</td><td><b>−5.2</b></td></tr>
+  <tr><td>UL</td><td>23.0</td><td>14.0</td><td>0.4</td><td>190.4</td><td>0.1</td><td>3.0</td><td>2.2</td><td><b>−15.7</b></td></tr>
+  <tr><td rowspan="2">SC24</td><td rowspan="2">LEO-600, Set-2, S, handheld</td><td>DL</td><td>72.8</td><td>−31.6</td><td>30.0</td><td>159.1</td><td>0.1</td><td>3.0</td><td>2.2</td><td><b>0.6</b></td></tr>
+  <tr><td>UL</td><td>23.0</td><td>−4.9</td><td>0.4</td><td>159.1</td><td>0.1</td><td>3.0</td><td>2.2</td><td><b>−3.2</b></td></tr>
+</table>
+<p class="src">— TR 38.821 Table 6.1.3.3-1에서 30가지 가운데 7가지. Polarization loss와 Additional losses 열은 모든 줄에서 0.0이어서 뺐습니다. G/T 열의 머리글은 원문에 "RX: G/T [dB/T]"로 적혀 있습니다. Bandwidth 0.4 MHz는 파라미터 표의 360 kHz를 반올림해 적은 것으로 보입니다(아래 검산). 표 아래 NOTE: "The link budget calculations including CIR and CINR results contributed by the companies are available in [24]." 곧 이 표는 <b>간섭을 뺀 CNR</b>까지만 보여 줍니다.</p>
+
+<h3>한 줄을 직접 계산해 보기 — SC9 (LEO 600 km, S-band, handheld)</h3>
+<figure class="illu">
+<svg viewBox="0 0 760 282" font-family="Malgun Gothic, sans-serif" font-size="12">
+  <text x="20" y="20" font-size="13" font-weight="700" fill="#2f6fb3">DL: 위성 → handheld UE</text>
+  <text x="392" y="20" font-size="13" font-weight="700" fill="#b0457a">UL: handheld UE → 위성</text>
+  <text x="20" y="40" font-size="11.5" fill="#5f6670">SC9: Set-1, elevation 30°. 초록 = 더함, 빨강 = 뺌. 막대 1 dB = 0.7 px</text>
+  <g>
+    <text x="20" y="68">EIRP 78.8 dBm → +48.8 dBW</text><rect x="200" y="58" width="34.2" height="12" fill="#2e8b57"/>
+    <text x="20" y="92">UE의 G/T −31.6</text><rect x="200" y="82" width="22.1" height="12" fill="#c0392b"/>
+    <text x="20" y="116">−k (Boltzmann) +228.6</text><rect x="200" y="106" width="160" height="12" fill="#2e8b57"/>
+    <text x="20" y="140">free space path loss −159.1</text><rect x="200" y="130" width="111.4" height="12" fill="#c0392b"/>
+    <text x="20" y="164">대기 −0.1</text><rect x="200" y="154" width="1" height="12" fill="#c0392b"/>
+    <text x="20" y="188">shadowing margin −3.0</text><rect x="200" y="178" width="2.1" height="12" fill="#c0392b"/>
+    <text x="20" y="212">scintillation −2.2</text><rect x="200" y="202" width="1.5" height="12" fill="#c0392b"/>
+    <text x="20" y="236">−10·log B (30 MHz) −74.8</text><rect x="200" y="226" width="52.4" height="12" fill="#c0392b"/>
+    <line x1="20" y1="246" x2="360" y2="246" stroke="#5f6670"/>
+    <text x="20" y="266" font-size="13" font-weight="700">CNR = 6.6 dB (표: 6.6)</text>
+  </g>
+  <g>
+    <text x="392" y="68">EIRP 23 dBm → −7.0 dBW</text><rect x="572" y="58" width="4.9" height="12" fill="#c0392b"/>
+    <text x="392" y="92">위성의 G/T +1.1</text><rect x="572" y="82" width="1" height="12" fill="#2e8b57"/>
+    <text x="392" y="116">−k (Boltzmann) +228.6</text><rect x="572" y="106" width="160" height="12" fill="#2e8b57"/>
+    <text x="392" y="140">free space path loss −159.1</text><rect x="572" y="130" width="111.4" height="12" fill="#c0392b"/>
+    <text x="392" y="164">대기 −0.1</text><rect x="572" y="154" width="1" height="12" fill="#c0392b"/>
+    <text x="392" y="188">shadowing margin −3.0</text><rect x="572" y="178" width="2.1" height="12" fill="#c0392b"/>
+    <text x="392" y="212">scintillation −2.2</text><rect x="572" y="202" width="1.5" height="12" fill="#c0392b"/>
+    <text x="392" y="236">−10·log B (360 kHz) −55.6</text><rect x="572" y="226" width="38.9" height="12" fill="#c0392b"/>
+    <line x1="392" y1="246" x2="732" y2="246" stroke="#5f6670"/>
+    <text x="392" y="266" font-size="13" font-weight="700">CNR = 2.7 dB (표: 2.8)</text>
+  </g>
+</svg>
+<figcaption>TR 38.821 Table 6.1.3.3-1의 SC9 두 줄을 위 식에 넣어 본 것입니다(이 노트의 계산). 큰 막대 셋이 거의 서로 지우고, 남는 것은 몇 dB입니다. UL의 0.1 dB 차이는 반올림으로 보입니다.</figcaption>
+</figure>
+<table>
+  <tr><th>검산 (이 노트의 계산)</th><th>식</th><th>값</th><th>표</th></tr>
+  <tr><td>SC9 DL</td><td>48.8 − 31.6 + 228.6 − 159.1 − 0.1 − 3.0 − 2.2 − 74.8</td><td>6.6</td><td>6.6</td></tr>
+  <tr><td>SC9 UL</td><td>−7.0 + 1.1 + 228.6 − 159.1 − 0.1 − 3.0 − 2.2 − 55.6 (360 kHz)</td><td>2.7</td><td>2.8</td></tr>
+  <tr><td>SC1 DL</td><td>66.0 + 15.9 + 228.6 − 210.6 − 1.2 − 0 − 1.1 − 86.0 (400 MHz)</td><td>11.6</td><td>11.6</td></tr>
+  <tr><td>SC4 DL</td><td>73.8 − 31.6 + 228.6 − 190.6 − 0.2 − 3.0 − 2.2 − 74.8</td><td>0.0</td><td>0.0</td></tr>
+</table>
+
+<h3>결과가 말하는 것</h3>
+<table>
+  <tr><th>읽을 점</th><th>근거가 되는 줄</th></tr>
+  <tr><td>① <b>handheld의 uplink가 가장 빠듯합니다.</b> 대역을 360 kHz로 좁혀도 LEO-600에서 +2.8 dB, LEO-1200에서 −2.6 dB, GEO에서 −10.9 dB입니다</td><td>SC9, SC14, SC4의 UL</td></tr>
+  <tr><td>② GEO는 22 m 안테나(Set-1)를 달아도 handheld DL이 0.0 dB입니다. 12 m(Set-2)면 −5.2 dB입니다</td><td>SC4, SC19의 DL</td></tr>
+  <tr><td>③ 위성 안테나가 작아지면(Set-1 → Set-2) LEO-600도 DL 6.6 → 0.6 dB, UL 2.8 → −3.2 dB로 6 dB씩 내려갑니다</td><td>SC9와 SC24</td></tr>
+  <tr><td>④ VSAT(지향성 안테나, Ka-band)은 여유가 있습니다. path loss는 20 dB 더 크지만 단말 안테나 이득 약 40 dB가 메웁니다</td><td>SC1, SC6</td></tr>
+  <tr><td>⑤ 고도를 600 → 1200 km로 올리면 path loss가 5.4 dB 늘어납니다. Set-1은 DL의 EIRP density를 6 dB 높여 메웠지만 UL은 그대로 깎입니다</td><td>SC9와 SC14</td></tr>
+</table>
+<p class="src">이 표는 TR 본문의 결론이 아니라 표의 숫자를 <b>이 노트가 읽은 것</b>입니다. TR 본문은 표와 NOTE만 두고 풀이를 달지 않았습니다. CNR이 몇 dB면 통신이 되는지(필요한 값)는 변조 방식과 부호율에 달려 있고 이 절에는 없습니다.</p>
+
+<blockquote class="spec-quote">To improve NR uplink coverage in NTN, the following enhancements are supported:<br>
+- PUCCH repetition for Msg4 HARQ-ACK configured in system information or dynamically in DCI for Msg4 when multiple repetition factors are configured in the system information: …<br>
+To improve NR downlink coverage in NTN, the following enhancements are supported for NTN operating in FR1-NTN bands:<br>
+- Repetition of PDCCH in common search space;<br>
+- Repetitions of PDSCH carrying Msg4: …
+<span class="cite">— TS 38.300 v19.4.0 §16.14.9 Support for NR NTN coverage enhancements · <a href="../../specs/5G/ts_138300v190400p.pdf#page=243">PDF p.243–244</a></span></blockquote>
+<p><span class="check ok">규격에 채택됨</span> link budget 자체는 규격이 아니지만, 그 결론(신호가 모자란다)에 대한 답은 규격에 있습니다. 같은 것을 여러 번 보내 모아 받는 <b>repetition</b>입니다. TR 38.821 §6.3.3도 PRACH에 대해 "The necessity of additional enhancements, e.g., repetitions and/or larger sub-carrier spacing, to ensure UL coverage can be further discussed in the normative work"라고 남겼습니다. 이 기능들의 내용은 <a class="xlink to-ntn" href="u09-network-procedures.html">🛰️ 단원 9</a>가 다룹니다.</p>
+</div>
+
+<div class="block why" id="why-lb"><span class="tag">🤔 왜 이렇게 만들었을까 — handheld의 uplink를 360 kHz로 잡은 이유</span>
+<p class="q">Q. downlink는 30 MHz를 다 쓰는데, 왜 handheld 단말의 uplink는 360 kHz만 쓴다고 가정했을까?</p>
+<p><b>단말의 전력이 정해져 있기 때문</b>입니다. handheld는 23 dBm(200 mW)이 전부입니다. 이 전력을 넓은 대역에 펴면 Hz마다 실리는 전력이 얇아집니다. 그런데 잡음은 Hz마다 같은 두께로 깔려 있습니다. 대역을 넓힐수록 신호는 잡음 아래로 가라앉습니다. 반대로 좁은 대역에 모으면 그 대역에서는 잡음 위로 올라옵니다. 식의 마지막 항 −10·log<sub>10</sub>B가 이것입니다.</p>
+<p>SC9의 uplink를 30 MHz에 폈다면 CNR은 2.7 − 10·log<sub>10</sub>(30 MHz ÷ 360 kHz) = 2.7 − 19.2 = <b>−16.5 dB</b>입니다(이 노트의 계산). 360 kHz는 15 kHz subcarrier 24개, resource block 두 개의 폭입니다. 값은 대역폭이 치릅니다. 좁은 대역으로는 천천히밖에 보내지 못합니다. TR이 파라미터 표에 "The UL bandwidth may be a challenge"라고 적은 까닭입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="20" y="22" font-size="12" fill="#5f6670">handheld UE의 23 dBm을 어디에 쓸 것인가 (LEO 600 km, S-band UL, SC9)</text>
+  <line x1="100" y1="200" x2="700" y2="200" stroke="#5f6670"/>
+  <line x1="100" y1="120" x2="700" y2="120" stroke="#1f2328" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="104" y="112" font-size="12">수신기의 잡음 밀도 N0</text>
+  <rect x="396.4" y="109.2" width="7.2" height="90.8" fill="none" stroke="#b0457a" stroke-dasharray="3 3"/>
+  <rect x="100" y="186" width="600" height="14" fill="#b0457a" opacity="0.85">
+    <animate attributeName="x" dur="9s" repeatCount="indefinite" values="100;100;396.4;396.4;100" keyTimes="0;0.15;0.5;0.85;1"/>
+    <animate attributeName="width" dur="9s" repeatCount="indefinite" values="600;600;7.2;7.2;600" keyTimes="0;0.15;0.5;0.85;1"/>
+    <animate attributeName="y" dur="9s" repeatCount="indefinite" values="186;186;109.2;109.2;186" keyTimes="0;0.15;0.5;0.85;1"/>
+    <animate attributeName="height" dur="9s" repeatCount="indefinite" values="14;14;90.8;90.8;14" keyTimes="0;0.15;0.5;0.85;1"/>
+  </rect>
+  <text x="110" y="176" font-size="12" fill="#c0392b" font-weight="700">30 MHz에 펴면: 잡음보다 16.5 dB 아래</text>
+  <text x="414" y="100" font-size="12" fill="#2e8b57" font-weight="700">360 kHz에 모으면: 잡음보다 2.7 dB 위</text>
+  <text x="400" y="218" text-anchor="middle" font-size="11.5" fill="#5f6670">주파수 (그림의 전체 폭 = 30 MHz)</text>
+  <text x="20" y="242" font-size="12">세로는 dB 눈금입니다(1 dB = 4 px). 두 경우 모두 전체 전력은 23 dBm으로 같습니다.</text>
+</svg>
+<figcaption>움직이는 그림: 같은 23 dBm을 30 MHz에 편 모습(낮고 넓은 띠)에서 360 kHz에 모은 모습(좁고 높은 기둥)으로 바뀝니다. 점선이 잡음의 높이입니다. 기둥만 잡음 위로 올라옵니다.</figcaption>
+</figure>
+<table>
+  <tr><th>만약 이랬다면</th><th>생기는 문제</th></tr>
+  <tr><td>handheld도 넓은 대역으로 보냄</td><td>CNR이 −16.5 dB까지 내려가 받는 쪽이 신호를 찾기 어렵습니다</td></tr>
+  <tr><td>단말의 전력을 올림</td><td>TR 38.821 Table 4.2-2는 omnidirectional 단말을 "UE power class 3 with up to 200 mW"로 둡니다. 손에 드는 단말의 전력에는 한도가 있습니다</td></tr>
+  <tr><td>위성 안테나를 키움</td><td>G/T가 오르지만 beam이 좁아져 beam 수가 늘어납니다(Set-1의 GEO는 22 m 안테나에 beam 지름 250 km)</td></tr>
+</table>
+<ul class="think">
+  <li>downlink는 위성이 EIRP <b>density</b>(MHz마다의 전력)를 지키므로 대역을 넓혀도 CNR이 그대로입니다(SC9와 SC10의 DL이 둘 다 6.6 dB). uplink와 무엇이 다릅니까?</li>
+  <li>같은 신호를 네 번 되풀이해 모아 받으면 얻는 것은 약 6 dB입니다(10·log<sub>10</sub>4). 그 값은 무엇으로 치릅니까? 3.1절의 왕복 지연과 겹치면 어떤 일이 생길까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 360 kHz라는 가정과 "The UL bandwidth may be a challenge"는 TR 38.821 Table 6.1.3.2-1에, 단말의 전력은 Table 4.2-2와 Table 6.1.1.1-3에, CNR 값은 Table 6.1.3.3-1에 있습니다. "전력이 정해져 있어 좁혀야 한다"는 설명, −16.5 dB의 계산, 위 표는 <b>이 노트의 공학적 해석</b>입니다. TR은 360 kHz를 고른 이유를 적지 않았습니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — beam들이 대역을 나눠 쓰는 방식 (frequency reuse)</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>신호 대 잡음 · 간섭의 여유. 이웃 beam이 같은 주파수를 쓰면 서로의 신호가 간섭이 됩니다</div>
+  <div class="spare"><b>남는 것</b>대역폭. 특히 Ka-band는 system bandwidth가 400 MHz입니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>system bandwidth를 beam들이 어떻게 나눠 쓸지를 고릅니다. reuse factor 1은 모두가 전부를, 3은 이웃끼리 다른 1/3씩을 씁니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-4">🧭 6.4절 Multiplexing</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>beam 하나가 쓰는 대역이 1/3이 됩니다. 그 beam의 최대 전송률이 그만큼 줄어듭니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>GEO VSAT UL의 CNR (0.5 → 5.2 dB)</span><div class="g"><i style="--from:5%;--to:52%"></i></div></div>
+  <div class="spare"><span>beam마다 쓰는 대역 (400 → 133.3 MHz)</span><div class="g"><i style="--from:100%;--to:33%"></i></div></div>
+  <div class="paid"><span>beam 하나의 최대 전송률</span><div class="g"><i style="--from:90%;--to:40%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: reuse factor 1 → 3. 첫째와 둘째 줄의 숫자는 TR 38.821 Table 6.1.3.3-1의 SC1과 SC2에서 옮겼고(막대 길이는 첫 줄이 10 dB를 100 %로, 둘째 줄이 400 MHz를 100 %로 잡은 것), 셋째 줄의 길이는 예시입니다.</p>
+<p>표에서 SC1(reuse 1)과 SC2(reuse 3)를 견주면 UL의 CNR이 0.5 → 5.2 dB로 4.7 dB 오릅니다. 같은 전력을 1/3의 대역에 모았기 때문입니다(10·log<sub>10</sub>3 = 4.8). DL은 11.6 dB 그대로입니다. 위성이 MHz마다의 전력을 지키기 때문입니다(Table 6.1.1.1-1 NOTE 4: "The EIRP density values are considered identical for all frequency re-use factor options"). reuse의 본래 목적인 <b>간섭(CIR)이 얼마나 줄어드는지</b>는 이 표에 없습니다. TR은 그 결과를 참고문헌 [24]로 넘겼고, 이 노트는 그것을 열어 보지 못했습니다.</p>
+<p class="basis"><b>근거</b>: reuse factor 1, 2, 3과 대역폭 규칙은 TR 38.821 Table 6.1.3.2-1에, CNR 값은 Table 6.1.3.3-1에 있습니다. reuse 2는 편파를 나눠 쓰는 경우입니다(Table 6.1.1.1-5 "Option 3: 2 if polarization re-use is enabled"). 나눠 쓰기의 맞바꿈으로 읽은 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 등불 장부: 비행선의 큰 등불과 마을 사람의 작은 손전등</span>
+<p>밤에 비행선과 마을이 불빛으로 신호를 주고받습니다. 본부는 장부를 씁니다. 등불의 세기에서 먼 길에 퍼져 흐려지는 몫, 안개에 먹히는 몫, 지붕 그늘에 대비한 여유를 빼고, 보는 쪽의 눈이 얼마나 좋은지를 더합니다. 남는 것이 "알아볼 수 있는 정도"입니다. 비행선은 큰 등불을 달 수 있지만 마을 사람의 손전등은 작습니다. 그래서 마을 사람은 빛을 넓게 흩지 않고 <b>좁게 모아</b> 천천히 깜빡입니다. 그래도 모자라면 같은 신호를 여러 번 되풀이합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 232" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <ellipse cx="120" cy="44" rx="50" ry="15" fill="#fbeef4" stroke="#b0457a"/><rect x="106" y="57" width="28" height="7" fill="#b0457a"/>
+  <circle cx="120" cy="74" r="9" fill="#f6c453" stroke="#c27a12"/>
+  <line x1="0" y1="200" x2="270" y2="200" stroke="#5f6670"/>
+  <circle cx="120" cy="170" r="9" fill="#2f6fb3"/><rect x="111" y="179" width="18" height="21" fill="#2f6fb3"/>
+  <path d="M92 86 L60 160 L104 160 z" fill="#fdf5e7" stroke="#c27a12" stroke-dasharray="4 3"/>
+  <line x1="136" y1="162" x2="136" y2="90" stroke="#2f6fb3" stroke-width="2"/><path d="M130 96 L136 84 L142 96 z" fill="#2f6fb3"/>
+  <text x="14" y="124" font-size="12" fill="#c27a12">큰 등불</text>
+  <text x="150" y="120" font-size="12" fill="#2f6fb3">작은 손전등:</text>
+  <text x="150" y="137" font-size="12" fill="#2f6fb3">좁게 모아 비춤</text>
+  <text x="120" y="220" text-anchor="middle" font-size="12" fill="#2f6fb3">마을 사람 (handheld UE)</text>
+  <rect x="290" y="16" width="450" height="200" rx="8" fill="#fff" stroke="#b0457a" stroke-width="1.5"/>
+  <text x="515" y="38" text-anchor="middle" font-weight="700" fill="#b0457a">등불 장부 (link budget)</text>
+  <line x1="306" y1="46" x2="724" y2="46" stroke="#b0457a"/>
+  <g font-size="12">
+    <text x="306" y="66">+ 등불의 세기</text><text x="540" y="66" fill="#5f6670">EIRP</text>
+    <text x="306" y="88">− 먼 길에 퍼져 흐려짐</text><text x="540" y="88" fill="#5f6670">free space path loss</text>
+    <text x="306" y="110">− 안개와 아지랑이</text><text x="540" y="110" fill="#5f6670">대기, scintillation</text>
+    <text x="306" y="132">− 지붕 그늘에 대비한 여유</text><text x="540" y="132" fill="#5f6670">shadowing margin</text>
+    <text x="306" y="154">+ 보는 쪽의 눈</text><text x="540" y="154" fill="#5f6670">G/T</text>
+    <text x="306" y="176">− 한꺼번에 보려는 폭</text><text x="540" y="176" fill="#5f6670">bandwidth</text>
+  </g>
+  <line x1="306" y1="184" x2="724" y2="184" stroke="#5f6670"/>
+  <text x="306" y="204" font-weight="700">= 알아볼 수 있는 정도</text><text x="540" y="204" font-weight="700">CNR</text>
+</svg>
+<figcaption>왼쪽은 비행선의 큰 등불과 마을 사람의 작은 손전등, 오른쪽은 본부가 쓰는 장부입니다. 장부의 줄이 link budget 식의 항과 하나씩 짝을 이룹니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>등불의 세기</td><td>EIRP (위성 DL은 dBW/MHz의 density, handheld UL은 23 dBm)</td></tr>
+  <tr><td>보는 쪽의 눈</td><td>G/T. 큰 안테나와 조용한 수신기일수록 큼</td></tr>
+  <tr><td>손전등을 좁게 모아 비춤</td><td>uplink의 좁은 대역(360 kHz)</td></tr>
+  <tr><td>같은 신호를 여러 번 되풀이</td><td>repetition (TS 38.300 §16.14.9)</td></tr>
+  <tr><td>이웃 비행선끼리 등불 색을 달리함</td><td>frequency reuse, polarization reuse</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 눈은 어두우면 잠깐 기다려 익숙해지지만 수신기의 잡음은 기다려도 줄지 않습니다. 줄이는 길은 대역을 좁히거나 여러 번 받아 모으는 것뿐입니다. 그리고 실제 장부의 단위는 dB여서, 줄마다 더하고 빼는 것이 곱하고 나누는 것입니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — 모자라면 기지국을 더 세웠다</span>
+<p>지상망에서도 link budget은 cell의 크기를 정하는 기본 계산입니다. 다만 푸는 방법이 다릅니다. 신호가 모자라면 기지국을 더 촘촘히 세워 거리를 줄입니다. 위성은 거리를 줄일 수 없습니다. 궤도가 정합니다.</p>
+<table>
+  <tr><th>항목</th><th>지상망</th><th>NTN</th></tr>
+  <tr><td>path loss를 줄이는 길</td><td>기지국을 가까이 세움</td><td>없음. 고도를 낮추면 줄지만(600 km와 1200 km의 차이 5.4 dB) 위성 수가 늘고 3.3절, 3.4절의 문제가 커집니다</td></tr>
+  <tr><td>단말이 전력 여유를 알리는 길</td><td>Power Headroom Report <a class="xlink to-radio" href="../radio/ch06-mac.html#s6-5">📡 무선 노트 6.5절</a></td><td>같은 장치를 쓰되, 여유가 처음부터 작습니다</td></tr>
+  <tr><td>cell 선택의 문턱</td><td>RSRP가 방송된 최소값보다 위인가 <a class="xlink to-idle" href="../idle/u04-cell-selection.html#s4">🌙 Idle Mode 4.4절</a></td><td>NTN의 cell 선택 · 재선택은 <a class="xlink to-ntn" href="u07-idle-mobility.html">🛰️ 단원 7</a></td></tr>
+</table>
+<p class="src">"같은 장치를 쓰되"는 NTN에서 PHR이 바뀌었다는 문장을 이 단원에서 찾지 않았다는 뜻입니다. 확인은 단원 5의 범위입니다. 왼쪽 칸의 "기지국을 더 세움"은 일반적인 설명입니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · TR의 논의와 규격</span>
+<ul>
+  <li>TR 38.811 §7.1 Table 7.1-1 "Power limited link budget": 설계의 목표를 둘로 적습니다. "To maximise the throughput for a given transmit power from the UE on the UL and from the satellite/HAPS on the DL"과 "To maximise the availability of the service under deep fading situations (typically between 20 and 30 dB in Ka band for 99.95% availability)". 이 절의 link budget은 맑은 하늘("Clear sky conditions: Yes")이므로, Ka-band의 비에 의한 20 ~ 30 dB는 들어 있지 않습니다.</li>
+  <li>TR 38.821 §6.1.1.1의 편파 손실: handheld(선형 편파)와 위성(원형 편파) 사이에서, 위성 수신이 원형 편파 하나이고 polarization reuse를 쓰면 "A 3dB depolarization loss should be taken into account", 위성이 beam마다 dual polarization이면 0 dB로 봅니다. 결과 표의 Polarization loss 열은 모두 0.0입니다.</li>
+  <li>TR 38.821 Table 6.1.1.1-1 NOTE 5: "The EIRP density values are provided assuming the satellite HPA is operated with a back-off of [5] dB." 대괄호는 TR 원문의 표기입니다.</li>
+  <li>TS 38.300 §16.14.9는 downlink coverage를 넓히는 또 하나의 가정을 둡니다. 처음 cell을 찾을 때 SS/PBCH block의 주기를 "extended periodicity of 160 ms (apart from the existing 20ms value)"로도 가정한다는 것입니다(<a href="../../specs/5G/ts_138300v190400p.pdf#page=244">PDF p.244</a>).</li>
+  <li>이 숫자를 쓰는 곳: coverage enhancement(반복 전송, DMRS bundling)는 <a class="xlink to-ntn" href="u09-network-procedures.html">🛰️ 단원 9</a>(u09-network-procedures.html), NTN 대역과 단말 · 위성의 RF 요구사항(TS 38.101-5), 좁은 대역으로 보내는 IoT NTN은 <a class="xlink to-ntn" href="u10-iot-rf-releases.html">🛰️ 단원 10</a>(u10-iot-rf-releases.html)입니다.</li>
+</ul>
+</div>
+
+<h2 id="summary"><span class="num">✔</span>핵심 정리 · 셀프 퀴즈</h2>
+<div class="key"><b class="t">단원 3을 한 문단으로</b>
+위성 채널은 지상 채널과 네 가지가 다릅니다. ① <b>지연이 깁니다.</b> 왕복이 LEO 600 km에서 12.89 ~ 25.77 ms, GEO에서 270.73 ~ 541.46 ms입니다(거리는 d = √(R²sin²α + h² + 2hR) − R·sinα). ② <b>같은 beam 안에서도 지연이 다릅니다.</b> 최대 3.12 ms(LEO), 10.3 ms(GEO)이고, 규격은 단말이 GNSS 위치와 ephemeris로 자기 몫을 계산하게 해서 이 차이를 지웠습니다. ③ <b>지연과 주파수가 계속 변합니다.</b> LEO에서 왕복 지연이 최대 ±93.0 µs/s, Doppler가 최대 24 ppm(2 GHz에서 ±48 kHz)이고 머리 위를 지날 때 0.27 ppm/s로 가장 빨리 바뀝니다. 변화가 궤도로 예측되므로 규격은 재료(ephemeris, Common TA와 그 변화율, 유효 기간)를 방송하고 단말이 미리 고치게 했습니다. ④ <b>신호가 약하고, 보이느냐가 전부입니다.</b> path loss는 거의 free space 손실이고(LEO 2 GHz에서 159 dB), 나머지는 elevation angle이 정합니다. 가려지면 16 ~ 44 dB를 더 잃습니다. link budget에서 handheld의 uplink는 360 kHz로 좁혀도 CNR이 LEO-600에서 +2.8 dB, GEO에서 −10.9 dB입니다. 뒤 단원의 타이밍, Random Access, HARQ, 이동성, coverage 개선은 모두 이 숫자에 대한 답입니다.
+</div>
+
+<details class="quiz"><summary>Q1. 고도 600 km, transparent payload, Gateway와 UE가 모두 elevation 10°입니다. 전파가 gNB에서 UE까지 갔다가 돌아오는 데 걸리는 시간은 얼마입니까?</summary>d = √(R²sin²10° + h² + 2hR) − R·sin10° = 1931.6 km입니다(R = 6371 km). transparent의 왕복은 feeder link와 service link를 각각 두 번 지나므로 4d ÷ c = 7726 km ÷ 299,792 km/s = 25.77 ms입니다. TR 38.821 Table 4.2-2의 Scenario C 값과 같습니다(3.1절). regenerative면 service link만이어서 2d ÷ c = 12.89 ms입니다.</details>
+<details class="quiz"><summary>Q2. 같은 600 km transparent의 왕복이 TR 38.811에는 28.408 ms, TR 38.821에는 25.77 ms로 적혀 있습니다. 왜 다릅니까?</summary>가정이 다릅니다. TR 38.811 §5.3.1.1은 Gateway의 최소 elevation을 5°(2329.01 km), 단말을 10°(1932.24 km)로 잡았고, 값이 c = 300,000 km/s로 나눈 것과 맞습니다. TR 38.821 Table 4.2-2는 feeder link와 service link 모두 10°이고 NOTE 4에서 c = 299792458 m/s를 씁니다(3.1절의 비교 표).</details>
+<details class="quiz"><summary>Q3. LEO의 가장 큰 beam에서 두 끝의 지연차는 편도 3.12 ms입니다. 이것을 beam마다 방송하는 값 하나로 지울 수 없는 까닭은 무엇이고, 규격은 어떻게 했습니까?</summary>방송 값은 beam 안의 모든 단말에게 같으므로 단말마다 다른 몫을 지우지 못합니다. 왕복으로 6.24 ms는 cyclic prefix(15 kHz에서 4.7 µs)의 천 배가 넘습니다. TS 38.300 §16.14.2.2는 단말이 GNSS 위치, ephemeris, Common TA 파라미터로 UE와 RP 사이의 RTT를 계산해 스스로 미리 보정하게 했습니다. 전제는 §16.14.1의 "In this release, the UE supporting NTN is GNSS-capable"입니다(3.2절).</details>
+<details class="quiz"><summary>Q4. TR 38.821 Table 7.1-1의 "Up to +/- 93.0 µs/sec"를 계산으로 보이십시오. 이 빠르기면 cyclic prefix 4.7 µs를 얼마 만에 씁니까?</summary>위성 속도 7.562 km/s 가운데 elevation 10°의 단말 쪽을 향하는 몫은 v·R·cos10° ÷ (R + h) = 6.806 km/s이고, c로 나누면 링크 하나에 22.70 µs/s입니다. 단말 속도 1200 km/h는 1.11 µs/s입니다. transparent 왕복은 2 × (22.70 + 22.70 + 1.11) = 93.0 µs/s입니다(regenerative는 2 × (22.70 + 1.11) = 47.6). 4.7 ÷ 93 ≈ 0.05초입니다(3.3절). 그래서 규격은 명령으로 쫓지 않고 단말이 계속 스스로 고치게 했습니다(TS 38.300 §16.14.2.2 "continuously update").</details>
+<details class="quiz"><summary>Q5. 2 GHz, LEO 600 km의 최대 Doppler ±48 kHz는 어떻게 나온 값입니까? 단말이 미리 고친 뒤 남아도 되는 오차는 얼마입니까?</summary>위성이 지평선에 있을 때 단말 쪽 속도는 v·R ÷ (R + h) = 6.911 km/s, 23.05 ppm, 2 GHz에서 46.1 kHz입니다. TR 38.811 Table 7.1-1의 가정대로 시속 1000 km의 단말(0.93 ppm, 1.85 kHz)을 더하면 47.96 kHz, 약 24 ppm입니다(TR 38.811 Table 5.3.4.3.2-7, TR 38.821 Table 4.2-2). 고친 뒤의 허용 오차는 TS 38.101-5 §6.4.1의 ±0.1 ppm, 2 GHz에서 ±200 Hz입니다(3.4절).</details>
+<details class="quiz"><summary>Q6. dense urban 환경에서 위성이 elevation 37°에 있습니다. LOS 확률은 얼마로 봅니까? NLOS라면 S-band에서 clutter loss는 얼마입니까?</summary>가장 가까운 기준 각도 40°의 값을 씁니다(TR 38.811 §6.6.1 "taken from the nearest reference elevation angle"). Table 6.6.1-1에서 46.8 %입니다. NLOS일 때의 clutter loss는 Table 6.6.2-1의 40° 줄에서 27.7 dB입니다(S-band, 세 열 가운데 셋째. 열 이름은 이 노트가 미루어 읽은 것입니다). LOS면 clutter loss는 0 dB로 둡니다(3.5절).</details>
+<details class="quiz"><summary>Q7. LEO 600 km, S-band, handheld 단말의 uplink(SC9)에서 CNR을 계산하십시오. EIRP 23 dBm, 위성 G/T 1.1 dB/K, free space path loss 159.1 dB, 대기 0.1, shadowing margin 3.0, scintillation 2.2 dB, 대역 360 kHz입니다. 30 MHz에 폈다면 얼마입니까?</summary>23 dBm = −7.0 dBW입니다. CNR = −7.0 + 1.1 + 228.6 − 159.1 − 0.1 − 3.0 − 2.2 − 10·log<sub>10</sub>(360,000) = −7.0 + 1.1 + 228.6 − 164.4 − 55.6 = 2.7 dB입니다(TR 38.821 Table 6.1.3.3-1의 값은 2.8). 30 MHz면 마지막 항이 74.8이 되어 −16.5 dB입니다. 전력이 정해진 단말은 대역을 좁혀야 잡음 위로 올라옵니다(3.7절, TR 38.821 §6.1.3). 식은 "where" 문장으로 다시 세운 것입니다.</details>
+
+<div class="pager"><a href="u02-architecture.html">← 단원 2 구조: 위성은 중계기인가 기지국인가</a><a href="u04-timing.html">단원 4 타이밍과 동기 →</a></div>
+</main></div></body></html>

@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>단원 9 망 쪽 절차 — NTN 학습 노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav class="toc">
+  <a class="home" href="index.html">← NTN 목차</a>
+  <ol>
+    <li><a href="#intro">9.0 이 단원에서 읽는 곳</a></li>
+    <li><a href="#s1">9.1 Feeder link switchover — 본부를 갈아타기 (§16.14.4)</a></li>
+    <li><a href="#s2">9.2 NG-RAN signalling — Mapped Cell ID와 TAI (§16.14.5)</a></li>
+    <li><a href="#s3">9.3 AMF (Re-)Selection과 나라, RAT Type (§16.14.6)</a></li>
+    <li><a href="#s4">9.4 UE 위치 보고와 망의 위치 검증 (§16.14.8, §16.14.10)</a></li>
+    <li><a href="#s5">9.5 O&amp;M Requirements — gNB가 받아야 하는 것 (§16.14.7)</a></li>
+    <li><a href="#s6">9.6 Coverage · Capacity 보강과 Half-Duplex UE (§16.14.9, 11, 13)</a></li>
+    <li><a href="#s7">9.7 NG Removal과 MBS broadcast의 ISA (§16.14.14, §16.14.12)</a></li>
+    <li><a href="#summary">핵심 정리 · 셀프 퀴즈</a></li>
+  </ol>
+</nav>
+<main>
+<header class="chapter-head">
+  <div class="kicker">UNIT 9 · TS 38.300 v19.4.0 §16.14.4–§16.14.14 · TS 23.501 v19.9.0 §5.4.10–§5.4.11 · TS 38.413 v19.4.0 · TR 38.821 §8</div>
+  <h1>망 쪽 절차 — 위성이 움직여도 땅의 장부는 그대로 두기</h1>
+  <p>단원 4~8은 단말과 위성 사이(service link)에서 벌어지는 일을 읽었습니다. 이 단원은 <b>망 안쪽</b>을 읽습니다. 위성이 지상 본부(NTN Gateway)를 갈아타는 <b>feeder link switchover</b>, gNB가 core network에 "이 단말은 어디에 있다"고 말할 때 쓰는 <b>Mapped Cell ID</b>와 TAI, 단말이 있는 <b>나라</b>에 맞는 AMF를 고르는 일, 단말 위치를 <b>보고받고 검증</b>하는 일, gNB가 O&amp;M에서 받아야 하는 <b>ephemeris</b>, 그리고 Rel-18·19에서 붙은 coverage·capacity 보강, NG Removal, MBS broadcast의 intended service area입니다. TS 38.300 §16.14.4부터 §16.14의 끝(§16.14.14)까지 절을 하나도 빼지 않고 다룹니다. 비유는 <b>하늘을 도는 비행선 우체국</b>을 이어 씁니다.</p>
+  <div class="legend">
+    <span class="l-spec">📜 ① spec 원문과 풀이</span>
+    <span class="l-why">🤔 왜 이렇게 만들었을까</span>
+    <span class="l-trade">⚖️ 무엇이 모자라서 무엇을 내줬나</span>
+    <span class="l-analogy">🏠 ② 일상 비유</span>
+    <span class="l-book">📖 ③ 지상망에서는 어땠나</span>
+    <span class="l-ref">📚 ④ 관련 spec · Release별 변화</span>
+  </div>
+</header>
+
+<h2 id="intro"><span class="num">9.0</span>이 단원에서 읽는 곳</h2>
+<div class="block spec" style="margin-top:0"><span class="tag">📜 이 단원에서 쓰는 spec</span>
+<table>
+  <tr><th>문서</th><th>읽는 곳</th><th>역할</th></tr>
+  <tr><td><a href="../../specs/5G/ts_138300v190400p.pdf#page=241">TS 38.300</a> v19.4.0</td><td>§16.14.4 Switchover, §16.14.5 NG-RAN signalling, §16.14.6 AMF (Re-)Selection, §16.14.7 O&amp;M Requirements, §16.14.8 Coarse UE location reporting, §16.14.9 coverage enhancements, §16.14.10 Verification of UE location, §16.14.11 capacity enhancements, §16.14.12 ISA for MBS Broadcast, §16.14.13 Half-Duplex UE, §16.14.14 NG Removal, Annex B.4</td><td><b>교재</b> (PDF p.241–245, 296–297)</td></tr>
+  <tr><td><a href="../../specs/5G/ts_123501v190900p.pdf#page=139">TS 23.501</a> v19.9.0</td><td>§5.4.10 (RAT Type), §5.4.11 (NR satellite access를 5GS에 넣기), §5.4.7 (NG-RAN location reporting), §5.16.4.1 (emergency)</td><td>core network 쪽에서 본 같은 일</td></tr>
+  <tr><td><a href="../../specs/5G/ts_138413v190400p.pdf#page=119">TS 38.413</a> v19.4.0 (NGAP)</td><td>§8.7.9 NG Removal, §9.3.1.2 Cause, §9.3.1.125 RAT Information, §9.3.3.53 NR NTN TAI Information</td><td>NG interface의 메시지와 IE. 이번에 ETSI에서 받았습니다</td></tr>
+  <tr><td><a href="../../specs/5G/ts_138331v190400p.pdf#page=636">TS 38.331</a> v19.4.0</td><td>UEInformationRequest / Response, NTN-CovEnh, SIB27</td><td>RRC 필드 이름과 Release 꼬리표</td></tr>
+  <tr><td><a href="../../specs/5G/ts_138305v190300p.pdf#page=27">TS 38.305</a> v19.3.0</td><td>NTN의 Multi-RTT 서술</td><td>위치 검증의 측정 방법. 이번에 ETSI에서 받았습니다</td></tr>
+  <tr><td><a href="../../specs/5G/ts_138213v190500p.pdf#page=12">TS 38.213</a> v19.5.0 · <a href="../../specs/5G/ts_124501v190800p.pdf#page=156">TS 24.501</a> v19.8.0</td><td>§4.1, §9.2.6 · §4.23.2</td><td>SSB 주기 가정, Msg4 HARQ-ACK 반복 · 5GMM cause #78</td></tr>
+  <tr><td>TR 38.821 v16.2.0</td><td>§8.3.6, §8.4.1, §8.5, §8.6, §8.7, 그리고 Table 4.2-2</td><td><b>연구 단계의 후보</b>. PDF가 없어 절 번호로만 인용합니다</td></tr>
+</table>
+<p class="src">TS 38.423(XnAP), TS 38.410, TS 38.215, TS 38.211, TS 38.214, TS 23.273, TS 23.122, TS 37.355는 열어 보지 않았습니다. 이 문서들에 있을 내용이 필요한 곳에는 <span class="check diff">확인하지 못함</span>이라고 적었습니다. spec의 그림은 이 PC에서 볼 수 없어서, 이 단원의 그림은 모두 본문 글을 바탕으로 <b>다시 그린 것</b>입니다.</p>
+<p>§16.14.4 이후의 절을 이 단원의 절에 이렇게 나눠 담았습니다.</p>
+<table>
+  <tr><th>TS 38.300의 절</th><th>이 단원</th><th>한 줄 요약</th></tr>
+  <tr><td>§16.14.4 Switchover</td><td><a href="#s1">9.1</a></td><td>위성이 NTN Gateway를 바꿈. soft와 hard</td></tr>
+  <tr><td>§16.14.5 NG-RAN signalling</td><td><a href="#s2">9.2</a></td><td>core에 알리는 Cell Identity는 Mapped Cell ID</td></tr>
+  <tr><td>§16.14.6 AMF (Re-)Selection</td><td><a href="#s3">9.3</a></td><td>단말이 있는 나라를 맡는 AMF로</td></tr>
+  <tr><td>§16.14.8 Coarse UE location reporting · §16.14.10 Verification of UE location</td><td><a href="#s4">9.4</a></td><td>약 2 km 정밀도의 보고, 그리고 망이 스스로 재서 맞춰 보기</td></tr>
+  <tr><td>§16.14.7 O&amp;M Requirements</td><td><a href="#s5">9.5</a></td><td>ephemeris, epoch time, Gateway 위치</td></tr>
+  <tr><td>§16.14.9 coverage · §16.14.11 capacity · §16.14.13 Half-Duplex UE</td><td><a href="#s6">9.6</a></td><td>반복 전송, OCC, TA 어긋남</td></tr>
+  <tr><td>§16.14.14 NG Removal · §16.14.12 ISA for MBS Broadcast</td><td><a href="#s7">9.7</a></td><td>위성 위 gNB가 AMF와 헤어지기, 방송 구역을 땅에 그리기</td></tr>
+</table>
+</div>
+
+<!-- ============================ 9.1 ============================ -->
+<h2 id="s1"><span class="num">9.1</span>Feeder link switchover — 본부를 갈아타기 (§16.14.4)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — §16.14.4 Switchover</span>
+<blockquote class="spec-quote">A feeder link switchover is the procedure where the feeder link is changed from a source NTN Gateway to a target NTN Gateway for an NTN payload. The feeder link switchover is a Transport Network Layer procedure. Service link switch refers to a change of the serving NTN payload.<br><br>
+Both hard and soft feeder link switchover are supported in NTN payloads.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.4.1 Definitions · <a href="../../specs/5G/ts_138300v190400p.pdf#page=241">PDF p.241</a></span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① feeder link is changed from a source NTN Gateway to a target NTN Gateway</td><td><b>feeder link</b>는 NTN Gateway와 위성(NTN payload) 사이의 link입니다. 위성은 그대로이고 <b>땅 쪽 상대</b>만 바뀝니다.</td></tr>
+  <tr><td>② is a Transport Network Layer procedure</td><td>switchover 자체는 <b>TNL</b>(전송망 계층)의 일로 분류합니다. RRC나 NGAP의 새 절차 이름이 아닙니다. 그 결과로 단말을 옮겨야 하면 기존 절차(handover 등)를 씁니다(③ 아래 Procedures).</td></tr>
+  <tr><td>③ Service link switch refers to a change of the serving NTN payload</td><td>낱말 둘을 나눕니다. <b>feeder link switchover</b> = 위성은 같고 Gateway가 바뀜. <b>service link switch</b> = 단말을 맡는 위성이 바뀜. 뒤쪽은 <a class="xlink to-ntn" href="u08-connected-mobility.html">🛰️ 단원 8</a>의 일입니다.</td></tr>
+  <tr><td>④ Both hard and soft … are supported</td><td>두 방식 모두 지원합니다. 차이는 아래 Assumptions에 있습니다.</td></tr>
+</table>
+
+<blockquote class="spec-quote">A feeder link switch over may result in transferring the established connection for the affected UEs between two gNBs.<br><br>
+For soft feeder link switch over, an NTN payload is able to connect to more than one NTN Gateway during a given period, i.e. a temporary overlap can be ensured during the transition between the feeder links.<br><br>
+For hard feeder link switch over, an NTN payload connects to only one NTN Gateway at any given time, i.e. a radio link interruption may occur during the transition between the feeder links.<br><br>
+In this version of the specification, for regenerative payload it is assumed that the UE's serving AMF is not changed due to feeder link switch over.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.4.2 Assumptions · <a href="../../specs/5G/ts_138300v190400p.pdf#page=241">PDF p.241</a></span></blockquote>
+<pre class="asn">feeder link switchover
+  <span class="k">soft</span>  위성이 한동안 Gateway <span class="k">둘 이상</span>과 연결   → 두 feeder link가 잠깐 <span class="k">겹침</span>(temporary overlap)
+  <span class="k">hard</span>  위성은 어느 순간에도 Gateway <span class="k">하나</span>와만 연결 → 갈아타는 사이 radio link가 <span class="k">끊길 수 있음</span>
+결과    영향받는 UE의 연결을 gNB <span class="k">둘 사이</span>에서 옮기게 될 수 있음 <span class="c">("may": 늘 그런 것은 아님)</span>
+가정    regenerative payload에서는 feeder link switchover 때문에 serving AMF가 바뀌지 않는다고 봄</pre>
+<p><b>"may result in … between two gNBs"가 왜 "may"인가.</b> transparent payload에서 gNB는 땅에 있습니다. 새 Gateway 뒤에 <b>다른 gNB</b>가 있으면 UE를 그 gNB로 옮겨야 합니다. 두 Gateway가 <b>같은 gNB</b>에 이어져 있으면 옮길 gNB가 없습니다. TR 38.821 §8.7.1.1은 이 둘을 "different gNBs"와 "same gNB"로 나눠 따졌습니다(아래 📚).</p>
+
+<blockquote class="spec-quote">The NTN Control function (see Annex B.4) determines the point in time when the feeder link switch over is performed.<br><br>
+The transfer of the affected UE(s)' at feeder link switch over is performed by means of handover or TNL functionality, and it depends on the gNBs' implementation and configuration information provided to the gNBs by the NTN Control function.<br><br>
+NOTE: In case of TNL address change due to feeder link switchover, existing procedures (e.g., Path Switch Request procedure, PDU Session Resource Modify Indication procedure) may be used.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.4.3 Procedures · <a href="../../specs/5G/ts_138300v190400p.pdf#page=241">PDF p.241</a>–<a href="../../specs/5G/ts_138300v190400p.pdf#page=242">242</a></span></blockquote>
+<table>
+  <tr><th>물음</th><th>spec의 답</th></tr>
+  <tr><td>언제 바꾸나</td><td><b>NTN Control function</b>이 시각을 정합니다. 이 기능은 Annex B.4에 나오는, 위성과 Gateway를 다루는 쪽입니다(<a href="#s5">9.5절</a>). gNB가 정하지 않습니다.</td></tr>
+  <tr><td>UE는 어떻게 옮기나</td><td><b>handover</b> 또는 <b>TNL functionality</b>입니다. 어느 쪽인지는 gNB 구현과, NTN Control function이 gNB에 준 설정에 달렸습니다. spec은 하나로 못 박지 않았습니다.</td></tr>
+  <tr><td>주소가 바뀌면</td><td>TNL address(전송망 주소)가 바뀌면 <b>이미 있는</b> NGAP 절차를 쓸 수 있습니다. 예로 든 것이 Path Switch Request와 PDU Session Resource Modify Indication입니다. 새 절차를 만들지 않았다는 뜻입니다.</td></tr>
+</table>
+<p><b>숫자로 보기 (이 노트의 계산).</b> hard switchover에서 끊기는 시간은 spec에 숫자가 없습니다. 다만 한 번의 switchover에 걸린 단말 수는 가늠할 수 있습니다. TR 38.821 Table 7.3.2.1.6-1은 최악의 경우로 cell 하나에 connected UE <b>65519</b>대(C-RNTI의 최댓값)를 가정했습니다. 위성 하나가 cell을 여러 개 만들면 feeder link 하나에 그 몇 배가 걸립니다. feeder link가 바뀌는 순간 이 단말들이 <b>같은 때에</b> 영향을 받습니다. 지상망의 handover가 단말 한 대씩의 일인 것과 다릅니다.</p>
+<p><b>TR의 후보와 규격의 결과.</b> TR 38.821 §8.7은 연구 단계에서 여러 길을 적었습니다.</p>
+<table>
+  <tr><th>TR 38.821의 후보 (연구 단계)</th><th>TS에서 찾은 것</th></tr>
+  <tr><td>§8.7.1.1.1 · §8.7.2.1 feeder link 둘이 잠깐 함께 위성을 맡고, 그 사이에 handover (soft)</td><td><span class="check ok">규격에 채택됨</span> TS 38.300 §16.14.4.2 "temporary overlap", §16.14.4.3 "by means of handover or TNL functionality"</td></tr>
+  <tr><td>§8.7.1.1.1 Solution 1: hard switch에서 handover command에 <b>activation time</b>을 넣어 T2 뒤에 실행(예: CHO)</td><td><span class="check diff">다르게 채택됨</span> §16.14.4에는 이 방법이 적혀 있지 않습니다. 다만 <b>time-based trigger condition</b>의 CHO는 TS 38.300 §16.14.3.2.2에 있습니다(<a class="xlink to-ntn" href="u08-connected-mobility.html">🛰️ 단원 8</a>). 규격은 이것을 feeder link switchover 전용이라고 적지는 않았습니다</td></tr>
+  <tr><td>§8.7.1.1.1 Solution 2: SIB로 도움 정보를 주고 <b>conditional RRC re-establishment</b></td><td><span class="check new">TR에만 있음</span> TS 38.300 §16.14에서 찾지 못했습니다</td></tr>
+  <tr><td>§8.7.2.1 새 Xn 절차 "Satellite Connection Request"</td><td><span class="check new">규격에서 못 찾음</span> TS 38.300 §16.14.4에는 없습니다. TS 38.423은 열어 보지 않아 <span class="check diff">확인하지 못함</span></td></tr>
+  <tr><td>§8.7.2.2 regenerative, AMF가 그대로인 경우: "existing NG procedure … without modification"</td><td><span class="check ok">규격에 채택됨</span> §16.14.4.2의 마지막 문장(AMF는 안 바뀐다고 가정), TS 23.501 §5.4.11.9 "The serving AMF for a UE can remain the same during feeder link switchover."</td></tr>
+  <tr><td>§8.7.2.2 regenerative, AMF가 바뀌는 경우: "There is no NG release procedure" → NG를 <b>suspend / resume</b>하자</td><td><span class="check diff">다르게 채택됨</span> suspend가 아니라 <b>NG Removal</b> 절차가 생겼습니다(<a href="#s7">9.7절</a>)</td></tr>
+</table>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 위성은 한 본부에 묶여 있을 수 없다</span>
+<p class="q">Q. 지상 기지국은 backhaul 선이 평생 같은 곳에 꽂혀 있습니다. 위성도 Gateway 하나와 계속 이어 두면 간단할 텐데, 왜 "갈아타기"를 규격에 적어야 했을까?</p>
+<p><b>LEO 위성은 Gateway의 하늘에서 사라지기 때문</b>입니다. TR 38.821 §8.7.1은 switchover가 필요한 까닭을 셋으로 적습니다. 유지보수(maintenance), traffic offloading, 그리고 LEO에서 위성이 지금 Gateway의 시야 밖으로 나가는 것입니다. 앞의 둘은 가끔이지만 셋째는 <b>궤도가 정한 대로 반드시</b> 옵니다. 그래서 이 일은 고장 처리가 아니라 <b>예정된 일과</b>입니다.</p>
+<p><b>이것이 없다면</b>: TR 38.821 §8.7.1.1.1의 말로는, 위성이 한 번에 feeder link 하나만 쓸 수 있고 Rel-15 NR 그대로라면 gNB1이 맡던 <b>모든 UE의 RRC 연결을 끊어야</b> 합니다. 그 뒤 UE들이 gNB2의 신호를 찾아 처음부터 다시 접속합니다. 수많은 단말이 같은 때에 끊기고 같은 때에 random access를 합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 372" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="22" font-weight="700">위성이 Gateway 1의 하늘에서 Gateway 2의 하늘로 넘어갑니다</text>
+  <line x1="170" y1="62" x2="730" y2="62" stroke="#9aa3ad" stroke-dasharray="3 5"/>
+  <text x="730" y="52" text-anchor="end" font-size="11" fill="#5f6670">위성의 길</text>
+  <line x1="150" y1="206" x2="740" y2="206" stroke="#5f6670" stroke-width="2"/>
+  <rect x="226" y="176" width="68" height="30" rx="4" fill="#eef4fb" stroke="#2f6fb3"/><text x="260" y="196" text-anchor="middle" font-size="12" fill="#2f6fb3">GW 1</text>
+  <rect x="606" y="176" width="68" height="30" rx="4" fill="#edf7f1" stroke="#2e8b57"/><text x="640" y="196" text-anchor="middle" font-size="12" fill="#2e8b57">GW 2</text>
+  <circle cx="450" cy="198" r="8" fill="#7a4bb5"/><text x="450" y="201.5" text-anchor="middle" font-size="8" font-weight="700" fill="#fff">UE</text>
+  <line x1="190" y1="72" x2="260" y2="176" stroke="#2f6fb3" stroke-width="3"><animate attributeName="x1" dur="10s" repeatCount="indefinite" values="190;710" keyTimes="0;1"/><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="1;1;0.18;0.18" keyTimes="0;0.55;0.56;1"/></line>
+  <line x1="190" y1="72" x2="640" y2="176" stroke="#2e8b57" stroke-width="3" opacity="0.18"><animate attributeName="x1" dur="10s" repeatCount="indefinite" values="190;710" keyTimes="0;1"/><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.44;0.45;1"/></line>
+  <line x1="190" y1="72" x2="450" y2="190" stroke="#7a4bb5" stroke-width="1.5" stroke-dasharray="5 4"><animate attributeName="x1" dur="10s" repeatCount="indefinite" values="190;710" keyTimes="0;1"/></line>
+  <g><animateTransform attributeName="transform" type="translate" dur="10s" repeatCount="indefinite" values="0 0;520 0" keyTimes="0;1"/>
+    <rect x="176" y="52" width="28" height="20" rx="3" fill="#b0457a"/><rect x="156" y="57" width="18" height="10" fill="#fbeef4" stroke="#b0457a"/><rect x="206" y="57" width="18" height="10" fill="#fbeef4" stroke="#b0457a"/>
+  </g>
+  <text x="14" y="120" font-size="11.5" fill="#2f6fb3">파랑: feeder link 1</text>
+  <text x="14" y="138" font-size="11.5" fill="#2e8b57">초록: feeder link 2</text>
+  <text x="14" y="156" font-size="11.5" fill="#7a4bb5">보라 점선: service link</text>
+  <text x="14" y="246" font-weight="700" font-size="12.5">soft switchover</text>
+  <text x="174" y="246" text-anchor="end" font-size="11" fill="#5f6670">GW 1</text><rect x="190" y="236" width="286" height="12" fill="#2f6fb3"/>
+  <text x="174" y="264" text-anchor="end" font-size="11" fill="#5f6670">GW 2</text><rect x="424" y="254" width="286" height="12" fill="#2e8b57"/>
+  <rect x="424" y="232" width="52" height="38" fill="none" stroke="#c27a12" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text x="450" y="286" text-anchor="middle" font-size="11.5" fill="#c27a12">겹침: 이 사이에 UE를 옮김</text>
+  <text x="14" y="316" font-weight="700" font-size="12.5">hard switchover</text>
+  <text x="174" y="316" text-anchor="end" font-size="11" fill="#5f6670">GW 1</text><rect x="190" y="306" width="247" height="12" fill="#2f6fb3"/>
+  <text x="174" y="334" text-anchor="end" font-size="11" fill="#5f6670">GW 2</text><rect x="463" y="324" width="247" height="12" fill="#2e8b57"/>
+  <rect x="437" y="302" width="26" height="38" fill="#fde8e4" stroke="#c0392b" stroke-width="1.5"/>
+  <text x="450" y="358" text-anchor="middle" font-size="11.5" fill="#c0392b">끊김: radio link interruption may occur</text>
+  <line x1="190" y1="228" x2="190" y2="344" stroke="#1f2328" stroke-width="1.5"><animate attributeName="x1" dur="10s" repeatCount="indefinite" values="190;710" keyTimes="0;1"/><animate attributeName="x2" dur="10s" repeatCount="indefinite" values="190;710" keyTimes="0;1"/></line>
+</svg>
+<figcaption>움직이는 그림: 위쪽은 soft switchover의 모습입니다. 위성이 오른쪽으로 가면서 초록 link가 먼저 붙고, 그 뒤에 파랑 link가 떨어집니다. 아래 두 줄은 같은 시간축에 soft와 hard를 나란히 놓은 것이고, 검은 세로선이 지금 시각입니다. 겹침과 끊김의 길이는 예시입니다(spec에 숫자가 없습니다).</figcaption>
+</figure>
+<table>
+  <tr><th>만약 이랬다면</th><th>생기는 문제</th></tr>
+  <tr><td>switchover를 규격이 모른 척함</td><td>위성이 넘어갈 때마다 그 위성의 모든 UE가 radio link failure를 겪고 다시 접속(TR 38.821 §8.7.1.1.1)</td></tr>
+  <tr><td>soft만 허용</td><td>위성이 feeder link 둘을 동시에 다룰 수 있어야 함. 그런 payload만 쓸 수 있게 됨</td></tr>
+  <tr><td>hard만 허용</td><td>겹침을 만들 수 있는 위성도 끊김을 감수해야 함</td></tr>
+  <tr><td>gNB가 시각을 정함</td><td>gNB는 위성과 Gateway의 안테나를 다루지 않음. 실제로 link를 돌리는 쪽(NTN Control function)과 시각이 어긋날 수 있음</td></tr>
+</table>
+<ul class="think">
+  <li>regenerative payload(위성에 gNB가 탄 경우)에서는 feeder link가 바뀌어도 UE가 보는 cell이 그대로일 수 있습니다. 왜 그럴까요? Uu가 어디에서 끝나는지 생각해 보십시오.</li>
+  <li>hard switchover의 끊김을 UE가 radio link failure로 오해하지 않게 하려면, 망은 UE에게 무엇을 미리 알려 줄 수 있을까요? (단원 8의 time-based CHO, 단원 7의 t-Service와 견주어 보십시오.)</li>
+</ul>
+<p class="basis"><b>근거</b>: switchover의 세 가지 까닭과 "RRC connection for all UEs … needs to be dropped"는 TR 38.821 §8.7.1, §8.7.1.1.1에 있습니다(연구 단계의 서술). soft와 hard의 정의, 시각을 NTN Control function이 정한다는 것은 TS 38.300 §16.14.4에 있습니다. "예정된 일과"라는 표현과 위 표의 "만약 이랬다면"은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 위성의 link 한 벌을 더 써서 끊김을 지운다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>끊기지 않는 연결. Gateway는 땅에 붙어 있고 위성은 지나갑니다</div>
+  <div class="spare"><b>남는 것</b>궤도는 미리 압니다. 언제 넘어갈지 <b>시각을 예측</b>할 수 있습니다. soft에서는 위성의 두 번째 feeder link도 씁니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>link를 바꾸는 일(TNL)과 UE를 옮기는 일(handover)을 나누고, 시각은 한곳에서 정합니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-12">🧭 6.12절 Data와 Control의 분리</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>soft는 겹치는 동안 위성 자원을 두 벌 씁니다. hard는 자원은 아끼지만 끊김이 남습니다. 어느 쪽이든 많은 UE를 짧은 시간에 옮기는 signalling이 몰립니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>switchover 때 끊기는 시간 (soft)</span><div class="g"><i style="--from:70%;--to:5%"></i></div></div>
+  <div class="spare"><span>겹치는 동안 쓰는 feeder link 수</span><div class="g"><i style="--from:33%;--to:66%"></i></div></div>
+  <div class="paid"><span>짧은 시간에 몰리는 handover signalling</span><div class="g"><i style="--from:10%;--to:70%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 아무 대책이 없을 때 → soft switchover. 길이는 예시입니다.</p>
+<p>TR 38.821 §8.7.1.1.1은 hard switch에서 "gNB1이 많은 UE에게 짧은 시간에 handover command를 하나하나 보내기가 매우 어렵다"고 적었습니다. 끊김을 줄이려 할수록 signalling이 한때에 몰립니다. 이 몰림은 <a class="xlink to-ntn" href="u08-connected-mobility.html">🛰️ 단원 8</a>의 conditional handover가 "미리 나눠 보내기"로 덜어 줍니다.</p>
+<p class="basis"><b>근거</b>: soft의 "temporary overlap", hard의 "radio link interruption may occur"는 TS 38.300 §16.14.4.2에 있습니다. 많은 UE에게 command를 보내기 어렵다는 말은 TR 38.821 §8.7.1.1.1 Solution 2에 있습니다. 자원 두 벌이라는 값 매김은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 비행선이 본부를 갈아탄다</span>
+<p>비행선 우체국은 지상 본부와 <b>통신줄</b>로 이어져 있습니다. 비행선이 멀리 가면 처음 본부의 줄이 닿지 않습니다. 그래서 다음 본부의 줄로 바꿔 잡습니다. <b>soft</b>는 새 줄을 먼저 잡고 나서 옛 줄을 놓는 것입니다. 잠깐 줄 둘을 함께 쥡니다. <b>hard</b>는 손이 하나라서 옛 줄을 놓은 뒤에야 새 줄을 잡습니다. 그 사이에는 본부와 말이 끊깁니다. 줄을 언제 바꿀지는 비행선 창구가 아니라 <b>항로 관제실</b>이 정합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 214" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="190" y="22" text-anchor="middle" font-weight="700">soft: 두 줄을 잠깐 함께</text>
+  <text x="570" y="22" text-anchor="middle" font-weight="700">hard: 놓고 나서 잡기</text>
+  <line x1="380" y1="10" x2="380" y2="204" stroke="#d0d7de" stroke-dasharray="4 4"/>
+  <ellipse cx="190" cy="62" rx="58" ry="22" fill="#fbeef4" stroke="#b0457a" stroke-width="2"/><rect x="172" y="84" width="36" height="12" rx="3" fill="#b0457a"/>
+  <line x1="178" y1="96" x2="80" y2="160" stroke="#2f6fb3" stroke-width="3"/><line x1="202" y1="96" x2="300" y2="160" stroke="#2e8b57" stroke-width="3"/>
+  <rect x="44" y="160" width="72" height="30" fill="#eef4fb" stroke="#2f6fb3"/><text x="80" y="180" text-anchor="middle" font-size="12">본부 1</text>
+  <rect x="264" y="160" width="72" height="30" fill="#edf7f1" stroke="#2e8b57"/><text x="300" y="180" text-anchor="middle" font-size="12">본부 2</text>
+  <text x="190" y="140" text-anchor="middle" font-size="11.5" fill="#c27a12">줄 둘 = 겹침</text>
+  <ellipse cx="570" cy="62" rx="58" ry="22" fill="#fbeef4" stroke="#b0457a" stroke-width="2"/><rect x="552" y="84" width="36" height="12" rx="3" fill="#b0457a"/>
+  <line x1="558" y1="96" x2="520" y2="122" stroke="#2f6fb3" stroke-width="3" stroke-dasharray="5 5"/><line x1="582" y1="96" x2="620" y2="122" stroke="#2e8b57" stroke-width="3" stroke-dasharray="5 5"/>
+  <rect x="424" y="160" width="72" height="30" fill="#eef4fb" stroke="#2f6fb3"/><text x="460" y="180" text-anchor="middle" font-size="12">본부 1</text>
+  <rect x="644" y="160" width="72" height="30" fill="#edf7f1" stroke="#2e8b57"/><text x="680" y="180" text-anchor="middle" font-size="12">본부 2</text>
+  <text x="570" y="146" text-anchor="middle" font-size="11.5" fill="#c0392b">어느 줄도 닿지 않는 순간 = 끊김</text>
+  <line x1="20" y1="190" x2="360" y2="190" stroke="#5f6670"/><line x1="400" y1="190" x2="740" y2="190" stroke="#5f6670"/>
+</svg>
+<figcaption>왼쪽은 줄 둘이 모두 이어진 순간, 오른쪽은 옛 줄을 놓고 새 줄을 아직 못 잡은 순간입니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>비행선</td><td>NTN payload (위성)</td></tr>
+  <tr><td>지상 본부 1, 2</td><td>source / target NTN Gateway</td></tr>
+  <tr><td>본부와 비행선 사이의 통신줄</td><td>feeder link</td></tr>
+  <tr><td>줄 둘을 함께 쥠 / 놓고 나서 잡음</td><td>soft / hard feeder link switchover</td></tr>
+  <tr><td>항로 관제실</td><td>NTN Control function</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 줄만 바꾸면 끝나는 것이 아닙니다. transparent payload에서는 본부 뒤에 gNB가 있어서, 본부가 바뀌면 마을 사람(UE)을 맡는 <b>창구 자체</b>가 바뀔 수 있습니다. 그때는 UE마다 handover가 필요합니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — backhaul은 움직이지 않았다</span>
+<p>지상망의 기지국은 backhaul이 고정입니다. 단말이 움직여서 기지국을 바꾸는 것이 handover이고, 망 쪽 길을 새 기지국으로 돌리는 것이 path switch입니다. LTE의 handover는 경로에 따라 X2 handover와 S1 handover로 나뉩니다(<a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-8">📡 무선 노트 3.8절</a>). NTN은 방향이 거꾸로입니다. 단말이 가만히 있어도 <b>망 쪽 link가 움직여서</b> 같은 절차가 필요해집니다. TR 38.821 §8.5.1은 이것을 "지상 RAN 설계의 가장 기본 가정은 RAN은 서 있고 UE가 움직인다는 것"이라고 적었습니다.</p>
+<p>그래도 새 절차는 만들지 않았습니다. §16.14.4.3의 NOTE가 든 Path Switch Request는 지상망의 Xn handover 뒤에 쓰는 바로 그 절차입니다. gNB가 바뀌면 AS 열쇠도 새로 만들어야 합니다. LTE에서 handover 때 열쇠가 넘어가는 방식은 <a class="xlink to-security" href="../security/ch09-mobility.html#s9-4">🔐 보안 노트 9.4절</a>에 있습니다. NR NTN에서 feeder link switchover 때의 열쇠 처리를 TS 33.501에서 따로 읽지는 않았습니다(<span class="check diff">확인하지 못함</span>).</p>
+<p>무선 중계의 관점에서는 LTE Relay Node가 가까운 친척입니다. RN도 backhaul(Un)이 무선입니다. 다만 Rel-10 RN은 고정된 자리에서 한 DeNB에만 붙습니다(<a class="xlink to-radio" href="../radio/ch13-relay.html#s13-6">📡 무선 노트 13.6절</a>).</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · TR의 논의</span>
+<ul>
+  <li><b>TS 23.501 §5.4.11.9</b>(<a href="../../specs/5G/ts_123501v190900p.pdf#page=141">PDF p.141</a>): "The serving AMF for a UE can remain the same during feeder link switchover." NOTE 1은 feeder link switchover로 gNB의 IP 주소가 바뀌면 §5.21.1 등의 절차를 쓸 수 있다고 하고, NOTE 2는 RAN이 Gateway·TAI·AMF를 넘나드는 일을 기존 절차로 받칠 수 있다고 합니다. 예로 든 것은 Gateway를 바꾸기 전에 gNB가 UE를 CM-IDLE로 풀어 주기, load re-balancing, tracking area를 떠나려 할 때 handover 걸기입니다.</li>
+  <li><b>TR 38.821 §8.7.1.1.2</b>: 두 gNB가 Xn Setup이나 NG-RAN Node Configuration Update에서 "연결한 위성의 목록, 위성 ID, 그 위성으로 내보내는 cell 목록, ephemeris"를 주고받으면 좋겠다고 적었습니다(후보). TS 38.423을 열어 보지 않아 채택 여부는 <span class="check diff">확인하지 못함</span>.</li>
+  <li><b>TR 38.821 §8.3.6</b>: interface가 바뀌어 모든 UE를 한꺼번에 handover하면 signalling 부하가 크다고 보고, 위성에 논리 gNB 둘(gNB1–AMF1, gNB2–AMF2)을 두는 방법을 한 가지 가능성으로 적었습니다. <span class="check new">TR에만 있음</span> TS 38.300 §16.14에서는 찾지 못했습니다.</li>
+  <li>idle 단말 쪽: TS 38.300 §16.14.3.3은 "The time-based measurement initiation may be applicable for the feeder link switchover case for cell re-selection."이라고 적습니다. 자세한 것은 <a class="xlink to-ntn" href="u07-idle-mobility.html">🛰️ 단원 7</a>입니다.</li>
+  <li>transparent와 regenerative의 구조 차이는 <a class="xlink to-ntn" href="u02-architecture.html">🛰️ 단원 2</a>, 위성이 바뀌는 service link switch는 <a class="xlink to-ntn" href="u08-connected-mobility.html">🛰️ 단원 8</a>입니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 9.2 ============================ -->
+<h2 id="s2"><span class="num">9.2</span>NG-RAN signalling — Mapped Cell ID와 TAI (§16.14.5)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — §16.14.5 NG-RAN signalling</span>
+<p>먼저 §16.14.1에 있는 바탕 문장 둘입니다. 지상망의 Network Identities(§8.2)에 NTN이 덧붙인 것입니다.</p>
+<blockquote class="spec-quote">- A Tracking Area corresponds to a fixed geographical area. Any respective mapping is configured in the RAN;<br>
+- A Mapped Cell ID as specified in clause 16.14.5.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.1 Overview · <a href="../../specs/5G/ts_138300v190400p.pdf#page=236">PDF p.236</a></span></blockquote>
+<blockquote class="spec-quote">The Cell Identity, as defined in TS 38.413 [26] and TS 38.423 [50], used in following cases corresponds to a Mapped Cell ID, irrespective of the orbit of the NTN payload or the types of service links supported:<br>
+- The Cell Identity indicated by the gNB to the Core Network as part of the User Location Information;<br>
+- The Cell Identity used for Paging Optimization in NG interface;<br>
+- The Cell Identity used for Area of Interest;<br>
+- The Cell Identity used for PWS;<br>
+- The Cell Identity used for MBS broadcast service.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.5 NG-RAN signalling · <a href="../../specs/5G/ts_138300v190400p.pdf#page=242">PDF p.242</a></span></blockquote>
+<blockquote class="spec-quote">The Cell Identity included within the target identification of the handover messages allows identifying the correct target cell. The cell identity used in the NG and Xn handover messages, Xn Setup and Xn NG-RAN Node Configuration Update procedures is expected to be Uu Cell ID.<br><br>
+The Cell Identities used in the RAN Paging Area during Xn RAN paging allow the identification of the correct target cells for RAN paging.<br>
+NOTE 1: The Cell Identity used for RAN Paging is assumed to typically represent a Uu Cell ID.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.5 NG-RAN signalling · <a href="../../specs/5G/ts_138300v190400p.pdf#page=242">PDF p.242</a></span></blockquote>
+<p>NTN에는 Cell Identity가 <b>두 가지</b> 있습니다. 어느 메시지에 어느 것을 쓰는지가 이 절의 내용입니다.</p>
+<table>
+  <tr><th></th><th>Mapped Cell ID</th><th>Uu Cell ID</th></tr>
+  <tr><td>가리키는 것</td><td><b>땅의 구역</b>. 지리 영역과의 mapping이 RAN과 core에 설정됨</td><td><b>전파로 보이는 cell</b>. 단말이 Uu에서 실제로 잡은 cell</td></tr>
+  <tr><td>쓰는 곳</td><td>① core로 가는 User Location Information ② NG의 Paging Optimization ③ Area of Interest ④ PWS ⑤ MBS broadcast service</td><td>NG·Xn handover 메시지의 target cell, Xn Setup, Xn NG-RAN Node Configuration Update ("is expected to be"), 그리고 RAN paging ("assumed to typically")</td></tr>
+  <tr><td>묻는 것</td><td>"이 단말은 <b>어디에</b> 있나"</td><td>"이 단말을 <b>어느 cell로</b> 보내나 / 어느 cell에서 부르나"</td></tr>
+  <tr><td>궤도에 따라 다른가</td><td>아닙니다. "irrespective of the orbit … or the types of service links"</td><td>—</td></tr>
+</table>
+<blockquote class="spec-quote">The mapping between Mapped Cell IDs and geographical areas is configured in the RAN and Core Network.<br>
+NOTE 2: A specific geographical location may be mapped to multiple Mapped Cell ID(s), and such Mapped Cell IDs may be configured to indicate differerent geographical areas (e.g. overlapping and/or with different dimensions).<br><br>
+The gNB is responsible for constructing the Mapped Cell ID based on the UE location information received from the UE, if available. The mapping may be pre-configured (e.g., up to operator's policy) or up to implementation.<br>
+NOTE 3: As described in TS 23.501 [3], the User Location Information may enable the AMF to determine whether the UE is allowed to operate at its present location. Special Mapped Cell IDs or TACs may be used to indicate areas outside the serving PLMN's country.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.5 NG-RAN signalling · <a href="../../specs/5G/ts_138300v190400p.pdf#page=242">PDF p.242</a></span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① mapping … is configured in the RAN and Core Network</td><td>"Mapped Cell ID 몇 번 = 지도의 어느 구역"이라는 표를 <b>양쪽이 같이</b> 가지고 있어야 합니다. 방송되는 값이 아니라 <b>설정</b>입니다.</td></tr>
+  <tr><td>② NOTE 2: 한 위치가 여러 Mapped Cell ID에</td><td>구역을 한 겹으로만 나눌 필요가 없습니다. 겹치거나 크기가 다른 구역을 가리키는 ID를 여럿 둘 수 있습니다. 예를 들어 PWS용과 과금용 구역을 달리 잡을 수 있습니다(이 예는 이 노트의 해석).</td></tr>
+  <tr><td>③ The gNB is responsible for constructing … based on the UE location information received from the UE, if available</td><td>Mapped Cell ID를 만드는 쪽은 <b>gNB</b>입니다. 재료는 UE가 준 위치 정보이고, 있을 때만 씁니다("if available"). 그 위치 정보가 <a href="#s4">9.4절</a>의 coarse location입니다.</td></tr>
+  <tr><td>④ pre-configured … or up to implementation</td><td>위치를 ID로 바꾸는 규칙은 사업자 정책으로 미리 넣거나 구현에 맡깁니다. 격자 크기 같은 숫자는 spec에 없습니다.</td></tr>
+  <tr><td>⑤ NOTE 3: Special Mapped Cell IDs or TACs</td><td><b>"우리 나라 밖"을 뜻하는 특별한 값</b>을 둘 수 있습니다. gNB가 이 값을 올리면 AMF는 "이 단말은 우리 PLMN이 일해도 되는 곳 밖에 있다"고 판단할 수 있습니다(<a href="#s3">9.3절</a>, <a href="#s4">9.4절</a>).</td></tr>
+</table>
+<blockquote class="spec-quote">The gNB reports the broadcasted TAC(s) of the selected PLMN to the AMF as part of ULI. In case the gNB knows the UE's location information, the gNB may determine the TAI the UE is currently located in and provide that TAI to the AMF as part of ULI.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.5 NG-RAN signalling · <a href="../../specs/5G/ts_138300v190400p.pdf#page=242">PDF p.242</a></span></blockquote>
+<p>ULI(User Location Information)에 실리는 TAI는 <b>두 종류</b>입니다. cell이 방송하는 TAC는 여러 개일 수 있고(움직이는 cell이 TA 경계에 걸칠 때, <a class="xlink to-ntn" href="u07-idle-mobility.html">🛰️ 단원 7</a>), 그 가운데 단말이 실제로 서 있는 TA는 하나입니다. NGAP은 이 둘을 한 IE에 담습니다.</p>
+<pre class="asn"><span class="c">-- TS 38.413 v19.4.0 §9.3.3.53 NR NTN TAI Information (ASN.1은 PDF p.609)</span>
+NRNTNTAIInformation ::= SEQUENCE {
+    servingPLMN                     PLMNIdentity,        <span class="c">-- UE의 serving PLMN</span>
+    tACListInNRNTN                  TACListInNRNTN,      <span class="c">-- cell이 방송하는 TAC 전부 (serving PLMN의 것), 1..12개</span>
+    uELocationDerivedTACInNRNTN     TAC      OPTIONAL,   <span class="c">-- 실제 UE 위치에서 끌어낸 TAC, 있으면</span>
+    ...
+}</pre>
+<p>§9.3.3.53의 표는 <code>TAC List in NR NTN</code>을 "Includes all TAC(s) broadcast in the cell, for the UE's serving PLMN", <code>UE Location Derived TAC in NR NTN</code>을 "TAC information derived from the actual UE location, if available"이라고 풀이합니다. 개수의 위는 <code>maxnoofTACsinNTN</code> = <b>12</b>입니다(<a href="../../specs/5G/ts_138413v190400p.pdf#page=382">PDF p.382</a>). User Location Information 안의 NR user location information에서는 이 IE가 있으면 원래의 TAI IE를 무시한다고 적혀 있습니다("This IE is ignored if the NR NTN TAI Information IE is present", <a href="../../specs/5G/ts_138413v190400p.pdf#page=250">PDF p.250</a>의 표. pdftotext가 열을 섞어 놓아 줄 맞춤은 <span class="check diff">확인하지 못함</span>).</p>
+<p><b>예로 따라가 보기 (값은 예시).</b> 서 있는 단말 위로 beam A가 지나가고 이어서 beam B가 옵니다.</p>
+<table>
+  <tr><th>시각</th><th>Uu에서 잡은 cell</th><th>cell이 방송하는 TAC</th><th>gNB가 AMF에 올리는 ULI</th></tr>
+  <tr><td>t1</td><td>cell a (beam A)</td><td>TAC 5</td><td>Mapped Cell ID = M13 · TAC list {5} · 위치에서 끌어낸 TAC 5</td></tr>
+  <tr><td>t2</td><td>cell a, TA 경계에 걸침</td><td>TAC 5, 6</td><td>Mapped Cell ID = M13 · TAC list {5, 6} · 위치에서 끌어낸 TAC 5</td></tr>
+  <tr><td>t3</td><td>cell b (beam B)</td><td>TAC 5</td><td>Mapped Cell ID = <b>M13 그대로</b> · TAC list {5} · 위치에서 끌어낸 TAC 5</td></tr>
+</table>
+<p>Uu의 cell은 a에서 b로 바뀌었지만 core가 보는 "어디"는 M13, TAC 5로 같습니다.</p>
+<blockquote class="spec-quote">The AMF may provide the gNB with the service area information for MBS broadcast service. This information may be signaled as cell ID list, TAI list, and/or MBS intended service area list, as defined in TS 38.413 [26]. Based on this received information, the gNB provides the intended service area information to the UEs in the relevant cell(s) as defined in TS 38.331 [12].
+<span class="cite">— TS 38.300 v19.4.0 §16.14.5 NG-RAN signalling · <a href="../../specs/5G/ts_138300v190400p.pdf#page=242">PDF p.242</a></span></blockquote>
+<p>마지막 문단은 MBS broadcast의 구역입니다. AMF가 준 구역 정보를 gNB가 UE에게 방송합니다. 이 내용은 <a href="#s7">9.7절</a>의 ISA로 이어집니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — cell 이름으로는 "어디"를 말할 수 없게 됐다</span>
+<p class="q">Q. 지상망에서는 Cell ID만 알면 단말이 어디쯤 있는지 압니다. NTN에서도 gNB가 Uu의 Cell ID를 그대로 core에 올리면 될 텐데, 왜 "Mapped Cell ID"라는 것을 하나 더 만들었을까?</p>
+<p><b>NTN의 cell은 크고, 움직이기도 하기 때문</b>입니다. 지상 기지국의 cell은 안테나가 선 자리에 평생 있으니, Cell ID가 곧 주소입니다. 과금, 긴급 호의 연결, 재난 문자의 방송 구역, 정책이 모두 이 "Cell ID = 장소"에 기대어 만들어졌습니다. NTN에서는 이 등식이 두 군데서 깨집니다.</p>
+<ul>
+  <li><b>크기</b>: TR 38.821 Table 4.2-2의 최대 beam footprint는 GEO 3500 km, LEO 1000 km입니다. cell 하나가 여러 나라에 걸칠 수 있습니다(TR 38.821 §8.6).</li>
+  <li><b>움직임</b>: Earth-moving cell은 땅 위를 미끄러집니다. TR 38.821 §8.5.3.2는 "서 있는 UE가 같은 자리에서 서로 다른 cell identifier에 덮인다"고 적었습니다.</li>
+</ul>
+<p><b>이것이 없다면</b>: core의 모든 기능이 "지금 이 Cell ID는 지구 어디를 비추는가"를 시각마다 따로 계산해야 합니다. 아니면 위치에 기대는 기능을 NTN용으로 모두 다시 만들어야 합니다. 그 대신 <b>gNB가 번역</b>을 맡았습니다. 위로는 땅에 고정된 이름(Mapped Cell ID)을 올리고, 옆(Xn)과 아래(Uu)로는 전파의 이름(Uu Cell ID)을 씁니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 318" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs><clipPath id="n09m2c"><rect x="60" y="56" width="640" height="160"/></clipPath></defs>
+  <text x="14" y="22" font-weight="700">땅의 격자(Mapped Cell ID)는 그대로, 위를 지나가는 beam(Uu cell)만 바뀝니다</text>
+  <g font-size="10" fill="#5f6670">
+    <rect x="60" y="56" width="640" height="160" fill="#ffffff" stroke="#9aa3ad"/>
+    <line x1="140" y1="56" x2="140" y2="216" stroke="#d0d7de"/><line x1="220" y1="56" x2="220" y2="216" stroke="#d0d7de"/><line x1="300" y1="56" x2="300" y2="216" stroke="#d0d7de"/><line x1="380" y1="56" x2="380" y2="216" stroke="#d0d7de"/><line x1="460" y1="56" x2="460" y2="216" stroke="#d0d7de"/><line x1="540" y1="56" x2="540" y2="216" stroke="#d0d7de"/><line x1="620" y1="56" x2="620" y2="216" stroke="#d0d7de"/>
+    <line x1="60" y1="136" x2="700" y2="136" stroke="#d0d7de"/>
+    <text x="65" y="69">M1</text><text x="145" y="69">M2</text><text x="225" y="69">M3</text><text x="305" y="69">M4</text><text x="385" y="69">M5</text><text x="465" y="69">M6</text><text x="545" y="69">M7</text><text x="625" y="69">M8</text>
+    <text x="65" y="149">M9</text><text x="145" y="149">M10</text><text x="225" y="149">M11</text><text x="305" y="149">M12</text><text x="465" y="149">M14</text><text x="545" y="149">M15</text><text x="625" y="149">M16</text>
+  </g>
+  <rect x="380" y="136" width="80" height="80" fill="#edf7f1" stroke="#2e8b57" stroke-width="2"/>
+  <text x="385" y="149" font-size="10" font-weight="700" fill="#2e8b57">M13</text>
+  <g clip-path="url(#n09m2c)">
+    <g><animateTransform attributeName="transform" type="translate" dur="10s" repeatCount="indefinite" values="0 0;340 0" keyTimes="0;1"/>
+      <ellipse cx="380" cy="136" rx="165" ry="74" fill="#b0457a" fill-opacity="0.13" stroke="#b0457a" stroke-width="2"/><text x="380" y="100" text-anchor="middle" font-size="12" font-weight="700" fill="#b0457a">beam A = cell a</text>
+      <ellipse cx="40" cy="136" rx="165" ry="74" fill="#2f6fb3" fill-opacity="0.13" stroke="#2f6fb3" stroke-width="2"/><text x="128" y="100" text-anchor="middle" font-size="12" font-weight="700" fill="#2f6fb3">beam B = cell b</text>
+    </g>
+  </g>
+  <circle cx="420" cy="182" r="9" fill="#7a4bb5"/><text x="420" y="185.5" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">UE</text>
+  <text x="60" y="244" font-size="12">Uu에서 잡은 cell:</text>
+  <g><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="1;1;0.18;0.18" keyTimes="0;0.5;0.52;1"/><rect x="176" y="229" width="72" height="22" rx="11" fill="#fbeef4" stroke="#b0457a"/><text x="212" y="244" text-anchor="middle" font-size="12" fill="#b0457a">cell a</text></g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.5;0.52;1"/><rect x="258" y="229" width="72" height="22" rx="11" fill="#eef4fb" stroke="#2f6fb3"/><text x="294" y="244" text-anchor="middle" font-size="12" fill="#2f6fb3">cell b</text></g>
+  <text x="350" y="244" font-size="12" fill="#5f6670">← 시간이 가면 바뀜 (handover에는 이 이름을 씀)</text>
+  <text x="60" y="274" font-size="12">core에 올리는 ULI:</text>
+  <rect x="176" y="259" width="154" height="22" rx="11" fill="#edf7f1" stroke="#2e8b57"/><text x="253" y="274" text-anchor="middle" font-size="12" fill="#2e8b57">Mapped Cell ID = M13</text>
+  <text x="350" y="274" font-size="12" fill="#5f6670">← 처음부터 끝까지 같음</text>
+  <text x="60" y="304" font-size="11.5" fill="#5f6670">격자 모양과 번호는 예시입니다. spec은 구역의 모양과 크기를 정하지 않습니다.</text>
+</svg>
+<figcaption>움직이는 그림: beam 두 개가 오른쪽으로 미끄러집니다. 서 있는 UE를 덮는 beam이 A에서 B로 바뀌는 동안, gNB가 core에 올리는 Mapped Cell ID는 M13으로 그대로입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>handover 메시지의 target cell에는 왜 Mapped Cell ID를 쓰지 않을까요? target gNB가 그 ID를 받아서 해야 하는 일을 생각해 보십시오.</li>
+  <li>UE가 위치를 주지 않으면("if available"이 거짓이면) gNB는 Mapped Cell ID를 어떻게 정할 수 있을까요? 그때 core가 아는 "어디"는 얼마나 넓어질까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 다섯 가지 쓰임과 "gNB is responsible for constructing the Mapped Cell ID"는 TS 38.300 §16.14.5에 있습니다. beam 크기는 TR 38.821 Table 4.2-2, 움직이는 identifier의 서술은 TR 38.821 §8.5.3.2, 한 beam이 여러 나라에 걸친다는 말은 TR 38.821 §8.6입니다. "Cell ID = 장소라는 등식이 깨졌다", "gNB가 번역을 맡았다"는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 이름을 하나 더 두어 core를 건드리지 않는다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>"Cell ID = 장소"라는 약속. 여기에 기대는 core 기능(ULI, paging 최적화, Area of Interest, PWS, MBS)이 많습니다</div>
+  <div class="spare"><b>남는 것</b>gNB의 계산과 설정 표. NTN UE는 GNSS가 있어 위치를 줄 수 있습니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>전파의 이름과 땅의 이름 사이에 번역 한 단을 끼웁니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-8">🧭 6.8절 Binding, Indirection, Virtualization</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>mapping 표를 RAN과 core <b>양쪽에</b> 맞춰 넣어야 합니다. Mapped Cell ID의 정확도는 UE가 준 위치의 정확도와 정직함에 달립니다(<a href="#s4">9.4절</a>)</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>NTN 때문에 고쳐야 하는 core 기능</span><div class="g"><i style="--from:80%;--to:15%"></i></div></div>
+  <div class="spare"><span>gNB가 하는 번역 일</span><div class="g"><i style="--from:5%;--to:60%"></i></div></div>
+  <div class="paid"><span>양쪽에 맞춰 둘 설정</span><div class="g"><i style="--from:10%;--to:55%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: Uu Cell ID를 그대로 올릴 때 → Mapped Cell ID를 쓸 때. 길이는 예시입니다.</p>
+<p>같은 생각이 Tracking Area에도 쓰였습니다. "A Tracking Area corresponds to a fixed geographical area"라고 못 박고, 움직이는 cell이 방송하는 TAC를 바꿔 가며 땅의 TA에 맞춥니다(TS 23.501 §5.4.11.7, <a class="xlink to-ntn" href="u07-idle-mobility.html">🛰️ 단원 7</a>).</p>
+<p class="basis"><b>근거</b>: "The mapping between Mapped Cell IDs and geographical areas is configured in the RAN and Core Network"는 TS 38.300 §16.14.5, "In this release, the UE supporting NTN is GNSS-capable"은 §16.14.1에 있습니다. core를 건드리지 않으려는 뜻이라는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 탐조등 번호가 아니라 지번으로 적는다</span>
+<p>비행선의 탐조등은 땅을 훑고 지나갑니다. 본사 장부에 "3번 탐조등 아래 사는 김 씨"라고 적으면 한 시간 뒤에는 틀린 말이 됩니다. 그래서 땅에 미리 <b>지번</b>을 매겨 두고, 비행선 창구가 "김 씨는 13번지"라고 <b>번역해서</b> 본사에 올립니다. 비행선끼리 손님을 넘길 때는 "내 뒤에 오는 5번 탐조등으로 가세요"라고 탐조등 번호를 씁니다. 받을 쪽이 알아야 하는 것은 땅이 아니라 <b>어느 불빛</b>인지이기 때문입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 210" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <ellipse cx="200" cy="40" rx="56" ry="20" fill="#fbeef4" stroke="#b0457a" stroke-width="2"/><text x="200" y="45" text-anchor="middle" font-size="12" fill="#b0457a">비행선</text>
+  <polygon points="188,60 212,60 300,150 100,150" fill="#fdf5e7" stroke="#c27a12" stroke-dasharray="4 3"/>
+  <text x="200" y="110" text-anchor="middle" font-size="11.5" fill="#c27a12">3번 탐조등</text>
+  <g font-size="11" fill="#5f6670">
+    <rect x="40" y="150" width="80" height="34" fill="#fff" stroke="#9aa3ad"/><text x="80" y="171" text-anchor="middle">11번지</text>
+    <rect x="120" y="150" width="80" height="34" fill="#fff" stroke="#9aa3ad"/><text x="160" y="171" text-anchor="middle">12번지</text>
+    <rect x="200" y="150" width="80" height="34" fill="#edf7f1" stroke="#2e8b57" stroke-width="2"/><text x="240" y="171" text-anchor="middle" fill="#2e8b57" font-weight="700">13번지 🏠</text>
+    <rect x="280" y="150" width="80" height="34" fill="#fff" stroke="#9aa3ad"/><text x="320" y="171" text-anchor="middle">14번지</text>
+  </g>
+  <rect x="440" y="30" width="290" height="64" rx="6" fill="#edf7f1" stroke="#2e8b57"/>
+  <text x="454" y="52" font-size="12" font-weight="700" fill="#2e8b57">본사 장부 (core로 가는 ULI)</text>
+  <text x="454" y="74" font-size="12">김 씨: <tspan font-weight="700">13번지</tspan> = Mapped Cell ID</text>
+  <rect x="440" y="112" width="290" height="64" rx="6" fill="#fbeef4" stroke="#b0457a"/>
+  <text x="454" y="134" font-size="12" font-weight="700" fill="#b0457a">비행선끼리 넘길 때 (handover)</text>
+  <text x="454" y="156" font-size="12">"<tspan font-weight="700">5번 탐조등</tspan>으로" = Uu Cell ID</text>
+  <text x="40" y="202" font-size="11.5" fill="#5f6670">탐조등은 지나가도 지번은 남습니다.</text>
+</svg>
+<figcaption>같은 집을 두 가지 이름으로 부릅니다. 장부에는 지번, 넘겨줄 때는 탐조등 번호입니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>탐조등 번호</td><td>Uu Cell ID</td></tr>
+  <tr><td>땅에 매긴 지번</td><td>Mapped Cell ID</td></tr>
+  <tr><td>지번과 지도를 잇는 표</td><td>RAN과 Core Network에 설정된 mapping</td></tr>
+  <tr><td>동(洞) 이름</td><td>Tracking Area (땅에 고정)</td></tr>
+  <tr><td>"우리 관할 밖" 도장</td><td>Special Mapped Cell ID 또는 TAC</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 지번은 한 집에 하나지만, Mapped Cell ID는 한 위치에 여럿일 수 있고 서로 겹치거나 크기가 달라도 됩니다(NOTE 2).</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — Cell ID가 곧 주소였다</span>
+<p>LTE에서 cell은 SIB1으로 PLMN과 TAC를 방송합니다(<a class="xlink to-idle" href="../idle/u08-ta-registration-csg.html#s2">🌙 Idle 8.2절</a>). 지상 cell은 땅에 붙어 있으니 그 TAC가 곧 그 자리의 TA입니다. eNB가 MME에 올리는 위치도 그 cell의 ID와 TAI 그대로입니다. 재난 문자는 MME가 TAI로 eNB를 고르고 eNB가 Warning Area로 cell을 고릅니다(<a class="xlink to-radio" href="../radio/ch10-pws.html#s10-3">📡 무선 노트 10.3절</a>). 이 모두가 "cell은 땅에 붙어 있다"는 전제 위에 있습니다.</p>
+<p>NTN이 바꾼 것은 둘입니다. ① core로 가는 Cell Identity를 Mapped Cell ID로 바꿨습니다. PWS에 쓰는 Cell Identity도 여기에 듭니다. ② cell 하나가 TAC를 여러 개 방송할 수 있고, ULI에 "방송하는 TAC 전부"와 "단말이 실제로 있는 TA"를 따로 실습니다. 이름과 주소를 나누는 일반 원리는 <a class="xlink to-neteng" href="../neteng/ch10-naming-addressing.html#s10-1">🧭 네트워크 공학 10.1절</a>에 있습니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · TR의 논의</span>
+<ul>
+  <li><b>TS 23.501 §5.4.11.7</b>(<a href="../../specs/5G/ts_123501v190900p.pdf#page=141">PDF p.141</a>): "The NG-RAN provides either the single broadcast TAI or all broadcast TAIs corresponding to the Selected PLMN … to the AMF as part of the ULI … The NG-RAN indicates, if known, also the TAI where the UE is geographically located." AMF가 다른 NF(SMF, PCF)에 위치를 줄 때는 단말이 있는 TAI(알면)와 방송 TAI를 넣되 forbidden TAI는 뺍니다. NOTE는 AMF가 단말이 있는 TAI를 써서 알맞은 Registration Area를 만들 수 있다고 합니다.</li>
+  <li><b>TS 23.501 §5.4.11.8</b>: Forbidden Area와 Service Area Restriction도 여러 TAI에 맞춰 고쳤습니다. 받은 TAI가 <b>모두</b> forbidden일 때만 Forbidden Area로 봅니다.</li>
+  <li><b>TS 38.413 §8.6.1 Initial UE Message</b>(<a href="../../specs/5G/ts_138413v190400p.pdf#page=99">PDF p.99</a>): network sharing에서 고른 PLMN은 TAI IE의 PLMN Identity로, NTN에서는 NR NTN TAI Information IE의 Serving PLMN으로 알립니다.</li>
+  <li><b>TR 38.821 §8.5.3</b>(후보): 식별자를 beam에 붙이는 길 둘을 적었습니다. "Stationary identifiers on ground"(같은 땅에 늘 같은 gNB ID, cell ID, TAC)와 "Moving identifiers on ground"(식별자가 beam을 따라 땅을 쓸고 감). <span class="check diff">다르게 채택됨</span> 규격은 둘 가운데 하나를 고르지 않았습니다. Uu의 cell은 움직여도 되게 두고, core로 가는 값만 땅에 고정했습니다(Mapped Cell ID, 고정된 TA).</li>
+  <li><b>TR 38.821 §8.5.3.4</b>: 움직이는 cell 때문에 PCI collision / confusion이 생길 수 있다고 적었습니다. 이 단원의 범위 밖입니다.</li>
+  <li>TS 38.413 본문에서 "Mapped Cell ID"라는 낱말은 찾지 못했습니다. NGAP의 필드는 그대로 NR CGI이고, 그 값이 무엇을 뜻하는지를 TS 38.300 §16.14.5가 정한 것으로 읽었습니다(이 노트의 해석).</li>
+</ul>
+</div>
+
+<!-- ============================ 9.3 ============================ -->
+<h2 id="s3"><span class="num">9.3</span>AMF (Re-)Selection과 나라, RAT Type (§16.14.6)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — §16.14.6 AMF (Re-)Selection</span>
+<blockquote class="spec-quote">The gNB implements the NAS Node Selection Function specified in TS 38.410 [16].<br><br>
+For an RRC_CONNECTED UE, when the gNB is configured to ensure that the UE connects to an AMF that serves the country in which the UE is located, if the gNB detects that the UE is in a different country to that served by the serving AMF, then it should perform an NG handover to change to an appropriate AMF, or initiate an UE Context Release Request procedure towards the serving AMF (in which case the AMF may decide to de-register the UE).<br><br>
+For the purpose of selecting an appropriate AMF, the 5GC may verify the UE location according to TS 23.501 [3] and TS 38.305 [42] after the UE has attached to the network.<br>
+NOTE: UE location verification for AMF selection should not be necessary if NTN cell(s) do not extend across countries.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.6 AMF (Re-)Selection · <a href="../../specs/5G/ts_138300v190400p.pdf#page=242">PDF p.242</a></span></blockquote>
+<p>둘째 문단을 조건문으로 풀면 이렇습니다.</p>
+<pre class="asn"><span class="k">if</span>  UE가 RRC_CONNECTED
+<span class="k">and</span> gNB가 "UE는 자기가 있는 <span class="k">나라</span>를 맡는 AMF에 붙게 하라"고 설정돼 있음
+<span class="k">and</span> gNB가 "UE가 있는 나라 ≠ serving AMF가 맡는 나라"임을 알아챔
+<span class="k">then</span> (should) 둘 가운데 하나
+     ⓐ <span class="k">NG handover</span>로 알맞은 AMF로 바꿈
+     ⓑ serving AMF에 <span class="k">UE Context Release Request</span>를 보냄  <span class="c">→ AMF가 UE를 de-register할 수도 있음</span></pre>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① NAS Node Selection Function</td><td>단말이 처음 붙을 때 gNB가 AMF를 고르는 기능입니다. NTN에서도 gNB가 합니다. TS 38.410은 열어 보지 않았습니다.</td></tr>
+  <tr><td>② when the gNB is configured to ensure …</td><td>늘 하는 일이 아닙니다. <b>그렇게 설정된 gNB만</b> 합니다. 나라마다 AMF를 따로 두는 배치일 때 쓰는 기능입니다.</td></tr>
+  <tr><td>③ if the gNB detects …</td><td>gNB가 나라를 아는 재료는 UE의 위치 정보입니다(<a href="#s4">9.4절</a>). 어떻게 알아채는지는 적혀 있지 않습니다.</td></tr>
+  <tr><td>④ should perform an NG handover</td><td><b>NG handover</b>는 AMF를 거치는 handover입니다. gNB와 cell이 같아도 <b>AMF를 바꾸려고</b> 쓸 수 있습니다. "should"이므로 권고입니다.</td></tr>
+  <tr><td>⑤ or initiate an UE Context Release Request</td><td>옮길 AMF가 없으면 연결을 풀어 달라고 AMF에 청합니다. NGAP에는 이때 쓰는 cause가 있습니다(아래).</td></tr>
+  <tr><td>⑥ the 5GC may verify the UE location … after the UE has attached</td><td>AMF를 제대로 골랐는지 보려고 core가 위치를 <b>검증</b>할 수 있습니다. 붙은 <b>뒤에</b> 합니다. 방법은 <a href="#s4">9.4절</a>입니다.</td></tr>
+  <tr><td>⑦ NOTE</td><td>NTN cell이 <b>나라 경계를 넘지 않으면</b> AMF 선택을 위한 위치 검증은 필요 없을 것이라고 합니다. cell만 알아도 나라가 정해지기 때문입니다.</td></tr>
+</table>
+<p>ⓑ에 쓰는 cause 값은 NGAP에 NTN용으로 들어 있습니다.</p>
+<blockquote class="spec-quote">UE not in PLMN serving area … The release is due to the UE not being within the serving area of its current PLMN (for NTN).
+<span class="cite">— TS 38.413 v19.4.0 §9.3.1.2 Cause (NAS cause의 뜻 표) · <a href="../../specs/5G/ts_138413v190400p.pdf#page=239">PDF p.239</a></span></blockquote>
+<blockquote class="spec-quote">The AMF may initiate deregistration of the UE when an N2 UE Context Release Request is received with cause value indicating that the UE is not in PLMN serving area, as specified in TS 38.413 [34].
+<span class="cite">— TS 23.501 v19.9.0 §5.4.10 Support for identification and restriction of using NR satellite access · <a href="../../specs/5G/ts_123501v190900p.pdf#page=139">PDF p.139</a></span></blockquote>
+<p>gNB가 "이 UE는 우리 PLMN의 구역 밖"이라는 cause로 release를 청하면, AMF는 그 UE를 deregister할 수 있습니다. §16.14.6의 괄호 "(in which case the AMF may decide to de-register the UE)"와 짝이 맞습니다.</p>
+
+<p><b>RAT Type — 위성 접속임을 core가 아는 방법.</b> AMF는 위성 접속을 지상 NR과 다른 RAT Type으로 봅니다.</p>
+<blockquote class="spec-quote">The AMF determines the RAT Type for NR satellite access, i.e. NR(LEO), NR(MEO), NR(GEO) and NR(OTHERSAT). When the UE is accessing NR using satellite access, an indication is provided in N2 interface indicating the type of NR satellite access, as defined in TS 38.413 [34].
+<span class="cite">— TS 23.501 v19.9.0 §5.4.10 · <a href="../../specs/5G/ts_123501v190900p.pdf#page=139">PDF p.139</a></span></blockquote>
+<blockquote class="spec-quote">In order to enable efficient enforcement of Mobility Restrictions, cells of each NR satellite RAT Type (NR(LEO), NR(MEO), NR(GEO) or NR(OTHERSAT)) need to be deployed in TAs different from TAs for other NR satellite RAT Types as well as different from TAs supporting terrestrial access RAT Types.
+<span class="cite">— TS 23.501 v19.9.0 §5.4.10 · <a href="../../specs/5G/ts_123501v190900p.pdf#page=139">PDF p.139</a></span></blockquote>
+<table>
+  <tr><th>RAT Type</th><th>뜻</th><th>NGAP의 값 (TS 38.413 §9.3.1.125 RAT Information)</th></tr>
+  <tr><td>NR(LEO)</td><td>저궤도 위성으로 NR 접속</td><td><code>nR-LEO</code></td></tr>
+  <tr><td>NR(MEO)</td><td>중궤도</td><td><code>nR-MEO</code></td></tr>
+  <tr><td>NR(GEO)</td><td>정지궤도</td><td><code>nR-GEO</code></td></tr>
+  <tr><td>NR(OTHERSAT)</td><td>그 밖의 위성. TS 23.501 §5.4.10에 "어떤 platform이 드는지는 FFS"라는 Editor's note가 남아 있습니다</td><td><code>nR-OTHERSAT</code></td></tr>
+</table>
+<p>RAT Information IE는 "RAT related information associated with a TAC"이라고 정의돼 있고(<a href="../../specs/5G/ts_138413v190400p.pdf#page=297">PDF p.297</a>), NG SETUP REQUEST와 RAN CONFIGURATION UPDATE에 실릴 수 있습니다. 곧 gNB가 "이 TAC는 LEO 위성 접속"이라고 <b>TA 단위로</b> 알립니다. 그래서 위 둘째 인용이 요구하는 것이 나옵니다. <b>RAT Type이 다르면 TA도 달라야</b> 합니다. 한 TA에 LEO cell과 지상 cell이 섞여 있으면 AMF가 TAI만 보고는 RAT Type을 정할 수 없습니다. 가입자에게 "GEO 위성은 안 됨" 같은 제한을 걸 수 있는 것도 이 구분 덕입니다(§5.3.4.1의 RAT restriction에 "NR(LEO) satellite access not allowed as primary RAT" 등이 있음).</p>
+<p>transparent와 regenerative는 RAT Type으로 구분하지 않습니다. TS 23.501 §5.4.11.2의 NOTE는 "The transparent satellite payload and regenerative satellite payload share the same set of RAT type values"라고 적고, 구분이 필요하면 사업자 설정으로 한다고 합니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — cell 하나가 국경을 덮으면 AMF는 누가 고르나</span>
+<p class="q">Q. 지상망에서는 기지국이 한 나라 안에 서 있으니, 그 기지국에 붙은 단말은 당연히 그 나라 AMF로 갑니다. NTN에서는 왜 "단말이 있는 나라"를 따로 따져야 할까?</p>
+<p><b>위성의 cell은 국경보다 클 수 있기 때문</b>입니다. TR 38.821 §8.6은 이렇게 적습니다. NTN은 여러 나라에 걸친 coverage를 줄 수 있고, 나라마다 정책이 다를 수 있으며, beam 하나가 둘 이상의 나라에 걸칠 수 있습니다. 그래서 "NTN cell id만으로는 나라별 정책을 맞게 적용할 만큼 정확하지 않을 수 있다"고 했습니다. 지상망에서 공짜로 얻던 "기지국의 나라 = 단말의 나라"가 사라진 것입니다.</p>
+<p><b>이것이 없다면</b>: 나라 B에 서 있는 단말이 beam 하나를 같이 쓴다는 이유로 나라 A의 AMF에 붙어 서비스를 받습니다. TS 23.501 §5.4.11.4는 망이 "the selected PLMN is allowed to operate in the current UE location"을 지키게 할 수 있다고 적고, NOTE 1은 그 구역이 PLMN의 <b>licensing conditions</b>에 따른 regulatory area로 정해질 수 있다고 합니다. 면허가 없는 땅에서 서비스를 하게 되는 것을 막으려는 것입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 306" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="22" font-weight="700">cell 하나가 두 나라에 걸쳐 있습니다. UE가 국경을 넘으면 AMF가 바뀝니다</text>
+  <rect x="130" y="40" width="150" height="34" rx="6" fill="#eef4fb" stroke="#2f6fb3"/><text x="205" y="62" text-anchor="middle" font-size="12" fill="#2f6fb3">AMF A (나라 A 담당)</text>
+  <rect x="480" y="40" width="150" height="34" rx="6" fill="#fdf5e7" stroke="#c27a12"/><text x="555" y="62" text-anchor="middle" font-size="12" fill="#c27a12">AMF B (나라 B 담당)</text>
+  <rect x="330" y="104" width="100" height="32" rx="6" fill="#fbeef4" stroke="#b0457a"/><text x="380" y="125" text-anchor="middle" font-size="12" fill="#b0457a">gNB</text>
+  <line x1="340" y1="104" x2="240" y2="74" stroke="#2f6fb3" stroke-width="3"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="1;1;0.18;0.18" keyTimes="0;0.56;0.6;1"/></line>
+  <line x1="420" y1="104" x2="520" y2="74" stroke="#c27a12" stroke-width="3" opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.56;0.6;1"/></line>
+  <g opacity="0.4"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.4;0.4;1;1;0.4" keyTimes="0;0.5;0.52;0.7;1"/><rect x="314" y="146" width="132" height="22" rx="11" fill="#fde8e4" stroke="#c0392b"/><text x="380" y="161" text-anchor="middle" font-size="11.5" fill="#c0392b">NG handover</text></g>
+  <rect x="40" y="186" width="340" height="78" fill="#eef4fb" stroke="#9aa3ad"/><text x="52" y="204" font-size="12" fill="#2f6fb3">나라 A</text>
+  <rect x="380" y="186" width="340" height="78" fill="#fdf5e7" stroke="#9aa3ad"/><text x="708" y="204" text-anchor="end" font-size="12" fill="#c27a12">나라 B</text>
+  <line x1="380" y1="180" x2="380" y2="270" stroke="#c0392b" stroke-width="2" stroke-dasharray="6 4"/><text x="380" y="284" text-anchor="middle" font-size="11" fill="#c0392b">국경</text>
+  <ellipse cx="380" cy="228" rx="250" ry="30" fill="#b0457a" fill-opacity="0.10" stroke="#b0457a" stroke-width="2"/>
+  <text x="286" y="248" font-size="11.5" fill="#b0457a">NTN cell 하나</text>
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;300 0;300 0" keyTimes="0;0.9;1"/><circle cx="230" cy="228" r="9" fill="#7a4bb5"/><text x="230" y="231.5" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">UE</text></g>
+  <text x="40" y="300" font-size="11.5" fill="#5f6670">UE가 보는 cell은 처음부터 끝까지 같습니다. 바뀌는 것은 gNB 뒤의 AMF입니다.</text>
+</svg>
+<figcaption>움직이는 그림: UE가 같은 cell 안에서 나라 A에서 B로 갑니다. 국경을 넘으면 gNB가 NG handover로 AMF를 A에서 B로 바꿉니다. 그렇게 설정된 gNB에서만 일어나는 일입니다(§16.14.6).</figcaption>
+</figure>
+<ul class="think">
+  <li>Xn handover는 AMF를 바꾸지 못합니다. §16.14.6이 굳이 "NG handover"라고 쓴 까닭을 여기서 찾아보십시오.</li>
+  <li>gNB가 UE의 나라를 잘못 알면 어떤 일이 생길까요? 그 판단의 재료가 UE가 스스로 보고한 위치라는 점이 왜 걱정거리가 될까요? (9.4절로 이어집니다.)</li>
+</ul>
+<p class="basis"><b>근거</b>: 여러 나라 coverage와 "The User Location Information, i.e. NTN cell id, may not provide sufficient accuracy"는 TR 38.821 §8.6(연구 단계의 서술), 설정된 gNB의 NG handover / UE Context Release Request는 TS 38.300 §16.14.6, licensing conditions는 TS 23.501 §5.4.11.4 NOTE 1에 있습니다. "지상망에서 공짜로 얻던 것이 사라졌다"는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 탐조등 하나가 두 나라 마을을 비춘다</span>
+<p>비행선의 탐조등이 국경 양쪽 마을을 한꺼번에 비춥니다. 우편은 나라마다 <b>담당 지국</b>이 따로 있고, 지국은 자기 나라 법대로 일합니다. 비행선 창구는 편지를 받을 때 "어느 탐조등 아래인가"가 아니라 "어느 나라 땅에 서 있는가"를 보고 지국을 고릅니다. 손님이 걸어서 국경을 넘으면 장부를 옆 나라 지국으로 <b>넘깁니다</b>. 넘길 지국이 없으면 "이 손님은 우리 구역 밖"이라고 알리고 접수를 닫습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 196" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <ellipse cx="380" cy="34" rx="56" ry="20" fill="#fbeef4" stroke="#b0457a" stroke-width="2"/><text x="380" y="39" text-anchor="middle" font-size="12" fill="#b0457a">비행선</text>
+  <polygon points="366,54 394,54 600,150 160,150" fill="#fdf5e7" fill-opacity="0.7" stroke="#c27a12" stroke-dasharray="4 3"/>
+  <line x1="40" y1="150" x2="720" y2="150" stroke="#5f6670"/>
+  <line x1="380" y1="92" x2="380" y2="176" stroke="#c0392b" stroke-width="2" stroke-dasharray="6 4"/><text x="380" y="190" text-anchor="middle" font-size="11" fill="#c0392b">국경</text>
+  <text x="250" y="142" text-anchor="middle" font-size="18">🏠🏠</text><text x="510" y="142" text-anchor="middle" font-size="18">🏠🏠</text>
+  <rect x="40" y="96" width="96" height="54" fill="#eef4fb" stroke="#2f6fb3"/><text x="88" y="118" text-anchor="middle" font-size="12" fill="#2f6fb3">A 나라 지국</text><text x="88" y="138" text-anchor="middle" font-size="11" fill="#5f6670">A 나라 법</text>
+  <rect x="624" y="96" width="96" height="54" fill="#edf7f1" stroke="#2e8b57"/><text x="672" y="118" text-anchor="middle" font-size="12" fill="#2e8b57">B 나라 지국</text><text x="672" y="138" text-anchor="middle" font-size="11" fill="#5f6670">B 나라 법</text>
+  <text x="250" y="172" text-anchor="middle" font-size="11.5" fill="#2f6fb3">이쪽 편지는 A 지국 장부로</text>
+  <text x="510" y="172" text-anchor="middle" font-size="11.5" fill="#2e8b57">이쪽 편지는 B 지국 장부로</text>
+</svg>
+<figcaption>불빛은 하나지만 장부는 둘입니다. 고르는 기준은 불빛이 아니라 서 있는 땅입니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>나라별 담당 지국</td><td>그 나라를 맡는 AMF</td></tr>
+  <tr><td>장부를 옆 나라 지국으로 넘김</td><td>NG handover로 AMF 변경</td></tr>
+  <tr><td>"우리 구역 밖"이라 알리고 접수를 닫음</td><td>UE Context Release Request, cause "UE not in PLMN serving area"</td></tr>
+  <tr><td>비행선의 종류(낮게 도는 것, 높이 떠 있는 것)를 장부에 적음</td><td>RAT Type NR(LEO) / NR(MEO) / NR(GEO) / NR(OTHERSAT)</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 실제 gNB는 "그렇게 설정된 경우에만" 나라를 따집니다. cell이 국경을 넘지 않는 배치라면 이 일 전체가 필요 없습니다(§16.14.6 NOTE).</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — 나라는 PLMN 선택 단계에서 이미 정해졌다</span>
+<p>지상망에서 "어느 나라 망을 쓰는가"는 단말의 PLMN 선택에서 끝납니다. 단말은 cell이 방송하는 PLMN(MCC + MNC)을 읽고 고릅니다(<a class="xlink to-idle" href="../idle/u03-plmn-selection.html#s1">🌙 Idle 3.1절</a>). 기지국은 자기 나라 안에 서 있으니, 그 뒤에 망이 나라를 다시 따질 일이 없습니다. LTE에서 MME가 바뀌는 handover는 S1 handover입니다(<a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-8">📡 무선 노트 3.8절</a>).</p>
+<p>NTN은 두 가지를 더했습니다. ① 단말 쪽: 위치를 아는 단말은 그 위치에서 일해도 되는 PLMN을 고르는 것이 좋습니다(TS 23.501 §5.4.11.5 "should use its awareness of its location to select a PLMN that is allowed to operate in the UE location"). ② 망 쪽: 그 선택을 믿지 않고 <b>확인</b>할 수 있습니다(같은 절 "the network may be configured to enforce this UE choice by verifying the UE location"). gNB의 AMF 재선택은 이 확인의 RAN 쪽 손입니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · TR의 논의</span>
+<ul>
+  <li><b>TS 23.501 §5.3.2.3</b>(<a href="../../specs/5G/ts_123501v190900p.pdf#page=104">PDF p.104</a>): AMF는 NG-RAN에서 받은 정보로 RAT Type을 더 자세히 정할 수 있고, 그 가운데 하나가 "one of the RAT types for satellite access, as defined in clause 5.4.10"입니다.</li>
+  <li><b>TS 38.413 §9.3.1.126 Extended RAT Restriction Information</b>(<a href="../../specs/5G/ts_138413v190400p.pdf#page=297">PDF p.297</a>): bitmap에 nR-LEO(3), nR-MEO(4), nR-GEO(5), nR-OTHERSAT(6)과 e-UTRA-LEO(7) … e-UTRA-OTHERSAT(10)이 있습니다. 표가 pdftotext에서 열이 섞여 bit 번호의 줄 맞춤은 눈으로 맞춰 읽었습니다.</li>
+  <li><b>TS 23.501 Table 5.7.4-1의 NOTE 17, 18</b>(<a href="../../specs/5G/ts_123501v190900p.pdf#page=214">PDF p.214</a>): core가 RAT Type을 알아야 하는 또 하나의 까닭입니다. 최악의 one-way 전파 지연을 GEO 약 270 ms, 1200 km LEO 약 21 ms, 600 km LEO 13 ms로 적고, transparent payload에서는 UL scheduling 지연으로 그 두 배(약 540 / 42 / 26 ms)를 더해야 하므로 그 합보다 작은 5G-AN PDB를 요구하는 5QI에는 5G-AN PDB를 적용할 수 없다고 합니다. "5QI-10 can accommodate the worst case PDB for GEO satellite type."</li>
+  <li><b>TR 38.821 §8.6</b>(후보): UE가 정확한 위치를 줄 수 없으면 "주변 지상망 cell의 PLMN을 읽어 보고"해서 나라를 알 수 있다고 적었습니다. <span class="check new">규격에서 못 찾음</span> TS 38.300 §16.14에서는 이 방법을 찾지 못했습니다.</li>
+  <li>discontinuous coverage(위성이 가끔만 지나가는 경우)의 core 쪽 처리는 TS 23.501 §5.4.13에 있습니다. IoT NTN과 함께 <a class="xlink to-ntn" href="u10-iot-rf-releases.html">🛰️ 단원 10</a>에서 다룹니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 9.4 ============================ -->
+<h2 id="s4"><span class="num">9.4</span>UE 위치 보고와 망의 위치 검증 (§16.14.8, §16.14.10)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — §16.14.8 Coarse UE location reporting, §16.14.10 Verification of UE location</span>
+<p><b>먼저, 망은 왜 단말의 위치(나라)를 알아야 하나.</b> spec에 적힌 까닭만 모으면 이렇습니다.</p>
+<table>
+  <tr><th>까닭</th><th>적힌 곳</th></tr>
+  <tr><td><b>규제</b>: 고른 PLMN이 단말이 있는 곳에서 일해도 되는지</td><td>TS 23.501 §5.4.11.4 "In order to ensure that the regulatory requirements are met …". NOTE 1: 그 구역은 PLMN의 licensing conditions로 정해질 수 있음</td></tr>
+  <tr><td><b>PLMN 선택</b>을 단말에만 맡기지 않기</td><td>TS 23.501 §5.4.11.5 "the network may be configured to enforce this UE choice by verifying the UE location"</td></tr>
+  <tr><td><b>Emergency</b></td><td>TS 23.501 §5.16.4.1 "The network may be configured to verify the location of a UE that is registering for emergency services as specified in clause 5.4.11.4."</td></tr>
+  <tr><td><b>정확한 cell 식별이 필요한 서비스</b></td><td>TS 23.501 §5.4.7이 NG-RAN location reporting의 쓰임으로 "(e.g. emergency services, lawful intercept, charging)"을 듭니다. 이 문장은 위성 전용이 아니라 일반 서술이고, 같은 절이 위성 접속에서는 이 보고로 "the geographically located TAI"를 정할 수 있다고 덧붙입니다</td></tr>
+  <tr><td><b>알맞은 AMF 고르기</b></td><td>TS 38.300 §16.14.6 (<a href="#s3">9.3절</a>)</td></tr>
+</table>
+
+<p><b>① 보고 — Coarse UE location reporting.</b></p>
+<blockquote class="spec-quote">Upon network request, after AS security is established in connected mode, a UE should report its coarse UE location information (most significant bits of the GNSS coordinates, ensuring an accuracy in the order of 2 km) to the NG-RAN if available.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.8 Coarse UE location reporting · <a href="../../specs/5G/ts_138300v190400p.pdf#page=243">PDF p.243</a></span></blockquote>
+<table>
+  <tr><th>낱말</th><th>풀이</th></tr>
+  <tr><td>Upon network request</td><td>단말이 먼저 보내지 않습니다. <b>망이 달라고 할 때만</b> 보냅니다.</td></tr>
+  <tr><td>after AS security is established in connected mode</td><td>RRC_CONNECTED에서 <b>AS security가 선 뒤</b>입니다. 위치는 암호화되지 않은 메시지로 나가지 않습니다.</td></tr>
+  <tr><td>should report … if available</td><td>권고("should")이고, 위치를 알고 있을 때만입니다.</td></tr>
+  <tr><td>coarse … most significant bits of the GNSS coordinates</td><td>GNSS 좌표의 <b>윗자리 bit만</b> 보냅니다. 아랫자리를 버려 일부러 흐리게 합니다.</td></tr>
+  <tr><td>accuracy in the order of 2 km</td><td>약 <b>2 km</b> 수준입니다.</td></tr>
+  <tr><td>to the NG-RAN</td><td>받는 쪽은 core가 아니라 <b>gNB</b>입니다. gNB는 이것으로 Mapped Cell ID와 TAI를 만듭니다(<a href="#s2">9.2절</a>).</td></tr>
+</table>
+<p>RRC에서는 요청과 응답이 이렇게 생겼습니다.</p>
+<pre class="asn"><span class="c">-- TS 38.331 v19.4.0  UEInformationRequest (PDF p.636)</span>
+UEInformationRequest-v1700-IEs ::= SEQUENCE {
+    ...
+    coarseLocationRequest-r17      ENUMERATED {true}      OPTIONAL,
+    ...
+}
+<span class="c">-- UEInformationResponse 쪽 (필드 설명은 PDF p.650)</span>
+    coarseLocationInfo-r17         OCTET STRING           OPTIONAL</pre>
+<blockquote class="spec-quote">Parameter type Ellipsoid-Point defined in TS 37.355 [49]. The first/leftmost bit of the first octet contains the most significant bit. The least significant bits of degreesLatitude and degreesLongitude are set to 0 to meet the accuracy requirement corresponds to a granularity of approximately 2 km. It is up to UE implementation how many LSBs are set to 0 to meet the accuracy requirement.
+<span class="cite">— TS 38.331 v19.4.0 §6.2.2 UEInformationResponse field descriptions, coarseLocationInfo · <a href="../../specs/5G/ts_138331v190400p.pdf#page=650">PDF p.650</a></span></blockquote>
+<p>절차 글(§5.7.10.3 Reception of the UEInformationRequest message)은 "if the coarseLocationRequest is set to true: include coarseLocationInfo, if available"입니다(<a href="../../specs/5G/ts_138331v190400p.pdf#page=396">PDF p.396</a>). measurement report에도 같은 요청 필드가 있어서, reportConfig에 <code>coarseLocationRequest</code>가 true이면 MeasResults에 <code>coarseLocationInfo</code>를 싣습니다.</p>
+<p><b>숫자로 보기 (이 노트의 계산).</b> 지구 둘레를 약 40,000 km로 잡으면 위도 1° ≈ 40,000 ÷ 360 ≈ 111 km입니다. 2 km는 약 2 ÷ 111 ≈ <b>0.018°</b>입니다. 아랫자리 bit를 0으로 만든다는 것은 좌표를 이 크기의 눈금으로 <b>내림</b>한다는 뜻입니다. 눈금 2 km는 TR 38.821 Table 4.2-2의 LEO 최대 beam footprint 1000 km의 1/500입니다. cell 하나로는 나라를 못 가려도, 2 km 눈금이면 국경 가까이가 아닌 한 가릴 수 있습니다. 몇 bit를 0으로 할지는 UE 구현에 맡겨져 있습니다. Ellipsoid-Point의 bit 수는 TS 37.355를 열어 보지 않아 <span class="check diff">확인하지 못함</span>.</p>
+
+<p><b>② 검증 — core network 쪽.</b></p>
+<blockquote class="spec-quote">In this case, when the AMF receives a NGAP message containing User Location Information for a UE using NR satellite access, the AMF takes into account the capability of the UE in UE 5GMM Core Network Capability for the support by the UE of network verified UE location over NR NTN and may decide to verify the UE location. If the AMF determines based on the Selected PLMN ID and ULI (including Cell ID) received from the gNB that it is not allowed to operate at the present UE location the AMF should reject any NAS request with a suitable cause value. If the UE is already registered to the network when the AMF determines that it is not allowed to operate at the present UE location, the AMF may initiate deregistration of the UE. The AMF should not reject the request or deregister the UE unless it has sufficiently accurate UE location information to determine that the UE is located in a geographical area where the PLMN is not allowed to operate.
+<span class="cite">— TS 23.501 v19.9.0 §5.4.11.4 Verification of UE location · <a href="../../specs/5G/ts_123501v190900p.pdf#page=140">PDF p.140</a></span></blockquote>
+<blockquote class="spec-quote">If the AMF, based on the ULI, is not able to determine the UE's location with sufficient accuracy to make a final decision or if the received ULI is not sufficiently reliable, the AMF takes into account the UE 5GMM Core Network Capability related to the UE support of network verified UE location over NR NTN and may proceed with the Mobility Management or Session Management procedure and may initiate UE location procedure after the Mobility Management or Session Management procedure is complete, as specified in clause 6.10.1 of TS 23.273 [87], to determine the UE location.
+<span class="cite">— TS 23.501 v19.9.0 §5.4.11.4 Verification of UE location · <a href="../../specs/5G/ts_123501v190900p.pdf#page=140">PDF p.140</a></span></blockquote>
+<p>AMF의 판단을 세 갈래로 정리하면 이렇습니다.</p>
+<pre class="asn">AMF가 NGAP 메시지로 ULI를 받음 (위성 접속인 UE)
+  <span class="k">if</span>   ULI만으로 "이 PLMN은 여기서 <span class="k">불가</span>"가 충분히 확실
+         → NAS 요청을 reject (should) / 이미 등록된 UE면 deregister (may)
+  <span class="k">elif</span> ULI가 <span class="k">덜 정확</span>하거나 <span class="k">덜 믿을 만</span>함
+         → 절차는 그대로 진행할 수 있음 (may proceed)
+         → 절차가 끝난 뒤 UE location procedure를 시작할 수 있음 (TS 23.273 §6.10.1)
+         → LMF의 답이 "불가"이면 deregister할 준비가 돼 있어야 함 (shall be prepared)
+  <span class="k">else</span> 그대로 진행
+  <span class="c">단, 충분히 정확한 위치 없이 reject / deregister하지 않는다 (should not)</span></pre>
+<p>같은 절은 handover도 다룹니다. target AMF가 "여기서는 불가"라고 판단하면 handover를 거절하거나, 받아들인 뒤 나중에 deregister합니다. NOTE 2는 위치를 알아내는 동안 AMF가 사업자 설정에 따라 UE의 일부 서비스 접근을 막을 수 있다고 하고, 예로 back-off time을 주는 방법(§5.19.7.2 NAS level congestion control)을 듭니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 352" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs><marker id="n09m4a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5f6670"/></marker></defs>
+  <g text-anchor="middle" font-size="12" font-weight="700">
+    <rect x="50" y="14" width="80" height="26" rx="5" fill="#f4effb" stroke="#7a4bb5"/><text x="90" y="32" fill="#7a4bb5">UE</text>
+    <rect x="220" y="14" width="80" height="26" rx="5" fill="#fbeef4" stroke="#b0457a"/><text x="260" y="32" fill="#b0457a">gNB</text>
+    <rect x="420" y="14" width="80" height="26" rx="5" fill="#eef4fb" stroke="#2f6fb3"/><text x="460" y="32" fill="#2f6fb3">AMF</text>
+    <rect x="610" y="14" width="80" height="26" rx="5" fill="#edf7f1" stroke="#2e8b57"/><text x="650" y="32" fill="#2e8b57">LMF</text>
+  </g>
+  <g stroke="#9aa3ad" stroke-dasharray="3 4"><line x1="90" y1="40" x2="90" y2="340"/><line x1="260" y1="40" x2="260" y2="340"/><line x1="460" y1="40" x2="460" y2="340"/><line x1="650" y1="40" x2="650" y2="340"/></g>
+  <g stroke="#5f6670" stroke-width="1.5" marker-end="url(#n09m4a)">
+    <line x1="90" y1="70" x2="256" y2="70"/><line x1="260" y1="100" x2="456" y2="100"/>
+    <line x1="460" y1="170" x2="94" y2="170"/><line x1="460" y1="206" x2="646" y2="206"/>
+    <line x1="650" y1="272" x2="464" y2="272"/><line x1="460" y1="316" x2="94" y2="316"/>
+  </g>
+  <line x1="94" y1="240" x2="646" y2="240" stroke="#2e8b57" stroke-width="1.5" marker-end="url(#n09m4a)" marker-start="url(#n09m4a)"/>
+  <g font-size="11.5">
+    <text x="173" y="64" text-anchor="middle">① NAS 요청</text>
+    <text x="360" y="94" text-anchor="middle">② NGAP + ULI (Mapped Cell ID, TAI)</text>
+    <rect x="378" y="116" width="164" height="30" rx="4" fill="#eef4fb" stroke="#2f6fb3"/><text x="460" y="136" text-anchor="middle" fill="#2f6fb3">③ ULI로는 결정 못 함</text>
+    <text x="275" y="164" text-anchor="middle">④ 절차는 계속 진행 (may proceed)</text>
+    <text x="555" y="200" text-anchor="middle">⑤ UE location procedure</text>
+    <rect x="254" y="222" width="220" height="18" fill="#ffffff"/><text x="364" y="235" text-anchor="middle" fill="#2e8b57">⑥ Multi-RTT 측정 (위성 하나, 여러 시각)</text>
+    <text x="555" y="266" text-anchor="middle">⑦ 위치 결과</text>
+    <text x="275" y="298" text-anchor="middle" fill="#c0392b">⑧ 불가인 곳이면 Deregistration</text>
+    <text x="275" y="310" text-anchor="middle" fill="#c0392b" font-size="10.5">5GMM cause #78</text>
+  </g>
+</svg>
+<figcaption>TS 23.501 §5.4.11.4의 글을 순서도로 다시 그린 것입니다(spec의 그림이 아닙니다). ③에서 ULI만으로 "불가"가 확실하면 ④ 대신 바로 reject입니다. ⑤~⑦의 메시지 이름과 자세한 순서는 TS 23.273에 있고 열어 보지 않았습니다.</figcaption>
+</figure>
+
+<p><b>③ 검증 — RAN 쪽 측정.</b></p>
+<blockquote class="spec-quote">The core network may trigger a network verification procedure for a UE in RRC_CONNECTED to verify it is consistent with the network-based assessed location. It is up to network implementation how to handle UEs which does not support the location verification.<br><br>
+For UE location verification based on multi-RTT with single satellite in NTN, at least the following UE and gNB measurements specified in TS 38.215 [59] are reported: gNB receive-transmit time difference at the uplink time synchronization reference point, UE receive-transmit time difference, UE receive-transmit time difference subframe offset and DL timing drift.<br><br>
+The assistance information provided to the CN may include ephemeris information including accurate satellite position and velocity at the time of multi-RTT measurement, and common TA parameters (ta-Common, ta-CommonDrift, ta-CommonDriftVariant), and Epoch time.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.10 Verification of UE location · <a href="../../specs/5G/ts_138300v190400p.pdf#page=244">PDF p.244</a></span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① The core network may trigger … for a UE in RRC_CONNECTED</td><td>시작하는 쪽은 <b>core</b>이고, 대상은 연결된 UE입니다.</td></tr>
+  <tr><td>② to verify it is consistent with the network-based assessed location</td><td><b>망이 스스로 잰 위치</b>와 맞는지 봅니다. 문장의 "it"이 무엇인지는 이 문장만으로는 또렷하지 않습니다. 절 제목과 TS 23.501 §5.4.11.4로 보아 "UE 쪽에서 온 위치"로 읽었습니다(이 노트의 해석).</td></tr>
+  <tr><td>③ how to handle UEs which does not support …</td><td>검증을 지원하지 않는 UE를 어떻게 다룰지는 <b>망 구현</b>에 맡깁니다. 지원 여부는 UE가 5GMM Core Network Capability와 LPP로 알립니다(TS 23.501 §5.4.11.4).</td></tr>
+  <tr><td>④ multi-RTT with single satellite</td><td>방법은 <b>Multi-RTT</b>(왕복 시간을 여러 번 잼)이고, 위성은 <b>하나</b>입니다.</td></tr>
+  <tr><td>⑤ 보고되는 측정 넷</td><td>gNB Rx–Tx time difference(<b>uplink time synchronization reference point</b>에서), UE Rx–Tx time difference, UE Rx–Tx time difference <b>subframe offset</b>, <b>DL timing drift</b></td></tr>
+  <tr><td>⑥ assistance information provided to the CN</td><td>core(LMF)가 계산하려면 측정 순간의 정확한 위성 위치와 속도(ephemeris), common TA 파라미터 셋, Epoch time이 필요할 수 있습니다.</td></tr>
+</table>
+<blockquote class="spec-quote">For network verification of UE location in NTN, the Multi-RTT positioning method makes use of the UE Rx-Tx time difference measurements (and optionally DL-PRS-RSRP and/or DL-PRS-RSRPP) of downlink signals received from a single TRP at different time instances, measured by the UE and the measured gNB Rx-Tx time difference measurements (and optionally UL-SRS-RSRP and/or UL-SRS-RSRPP) at a single TRP at different time instances of uplink signals transmitted from UE.
+<span class="cite">— TS 38.305 v19.3.0 §4.3.11 Multi-RTT positioning · <a href="../../specs/5G/ts_138305v190300p.pdf#page=27">PDF p.27</a></span></blockquote>
+<p>지상망의 Multi-RTT는 <b>여러 TRP</b>(기지국 안테나)와 왕복 시간을 재서 위치를 구합니다. NTN의 검증은 TRP가 <b>하나</b>뿐이고, 그 대신 <b>시각을 달리해</b> 여러 번 잽니다. 위성이 그 사이에 자리를 옮기기 때문에, 한 TRP가 여러 자리에서 잰 것과 같아집니다. TS 38.305는 NTN에서 TRP가 위성에 있을 수 있다고 적습니다("For NTN, a TRP may be located on board the satellite").</p>
+<p><b>측정 넷이 왜 필요한가 (이 노트의 해석과 계산).</b></p>
+<ul>
+  <li><b>subframe offset</b>: 600 km 고도에서 service link만 왕복해도 2 × 600 km ÷ 300,000 km/s = <b>4 ms</b>입니다. subframe(1 ms) 여러 개에 해당합니다. Rx–Tx time difference와 따로 "subframe 단위의 어긋남"을 보고하게 한 것은 이 큰 왕복 시간 때문으로 읽었습니다.</li>
+  <li><b>reference point와 common TA</b>: gNB의 측정 기준점은 uplink time synchronization reference point입니다. 이 점과 위성 사이의 지연이 common TA입니다(<a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a>). 위성과 UE 사이의 거리만 남기려면 common TA 몫을 빼야 하므로 그 파라미터를 core에 줍니다.</li>
+  <li><b>DL timing drift</b>: TS 38.305의 말로는 "the DL timing drift due to Doppler on service link between UE and satellite"입니다. 위성이 움직여서 측정하는 동안에도 수신 timing이 흐릅니다.</li>
+  <li><b>기준선의 길이</b>: TR 38.821 Table 7.3.2.1.4-1의 LEO 속도 7.56 km/s로, 10초 간격(예시)이면 위성은 75.6 km를 갑니다. 왕복 시간 오차 1 µs는 거리로 300 m ÷ 2 = 150 m입니다.</li>
+</ul>
+<p>정확도 요구, 측정 간격, 몇 번 재는지는 이 단원이 읽은 범위에서 찾지 못했습니다(<span class="check diff">확인하지 못함</span>. TS 38.215, TS 38.133, TS 37.355를 열어 보지 않음).</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 단말이 말한 위치를 그대로 믿지 않는 이유</span>
+<p class="q">Q. NTN 단말은 GNSS가 있어서 자기 위치를 미터 단위로 압니다. 그 값을 받아서 쓰면 될 텐데, 왜 ① 2 km로 흐리게 받고 ② 그것도 못 믿어 망이 따로 재도록 했을까?</p>
+<p>두 물음의 답이 서로 반대쪽을 봅니다. <b>①은 단말을 지키려는 것</b>이고 <b>②는 망을 지키려는 것</b>입니다.</p>
+<p>① 정밀한 좌표는 그 사람이 지금 어느 건물에 있는지를 말합니다. gNB가 Mapped Cell ID와 TAI를 만들고 나라를 가리는 데에는 그만한 정밀도가 필요 없습니다. 그래서 윗자리 bit만 받습니다. 또 AS security가 선 뒤에만 보내게 해서 공중에서 엿볼 수 없게 했습니다.</p>
+<p>② 규제를 지킬 책임은 망에 있는데, 판단의 재료는 단말이 준 값입니다. 단말이 틀린 위치를 주면(고장이든 일부러든) 망은 면허 없는 나라에서 서비스를 하게 됩니다. TS 23.501 §5.4.11.4는 이 경우를 "if the received ULI is not sufficiently reliable"이라고 적고, 망이 <b>자기 측정으로</b> 위치를 구하는 길을 열어 두었습니다. 이름도 "network verified UE location"입니다.</p>
+<p><b>이것이 없다면</b>: 위치를 속이는 단말을 가려낼 방법이 없습니다. 반대로 정밀 좌표를 늘 받는다면 단말 사용자의 위치가 필요 이상으로 드러납니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 338" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs><clipPath id="n09m4c"><rect x="40" y="40" width="680" height="240"/></clipPath></defs>
+  <text x="14" y="22" font-weight="700">위성 하나가 지나가며 세 번 잽니다 (위에서 내려다본 그림)</text>
+  <rect x="40" y="40" width="680" height="240" fill="#ffffff" stroke="#9aa3ad"/>
+  <line x1="40" y1="76" x2="720" y2="76" stroke="#b0457a" stroke-dasharray="3 5"/><text x="712" y="94" text-anchor="end" font-size="11" fill="#b0457a" stroke="#ffffff" stroke-width="3" paint-order="stroke">위성이 지나가는 길 (땅 위에 비친 자취)</text>
+  <g clip-path="url(#n09m4c)" fill="none" stroke-width="2">
+    <circle cx="200" cy="76" r="264" stroke="#2f6fb3" opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.08;0.12;1"/></circle>
+    <circle cx="380" cy="76" r="139" stroke="#2e8b57" opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.42;0.46;1"/></circle>
+    <circle cx="560" cy="76" r="184" stroke="#c27a12" opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.76;0.8;1"/></circle>
+  </g>
+  <g font-size="11" text-anchor="middle"><circle cx="200" cy="76" r="3" fill="#2f6fb3"/><text x="200" y="62" fill="#2f6fb3">t1</text><circle cx="380" cy="76" r="3" fill="#2e8b57"/><text x="380" y="62" fill="#2e8b57">t2</text><circle cx="560" cy="76" r="3" fill="#c27a12"/><text x="560" y="62" fill="#c27a12">t3</text></g>
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;45 0;225 0;405 0;440 0" keyTimes="0;0.1;0.44;0.78;1"/>
+    <rect x="143" y="68" width="24" height="16" rx="3" fill="#b0457a"/><rect x="127" y="72" width="14" height="8" fill="#fbeef4" stroke="#b0457a"/><rect x="169" y="72" width="14" height="8" fill="#fbeef4" stroke="#b0457a"/>
+  </g>
+  <circle cx="430" cy="206" r="8" fill="#7a4bb5"/><text x="430" y="209.5" text-anchor="middle" font-size="8" font-weight="700" fill="#fff">UE</text>
+  <text x="446" y="230" font-size="11.5" fill="#7a4bb5" stroke="#ffffff" stroke-width="3" paint-order="stroke">세 원이 만나는 곳 = 망이 잰 위치</text>
+  <g><circle cx="640" cy="168" r="7" fill="#ffffff" stroke="#c0392b" stroke-width="2"/><line x1="635" y1="163" x2="645" y2="173" stroke="#c0392b" stroke-width="2"/><line x1="645" y1="163" x2="635" y2="173" stroke="#c0392b" stroke-width="2"/></g>
+  <text x="704" y="192" text-anchor="end" font-size="11.5" fill="#c0392b" stroke="#ffffff" stroke-width="3" paint-order="stroke">UE가 보고한 위치 (원 위에 없음 → 불일치)</text>
+  <text x="40" y="302" font-size="12">원의 반지름 = 그 시각의 왕복 시간(RTT)에서 구한 위성–UE 거리</text>
+  <text x="40" y="322" font-size="11.5" fill="#5f6670">평면에 단순하게 그린 예시입니다. 실제 계산은 3차원이고, 자취의 반대편에 생기는 거울상 풀이 같은 것은 그리지 않았습니다.</text>
+</svg>
+<figcaption>움직이는 그림: 위성이 t1, t2, t3에 왕복 시간을 잴 때마다 원이 하나씩 진해집니다. 세 원이 만나는 점이 망이 스스로 구한 위치이고, 보고된 위치(✕)가 거기서 멀면 맞지 않는 것입니다. 위치와 거리는 예시입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>GEO 위성은 땅에서 볼 때 거의 움직이지 않습니다. "위성 하나, 여러 시각" 방법은 GEO에서 어떤 어려움을 겪을까요?</li>
+  <li>검증이 끝나기 전에 registration을 받아 주면 그 사이에 서비스가 나갑니다. 검증이 끝날 때까지 막으면 정직한 단말이 기다립니다. TS 23.501의 "may proceed"와 NOTE 2(back-off)는 이 둘 사이 어디에 선을 그었습니까?</li>
+</ul>
+<p class="basis"><b>근거</b>: "after AS security is established", "accuracy in the order of 2 km"는 TS 38.300 §16.14.8, "not sufficiently reliable"과 "network verified UE location"은 TS 23.501 §5.4.11.4, "single TRP at different time instances"는 TS 38.305에 있습니다. ①이 사생활 보호 때문이라는 것, ②가 거짓 보고에 대비한 것이라는 풀이는 spec에 그렇게 적혀 있지 않은 <b>이 노트의 공학적 해석</b>입니다. 그림의 원 셋도 원리를 보이려는 단순화입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 먼저 받아 주고 나중에 잰다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>믿을 수 있는 위치. 그리고 시간: 위성 하나로 재려면 위성이 움직이기를 기다려야 합니다</div>
+  <div class="spare"><b>남는 것</b>대부분의 단말은 정직하고, ULI만으로 판단이 서는 경우가 많습니다. 위성의 움직임은 공짜입니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>흔한 경우는 ULI로 바로 통과시키고, 의심스러운 경우만 절차 뒤에 따로 잽니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-6">🧭 6.6절 Locality와 Common Case 최적화</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>검증이 끝나기 전의 틈. 그 사이 AMF는 일부 서비스를 막을 수 있고(NOTE 2), 결과가 나쁘면 deregister해야 합니다. 검증을 지원하지 않는 UE는 구현에 맡겨졌습니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>접속할 때 기다리는 시간</span><div class="g"><i style="--from:75%;--to:15%"></i></div></div>
+  <div class="spare"><span>ULI만으로 끝나는 접속</span><div class="g"><i style="--from:0%;--to:80%"></i></div></div>
+  <div class="paid"><span>검증 전 틈에 나가는 서비스</span><div class="g"><i style="--from:0%;--to:30%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 모든 접속을 검증 뒤에 받을 때 → 먼저 받고 필요한 것만 검증할 때. 길이는 예시입니다.</p>
+<p>coarse location의 2 km도 같은 종류의 맞바꿈입니다. 정밀도를 내주고 사생활 노출을 줄였습니다. 그 대신 국경에서 2 km 안쪽에 있는 단말은 보고만으로는 나라를 가릴 수 없습니다.</p>
+<p class="basis"><b>근거</b>: "may proceed with the Mobility Management or Session Management procedure and may initiate UE location procedure after … is complete"과 NOTE 2는 TS 23.501 §5.4.11.4에 있습니다. "대부분 정직하다", "흔한 경우를 빠르게"라는 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — "어느 동네쯤"만 듣고, 의심나면 메아리를 잰다</span>
+<p>비행선 창구가 묻습니다. "어디 사십니까?" 마을 사람은 집 번지까지 말하지 않고 "<b>강 건너 동네쯤</b>"이라고만 답합니다. 창구는 그 말로 장부의 지번을 적습니다. 그런데 본사는 가끔 이 말을 믿기 어렵습니다. 그 동네는 옆 나라 땅일 수도 있습니다. 그러면 비행선이 지나가면서 <b>세 군데에서</b> 소리를 보내고 메아리가 돌아오는 시간을 잽니다. 세 번의 시간이 모두 맞아떨어지는 자리는 한 곳뿐입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 206" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <line x1="30" y1="170" x2="730" y2="170" stroke="#5f6670"/>
+  <g fill="#fbeef4" stroke="#b0457a" stroke-width="2">
+    <ellipse cx="150" cy="40" rx="44" ry="16" opacity="0.4"/><ellipse cx="330" cy="40" rx="44" ry="16" opacity="0.7"/><ellipse cx="510" cy="40" rx="44" ry="16"/>
+  </g>
+  <g font-size="11" text-anchor="middle" fill="#b0457a"><text x="150" y="44">첫 번째</text><text x="330" y="44">두 번째</text><text x="510" y="44">세 번째</text></g>
+  <g stroke="#2f6fb3" stroke-width="1.5" stroke-dasharray="5 4"><line x1="150" y1="56" x2="396" y2="150"/><line x1="330" y1="56" x2="400" y2="150"/><line x1="510" y1="56" x2="404" y2="150"/></g>
+  <text x="400" y="166" text-anchor="middle" font-size="18">🏠</text>
+  <ellipse cx="400" cy="170" rx="70" ry="10" fill="none" stroke="#7a4bb5" stroke-dasharray="4 3"/>
+  <text x="400" y="196" text-anchor="middle" font-size="11.5" fill="#7a4bb5">"강 건너 동네쯤" (약 2 km의 흐림)</text>
+  <text x="596" y="96" font-size="11.5" fill="#2f6fb3">메아리 시간을</text><text x="596" y="112" font-size="11.5" fill="#2f6fb3">세 군데에서 잼</text>
+  <text x="40" y="120" font-size="11.5" fill="#5f6670">비행선은 하나,</text><text x="40" y="136" font-size="11.5" fill="#5f6670">자리만 셋</text>
+</svg>
+<figcaption>비행선 한 대가 세 자리에서 메아리 시간을 잽니다. 점선 타원은 마을 사람이 스스로 말해 준 흐린 위치입니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>"강 건너 동네쯤"</td><td>coarse UE location (약 2 km)</td></tr>
+  <tr><td>창구가 물을 때만, 귓속말로 답함</td><td>Upon network request, after AS security is established</td></tr>
+  <tr><td>메아리가 돌아오는 시간</td><td>Rx–Tx time difference로 구하는 RTT</td></tr>
+  <tr><td>비행선 한 대가 세 자리에서 잼</td><td>multi-RTT with single satellite, different time instances</td></tr>
+  <tr><td>잴 때 비행선이 어디 있었는지 적은 항로표</td><td>ephemeris, Epoch time (assistance information)</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 소리는 마을 사람이 가만히 있어도 되돌아오지만, 실제로는 UE도 재서 보고해야 합니다(UE Rx–Tx time difference). 그래서 UE가 이 기능을 지원해야 하고, 지원하지 않는 UE의 처리는 망 구현에 맡겨져 있습니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — 위치는 cell이 대신 말해 줬다</span>
+<p>지상망에서 "단말이 어느 나라에 있나"는 물을 필요가 없었습니다. 붙어 있는 cell이 그 답이었습니다. 긴급 호는 열쇠가 없어도 받아 줘야 하는 특별한 경우였지만(<a class="xlink to-security" href="../security/ch08-protection.html#s8-6">🔐 보안 노트 8.6절</a>), 그때도 어느 나라의 긴급 기관으로 이을지는 cell이 정해 줬습니다. NTN에서는 emergency로 등록하는 UE에 대해서도 위치 검증을 걸 수 있습니다(TS 23.501 §5.16.4.1).</p>
+<p>"보고한 위치를 그대로 믿지 않고 망이 확인한다"는 생각 자체는 LTE에도 있었습니다. 집에 놓는 기지국 <b>HeNB</b>입니다. HeNB는 들고 옮길 수 있어서, 전파를 켜기 전에 망이 위치를 확인했습니다. 방법은 IP 주소, 회선 식별자, 주변 macro cell이었습니다(<a class="xlink to-security" href="../security/ch13-henb.html#s13-5-8">🔐 보안 노트 13.5.8절</a>). 그때는 확인 대상이 <b>기지국</b>이었고, NTN에서는 <b>단말</b>입니다. 까닭은 같습니다. 면허받은 땅에서만 전파를 쓰게 하려는 것입니다.</p>
+<p>위치 정보를 AS security 뒤에 보내는 것은, RRC 메시지가 암호화와 integrity 보호를 받는 시점 뒤로 미룬다는 뜻입니다. LTE에서 AS 보호가 언제부터 걸리는지는 <a class="xlink to-security" href="../security/ch08-protection.html#s8-3">🔐 보안 노트 8.3절</a>에 있습니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · TR의 논의 · Release 꼬리표</span>
+<ul>
+  <li><b>5GMM cause #78</b>, TS 24.501 §4.23.2(<a href="../../specs/5G/ts_124501v190800p.pdf#page=156">PDF p.156</a>): UE는 REGISTRATION REJECT, SERVICE REJECT, DEREGISTRATION REQUEST에서 cause #78 "PLMN not allowed to operate at the present UE location"을 받을 수 있습니다. 위성 NG-RAN에서 UE는 그런 PLMN의 목록을 두고, 항목마다 PLMN identity, 그 cause를 받은 지리적 위치(알면), 구현에 맡긴 거리 값을 적습니다. 항목에는 timer가 붙고, 망이 Lower bound timer value IE로 아래 한계를 줄 수 있습니다.</li>
+  <li><b>TS 38.305</b>(<a href="../../specs/5G/ts_138305v190300p.pdf#page=34">PDF p.34</a>): "For NTN, the LMF is configured by the OAM with satellite related information (described in TS 38.300 [52]), as well as the association between TRP(s) and satellite(s), the association between gNB and TRP(s)." LMF도 위성 정보를 O&amp;M에서 받습니다(<a href="#s5">9.5절</a>).</li>
+  <li><b>TS 23.501 §5.4.7</b>(<a href="../../specs/5G/ts_123501v190900p.pdf#page=137">PDF p.137</a>): AMF가 UE 위치를 요청하면 위성 접속에서 NG-RAN은 방송 TAI 전부를 ULI에 넣고, 정할 수 있으면 UE가 있는 TAI도 알립니다.</li>
+  <li><b>Release 꼬리표</b>: <code>coarseLocationRequest-r17</code>, <code>coarseLocationInfo-r17</code>의 꼬리표는 <b>-r17</b>입니다. TS 38.305 끝의 change history에는 "Introduction of network verification of UE location"이 v18.0.0으로 적혀 있습니다. 위치 보고는 Rel-17, 망의 검증은 Rel-18에 규격에 들어온 것으로 읽었습니다.</li>
+  <li><b>TR 38.821 §8.6</b>(후보): UE 위치를 올리는 길을 둘로 적었습니다. Option 1은 UE가 NAS 메시지로 AMF에 보고, Option 2는 gNB가 받아서 AMF로 넘기는 것("the network side can control the UE report more strictly"). <span class="check ok">규격에 채택됨</span> Option 2의 방향입니다. UE는 NG-RAN에 보고하고(TS 38.300 §16.14.8), gNB가 ULI를 만듭니다(§16.14.5). Option 1(NAS로 위치 보고)이 규격에 있는지는 <span class="check diff">확인하지 못함</span>.</li>
+  <li>TR 38.821 §8.6에는 망이 스스로 재서 검증한다는 생각이 없습니다. TR은 "더 정확한 UE 위치 결정 방법이 필요할 수 있다"까지만 적었습니다. 검증 절차는 그 뒤 규격 단계에서 들어온 것입니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 9.5 ============================ -->
+<h2 id="s5"><span class="num">9.5</span>O&amp;M Requirements — gNB가 받아야 하는 것 (§16.14.7)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — §16.14.7 O&amp;M Requirements, Annex B.4</span>
+<blockquote class="spec-quote">The following NTN related parameters shall be provided by O&amp;M to the gNB:<br>
+- Ephemeris information describing the orbital trajectory information or coordinates for the NTN payload of the serving cell, and optionally for the NTN payload(s) of neighbour cell(s). This information is provided on a regular basis or upon demand to the gNB;<br>
+- Two different sets of ephemeris format shall be supported:<br>
+&nbsp;&nbsp;- Set 1: NTN payload position and velocity state vectors:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;- Position;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;- Velocity.<br>
+&nbsp;&nbsp;- Set 2: At least the following parameters in orbital parameter ephemeris format:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;- Semi-major axis;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;- Eccentricity;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;- Argument of periapsis;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;- Longitude of ascending node;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;- Inclination;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;- Mean anomaly at epoch time.<br>
+- The explicit epoch time associated to ephemeris data, with respect to the J2000,0 reference epoch;<br>
+- The location of the NTN Gateways;<br>
+NOTE 1: The ephemeris of the NTN payloads and the location of the NTN Gateways, are used at least for the Uplink timing and frequency synchronization. It may also be used for the random access and the mobility management purposes.<br>
+- Additional information to enable gNB operation for feeder/service link switch overs.<br>
+NOTE 2: The NTN related parameters provided by O&amp;M to the gNB may depend on the type of supported service links, i.e., Earth-fixed, quasi-Earth-fixed, or Earth-moving.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.7 O&amp;M Requirements · <a href="../../specs/5G/ts_138300v190400p.pdf#page=243">PDF p.243</a></span></blockquote>
+<table>
+  <tr><th>gNB가 받는 것</th><th>풀이</th></tr>
+  <tr><td><b>Ephemeris</b> (serving cell의 위성은 필수, 이웃 cell의 위성은 선택)</td><td>위성의 궤도나 좌표입니다. <b>한 번 넣고 끝나는 설정이 아닙니다</b>. "on a regular basis or upon demand", 곧 주기적으로 또는 gNB가 청할 때 줍니다.</td></tr>
+  <tr><td>두 가지 형식 ("shall be supported")</td><td><b>Set 1</b>: 위치와 속도의 state vector. <b>Set 2</b>: 궤도 요소 여섯(긴반지름, 이심률, 근점 편각, 승교점 경도, 궤도 경사, epoch time의 평균 근점 이각). 둘 다 지원해야 합니다.</td></tr>
+  <tr><td><b>Epoch time</b></td><td>그 ephemeris가 <b>어느 순간의 값</b>인지입니다. 기준은 J2000,0 reference epoch입니다. 위성은 계속 움직이므로 시각 없는 위치는 쓸 수 없습니다.</td></tr>
+  <tr><td><b>NTN Gateway의 위치</b></td><td>feeder link의 길이를 계산하려면 필요합니다. NOTE 1이 말하는 "Uplink timing and frequency synchronization"의 재료입니다.</td></tr>
+  <tr><td><b>switchover를 위한 추가 정보</b></td><td>feeder link / service link switchover 때 gNB가 움직이는 데 필요한 정보입니다. 무엇인지는 적혀 있지 않습니다. <a href="#s1">9.1절</a>에서 본 "configuration information provided to the gNBs by the NTN Control function"과 이어집니다.</td></tr>
+</table>
+<p><b>두 형식은 숫자 여섯 개씩입니다 (이 노트의 풀이).</b> Set 1은 위치 3성분과 속도 3성분, Set 2는 궤도 요소 6개입니다. 궤도 위의 한 물체의 상태는 숫자 여섯으로 정해진다는 것은 궤도 역학의 일반 지식이고 spec에 적힌 말은 아닙니다. Set 1은 "지금 여기에서 이 속도로", Set 2는 "이런 모양의 길 위, 이 지점"이라고 말하는 차이입니다. 단말에게 방송되는 형식과 bit 수, 유효 시간은 <a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a>(NTN-Config, SIB19)의 몫입니다.</p>
+<blockquote class="spec-quote">The following TN coverage information may be provided by O&amp;M to the gNB providing NTN access:<br>
+- A list of geographical TN areas with associated frequency information.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.7 O&amp;M Requirements · <a href="../../specs/5G/ts_138300v190400p.pdf#page=243">PDF p.243</a></span></blockquote>
+<p>마지막 항목은 "may"입니다. 지상망(TN)이 덮는 지리 구역과 그 주파수의 목록입니다. gNB는 이것을 방송해서, 단말이 TN이 없는 곳에서 TN 주파수를 헛되이 찾지 않게 할 수 있습니다(§16.14.3.1, SIB25. <a class="xlink to-ntn" href="u07-idle-mobility.html">🛰️ 단원 7</a>).</p>
+<p><b>주는 쪽은 누구인가 — Annex B.4.</b></p>
+<blockquote class="spec-quote">The NTN control function controls the spaceborne (or airborne) vehicles as well as the radio resources of the NTN infrastructure (NTN payload(s) &amp; NTN Gateway(s)). It provides control data, e.g. Ephemeris, to the non-NTN infrastructure gNB functions of the gNB.<br><br>
+Provision of NTN control data to the gNB is out of 3GPP scope.
+<span class="cite">— TS 38.300 v19.4.0 Annex B.4 Example implementation of Non-Terrestrial Networks · <a href="../../specs/5G/ts_138300v190400p.pdf#page=297">PDF p.297</a></span></blockquote>
+<p>Annex B.4는 transparent payload의 <b>구현 예</b>를 그립니다. gNB를 "non-NTN infrastructure gNB functions"(보통 말하는 gNB의 기능)와 "NTN Service Link provisioning system"(위성과 Gateway로 Uu를 실어 나르는 부분)으로 나누고, 그 옆에 <b>NTN Control function</b>을 둡니다. 이 기능이 위성 기체와 NTN 쪽 radio 자원(beam, channel, 송신 전력)을 다루고, ephemeris 같은 control data를 gNB에 줍니다. 그 전달 방법은 <b>3GPP 범위 밖</b>입니다. §16.14.7은 "무엇을 받아야 하는가"만 요구사항으로 적은 것입니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 기지국이 궤도를 알아야 하는 이유</span>
+<p class="q">Q. 지상 기지국은 자기 안테나가 어디 있는지 몰라도 잘 동작합니다. NTN의 gNB는 왜 위성의 궤도와 Gateway의 위치까지 받아야 할까?</p>
+<p><b>gNB가 UE에게 알려 줘야 하는 값들이 거기서 나오기 때문</b>입니다. NTN의 UE는 위성까지의 지연과 Doppler를 스스로 미리 보정합니다. 그러려면 위성이 어디 있는지 알아야 하고, 그 값은 gNB가 방송합니다. feeder link 쪽 지연(common TA)은 UE가 알 길이 없어서 gNB가 계산해 줍니다. 이 계산에 위성 위치와 Gateway 위치가 들어갑니다. NOTE 1의 "used at least for the Uplink timing and frequency synchronization"이 이 뜻입니다.</p>
+<p>그런데 transparent payload에서 gNB는 땅에 있고, 위성을 조종하지 않습니다. 위성이 어디 있는지 아는 쪽은 위성을 운용하는 쪽(NTN Control function)입니다. 그래서 "아는 쪽이 쓰는 쪽에게 넘겨라"가 요구사항이 됐습니다.</p>
+<p><b>이것이 없다면</b>: gNB는 SIB19에 넣을 ephemeris도, common TA도 만들 수 없습니다. UE는 TA를 미리 맞추지 못해 random access부터 실패합니다. switchover 시각도 gNB가 모르므로 UE를 미리 옮길 수 없습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 300" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs><marker id="n09m5a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5f6670"/></marker></defs>
+  <text x="14" y="22" font-weight="700">궤도 정보가 흘러가는 길 (Annex B.4의 글을 바탕으로 다시 그림)</text>
+  <rect x="30" y="60" width="170" height="64" rx="6" fill="#fdf5e7" stroke="#c27a12"/><text x="115" y="84" text-anchor="middle" font-size="12" font-weight="700" fill="#c27a12">NTN Control function</text><text x="115" y="104" text-anchor="middle" font-size="11" fill="#5f6670">위성과 Gateway를 다룸</text>
+  <rect x="300" y="60" width="160" height="64" rx="6" fill="#fbeef4" stroke="#b0457a"/><text x="380" y="84" text-anchor="middle" font-size="12" font-weight="700" fill="#b0457a">gNB</text><text x="380" y="104" text-anchor="middle" font-size="11" fill="#5f6670">common TA 계산, SIB19 구성</text>
+  <rect x="580" y="60" width="150" height="64" rx="6" fill="#f4effb" stroke="#7a4bb5"/><text x="655" y="84" text-anchor="middle" font-size="12" font-weight="700" fill="#7a4bb5">UE</text><text x="655" y="104" text-anchor="middle" font-size="11" fill="#5f6670">TA와 Doppler를 미리 보정</text>
+  <line x1="200" y1="92" x2="296" y2="92" stroke="#5f6670" stroke-width="1.5" marker-end="url(#n09m5a)"/><line x1="460" y1="92" x2="576" y2="92" stroke="#5f6670" stroke-width="1.5" marker-end="url(#n09m5a)"/>
+  <text x="250" y="52" text-anchor="middle" font-size="11.5" fill="#c27a12">O&amp;M</text><text x="250" y="142" text-anchor="middle" font-size="10.5" fill="#5f6670">전달 방법은</text><text x="250" y="156" text-anchor="middle" font-size="10.5" fill="#5f6670">3GPP 범위 밖</text>
+  <text x="520" y="52" text-anchor="middle" font-size="11.5" fill="#b0457a">SIB19 방송</text><text x="520" y="142" text-anchor="middle" font-size="10.5" fill="#5f6670">(단원 4)</text>
+  <circle cx="204" cy="92" r="6" fill="#c27a12"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="204;292;292;292" keyTimes="0;0.3;0.5;1"/><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="1;1;0.18;0.18" keyTimes="0;0.3;0.35;1"/></circle>
+  <circle cx="464" cy="92" r="6" fill="#b0457a" opacity="0.18"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="464;464;572;572" keyTimes="0;0.5;0.85;1"/><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18" keyTimes="0;0.45;0.5;0.9;1"/></circle>
+  <rect x="30" y="184" width="330" height="96" rx="6" fill="#ffffff" stroke="#9aa3ad"/>
+  <text x="44" y="206" font-size="12" font-weight="700">Set 1 — state vector</text>
+  <text x="44" y="228" font-size="12">Position (3성분) · Velocity (3성분)</text>
+  <text x="44" y="250" font-size="11.5" fill="#5f6670">"지금 여기에서, 이 속도로"</text>
+  <text x="44" y="270" font-size="11.5" fill="#5f6670">+ Epoch time (J2000,0 기준)</text>
+  <rect x="400" y="184" width="330" height="96" rx="6" fill="#ffffff" stroke="#9aa3ad"/>
+  <text x="414" y="206" font-size="12" font-weight="700">Set 2 — orbital parameter</text>
+  <text x="414" y="228" font-size="11.5">Semi-major axis · Eccentricity · Inclination</text>
+  <text x="414" y="246" font-size="11.5">Argument of periapsis · Longitude of ascending</text>
+  <text x="414" y="264" font-size="11.5">node · Mean anomaly at epoch time</text>
+</svg>
+<figcaption>움직이는 그림: 주황 점(O&amp;M으로 온 ephemeris)이 gNB에 닿은 뒤, 자주 점(SIB19)이 UE로 갑니다. 아래 두 상자는 §16.14.7이 요구하는 두 형식입니다. spec의 Figure B.4-1을 볼 수 없어 글에서 다시 그렸습니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>regenerative payload에서는 gNB가 위성에 타고 있습니다. 그래도 O&amp;M에서 ephemeris를 받아야 할까요? 위성에 탄 gNB가 스스로 알 수 있는 것과 없는 것을 나눠 보십시오.</li>
+  <li>"on a regular basis or upon demand"에서 주기가 너무 길면 무슨 일이 생길까요? ephemeris가 낡으면 UE의 TA 계산이 얼마나 틀어질지는 단원 4의 유효 시간과 함께 생각해 보십시오.</li>
+</ul>
+<p class="basis"><b>근거</b>: 받아야 하는 항목과 NOTE 1은 TS 38.300 §16.14.7, NTN Control function의 역할과 "out of 3GPP scope"는 Annex B.4에 있습니다. UE의 사전 보정은 §16.14.2.2의 내용입니다(단원 4). "아는 쪽이 쓰는 쪽에게 넘긴다"는 정리와 "이것이 없다면"은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 관제실이 항로표를 창구에 건넨다</span>
+<p>비행선을 모는 것은 <b>항로 관제실</b>입니다. 우체국 창구는 편지만 다룹니다. 그런데 마을 사람들이 깃발 신호를 제때 맞춰 보내려면 비행선이 언제 어디를 지나는지 알아야 합니다. 그래서 관제실이 <b>항로표</b>를 창구에 건네고, 창구가 그것을 마을 게시판에 붙입니다. 항로표에는 "몇 시 기준"이라는 시각이 꼭 적혀 있어야 합니다. 관제실은 표를 한 번만 주지 않습니다. 때맞춰 새 표를 주거나, 창구가 달라고 하면 줍니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 190" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs><marker id="n09m5b" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5f6670"/></marker></defs>
+  <rect x="30" y="50" width="150" height="90" rx="6" fill="#fdf5e7" stroke="#c27a12"/><text x="105" y="76" text-anchor="middle" font-size="12" font-weight="700" fill="#c27a12">항로 관제실</text><text x="105" y="100" text-anchor="middle" font-size="20">🧭</text><text x="105" y="126" text-anchor="middle" font-size="11" fill="#5f6670">비행선을 몲</text>
+  <rect x="300" y="50" width="150" height="90" rx="6" fill="#fbeef4" stroke="#b0457a"/><text x="375" y="76" text-anchor="middle" font-size="12" font-weight="700" fill="#b0457a">우체국 창구</text><text x="375" y="100" text-anchor="middle" font-size="20">📮</text><text x="375" y="126" text-anchor="middle" font-size="11" fill="#5f6670">편지를 다룸</text>
+  <rect x="570" y="50" width="160" height="90" rx="6" fill="#f4effb" stroke="#7a4bb5"/><text x="650" y="76" text-anchor="middle" font-size="12" font-weight="700" fill="#7a4bb5">마을 게시판</text><text x="650" y="100" text-anchor="middle" font-size="20">📋</text><text x="650" y="126" text-anchor="middle" font-size="11" fill="#5f6670">마을 사람이 읽음</text>
+  <line x1="180" y1="95" x2="296" y2="95" stroke="#5f6670" stroke-width="1.5" marker-end="url(#n09m5b)"/><line x1="450" y1="95" x2="566" y2="95" stroke="#5f6670" stroke-width="1.5" marker-end="url(#n09m5b)"/>
+  <text x="240" y="84" text-anchor="middle" font-size="11.5">항로표</text><text x="240" y="114" text-anchor="middle" font-size="10.5" fill="#5f6670">+ 기준 시각</text>
+  <text x="510" y="84" text-anchor="middle" font-size="11.5">붙여 둠</text>
+  <text x="30" y="172" font-size="11.5" fill="#5f6670">관제실과 창구 사이에 표를 어떻게 건네는지는 우체국 규정(3GPP)에 없습니다.</text>
+</svg>
+<figcaption>항로표는 관제실에서 창구로, 창구에서 게시판으로 갑니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>항로 관제실</td><td>NTN Control function</td></tr>
+  <tr><td>항로표</td><td>ephemeris (Set 1 또는 Set 2)</td></tr>
+  <tr><td>"몇 시 기준"</td><td>epoch time</td></tr>
+  <tr><td>지상 본부가 있는 자리</td><td>location of the NTN Gateways</td></tr>
+  <tr><td>게시판에 붙임</td><td>SIB19 방송 (단원 4)</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 창구는 표를 그대로 붙이기만 하지 않습니다. gNB는 받은 값으로 common TA 같은 것을 <b>계산</b>해서 함께 방송합니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — O&amp;M은 한 번 넣는 설정이었다</span>
+<p>지상 기지국에서 O&amp;M이 넣는 값은 대개 <b>오래 가는 설정</b>입니다. cell의 PLMN과 TAC, 이웃 cell 목록, SIB에 실을 문턱값 같은 것입니다. System Information은 드물게 바뀌는 정보로 다뤄집니다(<a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-2">📡 무선 노트 3.2절</a>). 기지국은 자기 안테나의 좌표를 몰라도 TA를 맞출 수 있습니다. 단말의 preamble이 늦게 온 만큼 재서 알려 주면 되기 때문입니다(<a class="xlink to-radio" href="../radio/ch06-mac.html#s6-10">📡 무선 노트 6.10절</a>).</p>
+<p>NTN에서 O&amp;M은 <b>계속 흐르는 자료</b>를 줍니다. 위성의 위치는 시각마다 다르고, 그 값이 SIB로 방송돼 단말의 송신 timing에 바로 쓰입니다. "regular basis or upon demand"와 epoch time이 요구사항에 들어간 까닭입니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · TR의 논의</span>
+<ul>
+  <li><b>TR 38.821 §8.4.1.4</b>(후보): "There may be an OAM requirement to configure the satellite ephemeris information in the RAN and CN. The ephemeris information can be expressed in an ASCII file using Two-Line Element (TLE) format, which is a de facto standard." <span class="check diff">다르게 채택됨</span> O&amp;M 요구사항은 생겼지만(TS 38.300 §16.14.7), 형식은 TLE가 아니라 state vector(Set 1)와 궤도 요소(Set 2) 둘입니다. TS 38.300에서 "TLE"라는 낱말은 찾지 못했습니다.</li>
+  <li>같은 TR 문단은 ephemeris의 쓰임을 "feeder link switchover 예측, mobility management, radio resource management, common delay / Doppler의 사전·사후 보정"으로 들었습니다. TS 38.300 §16.14.7 NOTE 1의 쓰임(UL timing·frequency sync, random access, mobility management)과 겹칩니다.</li>
+  <li><b>TR 38.821 §8.8</b>: 위성 위 node와 지상 관리 system 사이에 O&amp;M 정보를 실어 나를 수 있어야 한다는 요구를 적었습니다. Table 8.8-1은 text에서 열이 풀어져 구조별 값을 읽지 못했습니다(<span class="check diff">확인하지 못함</span>).</li>
+  <li>core 쪽: TS 23.501 §5.4.13.3은 "Satellite coverage availability information may be provisioned to the AMF by O&amp;M"이라고 적습니다(discontinuous coverage용). LMF도 O&amp;M에서 위성 정보를 받습니다(<a href="#s4">9.4절</a> 📚).</li>
+  <li>ephemeris가 단말에게 가는 형식(NTN-Config, epochTime, 유효 시간)과 common TA의 계산은 <a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a>, transparent / regenerative 구조와 Annex B.4의 그림은 <a class="xlink to-ntn" href="u02-architecture.html">🛰️ 단원 2</a>입니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 9.6 ============================ -->
+<h2 id="s6"><span class="num">9.6</span>Coverage · Capacity 보강과 Half-Duplex UE (§16.14.9, 11, 13)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — §16.14.9, §16.14.11, §16.14.13</span>
+<p>이 세 절은 망 절차가 아니라 <b>물리 계층 보강의 목록</b>입니다. TS 38.300은 "무엇이 있다"까지만 적고 자세한 것은 TS 38.213, 38.214, 38.211에 맡깁니다. 여기서는 목록을 빠짐없이 읽고, stage-3에서 확인한 필드만 붙입니다.</p>
+<p><b>① Uplink coverage (§16.14.9 앞부분).</b></p>
+<blockquote class="spec-quote">To improve NR uplink coverage in NTN, the following enhancements are supported:<br>
+- PUCCH repetition for Msg4 HARQ-ACK configured in system information or dynamically in DCI for Msg4 when multiple repetition factors are configured in the system information:<br>
+&nbsp;&nbsp;- UEs reports the capability of PUCCH repetition for Msg4 HARQ-ACK in Msg3 PUSCH;<br>
+&nbsp;&nbsp;- When Msg4 HARQ-ACK is repeated, PUCCH repetition is applied for all PUCCH transmission before dedicated PUCCH resource is provided.<br>
+- Improved channel estimation by NTN-specific PUSCH DMRS bundling enhancement that enables DMRS bundling in presence of timing drift, where the UE maintains phase continuity by considering effects of transmission delay variation between the UE and the uplink time synchronization reference point.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.9 Support for NR NTN coverage enhancements · <a href="../../specs/5G/ts_138300v190400p.pdf#page=243">PDF p.243</a>–<a href="../../specs/5G/ts_138300v190400p.pdf#page=244">244</a></span></blockquote>
+<table>
+  <tr><th>보강</th><th>풀이</th></tr>
+  <tr><td><b>Msg4 HARQ-ACK의 PUCCH 반복</b></td><td>random access의 마지막 걸음이 Msg4에 대한 HARQ-ACK입니다. 이때 UE에게는 아직 전용 PUCCH 설정이 없습니다. 그 PUCCH를 <b>여러 slot에 되풀이</b>해 보냅니다. 반복 횟수는 SIB로 주고, SIB에 값이 여러 개면 Msg4를 schedule하는 DCI가 그 가운데 하나를 고릅니다.</td></tr>
+  <tr><td>capability를 Msg3 PUSCH로 보고</td><td>이 시점에 gNB는 UE capability를 아직 모릅니다. 그래서 UE가 <b>Msg3</b>에서 "나는 반복할 수 있다"고 알립니다.</td></tr>
+  <tr><td>dedicated PUCCH resource 전까지 모든 PUCCH에 적용</td><td>Msg4 HARQ-ACK를 반복했다면, 전용 PUCCH 자원을 받기 전의 다른 PUCCH 전송도 같은 식으로 반복합니다.</td></tr>
+  <tr><td><b>PUSCH DMRS bundling</b> (NTN용)</td><td>DMRS bundling은 여러 slot의 DMRS를 묶어 channel을 더 잘 추정하는 기법입니다. 그러려면 slot 사이에 위상이 이어져야 합니다. NTN에서는 위성이 움직여 전송 지연이 그 사이에도 변합니다(timing drift). UE가 "UE와 uplink time synchronization reference point 사이의 지연 변화"를 따져 위상을 이어 줍니다.</td></tr>
+</table>
+<pre class="asn"><span class="c">-- TS 38.331 v19.4.0  SIB19 안 (PDF p.708–709)</span>
+NTN-CovEnh-r18 ::= SEQUENCE {
+    numberOfMsg4HARQ-ACK-Repetitions-r18   BIT STRING (SIZE(4)),   <span class="c">-- 왼쪽 bit부터 반복 1, 2, 4, 8</span>
+    rsrp-ThresholdMsg4HARQ-ACK-r18         RSRP-Range   OPTIONAL
+}</pre>
+<blockquote class="spec-quote">The number of repetition slots for PUCCH transmission with HARQ-ACK information for Msg4, see clause 9.2.6 in TS 38.213 [13]. The first/leftmost bit corresponds to the repetition factor 1, the second bit corresponds to the repetition factor 2, the third bit corresponds to the repetition factor 4, and the last/rightmost bit corresponds to the repetition factor 8. The repetition factor 1 shall be indicated together with at least one other repetition factor.
+<span class="cite">— TS 38.331 v19.4.0 §6.3.1 SIB19, NTN-CovEnh field descriptions · <a href="../../specs/5G/ts_138331v190400p.pdf#page=709">PDF p.709</a></span></blockquote>
+<p><code>rsrp-ThresholdMsg4HARQ-ACK</code>는 UE가 이 반복을 쓸지 정할 때 보는 RSRP 문턱입니다(TS 38.321 §6.2.1을 가리킴). TS 38.213 §9.2.6(<a href="../../specs/5G/ts_138213v190500p.pdf#page=161">PDF p.161</a>)은 값이 둘 이상이면 Msg4를 schedule하는 DCI format 1_0의 DAI field가 그 가운데 하나를 가리킨다고 적습니다.</p>
+<p><b>숫자로 보기 (이 노트의 계산).</b> 같은 신호를 N번 보내 받는 쪽이 이상적으로 합치면 모이는 에너지는 N배, dB로는 10·log<sub>10</sub>N입니다. 반복 2 → 3 dB, 4 → 6 dB, 8 → <b>9 dB</b>. 실제 이득은 channel 추정과 합치는 방법에 달려 이보다 작습니다. 그 대신 같은 정보에 slot을 N개 씁니다.</p>
+
+<p><b>② Downlink coverage (§16.14.9 뒷부분).</b></p>
+<blockquote class="spec-quote">To improve NR downlink coverage in NTN, the following enhancements are supported for NTN operating in FR1-NTN bands:<br>
+- Repetition of PDCCH in common search space;<br>
+- Repetitions of PDSCH carrying Msg4:<br>
+&nbsp;&nbsp;- UEs reports the capability of PDSCH repetition for Msg4 in Msg3 PUSCH.<br>
+- Repetitions of PDSCH carrying SIB1 in two consecutive slots as specified in TS 38.214 [56].<br><br>
+To extend the NR downlink coverage for NTN operating in, for FR1-NTN and FR2-NTN bands: extended periodicity of 160 ms (apart from the existing 20ms value) for the half frames with SS/PBCH blocks is assumed by UE during initial cell selection.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.9 Support for NR NTN coverage enhancements · <a href="../../specs/5G/ts_138300v190400p.pdf#page=244">PDF p.244</a></span></blockquote>
+<table>
+  <tr><th>보강</th><th>대역</th><th>풀이</th></tr>
+  <tr><td>common search space의 PDCCH 반복</td><td>FR1-NTN</td><td>접속 초기에 모든 UE가 보는 제어 channel을 되풀이</td></tr>
+  <tr><td>Msg4를 싣는 PDSCH 반복</td><td>FR1-NTN</td><td>UE가 Msg3 PUSCH로 capability를 알림. TS 38.213(<a href="../../specs/5G/ts_138213v190500p.pdf#page=77">PDF p.77</a>): "If SIB1 provides pdsch-AggregationFactor-r19, the UE may indicate support for PDSCH repetition of Msg4 in the PUSCH transmission"</td></tr>
+  <tr><td>SIB1을 싣는 PDSCH를 연속 두 slot에 반복</td><td>FR1-NTN</td><td>TS 38.214에 있음(열어 보지 않음)</td></tr>
+  <tr><td>SS/PBCH block half frame의 주기 <b>160 ms</b> 가정</td><td>FR1-NTN, FR2-NTN</td><td>initial cell selection에서 UE가 원래의 20 ms 말고 160 ms도 가정</td></tr>
+</table>
+<blockquote class="spec-quote">For initial cell selection, a UE may assume that half frames with SS/PBCH blocks occur with a periodicity of 2 frames. If initial cell selection is for NTN, the UE may additionally assume that half frames with SS/PBCH blocks occur with a periodicity of 16 frames.
+<span class="cite">— TS 38.213 v19.5.0 §4.1 Cell search · <a href="../../specs/5G/ts_138213v190500p.pdf#page=12">PDF p.12</a></span></blockquote>
+<p>frame은 10 ms이므로 2 frames = 20 ms, 16 frames = <b>160 ms</b>입니다. §16.14.9는 이것을 "downlink coverage를 넓히려고"라고 적습니다. SSB를 8배 드물게 보내면 어떻게 coverage가 넓어지는지는 TS 38.300에 풀이가 없습니다. 위성이 한 번에 켤 수 있는 beam 수와 전력이 한정돼 있을 때, SSB를 드물게 보내면 같은 시간에 더 많은 구역을 돌아가며 비출 수 있다고 읽을 수 있습니다(이 노트의 해석). 치르는 값은 UE의 초기 탐색 시간입니다. 한 주파수에서 SSB를 기다리는 시간이 최대 8배가 됩니다(이 노트의 계산: 160 ÷ 20).</p>
+
+<p><b>③ Uplink capacity (§16.14.11).</b></p>
+<blockquote class="spec-quote">To improve uplink capacity in NTN, the following enhancements are supported for PUSCH transmission:<br>
+- Inter-slot orthogonal cover code with length 2 to multiplex up to two UEs;<br>
+- Inter-slot orthogonal cover code with length 4 to multiplex up to four UEs.<br><br>
+Inter-slot orthogonal cover code is also supported for RACH-less handover, as described in clause 9.2.3.6, for intra-gNB intra-satellite handover procedure.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.11 Support for NR NTN capacity enhancements · <a href="../../specs/5G/ts_138300v190400p.pdf#page=244">PDF p.244</a></span></blockquote>
+<p><b>OCC</b>(orthogonal cover code)는 서로 직교하는 부호를 덧씌워 같은 자원을 여럿이 나눠 쓰는 방법입니다. "Inter-slot"은 부호를 <b>slot에 걸쳐</b> 씌운다는 뜻입니다. 길이 2면 slot 2개에 걸쳐 UE 2대, 길이 4면 slot 4개에 걸쳐 UE 4대가 같은 PUSCH 자원에 겹쳐 보냅니다. coverage 때문에 여러 slot에 되풀이해 보내는 UE들이 있다면, 그 slot들을 한 UE가 독차지하지 않고 나눠 쓰게 하는 것입니다(이 노트의 해석). RRC에는 <code>occ-Length-r19</code>, capability에는 <code>pusch-InterSlotOCC-r19</code>가 있습니다. 부호의 실제 sequence는 TS 38.211을 열어 보지 않아 <span class="check diff">확인하지 못함</span>.</p>
+
+<p><b>④ Half-Duplex UE (§16.14.13).</b></p>
+<blockquote class="spec-quote">To support Reduced Capability (RedCap) UEs and enhanced RedCap (eRedCap) UEs in NR NTN operating in FR1-NTN bands, enhancements to address issues caused by Timing Advance (TA) mismatch for Half-Duplex UE in paired spectrum are specified. This mismatch occurs between the actual TA used by the UE and the assumed TA for the UE at the gNB. The enhancements specifically target the issues in half-duplex collision cases at the UE side, including scenarios where semi-statically configured downlink reception collides with semi-statically configured uplink transmission, and where dynamically scheduled downlink reception collides with dynamically scheduled uplink transmission (see clause 17.2 of TS 38.213 [38]).
+<span class="cite">— TS 38.300 v19.4.0 §16.14.13 Support of Half-Duplex UE in NR NTN · <a href="../../specs/5G/ts_138300v190400p.pdf#page=244">PDF p.244</a>–<a href="../../specs/5G/ts_138300v190400p.pdf#page=245">245</a></span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>Half-Duplex UE in paired spectrum</td><td>FDD이지만 <b>보내기와 받기를 동시에 못 하는</b> UE입니다. RedCap / eRedCap이 그럴 수 있습니다.</td></tr>
+  <tr><td>TA mismatch … between the actual TA used by the UE and the assumed TA for the UE at the gNB</td><td>NTN에서 UE는 TA를 스스로 계산해 바꿔 갑니다(<a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a>). gNB가 생각하는 값과 <b>어긋날 수 있습니다</b>. TA는 uplink를 얼마나 앞당겨 보내는지이므로, 어긋나면 gNB가 "겹치지 않는다"고 본 DL 수신과 UL 송신이 UE에서는 <b>겹칩니다</b>.</td></tr>
+  <tr><td>collision cases</td><td>두 경우를 다룹니다. semi-static하게 설정된 DL과 UL이 부딪힐 때, dynamic하게 schedule된 DL과 UL이 부딪힐 때.</td></tr>
+</table>
+<p>TS 38.213 §17.2(<a href="../../specs/5G/ts_138213v190500p.pdf#page=302">PDF p.302</a>)에서 확인한 것: 지상 cell의 HD-UE는 같은 symbol에 수신과 송신이 함께 schedule되는 일을 "does not expect"합니다. NTN cell에서 <code>ntn-Collision-RedCap</code>을 알린 HD-UE는 그런 일이 생겼을 때 <b>어느 쪽을 할지</b>의 규칙을 받습니다. 경우에 따라 UE 구현에 맡기거나, PDSCH 수신을 고르거나, <code>ntn-RedcapPrioritizeUL-Dynamic</code>이 주어지면 PUSCH / PUCCH 송신을 고릅니다. 세 필드 모두 꼬리표는 <b>-r19</b>입니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 접속의 첫 몇 걸음만 골라 되풀이한다</span>
+<p class="q">Q. 위성 link가 약하면 모든 channel을 다 되풀이해 보내면 될 텐데, 왜 Msg4, 그 HARQ-ACK, common search space의 PDCCH, SIB1처럼 <b>접속 초기의 것들</b>만 골라 적었을까?</p>
+<p><b>그 걸음들에는 link에 맞춰 조절할 수단이 아직 없기 때문</b>입니다. 연결이 선 뒤에는 gNB가 UE마다 변조 방식, 반복 횟수, 전용 자원을 맞춰 줄 수 있습니다. 그러나 random access가 끝나기 전에는 gNB가 그 UE의 capability도 channel 상태도 모릅니다. 전용 PUCCH 자원도 없습니다. 이 구간의 전송은 "누구에게나 같은 방식"으로 나가므로, 가장 약한 UE가 여기서 걸립니다. 사슬은 가장 약한 고리에서 끊어집니다.</p>
+<p>그래서 보강은 두 가지 모양을 띱니다. 방송되는 것(SIB1, common search space의 PDCCH, SSB)은 <b>망이 미리</b> 되풀이하거나 주기를 바꿉니다. UE마다 다른 것(Msg4와 그 HARQ-ACK)은 UE가 <b>Msg3에서 capability를 먼저 알리고</b> 그에 맞춰 되풀이합니다. Msg3는 UE가 gNB에게 무언가를 말할 수 있는 첫 기회입니다.</p>
+<p><b>이것이 없다면</b>: data channel은 반복과 낮은 부호율로 닿는데, 그 앞의 Msg4 HARQ-ACK 한 번이 닿지 않아 접속이 끝나지 않습니다. 반대로 모든 UE에게 늘 8번씩 되풀이시키면 link가 좋은 UE까지 자원을 8배 씁니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 292" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="22" font-weight="700">같은 PUCCH를 여러 slot에 되풀이하면 받는 쪽에 에너지가 쌓입니다</text>
+  <text x="14" y="66" font-weight="700" font-size="12.5">반복 없음</text>
+  <g stroke="#9aa3ad" fill="#ffffff"><rect x="190" y="50" width="70" height="24"/><rect x="260" y="50" width="70" height="24"/><rect x="330" y="50" width="70" height="24"/><rect x="400" y="50" width="70" height="24"/></g>
+  <rect x="190" y="50" width="70" height="24" fill="#2f6fb3"/><text x="225" y="67" text-anchor="middle" font-size="11" fill="#fff">ACK</text>
+  <text x="174" y="98" text-anchor="end" font-size="11" fill="#5f6670">쌓인 에너지</text>
+  <rect x="190" y="88" width="280" height="12" fill="#ffffff" stroke="#d0d7de"/><rect x="190" y="88" width="70" height="12" fill="#2f6fb3"/>
+  <text x="500" y="98" font-size="11.5" fill="#c0392b">문턱에 못 미침 → 접속이 끝나지 않음</text>
+  <text x="14" y="166" font-weight="700" font-size="12.5">반복 4</text>
+  <g stroke="#9aa3ad" fill="#ffffff"><rect x="190" y="150" width="70" height="24"/><rect x="260" y="150" width="70" height="24"/><rect x="330" y="150" width="70" height="24"/><rect x="400" y="150" width="70" height="24"/></g>
+  <g font-size="11" fill="#fff" text-anchor="middle">
+    <g opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.1;0.12;1"/><rect x="190" y="150" width="70" height="24" fill="#2e8b57"/><text x="225" y="167">ACK</text></g>
+    <g opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.3;0.32;1"/><rect x="260" y="150" width="70" height="24" fill="#2e8b57"/><text x="295" y="167">ACK</text></g>
+    <g opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.5;0.52;1"/><rect x="330" y="150" width="70" height="24" fill="#2e8b57"/><text x="365" y="167">ACK</text></g>
+    <g opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.7;0.72;1"/><rect x="400" y="150" width="70" height="24" fill="#2e8b57"/><text x="435" y="167">ACK</text></g>
+  </g>
+  <text x="174" y="198" text-anchor="end" font-size="11" fill="#5f6670">쌓인 에너지</text>
+  <rect x="190" y="188" width="280" height="12" fill="#ffffff" stroke="#d0d7de"/>
+  <rect x="190" y="188" width="0" height="12" fill="#2e8b57"><animate attributeName="width" dur="8s" repeatCount="indefinite" values="0;0;70;70;140;140;210;210;280;280" keyTimes="0;0.1;0.12;0.3;0.32;0.5;0.52;0.7;0.72;1"/></rect>
+  <text x="500" y="198" font-size="11.5" fill="#2e8b57">네 번째 slot에서 문턱을 넘음</text>
+  <line x1="435" y1="40" x2="435" y2="212" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="435" y="228" text-anchor="middle" font-size="11" fill="#c0392b">복호에 필요한 양 (예시)</text>
+  <text x="190" y="140" font-size="11" fill="#5f6670">slot 1</text><text x="260" y="140" font-size="11" fill="#5f6670">slot 2</text><text x="330" y="140" font-size="11" fill="#5f6670">slot 3</text><text x="400" y="140" font-size="11" fill="#5f6670">slot 4</text>
+  <text x="14" y="258" font-size="12">치르는 값: 같은 1 bit에 slot 4개. 이상적으로 합치면 10·log10(4) ≈ 6 dB (이 노트의 계산)</text>
+  <text x="14" y="278" font-size="11.5" fill="#5f6670">문턱의 자리와 막대 길이는 예시입니다. spec이 정한 반복 값은 1, 2, 4, 8입니다.</text>
+</svg>
+<figcaption>움직이는 그림: 아래 줄에서 slot이 하나씩 채워질 때마다 초록 막대가 자랍니다. 네 번째에 빨간 점선(문턱)을 넘습니다. 위 줄은 한 번만 보낸 경우입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>Msg4 HARQ-ACK를 반복할 수 있다는 capability를 왜 UE capability 절차가 아니라 Msg3에 실어 보낼까요? UE capability 절차가 언제 일어나는지 떠올려 보십시오.</li>
+  <li>SIB에 반복 값 1을 꼭 다른 값과 함께 넣게 한 까닭("The repetition factor 1 shall be indicated together with at least one other")은 무엇일까요? 값이 하나뿐이라면 DCI가 고를 것이 있습니까?</li>
+</ul>
+<p class="basis"><b>근거</b>: 보강의 목록과 "in Msg3 PUSCH"는 TS 38.300 §16.14.9, 반복 값 1·2·4·8은 TS 38.331 NTN-CovEnh field descriptions에 있습니다. "접속 초기에는 조절 수단이 없다", "가장 약한 고리"라는 설명은 spec에 적힌 이유가 아니라 <b>이 노트의 공학적 해석</b>입니다. dB 값은 이 노트의 계산입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 시간을 내주고 전력을 얻고, 부호로 시간을 되찾는다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>받는 쪽에 닿는 신호 에너지. 단말의 송신 전력은 작고 위성은 멉니다</div>
+  <div class="spare"><b>남는 것</b>시간(slot). 접속 초기의 제어 정보는 양이 아주 작습니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>같은 것을 여러 slot에 되풀이하고(§16.14.9), 그 slot들은 직교 부호로 UE 여럿이 나눠 씁니다(§16.14.11) <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-4">🧭 6.4절 Multiplexing</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>반복만큼 자원과 시간이 듭니다. OCC는 slot들에 걸쳐 channel과 timing이 그대로여야 직교가 지켜집니다. SSB 160 ms는 초기 탐색 시간을 늘립니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>받는 쪽에 쌓이는 에너지</span><div class="g"><i style="--from:12%;--to:50%"></i></div></div>
+  <div class="spare"><span>ACK 하나에 쓰는 slot</span><div class="g"><i style="--from:12%;--to:50%"></i></div></div>
+  <div class="paid"><span>한 자원을 나눠 쓰는 UE (OCC 길이 4)</span><div class="g"><i style="--from:20%;--to:80%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 반복 1 → 반복 4, 그리고 OCC로 UE 1대 → 4대. 길이는 예시입니다.</p>
+<p>§16.14.9와 §16.14.11은 한 쌍으로 읽을 수 있습니다. 앞의 것이 자원을 써서 coverage를 사고, 뒤의 것이 그 자원을 여럿이 나눠 capacity를 되찾습니다. spec이 둘을 그렇게 묶어 설명하지는 않습니다.</p>
+<p class="basis"><b>근거</b>: "to multiplex up to two UEs / up to four UEs"는 TS 38.300 §16.14.11에 있습니다. OCC가 직교를 지키려면 channel이 그대로여야 한다는 것은 일반적인 통신 이론이고, 두 절을 한 쌍으로 본 것과 함께 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 멀어서 안 들리면 여러 번, 둘이 함께면 박자를 달리</span>
+<p>비행선이 높이 떠 있으면 마을 사람의 깃발 신호가 흐릿하게 보입니다. 그래서 "받았습니다"라는 신호를 <b>네 번 되풀이</b>합니다. 창구는 네 번을 겹쳐 보고 알아봅니다. 그런데 한 사람이 네 번씩 흔들면 차례를 기다리는 사람이 늘어납니다. 그래서 두 사람이 <b>같은 때에</b> 흔들되 박자를 달리합니다. 한 사람은 "오른쪽, 오른쪽", 다른 사람은 "오른쪽, 왼쪽"입니다. 창구는 두 번을 더하면 첫 사람의 신호만, 빼면 둘째 사람의 신호만 남는다는 것을 압니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 226" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="22" font-weight="700">길이 2의 직교 부호로 두 사람을 가르는 원리 (부호 값은 예시)</text>
+  <g font-size="12" text-anchor="middle">
+    <text x="250" y="52" fill="#5f6670">slot 1</text><text x="350" y="52" fill="#5f6670">slot 2</text>
+    <text x="100" y="84" font-weight="700" fill="#2f6fb3">사람 1 (신호 a)</text>
+    <rect x="200" y="64" width="100" height="30" fill="#eef4fb" stroke="#2f6fb3"/><text x="250" y="84">+a</text>
+    <rect x="300" y="64" width="100" height="30" fill="#eef4fb" stroke="#2f6fb3"/><text x="350" y="84">+a</text>
+    <text x="100" y="124" font-weight="700" fill="#c27a12">사람 2 (신호 b)</text>
+    <rect x="200" y="104" width="100" height="30" fill="#fdf5e7" stroke="#c27a12"/><text x="250" y="124">+b</text>
+    <rect x="300" y="104" width="100" height="30" fill="#fdf5e7" stroke="#c27a12"/><text x="350" y="124">−b</text>
+    <text x="100" y="170" font-weight="700" fill="#b0457a">창구가 받은 것</text>
+    <rect x="200" y="150" width="100" height="30" fill="#fbeef4" stroke="#b0457a"/><text x="250" y="170">a + b</text>
+    <rect x="300" y="150" width="100" height="30" fill="#fbeef4" stroke="#b0457a"/><text x="350" y="170">a − b</text>
+  </g>
+  <rect x="450" y="64" width="290" height="116" rx="6" fill="#ffffff" stroke="#9aa3ad"/>
+  <text x="464" y="88" font-size="12" font-weight="700">창구의 계산</text>
+  <text x="464" y="114" font-size="12">slot 1 + slot 2 = 2a  → <tspan fill="#2f6fb3" font-weight="700">사람 1만 남음</tspan></text>
+  <text x="464" y="140" font-size="12">slot 1 − slot 2 = 2b  → <tspan fill="#c27a12" font-weight="700">사람 2만 남음</tspan></text>
+  <text x="464" y="166" font-size="11" fill="#5f6670">두 slot 사이에 사정이 같아야 깨끗이 갈립니다</text>
+  <text x="14" y="212" font-size="11.5" fill="#5f6670">(+1, +1)과 (+1, −1)은 길이 2 직교 부호의 흔한 꼴입니다. TS 38.211의 실제 값은 확인하지 못했습니다.</text>
+</svg>
+<figcaption>두 사람이 같은 두 slot에 함께 보냅니다. 받는 쪽은 더하기와 빼기로 둘을 가릅니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>"받았습니다"를 네 번 되풀이</td><td>Msg4 HARQ-ACK의 PUCCH repetition</td></tr>
+  <tr><td>처음 말을 걸 때 "저는 되풀이할 줄 압니다"라고 덧붙임</td><td>Msg3 PUSCH로 capability 보고</td></tr>
+  <tr><td>박자를 달리해 함께 흔듦</td><td>inter-slot orthogonal cover code</td></tr>
+  <tr><td>등대 불빛이 도는 주기를 길게</td><td>SS/PBCH block 주기 160 ms 가정</td></tr>
+  <tr><td>말하면서 동시에 듣지 못하는 사람</td><td>Half-Duplex UE</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 깃발은 눈으로 한 번에 알아보지만, 실제 수신기는 약한 신호를 여러 번 <b>더해서</b> 잡음 위로 끌어올립니다. 반복은 "다시 말하기"가 아니라 "쌓기"입니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — 반복은 cell 가장자리의 일이었다</span>
+<p>지상망에서도 link가 약한 단말을 위한 반복은 있습니다. LTE의 TTI bundling이 한 예입니다. 같은 uplink data를 이어진 subframe 여러 개에 묶어 보냅니다(<a class="xlink to-radio" href="../radio/ch06-mac.html#s6-8">📡 무선 노트 6.8절</a>). 다만 지상 cell에서는 약한 단말이 가장자리나 건물 깊숙한 곳의 일부입니다. NTN에서는 cell 안의 모든 단말이 수백 km 넘게 떨어져 있어, 약한 link가 예외가 아니라 기본입니다.</p>
+<p>random access의 네 걸음과 Msg3, Msg4의 구실은 <a class="xlink to-radio" href="../radio/ch06-mac.html#s6-9">📡 무선 노트 6.9절</a>에 있습니다. NTN이 random access의 timer를 어떻게 늘렸는지는 <a class="xlink to-ntn" href="u05-rach-mac.html">🛰️ 단원 5</a>입니다. Half-Duplex에서 지상망은 "gNB가 겹치지 않게 schedule한다"로 충분했습니다. NTN은 UE가 TA를 스스로 바꾸기 때문에 gNB의 계산이 어긋날 수 있고, 그래서 겹쳤을 때의 규칙이 더해졌습니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · Release 꼬리표</span>
+<ul>
+  <li><b>Release 꼬리표</b>(ASN.1에서 읽은 것만): <code>NTN-CovEnh-r18</code>, <code>numberOfMsg4HARQ-ACK-Repetitions-r18</code>은 <b>-r18</b>. <code>pdsch-AggregationFactor-r19</code>(Msg4 PDSCH 반복), <code>occ-Length-r19</code>, <code>pusch-InterSlotOCC-r19</code>, <code>ntn-Collision-RedCap-r19</code>, <code>ntn-RedcapPrioritizeUL-Dynamic-r19</code> / <code>-Semistatic-r19</code>는 <b>-r19</b>입니다. 곧 uplink의 Msg4 HARQ-ACK 반복은 Rel-18, downlink 반복 · OCC · Half-Duplex 처리는 Rel-19에 들어온 것으로 읽었습니다. PUSCH DMRS bundling과 SSB 160 ms의 Release는 필드를 찾지 않아 <span class="check diff">확인하지 못함</span>.</li>
+  <li><b>TS 38.213 §9.2.6</b> PUCCH repetition procedure(<a href="../../specs/5G/ts_138213v190500p.pdf#page=161">PDF p.161</a>): 전용 PUCCH 설정이 없고 반복 capability를 알린 UE가 <code>numberOfMsg4HARQ-ACK-Repetitions</code>로 반복 slot 수를 정합니다. 수식 기호는 text에서 글자가 깨져 옮기지 않았습니다.</li>
+  <li><b>TS 38.300 §9.2.3.6</b> RACH-less handover: §16.14.11이 가리키는 절입니다. NTN에서 RACH-less handover가 지원된다는 것은 §16.14.3.2.1에 있고 <a class="xlink to-ntn" href="u08-connected-mobility.html">🛰️ 단원 8</a>의 몫입니다.</li>
+  <li><b>TR 38.821</b>: 이 절의 보강들은 Rel-16 TR이 다룬 범위 밖으로 보입니다. TR 38.821 §8에서는 찾지 못했습니다. link budget 자체는 TR 38.821 §6.1에 있고 <a class="xlink to-ntn" href="u03-channel.html">🛰️ 단원 3</a>에서 읽습니다.</li>
+  <li>FR1-NTN / FR2-NTN 대역의 정의는 TS 38.101-5에 있습니다. <a class="xlink to-ntn" href="u10-iot-rf-releases.html">🛰️ 단원 10</a>.</li>
+</ul>
+</div>
+
+<!-- ============================ 9.7 ============================ -->
+<h2 id="s7"><span class="num">9.7</span>NG Removal과 MBS broadcast의 ISA (§16.14.14, §16.14.12)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — §16.14.14 NG Removal, §16.14.12 Support of ISA for MBS Broadcast in NTN</span>
+<p>§16.14에 남은 두 절입니다. 둘 다 v19에서 볼 수 있는 내용이고, 서로 다른 주제입니다. NG Removal은 <b>위성에 gNB가 탄 경우</b>(regenerative payload)의 일이고, ISA는 <b>방송 구역을 땅에 그리는</b> 일입니다.</p>
+<p><b>① NG Removal.</b></p>
+<blockquote class="spec-quote">For the case of regenerative payload, when disconnecting from an AMF is required due to e.g. the satellite movement in a LEO constellation, the gNB on board the satellite may request the removal of the NG interface by initiating the NG Removal procedure toward the AMF based on e.g. ephemeris information.<br>
+NOTE: After a successful NG removal, the gNB may initiate a new NG Setup procedure, if required, based on e.g. ephemeris information.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.14 NG Removal · <a href="../../specs/5G/ts_138300v190400p.pdf#page=245">PDF p.245</a></span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>For the case of regenerative payload</td><td>gNB가 <b>위성 위</b>에 있을 때의 이야기입니다. transparent에서는 gNB가 땅에 있어 AMF와의 NG가 움직이지 않습니다.</td></tr>
+  <tr><td>when disconnecting from an AMF is required due to e.g. the satellite movement in a LEO constellation</td><td>LEO 위성은 지구를 돕니다. 위성 위의 gNB는 한 AMF가 맡는 지역을 <b>떠나게</b> 됩니다.</td></tr>
+  <tr><td>the gNB … may request the removal of the NG interface</td><td>끊자고 하는 쪽은 <b>gNB</b>입니다. "may"입니다.</td></tr>
+  <tr><td>based on e.g. ephemeris information</td><td>언제 끊을지는 궤도로 미리 알 수 있습니다. 끊긴 뒤에 알아채는 것이 아니라 <b>떠나기 전에</b> 정리합니다.</td></tr>
+  <tr><td>NOTE: may initiate a new NG Setup</td><td>끊은 뒤 필요하면 NG Setup을 새로 합니다. 다음 지역의 AMF일 수도, 한 바퀴 돌아와 만나는 같은 AMF일 수도 있습니다.</td></tr>
+</table>
+<blockquote class="spec-quote">The purpose of the NG Removal procedure is to remove the interface between the NG-RAN node and the AMF in a controlled manner. If successful, this procedure erases any existing application level configuration data in the two nodes.<br><br>
+The procedure uses non-UE associated signaling.
+<span class="cite">— TS 38.413 v19.4.0 §8.7.9.1 General · <a href="../../specs/5G/ts_138413v190400p.pdf#page=119">PDF p.119</a></span></blockquote>
+<blockquote class="spec-quote">The NG-RAN node initiates the procedure by sending the NG REMOVAL REQUEST message to the AMF. Upon reception of the NG REMOVAL REQUEST message, the AMF shall reply with the NG REMOVAL RESPONSE message. After receiving the NG REMOVAL RESPONSE message, the NG-RAN node shall initiate removal of the TNL association towards the AMF and may remove all resources associated with that interface. The AMF may then remove all resources associated with the NG-RAN node.
+<span class="cite">— TS 38.413 v19.4.0 §8.7.9.2 Successful Operation · <a href="../../specs/5G/ts_138413v190400p.pdf#page=119">PDF p.119</a></span></blockquote>
+<pre class="asn">NG-RAN node (위성 위의 gNB)                    AMF
+   | ── NG REMOVAL REQUEST ──────────────────→ |   <span class="c">Global RAN Node ID</span>
+   | ←────────────── NG REMOVAL RESPONSE ──── |   <span class="c">AMF Name</span>
+   |  TNL association 제거를 시작 (shall)        |
+   |  그 interface의 자원을 지울 수 있음 (may)    |   AMF도 자원을 지울 수 있음 (may)
+
+<span class="k">실패</span>: AMF가 받아들일 수 없으면 NG REMOVAL FAILURE + cause   <span class="c">(§8.7.9.3)</span></pre>
+<p>"in a controlled manner"가 요점입니다. 끊는 것을 <b>사고가 아니라 절차로</b> 만들었습니다. 성공하면 두 node에 있던 application level configuration data(NG Setup에서 주고받은 설정)가 지워집니다. 그래서 다시 붙을 때는 NG Setup부터입니다. 이 절차는 UE마다의 signalling이 아닙니다(non-UE associated). 그 gNB에 붙어 있던 UE를 어떻게 하는지는 이 절에 없습니다. TS 23.501 §5.4.11.9 NOTE 2는 기존 절차의 예로 "gNB가 Gateway를 바꾸기 전에 UE를 CM-IDLE로 풀어 주기", "tracking area를 떠나려 할 때 handover 걸기"를 듭니다.</p>
+<blockquote class="spec-quote">The NG Removal procedure defined in TS 38.413 [34] can be used to remove the interface between a gNB and an AMF in a controlled manner, e.g. when the gNB is leaving the service area of an AMF when using regenerative satellite payload.
+<span class="cite">— TS 23.501 v19.9.0 §5.4.11.9 N2 interface and connection management for regenerative satellite payload · <a href="../../specs/5G/ts_123501v190900p.pdf#page=141">PDF p.141</a></span></blockquote>
+
+<p><b>② ISA — intended service area.</b></p>
+<blockquote class="spec-quote">An intended service area (ISA) is a geographical area that can be signaled for MBS broadcast services. The ISA(s) is broadcasted in SIB27 and associated to MBS broadcast service(s) by indicating the ISA identifier(s) in MCCH. It may be included in USD within target service area [46].<br><br>
+The NTN-capable UE supporting the MBS broadcast may initiate the broadcast MRB establishment procedure and prioritize the frequency providing these MBS broadcast service(s) when it is inside an ISA. The UE may initiate the broadcast MRB release procedure and no longer prioritize the frequency providing MBS broadcast service(s) when the UE leaves an ISA, as specified in clause 5.9.3 of TS 38.331 [12] and clause 5.2.4.1 of TS 38.304 [10].<br>
+NOTE: When using ISA(s) for MBS broadcast service reception or MBS service continuity, it is up to the UE implementation how to determine if it is in the ISA(s) of MBS broadcast service or not.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.12 Support of ISA for MBS Broadcast in NTN · <a href="../../specs/5G/ts_138300v190400p.pdf#page=244">PDF p.244</a></span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>a geographical area that can be signaled for MBS broadcast services</td><td>ISA는 <b>땅 위의 구역</b>입니다. cell의 묶음이 아닙니다.</td></tr>
+  <tr><td>broadcasted in SIB27 … ISA identifier(s) in MCCH</td><td>구역의 모양은 <b>SIB27</b>에, "어느 방송이 어느 구역 것인지"는 <b>MCCH</b>의 ISA identifier로 잇습니다.</td></tr>
+  <tr><td>may initiate the broadcast MRB establishment … when it is inside an ISA</td><td>UE가 구역 <b>안</b>이면 그 방송용 bearer(MRB)를 세우고 그 주파수를 우선할 수 있습니다.</td></tr>
+  <tr><td>may initiate the broadcast MRB release … when the UE leaves an ISA</td><td>구역을 <b>벗어나면</b> MRB를 풀고 우선을 거둘 수 있습니다.</td></tr>
+  <tr><td>NOTE: up to the UE implementation</td><td>안인지 밖인지를 어떻게 판단할지는 UE 구현입니다. NTN UE는 GNSS가 있으니 자기 위치를 구역과 견줄 수 있습니다(이 노트의 해석).</td></tr>
+</table>
+<pre class="asn"><span class="c">-- TS 38.331 v19.4.0  SIB27 (PDF p.720)</span>
+SIB27-r19 ::= SEQUENCE {
+    intendedServiceAreaList-r19     IntendedServiceAreaList-r19     OPTIONAL, -- Need R
+    ...
+}
+IntendedServiceAreaInfo-r19 ::= SEQUENCE {
+    intendedServiceAreaId-r19       MBS-IntendedAreaID-r19,
+    areaCoordinates-r19             CHOICE {
+        polygonArea-r19                 OCTET STRING,           <span class="c">-- TS 37.355의 Polygon</span>
+        circleArea-r19                  SEQUENCE {
+            center-r19                      ReferenceLocation-r17,
+            radius-r19                      INTEGER(0..65535)   <span class="c">-- "Each step represents 50m."</span>
+        }
+    }
+}</pre>
+<p>구역은 <b>다각형</b> 또는 <b>원</b>(중심 + 반지름)으로 그립니다. 원의 반지름은 50 m 단위이므로 가장 큰 값은 65535 × 50 m ≈ <b>3277 km</b>입니다(이 노트의 계산). SIB27의 정의는 "SIB27 contains the information of the intended service area(s) of an MBS broadcast service(s) in an NTN cell."이고 꼬리표는 <b>-r19</b>입니다. 망 쪽에서는 AMF가 gNB에 구역 정보를 주고 gNB가 이것을 방송합니다(<a href="#s2">9.2절</a>의 마지막 인용).</p>
+<p><b>왜 필요한가 (이 노트의 해석).</b> NTN cell은 수백 km에서 수천 km입니다. 어느 지역만을 위한 방송을 "이 cell에서 튼다"로 정하면 구역이 너무 거칠어집니다. cell 안에 더 작은 지리 구역을 그려 주면, 그 안의 UE만 방송을 받으려 하고 밖의 UE는 헛되이 수신기를 켜지 않습니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — "끊는 절차"가 없던 interface에 작별 인사가 생겼다</span>
+<p class="q">Q. NG interface는 gNB와 AMF 사이에 한 번 맺으면 계속 있는 것입니다. 연결이 끊기면 전송 계층이 알아챌 텐데, 왜 굳이 "NG Removal"이라는 절차를 만들었을까?</p>
+<p><b>떠나는 것과 고장 난 것을 가를 수 없기 때문</b>입니다. 지상망의 기지국은 AMF를 떠날 일이 없습니다. 그래서 NG가 끊겼다면 그것은 고장이고, 경보를 울리고 복구를 시도하는 것이 맞습니다. TR 38.821 §8.7.2.2는 연구 단계에서 이 틈을 적었습니다. "There is no NG release procedure." 그리고 위성이 AMF를 떠나는 것은 "위성 link가 나빠서 연결을 잃은 비정상 경우와 다르게 다뤄야 한다"고 했습니다.</p>
+<p>위성 위의 gNB는 궤도를 따라 <b>예정대로</b> 떠납니다. 한 궤도마다 되풀이됩니다. <b>이것이 없다면</b> AMF 쪽에서는 위성이 지나갈 때마다 gNB 하나가 죽은 것으로 보입니다. 경보가 울리고, 사라진 gNB의 TA로 paging을 계속 보내고, 설정 data가 남습니다. 미리 "떠납니다"라고 말하게 하면 양쪽이 깨끗이 지우고 끝냅니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 312" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="22" font-weight="700">위성 위의 gNB가 AMF 1의 지역을 떠나 AMF 2의 지역으로 갑니다</text>
+  <line x1="130" y1="62" x2="730" y2="62" stroke="#9aa3ad" stroke-dasharray="3 5"/>
+  <line x1="30" y1="214" x2="730" y2="214" stroke="#5f6670" stroke-width="2"/>
+  <line x1="380" y1="110" x2="380" y2="262" stroke="#c0392b" stroke-dasharray="6 4"/>
+  <text x="372" y="124" text-anchor="end" font-size="11" fill="#5f6670">AMF 1이 맡는 지역</text><text x="388" y="124" font-size="11" fill="#5f6670">AMF 2가 맡는 지역</text>
+  <rect x="130" y="222" width="120" height="32" rx="6" fill="#eef4fb" stroke="#2f6fb3"/><text x="190" y="243" text-anchor="middle" font-size="12" fill="#2f6fb3">AMF 1</text>
+  <rect x="510" y="222" width="120" height="32" rx="6" fill="#edf7f1" stroke="#2e8b57"/><text x="570" y="243" text-anchor="middle" font-size="12" fill="#2e8b57">AMF 2</text>
+  <line x1="170" y1="76" x2="190" y2="222" stroke="#2f6fb3" stroke-width="3"><animate attributeName="x1" dur="10s" repeatCount="indefinite" values="170;630" keyTimes="0;1"/><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="1;1;0.18;0.18" keyTimes="0;0.46;0.48;1"/></line>
+  <line x1="170" y1="76" x2="570" y2="222" stroke="#2e8b57" stroke-width="3" opacity="0.18"><animate attributeName="x1" dur="10s" repeatCount="indefinite" values="170;630" keyTimes="0;1"/><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.6;0.62;1"/></line>
+  <g><animateTransform attributeName="transform" type="translate" dur="10s" repeatCount="indefinite" values="0 0;460 0" keyTimes="0;1"/>
+    <rect x="148" y="50" width="44" height="26" rx="3" fill="#b0457a"/><text x="170" y="68" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">gNB</text><rect x="128" y="57" width="18" height="12" fill="#fbeef4" stroke="#b0457a"/><rect x="194" y="57" width="18" height="12" fill="#fbeef4" stroke="#b0457a"/>
+  </g>
+  <g font-size="11.5" text-anchor="middle">
+    <g opacity="0.4"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.4;0.4;1;1;0.4;0.4" keyTimes="0;0.32;0.34;0.42;0.44;1"/><rect x="30" y="274" width="220" height="24" rx="12" fill="#eef4fb" stroke="#2f6fb3"/><text x="140" y="290" fill="#2f6fb3">① NG REMOVAL REQUEST</text></g>
+    <g opacity="0.4"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.4;0.4;1;1;0.4;0.4" keyTimes="0;0.42;0.44;0.52;0.54;1"/><rect x="270" y="274" width="220" height="24" rx="12" fill="#eef4fb" stroke="#2f6fb3"/><text x="380" y="290" fill="#2f6fb3">② NG REMOVAL RESPONSE</text></g>
+    <g opacity="0.4"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.4;0.4;1;1;0.4;0.4" keyTimes="0;0.56;0.58;0.68;0.7;1"/><rect x="510" y="274" width="220" height="24" rx="12" fill="#edf7f1" stroke="#2e8b57"/><text x="620" y="290" fill="#2e8b57">③ NG Setup (AMF 2와)</text></g>
+  </g>
+</svg>
+<figcaption>움직이는 그림: 위성이 경계에 가까워지면 gNB가 AMF 1에 ① 요청을 보내고 ② 응답을 받은 뒤 파란 선(NG)이 사라집니다. 그다음 ③ AMF 2와 NG Setup을 해서 초록 선이 생깁니다. ①은 gNB → AMF 1, ②는 AMF 1 → gNB 방향입니다. 경계와 시각은 예시입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>NG Removal은 설정 data를 지웁니다. 같은 AMF를 90분쯤 뒤에 다시 만난다면 지우지 않고 "잠깐 멈춤"으로 두는 편이 나을 수도 있습니다. TR이 적은 suspend / resume 안과 견주어, 규격이 "지우기"를 고른 것의 좋은 점과 나쁜 점은 무엇일까요?</li>
+  <li>gNB가 AMF 1과 헤어지기 <b>전에</b> AMF 2와 NG Setup을 먼저 해 둘 수 있을까요? gNB 하나가 여러 AMF와 NG를 맺을 수 있다는 점(TR 38.821 §8.7.2.2)을 떠올려 보십시오.</li>
+</ul>
+<p class="basis"><b>근거</b>: "There is no NG release procedure"와 "treated differently than the abnormal case"는 TR 38.821 §8.7.2.2(연구 단계의 서술)에 있습니다. NG Removal의 목적과 "in a controlled manner"는 TS 38.413 §8.7.9.1, 위성 위 gNB가 ephemeris를 보고 시작한다는 것은 TS 38.300 §16.14.14에 있습니다. "떠남과 고장을 가르려는 것", 경보와 paging의 예는 <b>이 노트의 공학적 해석</b>입니다. 궤도 주기 90분쯤은 저궤도의 일반적인 값으로 든 예이고 spec의 숫자가 아닙니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 눈치로 알아채지 않고 말로 알린다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>AMF가 "이 gNB는 왜 사라졌나"를 판단할 근거. 끊김만 봐서는 떠남과 고장이 같아 보입니다</div>
+  <div class="spare"><b>남는 것</b>예측. 궤도를 알면 떠나는 때를 미리 압니다. 떠나기 전에는 link가 아직 살아 있습니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>timeout으로 짐작하는 대신 메시지 한 쌍으로 상태를 명시적으로 지웁니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-10">🧭 6.10절 Soft State와 명시적 상태 교환</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>위성이 지역을 넘을 때마다 NG Removal과 NG Setup이 되풀이됩니다. 설정 data를 지우므로 다시 만나면 처음부터 주고받습니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>떠남을 고장으로 잘못 아는 일</span><div class="g"><i style="--from:80%;--to:5%"></i></div></div>
+  <div class="spare"><span>떠나기 전에 보내는 signalling</span><div class="g"><i style="--from:0%;--to:35%"></i></div></div>
+  <div class="paid"><span>지역을 넘을 때마다 되풀이하는 Setup</span><div class="g"><i style="--from:10%;--to:60%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 끊김을 보고 알아챌 때 → NG Removal로 미리 알릴 때. 길이는 예시입니다.</p>
+<p>TR 38.821 §8.7.2.2가 적은 다른 길은 NG를 <b>suspend</b>해 설정 data를 남겨 두고 돌아오면 <b>resume</b>하는 것이었습니다. 그 길은 Setup의 되풀이를 줄이지만, AMF가 떠난 gNB의 상태를 계속 들고 있어야 합니다. 규격은 지우는 쪽을 골랐습니다.</p>
+<p class="basis"><b>근거</b>: "erases any existing application level configuration data in the two nodes"는 TS 38.413 §8.7.9.1, suspend / resume 안은 TR 38.821 §8.7.2.2에 있습니다. 두 길의 득실 견줌은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 떠나기 전에 인사하고, 방송 구역은 땅에 금을 긋는다</span>
+<p><b>창구 직원이 탄 비행선</b>은 지국의 관할 위를 지나갑니다. 말없이 사라지면 지국은 "비행선에 사고가 났나" 하고 수색을 시작합니다. 그래서 관할을 벗어나기 전에 "<b>이만 갑니다, 장부를 닫아 주세요</b>"라고 인사합니다. 지국이 "알겠습니다"라고 답하면 양쪽이 장부를 정리합니다. 다음 관할에 들어서면 그곳 지국에 "새로 왔습니다"라고 등록합니다.</p>
+<p>방송도 비슷하게 땅을 기준으로 합니다. 비행선의 확성기는 아주 넓은 곳에 들립니다. 강 아랫마을에만 해당하는 안내 방송이라면, 지도에 <b>원을 하나 그려</b> 게시판에 붙여 둡니다. 원 안에 사는 사람만 그 방송 시간에 귀를 기울입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 214" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <line x1="380" y1="10" x2="380" y2="204" stroke="#d0d7de" stroke-dasharray="4 4"/>
+  <text x="190" y="22" text-anchor="middle" font-weight="700">떠나기 전에 인사 (NG Removal)</text>
+  <ellipse cx="230" cy="62" rx="54" ry="20" fill="#fbeef4" stroke="#b0457a" stroke-width="2"/><rect x="214" y="82" width="32" height="12" rx="3" fill="#b0457a"/><text x="230" y="67" text-anchor="middle" font-size="11.5" fill="#b0457a">창구 직원 탑승</text>
+  <rect x="40" y="150" width="100" height="40" fill="#eef4fb" stroke="#2f6fb3"/><text x="90" y="174" text-anchor="middle" font-size="12" fill="#2f6fb3">지국 1</text>
+  <line x1="30" y1="190" x2="350" y2="190" stroke="#5f6670"/>
+  <rect x="160" y="108" width="180" height="24" rx="12" fill="#ffffff" stroke="#b0457a"/><text x="250" y="124" text-anchor="middle" font-size="11.5" fill="#b0457a">"이만 갑니다, 장부 닫아 주세요"</text>
+  <rect x="150" y="150" width="120" height="24" rx="12" fill="#ffffff" stroke="#2f6fb3"/><text x="210" y="166" text-anchor="middle" font-size="11.5" fill="#2f6fb3">"알겠습니다"</text>
+  <text x="570" y="22" text-anchor="middle" font-weight="700">방송 구역을 땅에 그림 (ISA)</text>
+  <ellipse cx="570" cy="52" rx="48" ry="16" fill="#fbeef4" stroke="#b0457a" stroke-width="2"/>
+  <polygon points="556,68 584,68 730,180 410,180" fill="#fdf5e7" fill-opacity="0.6" stroke="#c27a12" stroke-dasharray="4 3"/>
+  <line x1="400" y1="180" x2="740" y2="180" stroke="#5f6670"/>
+  <ellipse cx="620" cy="166" rx="58" ry="12" fill="#edf7f1" stroke="#2e8b57" stroke-width="2"/>
+  <text x="620" y="170" text-anchor="middle" font-size="11" fill="#2e8b57">방송 구역</text>
+  <text x="474" y="174" text-anchor="middle" font-size="15">🏠</text><text x="474" y="198" text-anchor="middle" font-size="11" fill="#5f6670">구역 밖: 듣지 않음</text>
+  <text x="650" y="198" text-anchor="middle" font-size="11" fill="#2e8b57">구역 안: 귀를 기울임</text>
+  <text x="570" y="136" text-anchor="middle" font-size="10.5" fill="#c27a12">확성기가 들리는 곳 (cell)</text>
+</svg>
+<figcaption>왼쪽은 관할을 떠나는 인사, 오른쪽은 넓은 탐조등 자리 안에 그린 작은 방송 구역입니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>창구 직원이 탄 비행선</td><td>regenerative payload (gNB on board)</td></tr>
+  <tr><td>"이만 갑니다" / "알겠습니다"</td><td>NG REMOVAL REQUEST / NG REMOVAL RESPONSE</td></tr>
+  <tr><td>장부를 닫음</td><td>application level configuration data를 지움</td></tr>
+  <tr><td>"새로 왔습니다"</td><td>NG Setup</td></tr>
+  <tr><td>지도에 그린 원, 게시판</td><td>intended service area (ISA), SIB27</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 인사는 비행선과 지국 사이의 일일 뿐입니다. 그때 비행선에 줄을 대고 있던 마을 사람(UE)을 어떻게 넘길지는 NG Removal이 정하지 않습니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — 기지국은 떠나지 않았고, 방송 구역은 cell의 묶음이었다</span>
+<p>지상망에서 기지국과 core 사이의 interface(S1, NG)는 기지국을 설치할 때 맺고 계속 둡니다. 기지국이 다른 MME / AMF의 지역으로 "이사 가는" 일은 없으니, 끊는 절차가 필요하지 않았습니다. TR 38.821이 "There is no NG release procedure"라고 적은 배경입니다.</p>
+<p>방송 구역도 마찬가지입니다. LTE MBMS에서 구역은 cell을 묶어 정했습니다. MBSFN Area와 MBMS Service Area가 그것입니다(<a class="xlink to-radio" href="../radio/ch11-mbms.html#s11-3-3">📡 무선 노트 11.3 ③</a>). cell이 작고 땅에 붙어 있으니 cell의 묶음이 곧 지리 구역이었습니다. NTN은 cell이 구역보다 훨씬 클 수 있어서, <b>좌표로 그린 구역</b>을 SIB로 방송하고 UE가 자기 위치와 견주게 했습니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · TR의 논의 · Release 꼬리표</span>
+<ul>
+  <li><b>TS 38.413 §9.2.6.16–18</b>(<a href="../../specs/5G/ts_138413v190400p.pdf#page=210">PDF p.210</a>): NG REMOVAL REQUEST는 Global RAN Node ID를, NG REMOVAL RESPONSE는 AMF Name을, NG REMOVAL FAILURE는 Cause를 싣습니다. 표의 열이 text에서 섞여 presence와 criticality의 줄 맞춤은 <span class="check diff">확인하지 못함</span>.</li>
+  <li><b>TR 38.821 §8.7.2.2 Case 2</b>(후보): 옛 AMF와의 NG를 suspend하고 설정 data를 지닌 채 두었다가, 같은 AMF에 다시 붙으면 resume하자는 안. <span class="check diff">다르게 채택됨</span> 규격의 NG Removal은 설정 data를 <b>지웁니다</b>(TS 38.413 §8.7.9.1). TS 38.413에서 NG suspend / resume 절차를 따로 찾아보지는 않았습니다.</li>
+  <li>같은 절의 "새 AMF와의 NG는? gNB는 여러 AMF와 NG를 맺을 수 있으므로 NG 절차에 영향 없음"은 TS 38.300 §16.14.14 NOTE의 "may initiate a new NG Setup procedure"와 맞습니다.</li>
+  <li><b>TR 38.821 §8.5.3</b>: 위성이 coverage 밖으로 나가면 "multiple NG and/or Xn setup or configuration update procedures"가 일어날 수 있고, ephemeris가 그 시점을 정하는 데 도움이 될 수 있다고 적었습니다. §16.14.14의 "based on e.g. ephemeris information"과 같은 생각입니다.</li>
+  <li><b>regenerative payload의 다른 글</b>: TS 38.300 §16.14.1 "The regenerative NTN payload terminates the Uu (via the service link), NG and Xn interfaces", "may terminate one or more inter-satellite links"는 <a class="xlink to-ntn" href="u02-architecture.html">🛰️ 단원 2</a>에서 읽습니다. TS 38.300 §16.14에서 "store and forward"라는 말은 찾지 못했습니다. IoT NTN 쪽의 내용이면 <a class="xlink to-ntn" href="u10-iot-rf-releases.html">🛰️ 단원 10</a>의 몫입니다.</li>
+  <li><b>ISA</b>: UE 쪽 동작은 TS 38.331 §5.9.3, TS 38.304 §5.2.4.1에 있다고 §16.14.12가 가리킵니다. 두 절은 이 단원에서 읽지 않았습니다. TS 38.413 §8.17.2 Broadcast Session Modification(<a href="../../specs/5G/ts_138413v190400p.pdf#page=140">PDF p.140</a>)에는 "For NTN operation, the NG-RAN node shall, if supported, update the intended service area information as specified in TS 38.300 [8]."이라는 문장이 있습니다.</li>
+  <li><b>Release 꼬리표</b>: <code>SIB27-r19</code>, <code>intendedServiceAreaList-r19</code>는 <b>-r19</b>입니다. NG Removal이 어느 Release에 NGAP에 들어왔는지는 ASN.1에 꼬리표가 없어 <span class="check diff">확인하지 못함</span>.</li>
+</ul>
+</div>
+
+<!-- ============================ summary ============================ -->
+<h2 id="summary"><span class="num">✔</span>핵심 정리 · 셀프 퀴즈</h2>
+<div class="key"><b class="t">단원 9를 한 문단으로</b>
+위성이 움직여도 <b>땅의 장부는 그대로</b> 두는 것이 이 단원의 줄기입니다. 위성이 Gateway를 갈아타는 <b>feeder link switchover</b>는 TNL 절차이고, 겹침이 있는 soft와 끊김이 있을 수 있는 hard를 모두 지원하며, 시각은 NTN Control function이 정합니다. gNB는 core에 <b>Mapped Cell ID</b>(땅의 구역)와 TAI(방송하는 TAC 전부 + 단말이 실제로 있는 TA)를 올리고, handover와 RAN paging에는 Uu Cell ID를 씁니다. cell이 국경을 넘을 수 있으므로, 설정된 gNB는 단말이 있는 <b>나라</b>에 맞게 NG handover로 AMF를 바꾸거나 UE Context Release를 청합니다. core는 위성 접속을 RAT Type NR(LEO) / NR(MEO) / NR(GEO) / NR(OTHERSAT)로 가립니다. 단말은 망이 청하면 AS security 뒤에 <b>약 2 km</b> 정밀도의 coarse location을 gNB에 보고하고, 망은 필요하면 위성 하나로 여러 시각에 잰 <b>Multi-RTT</b>로 그 위치를 검증합니다. gNB는 O&amp;M에서 <b>ephemeris</b>(두 형식), epoch time, Gateway 위치를 받아야 합니다. 약한 link를 위해 접속 초기의 Msg4 HARQ-ACK, PDCCH, Msg4 PDSCH, SIB1을 되풀이하고, OCC로 capacity를 되찾습니다. 위성에 탄 gNB는 AMF의 지역을 떠날 때 <b>NG Removal</b>로 미리 알리고, MBS broadcast의 구역은 <b>ISA</b>로 땅에 그립니다.
+</div>
+
+<details class="quiz"><summary>Q1. soft feeder link switchover와 hard feeder link switchover는 무엇이 다릅니까? switchover의 시각은 누가 정합니까?</summary>soft는 위성이 한동안 NTN Gateway 둘 이상과 연결돼 두 feeder link가 잠깐 겹칩니다("a temporary overlap can be ensured"). hard는 어느 순간에도 Gateway 하나와만 연결돼 갈아타는 사이 radio link가 끊길 수 있습니다("a radio link interruption may occur"). 시각은 gNB가 아니라 NTN Control function이 정합니다. 영향받는 UE는 handover 또는 TNL functionality로 옮깁니다(9.1절, TS 38.300 §16.14.4.2, §16.14.4.3).</details>
+<details class="quiz"><summary>Q2. gNB가 ① AMF로 보내는 User Location Information, ② Xn handover 메시지의 target cell에 쓰는 Cell Identity는 각각 무엇입니까? cell이 TAC 5와 6을 방송하고 단말이 TA 5에 있다면 NR NTN TAI Information에는 무엇이 실립니까?</summary>①은 Mapped Cell ID(땅의 구역에 대응), ②는 Uu Cell ID("is expected to be Uu Cell ID")입니다(9.2절, TS 38.300 §16.14.5). NR NTN TAI Information에는 serving PLMN, TAC list {5, 6}(cell이 방송하는 TAC 전부, 최대 12개), 그리고 gNB가 UE 위치를 알면 UE Location Derived TAC = 5가 실립니다(TS 38.413 §9.3.3.53).</details>
+<details class="quiz"><summary>Q3. RRC_CONNECTED UE가 serving AMF가 맡는 나라와 다른 나라에 있음을 gNB가 알아챘습니다. gNB는 무엇을 할 수 있습니까? 이 동작은 모든 gNB가 합니까?</summary>"UE가 있는 나라를 맡는 AMF에 붙게 하라"고 설정된 gNB만 합니다. 그 gNB는 NG handover로 알맞은 AMF로 바꾸거나, serving AMF에 UE Context Release Request를 보내야 합니다("should"). 뒤의 경우 AMF는 UE를 de-register할 수 있고, NGAP cause는 "UE not in PLMN serving area"입니다. NTN cell이 나라 경계를 넘지 않으면 AMF 선택을 위한 위치 검증은 필요 없을 것이라는 NOTE가 있습니다(9.3절, TS 38.300 §16.14.6, TS 38.413 §9.3.1.2, TS 23.501 §5.4.10).</details>
+<details class="quiz"><summary>Q4. coarse UE location reporting의 조건 네 가지와 정밀도를 말해 보십시오. 2 km는 위도로 약 몇 도입니까?</summary>① 망이 요청할 때("Upon network request") ② connected mode에서 AS security가 선 뒤 ③ 위치를 알고 있으면("if available") ④ NG-RAN에 보고("should")합니다. GNSS 좌표의 윗자리 bit만 보내 약 2 km 수준의 정밀도입니다. RRC 필드는 coarseLocationRequest-r17 / coarseLocationInfo-r17입니다. 위도 1° ≈ 111 km이므로 2 km ≈ 0.018°입니다(이 노트의 계산. 9.4절, TS 38.300 §16.14.8, TS 38.331 coarseLocationInfo 설명).</details>
+<details class="quiz"><summary>Q5. AMF가 받은 ULI만으로는 단말이 허용된 곳에 있는지 확실하지 않습니다. AMF는 registration을 거절해야 합니까? NTN의 위치 검증은 위성 하나로 어떻게 위치를 구합니까?</summary>거절하지 않습니다. 충분히 정확한 위치 없이는 reject / deregister하지 않아야 합니다("should not"). AMF는 절차를 그대로 진행하고, 끝난 뒤 UE location procedure를 시작할 수 있습니다. LMF의 답이 "그 PLMN이 일할 수 없는 곳"이면 deregister합니다(TS 23.501 §5.4.11.4). 측정은 Multi-RTT이고, 한 TRP(위성)가 서로 다른 시각에 여러 번 잽니다("a single TRP at different time instances", TS 38.305). 보고되는 측정은 gNB Rx–Tx time difference(uplink time synchronization reference point 기준), UE Rx–Tx time difference, 그 subframe offset, DL timing drift입니다(9.4절, TS 38.300 §16.14.10).</details>
+<details class="quiz"><summary>Q6. O&amp;M이 gNB에 꼭 줘야 하는("shall") NTN 파라미터는 무엇입니까? ephemeris의 두 형식은 무엇입니까?</summary>① serving cell의 NTN payload ephemeris(이웃 cell의 것은 선택), 주기적으로 또는 요청 때 ② ephemeris의 epoch time(J2000,0 기준) ③ NTN Gateway의 위치 ④ feeder / service link switchover를 위한 추가 정보입니다. 형식은 Set 1(위치와 속도의 state vector)과 Set 2(semi-major axis, eccentricity, argument of periapsis, longitude of ascending node, inclination, mean anomaly at epoch time)이고 둘 다 지원해야 합니다. TN coverage 정보는 "may"입니다. 주는 쪽은 Annex B.4의 NTN Control function이고 전달 방법은 3GPP 범위 밖입니다(9.5절, TS 38.300 §16.14.7, Annex B.4).</details>
+<details class="quiz"><summary>Q7. SIB19의 numberOfMsg4HARQ-ACK-Repetitions가 '1011'입니다. 쓸 수 있는 반복 값은 무엇이고, 실제 값은 어떻게 정해집니까? regenerative payload의 gNB가 AMF의 지역을 떠날 때 쓰는 절차는 무엇입니까?</summary>왼쪽 bit부터 1, 2, 4, 8에 대응하므로 '1011'은 1, 4, 8입니다. 값이 둘 이상이므로 Msg4를 schedule하는 DCI(format 1_0의 DAI field)가 그 가운데 하나를 가리킵니다. UE는 이 반복을 할 수 있다는 capability를 Msg3 PUSCH로 알립니다(9.6절, TS 38.331 NTN-CovEnh, TS 38.213 §9.2.6, TS 38.300 §16.14.9). 떠날 때는 gNB가 ephemeris 등을 바탕으로 NG Removal을 시작합니다. NG REMOVAL REQUEST / RESPONSE를 주고받고, 성공하면 두 node의 application level configuration data가 지워집니다. 그 뒤 필요하면 NG Setup을 새로 합니다(9.7절, TS 38.300 §16.14.14, TS 38.413 §8.7.9).</details>
+
+<div class="pager"><a href="u08-connected-mobility.html">← 단원 8 Connected 이동성</a><a href="u10-iot-rf-releases.html">단원 10 IoT NTN · RF · Release별 정리 →</a></div>
+</main></div></body></html>

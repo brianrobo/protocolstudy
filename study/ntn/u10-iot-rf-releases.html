@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>단원 10 IoT NTN · RF · Release별 정리 — NTN 학습 노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav class="toc">
+  <a class="home" href="index.html">← NTN 목차</a>
+  <ol>
+    <li><a href="#intro">10.0 이 단원에서 읽는 곳</a></li>
+    <li><a href="#s1">10.1 IoT NTN이란 — 누가, 어떤 구조로 (§4.12, §23.21.1)</a></li>
+    <li><a href="#s2">10.2 타이밍과 동기 — SIB31과 GNSS (§23.21.2)</a></li>
+    <li><a href="#s3">10.3 불연속 커버리지 — 위성이 없는 시간 (§23.21.3)</a></li>
+    <li><a href="#s4">10.4 이동성과 망 쪽 절차 (§23.21.4–§23.21.10)</a></li>
+    <li><a href="#s5">10.5 IoT NTN과 NR NTN — 같은 뼈대, 다른 살</a></li>
+    <li><a href="#s6">10.6 RF ① 주파수 범위와 대역 (TS 38.101-5 §5.1–§5.2)</a></li>
+    <li><a href="#s7">10.7 RF ② 단말 종류 · 전력 · 채널 대역폭 · 문서 구성</a></li>
+    <li><a href="#s8">10.8 Release별 정리 — 이 트랙의 지도</a></li>
+    <li><a href="#summary">핵심 정리 · 셀프 퀴즈</a></li>
+  </ol>
+</nav>
+<main>
+<header class="chapter-head">
+  <div class="kicker">UNIT 10 · TS 36.300 v19.2.0 §4.12, §10.2.7, §23.21, Annex P · TS 38.101-5 v19.6.0 · TR 38.811 · TR 38.821</div>
+  <h1>IoT NTN · RF · Release별 정리 — 작은 단말, 주파수, 그리고 지나온 길</h1>
+  <p>단원 1–9는 <b>NR</b>이 위성을 만났을 때 바뀐 것을 읽었습니다. 마지막 단원은 세 가지를 넓혀 봅니다. ① <b>IoT NTN</b>: LTE 계열의 작은 단말(NB-IoT, eMTC)이 위성에 붙는 방법. 위성이 늘 머리 위에 있지 않은 <b>불연속 커버리지</b>가 여기서 나옵니다. ② <b>RF</b>: 위성 단말이 쓰는 주파수 대역, 송신 전력, 채널 대역폭을 적은 TS 38.101-5. ③ <b>Release별 정리</b>: Rel-15 연구에서 Rel-19까지 무엇이 언제 들어왔는지를 <b>문서에 적힌 근거만으로</b> 표로 만들고, 단원 1–9로 가는 지도로 씁니다. 비유는 <b>하늘을 도는 비행선 우체국</b>을 이어 씁니다.</p>
+  <div class="legend">
+    <span class="l-spec">📜 ① spec 원문과 풀이</span>
+    <span class="l-why">🤔 왜 이렇게 만들었을까</span>
+    <span class="l-trade">⚖️ 무엇이 모자라서 무엇을 내줬나</span>
+    <span class="l-analogy">🏠 ② 일상 비유</span>
+    <span class="l-book">📖 ③ 지상망에서는 어땠나</span>
+    <span class="l-ref">📚 ④ 관련 spec · Release별 변화</span>
+  </div>
+</header>
+
+<h2 id="intro"><span class="num">10.0</span>이 단원에서 읽는 곳</h2>
+<div class="block spec" style="margin-top:0"><span class="tag">📜 이 단원에서 쓰는 spec</span>
+<table>
+  <tr><th>Spec</th><th>읽는 곳</th><th>역할</th></tr>
+  <tr><td><a href="../../specs/4G/ts_136300v190200p.pdf#page=62">TS 36.300</a> v19.2.0</td><td>§4.12, §10.0, §10.2.6, §10.2.7, §23.21 전체, Annex P, Annex Q(change history)</td><td><b>교재 ①</b> IoT NTN의 Stage 2</td></tr>
+  <tr><td><a href="../../specs/4G/ts_136331v190400p.pdf#page=550">TS 36.331</a> v19.4.0</td><td>SystemInformationBlockType31 · 32 · 33, SIB1의 cellBarred-NTN, SIB3의 t-Service, change history</td><td>필드 이름과 값 범위, <code>-r17</code> <code>-r18</code> <code>-r19</code> 꼬리표</td></tr>
+  <tr><td><a href="../../specs/4G/ts_136304v190300p.pdf#page=15">TS 36.304</a> v19.3.0</td><td>§4.1의 불연속 커버리지 문단</td><td>커버리지 밖에서 Idle 단말이 해도 되는 일</td></tr>
+  <tr><td><a href="../../specs/5G/ts_13810105v190600p.pdf#page=13">TS 38.101-5</a> v19.6.0</td><td>§1, §3.1, §4, §5.1–§5.3, §5.4.4, §6.1, §6.2.1, §6.2.4, §6.2I, §9.1, §9.2.1, change history</td><td><b>교재 ②</b> 위성 단말의 RF</td></tr>
+  <tr><td>TR 38.811 v15.4.0 · TR 38.821 v16.2.0</td><td>§1 Scope, TR 38.811 §4.4 · §5.1 · §5.2, TR 38.821 §9</td><td>연구 단계의 범위와 권고. PDF가 없어 절 번호로만 인용합니다</td></tr>
+  <tr><td><a href="../../specs/5G/ts_138300v190400p.pdf#page=236">TS 38.300</a> v19.4.0 · <a href="../../specs/5G/ts_138331v190400p.pdf#page=1848">TS 38.331</a> v19.4.0</td><td>§16.14.1–§16.14.2의 몇 문장, change history, NTN 필드의 꼬리표</td><td>NR NTN과의 비교, Release 표의 근거</td></tr>
+</table>
+<p class="src">이 단원에서 열어 보지 않은 문서: TS 36.213 · 36.211 · 36.321(IoT NTN의 물리 계층과 MAC 세부), TS 23.401(Store and Forward의 core 쪽), TS 38.101-1 · 38.101-2(지상 NR 단말 RF), TS 38.108(위성 쪽 RF), TS 38.521-5(시험 규격). 이 문서들에 기대는 곳에는 <span class="check diff">확인하지 못함</span>이라고 적었습니다. spec의 그림은 이 PC에서 볼 수 없어, 그림 안의 글자와 본문으로 다시 그렸습니다.</p>
+</div>
+
+<!-- ============================ 10.1 ============================ -->
+<h2 id="s1"><span class="num">10.1</span>IoT NTN이란 — 누가, 어떤 구조로 (§4.12, §23.21.1)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TS 36.300 §4.12 · §23.21.1</span>
+<blockquote class="spec-quote">E-UTRAN supports radio access over non-terrestrial networks for BL UEs, UEs in enhanced coverage and NB-IoT UEs. Support for non-terrestrial networks encompasses platforms that provide radio access through Geosynchronous orbits (GSO), Non-Geosynchronous Orbit (NGSO), which includes Low-Earth Orbit (LEO) and Medium Earth Orbit (MEO) or High Altitude Platform Systems (HAPS).
+<span class="cite">— TS 36.300 v19.2.0 §4.12 Support of Non-Terrestrial Networks · <a href="../../specs/4G/ts_136300v190200p.pdf#page=62">PDF p.62</a></span></blockquote>
+<blockquote class="spec-quote">Support for BL UEs, UEs in enhanced coverage and NB-IoT UEs over Non-Terrestrial Networks (see clause 4.12) is only applicable to E-UTRA connected to EPC. UEs not supporting NTN are barred from accessing an NTN cell.<br><br>
+In NTN, only BL UEs, UEs in enhanced coverage and NB-IoT UEs with GNSS capability are supported in this release of the specification.<br><br>
+To accommodate long propagation delays in NTN, increased timer values and window sizes, or delayed starting times are supported for the physical layer and for higher layers. … In this release of the specification, NTN system only supports FDD and IoT NTN TDD mode.
+<span class="cite">— TS 36.300 v19.2.0 §23.21.1 General · <a href="../../specs/4G/ts_136300v190200p.pdf#page=379">PDF p.379</a></span></blockquote>
+<p>"IoT NTN"은 36.300 본문의 절 제목에는 없는 말입니다. change history의 CR 제목("Introduction of IoT NTN Stage 2")과 "IoT NTN TDD mode"라는 용어에서 쓰입니다. 본문은 대상 단말을 세 가지로 늘 적습니다.</p>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① BL UEs, UEs in enhanced coverage and NB-IoT UEs</td><td>위성에 붙을 수 있는 LTE 단말은 이 셋뿐입니다. <b>BL</b>은 "Bandwidth reduced Low complexity"(36.300 §3.2 약어)로, 흔히 eMTC 또는 LTE-M이라고 부르는 단말입니다. <b>NB-IoT</b>는 "channel bandwidth limited to 200 kHz"(§3.1)인 단말입니다. 보통의 LTE 스마트폰은 이 목록에 없습니다.</td></tr>
+  <tr><td>② GSO, NGSO (LEO, MEO), HAPS</td><td>위성 종류는 NR NTN과 같은 넓이로 적혀 있습니다. 궤도별 차이는 <a class="xlink to-ntn" href="u01-overview.html">🛰️ 단원 1</a>에서 읽습니다.</td></tr>
+  <tr><td>③ only applicable to E-UTRA connected to EPC</td><td>core는 <b>EPC만</b>입니다. LTE 무선을 5GC에 붙이는 구성(36.300 §24)에는 NTN이 적용되지 않습니다.</td></tr>
+  <tr><td>④ UEs not supporting NTN are barred</td><td>NTN을 지원하지 않는 단말은 NTN 셀에 <b>접속하지 못합니다</b>. 어떻게 막는지는 아래 "막는 방법"에 있습니다.</td></tr>
+  <tr><td>⑤ with GNSS capability</td><td>단말에 <b>GNSS 수신기</b>가 있어야 합니다. 자기 위치를 알아야 타이밍과 주파수를 미리 보상할 수 있기 때문입니다(<a href="#s2">10.2절</a>).</td></tr>
+  <tr><td>⑥ increased timer values and window sizes, or delayed starting times</td><td>긴 지연을 다루는 방법은 세 가지입니다. 타이머 값을 키움, window를 키움, 시작 시점을 늦춤. 단원 5에서 읽은 NR의 방식과 같은 생각입니다.</td></tr>
+  <tr><td>⑦ only supports FDD and IoT NTN TDD mode</td><td>FDD가 기본입니다. "IoT NTN TDD mode"는 36.304 §3.1이 "A mode of operation that allows use of NB-IoT FDD channels in TDD fashion"이라고 정의합니다. change history에서는 19.0.0의 "Introduction of IoT NTN TDD mode"로 들어왔습니다.</td></tr>
+</table>
+
+<p><b>막는 방법.</b> ④의 문장이 실제로 어떻게 지켜지는지는 TS 36.331의 SIB1 필드 설명에 있습니다.</p>
+<blockquote class="spec-quote">barred means the cell is barred for connectivity to NTN, as defined in TS 36.304 [4].<br>
+E-UTRAN always includes cellBarred-NTN and sets cellBarred to 'barred' in an NTN cell.
+<span class="cite">— TS 36.331 v19.4.0 §6.2.2 SystemInformationBlockType1 field descriptions, cellBarred-NTN · <a href="../../specs/4G/ts_136331v190400p.pdf#page=470">PDF p.470</a></span></blockquote>
+<pre class="asn">NTN 셀의 SIB1:   cellBarred = barred   <span class="c">(옛 단말이 보는 필드)</span>
+                 cellBarred-NTN = barred | notBarred   <span class="c">(NTN 단말이 보는 필드)</span>
+  <span class="k">if</span> 단말이 NTN을 지원하지 않음   → cellBarred만 읽음 → 늘 barred → 이 셀에 camp하지 않음
+  <span class="k">else</span>                            → cellBarred는 무시하고 cellBarred-NTN으로 판단</pre>
+<p>"else" 쪽은 TS 36.304 v19.3.0 §5.3.1의 "This field is ignored by UEs supporting NTN while cellBarred-NTN is included in SIB1-BR or SIB1-NB"에서 확인했습니다(<a href="../../specs/4G/ts_136304v190300p.pdf#page=46">PDF p.46</a>). 새 필드를 모르는 단말은 옛 필드만 보고 물러나므로, 옛 단말을 고칠 필요가 없습니다.</p>
+
+<p><b>구조.</b> 위성(NTN payload)은 두 가지로 쓸 수 있습니다.</p>
+<blockquote class="spec-quote">The transparent NTN payload transparently forwards the radio protocol received from the UE (via the service link) to the NTN Gateway (via the feeder link) and vice-versa. The regenerative payload terminates the Uu interface (via the service link), S1 and X2 intefaces.
+<span class="cite">— TS 36.300 v19.2.0 §4.12 · <a href="../../specs/4G/ts_136300v190200p.pdf#page=64">PDF p.64</a> ("intefaces"는 원문의 철자 그대로입니다)</span></blockquote>
+<figure class="illu">
+<svg viewBox="0 0 760 262" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="190" y="20" text-anchor="middle" font-weight="700">Transparent payload (Figure 4.12-1)</text>
+  <text x="570" y="20" text-anchor="middle" font-weight="700">Regenerative payload (Figure 4.12-2)</text>
+  <line x1="380" y1="8" x2="380" y2="254" stroke="#9aa3ad" stroke-dasharray="4 4"/>
+  <line x1="60" y1="190" x2="150" y2="80" stroke="#b0457a" stroke-width="2"/>
+  <line x1="210" y1="80" x2="200" y2="190" stroke="#c27a12" stroke-width="2"/>
+  <line x1="250" y1="207" x2="262" y2="207" stroke="#5f6670" stroke-width="2"/>
+  <line x1="287" y1="190" x2="311" y2="134" stroke="#5f6670" stroke-width="2"/>
+  <rect x="130" y="40" width="120" height="40" rx="8" fill="#fbeef4" stroke="#b0457a"/>
+  <text x="190" y="57" text-anchor="middle" font-weight="700">NTN payload</text>
+  <text x="190" y="73" text-anchor="middle" font-size="11" fill="#5f6670">받은 대로 중계</text>
+  <rect x="20" y="190" width="56" height="34" rx="6" fill="#eef4fb" stroke="#2f6fb3"/><text x="48" y="212" text-anchor="middle" font-weight="700">UE</text>
+  <rect x="150" y="190" width="100" height="34" rx="6" fill="#fdf5e7" stroke="#c27a12"/><text x="200" y="212" text-anchor="middle" font-size="12">NTN Gateway</text>
+  <rect x="262" y="190" width="50" height="34" rx="6" fill="#edf7f1" stroke="#2e8b57"/><text x="287" y="212" text-anchor="middle" font-weight="700" fill="#2e8b57">eNB</text>
+  <rect x="262" y="100" width="100" height="34" rx="6" fill="#f4effb" stroke="#7a4bb5"/><text x="312" y="122" text-anchor="middle" font-size="12">MME/S-GW</text>
+  <text x="20" y="122" font-size="12" fill="#b0457a">service link</text>
+  <text x="20" y="138" font-size="12" fill="#b0457a">(Uu)</text>
+  <text x="214" y="170" font-size="12" fill="#c27a12">feeder link</text>
+  <text x="308" y="170" font-size="12" fill="#5f6670">S1</text>
+  <text x="190" y="250" text-anchor="middle" font-size="11" fill="#5f6670">eNB는 땅에 있습니다</text>
+
+  <line x1="440" y1="190" x2="490" y2="84" stroke="#b0457a" stroke-width="2"/>
+  <line x1="560" y1="84" x2="570" y2="190" stroke="#c27a12" stroke-width="2"/>
+  <line x1="600" y1="62" x2="650" y2="62" stroke="#7a4bb5" stroke-width="2" stroke-dasharray="5 3"/>
+  <line x1="630" y1="207" x2="650" y2="207" stroke="#5f6670" stroke-width="2"/>
+  <rect x="470" y="40" width="130" height="44" rx="8" fill="#fbeef4" stroke="#b0457a"/>
+  <text x="535" y="58" text-anchor="middle" font-weight="700">NTN payload</text>
+  <text x="535" y="76" text-anchor="middle" font-size="12" font-weight="700" fill="#2e8b57">eNB 탑재</text>
+  <rect x="650" y="40" width="100" height="44" rx="8" fill="#fbeef4" stroke="#b0457a"/>
+  <text x="700" y="58" text-anchor="middle" font-size="12" font-weight="700">NTN payload</text>
+  <text x="700" y="76" text-anchor="middle" font-size="12" font-weight="700" fill="#2e8b57">eNB 탑재</text>
+  <text x="625" y="34" text-anchor="middle" font-size="11" fill="#7a4bb5">ISL (X2)</text>
+  <rect x="400" y="190" width="56" height="34" rx="6" fill="#eef4fb" stroke="#2f6fb3"/><text x="428" y="212" text-anchor="middle" font-weight="700">UE</text>
+  <rect x="520" y="190" width="110" height="34" rx="6" fill="#fdf5e7" stroke="#c27a12"/><text x="575" y="212" text-anchor="middle" font-size="12">NTN Gateway</text>
+  <rect x="650" y="190" width="100" height="34" rx="6" fill="#f4effb" stroke="#7a4bb5"/><text x="700" y="212" text-anchor="middle" font-size="12">MME/S-GW</text>
+  <text x="396" y="118" font-size="12" fill="#b0457a">service</text>
+  <text x="396" y="134" font-size="12" fill="#b0457a">link (Uu)</text>
+  <text x="578" y="140" font-size="12" fill="#c27a12">feeder link</text>
+  <text x="578" y="156" font-size="11" fill="#5f6670">(S1이 실림)</text>
+  <text x="570" y="250" text-anchor="middle" font-size="11" fill="#5f6670">eNB가 위성에 있습니다. Uu는 위성에서 끝납니다</text>
+</svg>
+<figcaption>Figure 4.12-1과 4.12-2를 그림 안의 글자(MME/S-GW, S1, eNB, NTN Gateway, NTN payload, service link, feeder link, Uu, X2, Inter-satellite link)와 본문으로 다시 그렸습니다. 원본 그림의 선 모양은 <b>확인하지 못함</b>.</figcaption>
+</figure>
+<table>
+  <tr><th>항목</th><th>36.300 §4.12가 적은 것</th></tr>
+  <tr><td>연결 조합</td><td>"An NTN Gateway may serve multiple transparent or regenerative NTN payloads" · "An transparent or regenerative NTN payload may be served by multiple eNBs" · "A regenerative NTN payload may terminate one or more inter-satellite links toward other regenerative payloads"</td></tr>
+  <tr><td>주파수 변환</td><td>NOTE 2: transparent payload는 받은 신호의 carrier frequency를 바꿔서 service link로 다시 보낼 수 있습니다("may change the carrier frequency").</td></tr>
+  <tr><td>식별자</td><td>Tracking Area는 "a fixed geographical area"에 대응합니다. Mapped Cell ID(§23.21.6으로 읽어야 합니다. 본문은 "clause 23.21.5"라고 적었지만 그 절은 Switchover입니다)와 satellite ID가 더해집니다. satellite ID는 "The same value is used in AS and NAS".</td></tr>
+  <tr><td>service link 세 종류</td><td>Earth-fixed · Quasi-Earth-fixed · Earth-moving. 정의 문장은 38.300 §16.14.1과 거의 같습니다(<a class="xlink to-ntn" href="u07-idle-mobility.html">🛰️ 단원 7</a>).</td></tr>
+</table>
+<p><b>Store and Forward.</b> IoT NTN에만 있는 운용 방식이 하나 있습니다.</p>
+<blockquote class="spec-quote">Store and forward satellite operation is supported as described in TS 23.401 [17]. Store and forward mode provides communication service to the UE when the serving satellite has a discontinuous connection to the ground network and such connection is not available when the satellite is interacting with the UE. The eNB can indicate whether a cell is operating in store and forward mode.
+<span class="cite">— TS 36.300 v19.2.0 §4.12 · <a href="../../specs/4G/ts_136300v190200p.pdf#page=65">PDF p.65</a></span></blockquote>
+<p>풀면 이렇습니다. 위성이 단말과 말하는 <b>그 순간에는 땅(Gateway)과 연결이 없습니다</b>. 위성은 받은 것을 <b>싣고 가다가</b> 땅과 연결되는 곳에서 넘깁니다. 셀이 이 방식인지는 SIB1의 <code>sf-OperationMode-r19</code>로 알립니다(TS 36.331, <a href="../../specs/4G/ts_136331v190400p.pdf#page=472">PDF p.472</a>: "Indicates that the cell is operating in Store and Forward mode"). core 쪽 절차는 TS 23.401에 있고 이 단원에서는 <span class="check diff">확인하지 못함</span>. TS 38.300 v19.4.0에는 "store and forward"라는 말이 없습니다(전문 검색 0건).</p>
+</div>
+
+<div class="block why" id="why-barred"><span class="tag">🤔 왜 이렇게 만들었을까 — 옛 단말에게 위성 셀을 통째로 막은 이유</span>
+<p class="q">Q. NTN 셀도 LTE 신호를 쏩니다. 옛 NB-IoT 단말도 그 신호를 읽을 수 있을 텐데, 붙게 두면 커버리지가 넓어지지 않을까? 왜 SIB1에서 무조건 barred로 적게 했을까?</p>
+<p><b>옛 단말은 신호를 들을 수는 있어도, 제때 말할 수가 없기 때문</b>입니다. 지상 LTE에서 단말은 받은 downlink 타이밍에 맞춰 preamble을 보내고, 어긋난 만큼을 eNB가 재서 알려 줍니다. 이 방식은 왕복 지연이 preamble이 감당하는 범위 안일 때만 통합니다. 위성에서는 왕복 지연이 600 km LEO 바로 아래에서도 약 4 ms, GEO에서는 약 239 ms입니다(이 노트의 계산: 2 × 600 km ÷ 299,792 km/s = 4.0 ms, 2 × 35,786 km ÷ 299,792 km/s = 238.7 ms. service link만 센 값). 미리 당겨 보내지 않은 신호는 eNB가 기다리는 시간 창 밖에 도착합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 236" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="24" font-weight="700">옛 단말 — 받은 타이밍 그대로 보냄</text>
+  <line x1="40" y1="70" x2="730" y2="70" stroke="#9aa3ad"/>
+  <rect x="250" y="46" width="90" height="48" fill="#edf7f1" stroke="#2e8b57" stroke-dasharray="4 3"/>
+  <text x="295" y="40" text-anchor="middle" font-size="11" fill="#2e8b57">eNB가 기다리는 창</text>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;330 0;330 0" keyTimes="0;0.65;1"/>
+    <rect x="262" y="58" width="56" height="24" rx="4" fill="#c0392b"/><text x="290" y="75" text-anchor="middle" font-size="11" fill="#fff">신호</text></g>
+  <text x="600" y="108" font-size="12" fill="#c0392b">창을 지나 늦게 도착</text>
+  <text x="40" y="108" font-size="11.5" fill="#5f6670">보낸 때 = 창이 열린 때 → 도착은 왕복 지연만큼 뒤</text>
+
+  <text x="14" y="146" font-weight="700">NTN 단말 — GNSS와 SIB31로 계산해 미리 당겨 보냄</text>
+  <line x1="40" y1="190" x2="730" y2="190" stroke="#9aa3ad"/>
+  <rect x="250" y="166" width="90" height="48" fill="#edf7f1" stroke="#2e8b57" stroke-dasharray="4 3"/>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;212 0;212 0" keyTimes="0;0.65;1"/>
+    <rect x="52" y="178" width="56" height="24" rx="4" fill="#2e8b57"/><text x="80" y="195" text-anchor="middle" font-size="11" fill="#fff">신호</text></g>
+  <text x="360" y="184" font-size="12" fill="#2e8b57">창 안에 도착</text>
+  <text x="40" y="228" font-size="11.5" fill="#5f6670">보낸 때 = 창보다 왕복 지연만큼 앞 (Timing Advance 사전 보상)</text>
+</svg>
+<figcaption>움직이는 그림: 가로축은 시간입니다. 위 단말의 신호는 창이 열릴 때 출발해 창 밖에 닿고, 아래 단말의 신호는 미리 출발해 창 안에 닿습니다. 간격은 예시입니다.</figcaption>
+</figure>
+<table>
+  <tr><th>만약 이랬다면</th><th>생기는 문제</th></tr>
+  <tr><td>옛 단말이 NTN 셀에 camp함</td><td>접속을 시도할 때마다 어긋난 신호를 보냄. 자기는 실패를 되풀이해 배터리를 쓰고, 제때 보낸 다른 단말의 수신을 방해함</td></tr>
+  <tr><td>옛 단말용 새 규칙을 방송에 넣음</td><td>이미 팔린 단말은 새 규칙을 읽지 못함. 옛 단말이 이해하는 말은 cellBarred뿐</td></tr>
+</table>
+<ul class="think">
+  <li>옛 단말은 barred 셀을 만나면 같은 주파수의 다른 셀을 찾거나 그 주파수를 한동안 피합니다(Idle 단원 7). 위성 대역이 지상 대역과 떨어져 있으면 이 동작이 실제로 얼마나 자주 일어날까요?</li>
+  <li>NTN 단말이 <code>cellBarred-NTN</code>을 보려면 먼저 "나는 NTN 단말이다"를 알아야 합니다. 같은 단말이 지상 셀과 위성 셀을 오가면 두 필드를 어떻게 골라 읽을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: "UEs not supporting NTN are barred from accessing an NTN cell"은 TS 36.300 §23.21.1, "E-UTRAN always includes cellBarred-NTN and sets cellBarred to 'barred' in an NTN cell"은 TS 36.331 SIB1 필드 설명, 사전 보상 의무는 §23.21.2.2에 있습니다. "옛 단말은 제때 말할 수 없어서 막았다"는 설명과 표, 지연 수치의 계산은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 거리 재기를 단말의 GNSS에 맡겼다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>eNB가 단말마다 왕복 지연을 재서 알려 줄 방법. 지연이 너무 크고 단말마다 차이도 큽니다</div>
+  <div class="spare"><b>남는 것</b>단말의 GNSS 수신기와 계산 능력, 그리고 몇 대가 듣든 값이 같은 <b>방송</b>(위성 궤도, common TA)</div>
+  <div class="tech"><b>맞바꾼 방법</b>재료는 망이 방송하고, 계산은 단말이 합니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-12">🧭 6.12절 Data와 Control의 분리</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>GNSS가 없는 단말은 대상에서 빠졌습니다. GNSS 위치가 낡으면 송신을 못 합니다. 위치를 다시 재는 시간과 전력이 듭니다(<a href="#s2">10.2절</a>)</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>eNB가 단말마다 재야 하는 지연의 크기</span><div class="g"><i style="--from:92%;--to:8%"></i></div></div>
+  <div class="spare"><span>단말이 스스로 하는 계산</span><div class="g"><i style="--from:8%;--to:70%"></i></div></div>
+  <div class="paid"><span>GNSS 수신에 드는 시간과 전력</span><div class="g"><i style="--from:0%;--to:55%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 길이는 예시입니다.</p>
+<p>eNB가 아직 재는 것도 있습니다. 단말이 계산하고 남은 작은 오차는 지상망과 같은 TA 명령으로 다듬습니다. 큰 덩어리만 단말로 옮긴 셈입니다. 배터리로 몇 해를 버텨야 하는 IoT 단말에게 GNSS 수신은 가벼운 값이 아닙니다. 그래서 Rel-18에서 GNSS와 관련된 필드가 여럿 늘었습니다(<a href="#s2">10.2절</a>의 ④ 블록).</p>
+<p class="basis"><b>근거</b>: "only … with GNSS capability are supported", "The UE shall have valid GNSS position as well as the ephemeris and common TA before connecting to an NTN cell"은 TS 36.300 §23.21.1, §23.21.2.2에 있습니다. 맞바꿈으로 읽은 것과 막대는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 비행선 우체국의 엽서 창구</span>
+<p>비행선 우체국은 큰 소포(NR)만 받는 줄 알았는데, <b>엽서 창구</b>도 엽니다. 엽서를 부치는 사람은 외딴 섬의 등대지기입니다. 하루에 한 장, "오늘도 이상 없음"만 씁니다. 등대지기는 <b>나침반과 지도</b>(GNSS)가 있어야 창구를 쓸 수 있습니다. 비행선이 어디쯤 있는지 스스로 셈해서 깃발 신호를 미리 올려야 하기 때문입니다. 지도 없는 옛 주민에게는 창구 앞에 "닫힘" 팻말(cellBarred)을 걸어 둡니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 220" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="0" y="180" width="760" height="40" fill="#eef4fb"/>
+  <rect x="60" y="120" width="26" height="60" fill="#fdf5e7" stroke="#c27a12"/><path d="M56,120 L73,100 L90,120 z" fill="#c0392b"/>
+  <text x="73" y="200" text-anchor="middle" font-size="12">등대지기 (UE)</text>
+  <rect x="600" y="140" width="90" height="40" fill="#f4effb" stroke="#7a4bb5"/><text x="645" y="165" text-anchor="middle" font-size="12">지상 본부</text>
+  <text x="645" y="200" text-anchor="middle" font-size="12">(NTN Gateway)</text>
+  <line x1="600" y1="150" x2="520" y2="70" stroke="#c27a12" stroke-dasharray="5 4" opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18" keyTimes="0;0.62;0.72;0.95;1"/></line>
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;0 0;340 0;340 0" keyTimes="0;0.25;0.7;1"/>
+    <ellipse cx="160" cy="52" rx="62" ry="22" fill="#fbeef4" stroke="#b0457a" stroke-width="2"/>
+    <rect x="140" y="72" width="40" height="12" rx="3" fill="#b0457a"/>
+    <text x="160" y="57" text-anchor="middle" font-size="12" font-weight="700">비행선 = 위성</text>
+    <text x="160" y="98" text-anchor="middle" font-size="15" opacity="0.18">✉️<animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;1;1;0.18;0.18" keyTimes="0;0.22;0.72;0.8;1"/></text></g>
+  <text x="96" y="112" font-size="15">✉️<animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="1;0.18;0.18;1" keyTimes="0;0.22;0.95;1"/></text>
+  <text x="230" y="150" font-size="12" fill="#5f6670">① 등대 위에서 엽서를 받음 (이때 본부와는 끊겨 있음)</text>
+  <text x="230" y="168" font-size="12" fill="#5f6670">② 싣고 날아가 본부가 보이는 곳에서 넘김</text>
+</svg>
+<figcaption>움직이는 그림: Store and Forward. 비행선이 등대 위에서 엽서를 받아 싣고 가다가, 본부와 줄(feeder link, 점선)이 닿는 곳에서 넘깁니다. 거리와 시간은 예시입니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>엽서 창구를 쓰는 등대지기</td><td>BL UE, UE in enhanced coverage, NB-IoT UE</td></tr>
+  <tr><td>나침반과 지도</td><td>GNSS capability</td></tr>
+  <tr><td>"닫힘" 팻말</td><td>cellBarred = barred (NTN 단말은 cellBarred-NTN을 봄)</td></tr>
+  <tr><td>창구 직원이 탄 비행선</td><td>regenerative payload (eNB 탑재)</td></tr>
+  <tr><td>엽서를 싣고 가서 나중에 넘김</td><td>Store and Forward 운용</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 엽서는 한 방향이지만 실제 단말은 downlink도 받습니다. Store and Forward에서 답장이 어떻게 돌아오는지는 TS 23.401의 몫이고 이 단원에서는 확인하지 못했습니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — 기계 단말의 계보</span>
+<p>지상 LTE에서 기계 단말의 이야기는 "접속을 덜 몰리게 하기"로 시작했습니다. <a class="xlink to-radio" href="../radio/ch16-mtc.html#s16-2">📡 무선 16.2절</a>이 Release 10–11의 MTC 기능을 정리하고, <a class="xlink to-radio" href="../radio/ch16-mtc.html#gen">📡 무선 16장 ＋절</a>이 그 뒤가 PSM, eDRX, NB-IoT로 이어졌다고 적습니다. IoT NTN은 그 끝에 "기지국이 하늘에 있어도 되게"를 더한 것입니다.</p>
+<table>
+  <tr><th>같은 일</th><th>지상 LTE (NB-IoT, eMTC)</th><th>IoT NTN에서 바뀐 것</th></tr>
+  <tr><td>붙어도 되는 셀인가</td><td>SIB1의 cellBarred (<a class="xlink to-idle" href="../idle/u07-reservation-access.html#s2">🌙 Idle 7.2절</a>)</td><td>cellBarred는 늘 barred, NTN 단말은 cellBarred-NTN</td></tr>
+  <tr><td>uplink 타이밍</td><td>eNB가 재서 TA 명령으로 알림 (<a class="xlink to-radio" href="../radio/ch06-mac.html#s6-10">📡 무선 6.10절</a>)</td><td>단말이 GNSS와 ephemeris로 먼저 계산</td></tr>
+  <tr><td>core</td><td>EPC 또는 5GC</td><td>EPC만 (§23.21.1)</td></tr>
+</table>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · Release별 변화</span>
+<ul>
+  <li><b>능력 비트</b>: TS 36.331의 <code>ntn-Connectivity-EPC-r17</code>(ENUMERATED {supported})가 "EPC에 NTN으로 접속할 수 있음"을 알립니다. 꼬리표가 <code>-r17</code>이므로 Rel-17에 생긴 필드입니다.</li>
+  <li><b>Annex P</b>(informative, <a href="../../specs/4G/ts_136300v190200p.pdf#page=407">PDF p.407</a>): eNB를 "non-NTN infrastructure eNB functions"와 "NTN Service Link provisioning System"으로 나눠 볼 수 있다고 설명합니다. 위성과 무선 자원을 다루는 <b>NTN Control function</b>이 ephemeris 같은 제어 자료를 eNB에 줍니다. 다만 "Provision of NTN control data to the eNB is out of 3GPP scope"입니다. O&amp;M이 eNB에 줘야 하는 값은 빔 종류별로 나열됩니다(Earth fixed: 셀 식별자와 reference location / Quasi Earth fixed: 여기에 time window와 switchover 시간표 / Earth moving: 빔의 방향과 움직임, 차례로 맡을 Gateway와 eNB의 시간표).</li>
+  <li><b>Release</b>: 36.300 change history에 17.0.0 "Introduction of IoT NTN Stage 2", 18.0.0 "Introduction of IoT NTN enhancements", 19.0.0 "Introduction of IoT NTN phase 3"과 "Introduction of IoT NTN TDD mode"가 있습니다(<a href="../../specs/4G/ts_136300v190200p.pdf#page=422">PDF p.422–423</a>). regenerative payload와 Store and Forward가 어느 CR로 들어왔는지는 CR 제목만으로는 알 수 없습니다. <code>sf-OperationMode-r19</code>의 꼬리표로 Store and Forward 표시가 Rel-19라는 것만 확인했습니다.</li>
+  <li>NR 쪽 구조: <a class="xlink to-ntn" href="u02-architecture.html">🛰️ 단원 2</a> 구조: 위성은 중계기인가 기지국인가.</li>
+</ul>
+</div>
+
+<!-- ============================ 10.2 ============================ -->
+<h2 id="s2"><span class="num">10.2</span>타이밍과 동기 — SIB31과 GNSS (§23.21.2)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TS 36.300 §23.21.2 · TS 36.331 SIB31</span>
+<p>뼈대는 NR NTN(<a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a>)과 같습니다. 망이 위성 궤도와 common TA를 방송하고, 단말이 자기 위치로 나머지를 계산해 미리 보상합니다. 여기서는 36.300이 적은 만큼만 읽고, IoT 쪽에만 있는 것을 짚습니다.</p>
+<blockquote class="spec-quote">To accommodate the long propagation delays in NTN, several timing relationships are enhanced by a Common Timing Advance (Common TA) and two offsets: … <br>
+- [기호 ①] is a configured timing offset that is equal to the RTT between the RP and the NTN payload.<br>
+- [기호 ②] is a configured scheduling offset that needs to be larger or equal to the sum of the service link RTT and the Common TA.<br>
+- [기호 ③] is a configured offset (RRC parameter k-Mac) that is approximately equal to the RTT between the RP and the eNB.
+<span class="cite">— TS 36.300 v19.2.0 §23.21.2.1 Scheduling timing · <a href="../../specs/4G/ts_136300v190200p.pdf#page=379">PDF p.379–380</a></span></blockquote>
+<p><span class="check diff">확인하지 못함</span> 대괄호 자리의 수식 기호는 PDF에서 글자로 뽑히지 않았습니다. ③은 문장 안의 "RRC parameter k-Mac"으로, ②는 TS 36.331의 <code>k-Offset</code> 설명("Scheduling offset used in the timing relationships in NTN")으로 짝을 맞췄습니다. ①은 문맥으로 Common TA입니다. 기호의 정확한 모양은 원문 PDF에서 보아야 합니다.</p>
+<table>
+  <tr><th>값</th><th>뜻</th><th>쓰이는 곳 (§23.21.2.1)</th></tr>
+  <tr><td>RP</td><td>uplink time synchronization reference point. DL과 UL의 frame이 맞춰지는 기준점</td><td>—</td></tr>
+  <tr><td>Common TA (①)</td><td>RP와 위성 사이의 왕복 시간. 그 셀의 모든 단말에게 같은 값</td><td>단말이 Timing Advance를 계산할 때 더함</td></tr>
+  <tr><td>k-Offset (②)</td><td>service link 왕복 시간 + Common TA보다 크거나 같아야 하는 scheduling offset</td><td>"to allow the UE sufficient processing time between a downlink reception and an uplink transmission"</td></tr>
+  <tr><td>k-Mac (③)</td><td>RP와 eNB 사이의 왕복 시간쯤. RP가 eNB에 있지 않을 때 줌</td><td>MAC CE로 받은 downlink 설정의 적용을 늦춤 · UE-eNB RTT 계산 · random access response window의 시작</td></tr>
+</table>
+<p><b>계산 예(이 노트의 계산, 거리는 예시).</b> LEO 위성까지 단말에서 800 km, Gateway(RP가 여기 있다고 가정)에서 1,000 km라고 합시다. service link 왕복 = 2 × 800 ÷ 299,792 = 5.34 ms. Common TA = 2 × 1,000 ÷ 299,792 = 6.67 ms. 합은 12.0 ms이므로 k-Offset은 13 이상이어야 합니다(단위 ms). GEO 바로 아래라면 두 값이 각각 238.7 ms여서 합이 477.5 ms, k-Offset은 478 이상입니다. 필드 범위 0–1023 안에 들어갑니다.</p>
+
+<p><b>SIB31이 싣는 것.</b> 위 값들은 NTN 셀에서만 방송하는 SystemInformationBlockType31(NB-IoT는 SystemInformationBlockType31-NB)에 있습니다.</p>
+<blockquote class="spec-quote">The IE SystemInformationBlockType31 contains satellite assistance information for the serving cell. SystemInformationBlockType31 is only signalled for an NTN cell.
+<span class="cite">— TS 36.331 v19.4.0 §6.3.1 SystemInformationBlockType31 · <a href="../../specs/4G/ts_136331v190400p.pdf#page=550">PDF p.550</a></span></blockquote>
+<pre class="asn">ServingSatelliteInfo-r17 ::= SEQUENCE {
+   ephemerisInfo-r17            CHOICE { stateVectors  EphemerisStateVectors-r17,
+                                         orbitalParameters  EphemerisOrbitalParameters-r17 },
+   nta-CommonParameters-r17     SEQUENCE {
+        nta-Common-r17                INTEGER (0..8316827)       OPTIONAL,
+        nta-CommonDrift-r17           INTEGER (-261935..261935)  OPTIONAL,
+        nta-CommonDriftVariation-r17  INTEGER (0..29479)         OPTIONAL },
+   ul-SyncValidityDuration-r17  ENUMERATED {s5, s10, s15, s20, s25, s30, s35, s40,
+                                            s45, s50, s55, s60, s120, s180, s240, s900},
+   epochTime-r17                SEQUENCE { startSFN-r17 INTEGER (0..1023),
+                                           startSubFrame-r17 INTEGER (0..9) }  OPTIONAL,
+   k-Offset-r17                 INTEGER (0..1023),
+   k-Mac-r17                    INTEGER (1..512)                 OPTIONAL,
+   ... }
+<span class="c">-- TS 36.331 v19.4.0, PDF p.550. pdftotext가 섞은 줄을 이 노트가 다시 맞췄습니다(Need 코드 생략)</span></pre>
+<table>
+  <tr><th>필드</th><th>설명 (TS 36.331 field descriptions, PDF p.552)</th><th>범위를 풀면 (이 노트의 계산)</th></tr>
+  <tr><td><code>ephemerisInfo</code></td><td>위성 궤도. 위치·속도 벡터(stateVectors) 또는 궤도 요소(orbitalParameters) 가운데 하나</td><td>—</td></tr>
+  <tr><td><code>nta-Common</code></td><td>"Network-controlled common TA". 한 칸 32.55208 × 10⁻³ µs. 없으면 0</td><td>최대 8,316,827 × 32.55208 × 10⁻³ µs = <b>270.73 ms</b>. 한 칸은 LTE의 기본 시간 단위 1/(15,000 × 2,048)초 = 32.552 ns와 같습니다</td></tr>
+  <tr><td><code>nta-CommonDrift</code></td><td>common TA의 변화율. 한 칸 0.2 × 10⁻³ µs/s</td><td>±261,935 × 0.2 × 10⁻³ = <b>±52.4 µs/s</b></td></tr>
+  <tr><td><code>nta-CommonDriftVariation</code></td><td>변화율의 변화율. 한 칸 0.2 × 10⁻⁴ µs/s²</td><td>최대 29,479 × 0.2 × 10⁻⁴ = 0.59 µs/s²</td></tr>
+  <tr><td><code>ul-SyncValidityDuration</code></td><td>"maximum time duration (from epochTime) during which the UE can apply the satellite ephemeris without acquiring new satellite ephemeris"</td><td>5초–900초(15분)</td></tr>
+  <tr><td><code>epochTime</code></td><td>궤도와 common TA 값이 가리키는 기준 시각. SFN과 subframe으로 적음</td><td>없으면 SIB31이 실린 SI window의 끝</td></tr>
+  <tr><td><code>k-Offset</code> · <code>k-Mac</code></td><td>위 ②, ③. 단위 ms. k-Mac이 없으면 0</td><td>0–1,023 ms · 1–512 ms</td></tr>
+</table>
+<p class="src">단위 기호는 텍스트 추출에서 깨져 "Unit of s"처럼 보입니다. 한 칸 값이 LTE 기본 시간 단위와 같다는 점으로 µs라고 읽었습니다. 원문 PDF에서 확인해야 하는 곳입니다.</p>
+
+<p><b>GNSS가 낡으면.</b> IoT 쪽에서 눈에 띄는 것은 GNSS 위치의 유효 기간을 다루는 규칙입니다.</p>
+<blockquote class="spec-quote">The UE shall have valid GNSS position as well as the ephemeris and common TA before connecting to an NTN cell. … If the UE does not have valid ephemeris and Common TA, it shall not transmit until they are regained. If the GNSS position becomes out-dated, it shall not transmit unless configured with uplink transmissions extension that is active.<br><br>
+In connected mode, the UE shall continuously update the Timing Advance and frequency pre-compensation. The UE can be triggered to perform, or configured to autonomously perform, GNSS acquisition. In connected mode, upon outdated ephemeris and common Timing Advance, the UE shall acquire the broadcasted parameters. Upon failed GNSS acquisition, the UE shall move to idle mode if the GNSS position is outdated and uplink transmission extension is not active. Upon outdated GNSS position the UE shall move to idle mode, unless GNSS acquisition was triggered or uplink transmission extension is active. Upon completing the GNSS acquisition, the UE shall trigger remaining validity duration reporting (see TS 36.321 [13]).
+<span class="cite">— TS 36.300 v19.2.0 §23.21.2.2 Timing Advance and Frequency Pre-compensation · <a href="../../specs/4G/ts_136300v190200p.pdf#page=381">PDF p.381</a></span></blockquote>
+<pre class="asn">접속 전:  valid GNSS position + ephemeris + common TA 가 모두 있어야 함
+연결 중:
+  <span class="k">if</span> ephemeris · Common TA가 낡음   → 방송값을 다시 받음. 되찾을 때까지 송신 금지
+  <span class="k">if</span> GNSS position이 낡음
+      <span class="k">if</span> uplink transmission extension이 켜져 있음   → 송신할 수 있음, 연결 유지
+      <span class="k">else if</span> GNSS acquisition이 trigger되었음        → 연결 유지 (재는 동안 AS 동작은 멈춤)
+      <span class="k">else</span>                                           → idle mode로
+  <span class="k">if</span> GNSS acquisition 실패 <span class="k">and</span> 위치가 낡음 <span class="k">and</span> extension이 꺼짐 → idle mode로
+  GNSS acquisition을 마치면 → remaining validity duration 보고를 trigger</pre>
+<p>"재는 동안 AS 동작은 멈춤"은 같은 절의 NOTE입니다. "The AS operations (e.g. RLM related timers, dataInactivityTimer, CHO execution, neighbour cell measurement, RACH, SR, and BSR) are suspended when UE is performing GNSS acquisition and resumed when the GNSS acquisition is completed." GNSS를 재는 동안에는 LTE 쪽 수신과 송신을 쉰다는 뜻으로 읽힙니다. 왜 함께 못 하는지는 36.300에 적혀 있지 않습니다.</p>
+
+<p><b>긴 반복 전송을 조각내기.</b></p>
+<blockquote class="spec-quote">UL segmented transmission is supported for UL transmission with repetitions. … from one segment to the next segment.
+<span class="cite">— TS 36.300 v19.2.0 §23.21.1 General · <a href="../../specs/4G/ts_136300v190200p.pdf#page=379">PDF p.379</a></span></blockquote>
+<p>가운데 생략한 문장은 "The UE shall apply UE pre-compensation per segment of UL transmission of PUSCH/PUCCH/PRACH for BL UEs or UEs in enhanced coverage and NPUSCH/NPRACH for NB-IoT UEs"입니다. 반복이 붙은 uplink 전송을 <b>segment</b>로 나누고, <b>segment가 바뀔 때마다</b> 타이밍과 주파수 보상을 다시 계산해 적용합니다. segment의 길이는 TS 36.213 · 36.211의 몫이고 이 단원에서는 <span class="check diff">확인하지 못함</span>.</p>
+<p><b>HARQ.</b> §23.21.2.1 끝에 downlink의 HARQ feedback 켜기/끄기와 uplink의 HARQ mode A/B가 process마다 설정된다고 적혀 있습니다. 문장이 TS 38.300 §16.14.2.1과 거의 같고, IoT 쪽에는 "by dedicated RRC signalling and/or DCI based indication"과 "HARQ mode configuration is not applicable for PUR transmissions"가 더 있습니다. 왜 끄는지는 <a class="xlink to-ntn" href="u06-harq-rlc-pdcp.html">🛰️ 단원 6</a>에서 읽습니다.</p>
+</div>
+
+<div class="block why" id="why-segment"><span class="tag">🤔 왜 이렇게 만들었을까 — 한 번 보낼 때도 중간에 다시 겨냥하는 이유</span>
+<p class="q">Q. 타이밍과 주파수는 전송을 시작할 때 한 번 맞추면 될 텐데, 왜 한 전송 안에서 segment마다 다시 보상하게 했을까?</p>
+<p><b>IoT 단말의 한 전송은 길고, 그동안 위성이 움직이기 때문</b>입니다. NB-IoT와 eMTC는 약한 신호를 살리려고 같은 내용을 여러 번 되풀이해 보냅니다(§23.21.1의 "UL transmission with repetitions"). 전송 하나가 길어지면, 시작할 때 맞춘 값이 끝날 때에는 맞지 않습니다. common TA만 해도 변화율 필드가 ±52.4 µs/s까지 표현합니다(위 표). 예를 들어 변화율이 20 µs/s인 순간에 2초 동안 되풀이해 보내면 끝에서는 40 µs가 어긋납니다(예시 값으로 한 이 노트의 계산).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 256" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="58" font-weight="700">처음에</text>
+  <text x="14" y="76" font-weight="700">한 번만 보상</text>
+  <line x1="150" y1="110" x2="710" y2="110" stroke="#9aa3ad"/>
+  <line x1="150" y1="80" x2="700" y2="80" stroke="#c0392b" stroke-dasharray="5 4"/>
+  <text x="706" y="84" font-size="11" fill="#c0392b">허용선</text>
+  <line x1="150" y1="110" x2="390" y2="80" stroke="#2e8b57" stroke-width="2.5"/>
+  <line x1="390" y1="80" x2="710" y2="40" stroke="#c0392b" stroke-width="2.5"/>
+  <text x="440" y="34" font-size="12" fill="#c0392b">오차가 허용선을 넘음</text>
+  <rect x="150" y="116" width="560" height="16" rx="3" fill="#fbeef4" stroke="#b0457a"/>
+  <text x="430" y="128" text-anchor="middle" font-size="11">같은 내용을 되풀이하는 긴 uplink 전송</text>
+
+  <text x="14" y="176" font-weight="700">segment마다</text>
+  <text x="14" y="194" font-weight="700">다시 보상</text>
+  <line x1="150" y1="222" x2="710" y2="222" stroke="#9aa3ad"/>
+  <line x1="150" y1="192" x2="700" y2="192" stroke="#c0392b" stroke-dasharray="5 4"/>
+  <text x="706" y="196" font-size="11" fill="#c0392b">허용선</text>
+  <polyline points="150,222 290,205 290,222 430,205 430,222 570,205 570,222 710,205" fill="none" stroke="#2e8b57" stroke-width="2.5"/>
+  <text x="440" y="180" font-size="12" fill="#2e8b57">경계마다 오차를 0으로 되돌림</text>
+  <rect x="150" y="228" width="137" height="16" rx="3" fill="#edf7f1" stroke="#2e8b57"/><text x="218" y="240" text-anchor="middle" font-size="11">segment 1</text>
+  <rect x="291" y="228" width="137" height="16" rx="3" fill="#edf7f1" stroke="#2e8b57"/><text x="359" y="240" text-anchor="middle" font-size="11">segment 2</text>
+  <rect x="431" y="228" width="137" height="16" rx="3" fill="#edf7f1" stroke="#2e8b57"/><text x="499" y="240" text-anchor="middle" font-size="11">segment 3</text>
+  <rect x="571" y="228" width="139" height="16" rx="3" fill="#edf7f1" stroke="#2e8b57"/><text x="640" y="240" text-anchor="middle" font-size="11">segment 4</text>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;560 0;560 0" keyTimes="0;0.9;1"/>
+    <line x1="150" y1="36" x2="150" y2="134" stroke="#2f6fb3" stroke-width="2"/>
+    <line x1="150" y1="170" x2="150" y2="246" stroke="#2f6fb3" stroke-width="2"/>
+    <text x="150" y="160" text-anchor="middle" font-size="11" fill="#2f6fb3">지금</text></g>
+  <text x="150" y="20" font-size="11.5" fill="#5f6670">세로 = 쌓인 타이밍 · 주파수 오차, 가로 = 시간</text>
+</svg>
+<figcaption>움직이는 그림: 파란 선이 시간을 따라 갑니다. 위에서는 오차가 계속 쌓여 허용선을 넘고, 아래에서는 segment 경계마다 0으로 돌아갑니다. 기울기와 segment 수는 예시입니다.</figcaption>
+</figure>
+<table>
+  <tr><th>만약 이랬다면</th><th>생기는 문제</th></tr>
+  <tr><td>긴 전송 내내 처음 값만 씀</td><td>뒤쪽 반복은 타이밍과 주파수가 어긋나 eNB가 합쳐도 이득이 줄어듦. 되풀이한 뜻이 사라짐</td></tr>
+  <tr><td>표본마다 연속으로 보상을 바꿈</td><td>값싼 단말에게 무거운 일. eNB도 단말이 언제 값을 바꿨는지 알 수 없음</td></tr>
+</table>
+<ul class="think">
+  <li>segment가 짧을수록 오차는 작아집니다. 그런데 경계에서 값을 바꾸면 신호의 위상이 끊깁니다. eNB가 반복을 합칠 때 이것은 어떤 영향을 줄까요?</li>
+  <li>GEO 위성은 땅에서 보면 거의 서 있습니다. GEO에서도 segment마다 다시 보상할 필요가 있을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: "UL segmented transmission is supported for UL transmission with repetitions … from one segment to the next segment"는 TS 36.300 §23.21.1, 변화율 필드의 범위는 TS 36.331 SIB31에 있습니다. "전송이 길고 위성이 움직여서"라는 이유, 40 µs 예, 표는 spec에 적힌 설명이 아니라 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 보상을 묶음 단위로 고친다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>긴 전송이 끝날 때까지 유지되는 동기 정확도. 위성이 움직여 값이 계속 변합니다</div>
+  <div class="spare"><b>남는 것</b>시간. IoT 자료는 급하지 않아서, 전송을 조각으로 나눠도 됩니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>보상 값을 연속이 아니라 <b>segment 단위로 묶어</b> 한 번씩 바꿉니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-5">🧭 6.5절 Pipelining과 Batching</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>segment 안에서는 오차가 다시 쌓입니다. segment 길이가 새 설계 변수가 됩니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>전송 끝에서의 동기 오차</span><div class="g"><i style="--from:88%;--to:22%"></i></div></div>
+  <div class="spare"><span>보상을 다시 계산하는 횟수</span><div class="g"><i style="--from:6%;--to:45%"></i></div></div>
+  <div class="paid"><span>segment 안에서 남는 오차</span><div class="g"><i style="--from:0%;--to:22%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 길이는 예시입니다.</p>
+<p>단말과 eNB가 "언제 값이 바뀌는지"를 같이 알고 있다는 점이 중요합니다. 경계가 약속되어 있으면 eNB는 segment 안의 반복끼리는 그대로 합치고, 경계 너머는 따로 다룰 수 있습니다.</p>
+<p class="basis"><b>근거</b>: segment마다 pre-compensation을 적용한다는 문장은 TS 36.300 §23.21.1에 있습니다. 맞바꿈으로 읽은 것, eNB의 합치기 설명, 막대는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 깃발 신호를 몇 번 흔들 때마다 다시 겨냥하기</span>
+<p>등대지기는 눈이 침침한 비행선 승무원을 위해 같은 깃발 신호를 여러 번 되풀이합니다. 그런데 비행선은 계속 날아갑니다. 처음 겨냥한 쪽으로만 흔들면 뒤쪽 신호는 엉뚱한 하늘을 향합니다. 그래서 <b>몇 번 흔들 때마다 항로표를 보고 방향을 다시 잡습니다</b>. 나침반(GNSS)을 본 지 오래되었으면 깃발을 내려놓고 위치부터 다시 잽니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 210" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="0" y="176" width="760" height="34" fill="#eef4fb"/>
+  <rect x="366" y="120" width="26" height="56" fill="#fdf5e7" stroke="#c27a12"/><path d="M362,120 L379,100 L396,120 z" fill="#c0392b"/>
+  <text x="379" y="198" text-anchor="middle" font-size="12">등대지기 (UE)</text>
+  <line x1="379" y1="100" x2="140" y2="62" stroke="#2e8b57" stroke-width="2" stroke-dasharray="6 4" opacity="1"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="1;1;0.18;0.18" keyTimes="0;0.24;0.25;1"/></line>
+  <line x1="379" y1="100" x2="300" y2="62" stroke="#2e8b57" stroke-width="2" stroke-dasharray="6 4" opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18;0.18" keyTimes="0;0.24;0.25;0.49;0.5;1"/></line>
+  <line x1="379" y1="100" x2="460" y2="62" stroke="#2e8b57" stroke-width="2" stroke-dasharray="6 4" opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18;0.18" keyTimes="0;0.49;0.5;0.74;0.75;1"/></line>
+  <line x1="379" y1="100" x2="620" y2="62" stroke="#2e8b57" stroke-width="2" stroke-dasharray="6 4" opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.74;0.75;1"/></line>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;480 0" keyTimes="0;1"/>
+    <ellipse cx="140" cy="40" rx="58" ry="20" fill="#fbeef4" stroke="#b0457a" stroke-width="2"/><rect x="122" y="58" width="36" height="10" rx="3" fill="#b0457a"/>
+    <text x="140" y="45" text-anchor="middle" font-size="12" font-weight="700">비행선</text></g>
+  <text x="60" y="110" font-size="12" fill="#2e8b57">묶음 1</text>
+  <text x="250" y="96" font-size="12" fill="#2e8b57">묶음 2</text>
+  <text x="446" y="96" font-size="12" fill="#2e8b57">묶음 3</text>
+  <text x="600" y="110" font-size="12" fill="#2e8b57">묶음 4</text>
+  <text x="14" y="160" font-size="12" fill="#5f6670">묶음(segment)이 바뀔 때마다 겨냥을 새로 잡습니다</text>
+</svg>
+<figcaption>움직이는 그림: 비행선이 지나가는 동안 초록 점선(겨냥한 방향)이 네 번 바뀝니다. 묶음 수는 예시입니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>같은 신호를 되풀이함</td><td>UL transmission with repetitions</td></tr>
+  <tr><td>몇 번마다 방향을 다시 잡음</td><td>segment마다 pre-compensation</td></tr>
+  <tr><td>항로표와 유효 기간</td><td>ephemerisInfo와 ul-SyncValidityDuration</td></tr>
+  <tr><td>나침반을 다시 봄</td><td>GNSS acquisition (그동안 AS 동작 중단)</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 깃발은 방향만 맞추면 되지만, 실제 단말은 <b>시각</b>(Timing Advance)과 <b>주파수</b>(Doppler)를 맞춥니다. 방향을 맞추는 일은 접시 안테나를 쓰는 단말의 이야기입니다(<a href="#s7">10.7절</a>).</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — TA는 eNB가 재 주는 값이었다</span>
+<p>지상 LTE에서 단말은 Timing Advance를 스스로 계산하지 않습니다. random access 때 eNB가 preamble이 도착한 시각으로 재서 알려 주고, 그 뒤에는 MAC의 TA command로 조금씩 고칩니다(<a class="xlink to-radio" href="../radio/ch06-mac.html#s6-10">📡 무선 6.10절</a> Time Alignment). 단말은 timeAlignmentTimer가 끝나면 uplink를 멈춥니다.</p>
+<table>
+  <tr><th>같은 일</th><th>지상 LTE</th><th>IoT NTN</th></tr>
+  <tr><td>TA의 큰 덩어리</td><td>eNB가 재서 알림</td><td>단말이 GNSS 위치 + ephemeris + common TA로 계산</td></tr>
+  <tr><td>"이제 송신하면 안 됨"의 기준</td><td>timeAlignmentTimer 만료</td><td>여기에 더해 ephemeris · common TA의 유효 기간(ul-SyncValidityDuration), GNSS 위치의 유효 기간</td></tr>
+  <tr><td>긴 반복 전송</td><td>처음 맞춘 값으로 끝까지</td><td>segment마다 다시 보상</td></tr>
+</table>
+<p>HARQ의 지상 쪽 기본은 <a class="xlink to-radio" href="../radio/ch06-mac.html#s6-8">📡 무선 6.8절</a>에 있습니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · Release별 변화</span>
+<ul>
+  <li><b>Rel-17 필드</b>(TS 36.331): <code>ServingSatelliteInfo-r17</code>, <code>k-Offset-r17</code>, <code>k-Mac-r17</code>, <code>ta-Report-r17</code>, <code>gnss-ValidityDuration-r17</code>, 능력 비트 <code>ntn-TA-Report-r17</code>, <code>ntn-SegmentedPrecompensationGaps-r17</code>.</li>
+  <li><b>Rel-18 필드</b>: GNSS를 연결 중에 다시 재는 것과 관련된 이름이 <code>-r18</code>입니다. <code>gnss-AutonomousEnabled-r18</code>, <code>gnss-PositionFixDuration-r18</code>, 능력 비트 <code>ntn-Triggered-GNSS-Fix-r18</code>, <code>ntn-Autonomous-GNSS-Fix-r18</code>, <code>ntn-UplinkTxExtension-r18</code>. HARQ feedback 끄기도 <code>downlinkHARQ-FeedbackDisabledBitmap-r18</code>, <code>ntn-UplinkHarq-ModeB-SingleTB-r18</code>처럼 <code>-r18</code>입니다. 그래서 36.300 §23.21.2의 "GNSS acquisition", "uplink transmission extension", HARQ 문단은 Rel-18의 "IoT NTN enhancements"로 들어온 것으로 읽힙니다. 문단별로 어느 CR인지는 확인하지 못했습니다.</li>
+  <li><b>Rel-19 필드</b>: <code>k-Mac-r19</code>(36.331 change history 19.2.0 "Introduction of the extended k-Mac for IoT NTN TDD").</li>
+  <li><b>TR과의 관계</b>: TR 38.821은 NR을 다룬 보고서이고 IoT NTN을 다루지 않습니다(본문에서 IoT를 찾으면 참고 문헌과 트래픽 모델 표뿐입니다). <span class="check new">TR에서 못 찾음</span> IoT NTN의 연구 보고서는 이 사이트에 없습니다.</li>
+  <li>NR의 같은 주제: <a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a> 타이밍과 동기 · <a class="xlink to-ntn" href="u05-rach-mac.html">🛰️ 단원 5</a> Random Access와 MAC 타이머 · <a class="xlink to-ntn" href="u06-harq-rlc-pdcp.html">🛰️ 단원 6</a> HARQ · RLC · PDCP.</li>
+</ul>
+</div>
+
+<!-- ============================ 10.3 ============================ -->
+<h2 id="s3"><span class="num">10.3</span>불연속 커버리지 — 위성이 없는 시간 (§23.21.3)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TS 36.300 §23.21.3 · TS 36.304 §4.1 · TS 36.331 SIB32</span>
+<blockquote class="spec-quote">As an NTN payload moves on a specified orbit, for example in case of a NGSO satellite, the NTN payload beam(s) coverage area may move and cover different portions of a geographical area due to the orbital movement of the NTN payload. As a consequence, a UE located in the concerned geographical area may experience a situation of discontinuous coverage, due to e.g. a sparse satellite constellation deployment.<br><br>
+To enable the UE, in RRC_IDLE, to save power during periods of no coverage, the network provides NTN payload assistance information (e.g. ephemeris parameters, the start-time and/or carrier frequency of upcoming NTN payload coverage) to enable the UE to predict when coverage will be provided by upcoming NTN payloads. Predicting out of coverage and in coverage is up to UE implementation.
+<span class="cite">— TS 36.300 v19.2.0 §23.21.3 Support of discontinuous coverage · <a href="../../specs/4G/ts_136300v190200p.pdf#page=381">PDF p.381</a></span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① coverage area may move … sparse satellite constellation</td><td>위성 수가 적으면, 한 위성이 지나간 뒤 다음 위성이 올 때까지 <b>아무 위성도 없는 시간</b>이 생깁니다. 고장이 아니라 처음부터 그렇게 깔린 망입니다.</td></tr>
+  <tr><td>② in RRC_IDLE, to save power during periods of no coverage</td><td>목적은 <b>Idle 단말의 전력</b>입니다. 위성이 없는 동안 셀을 찾아 봐야 소용이 없습니다.</td></tr>
+  <tr><td>③ ephemeris parameters, the start-time and/or carrier frequency</td><td>망이 주는 재료는 셋입니다. 다가올 위성의 <b>궤도</b>, 서비스가 <b>시작되는 시각</b>, 그때 쓸 <b>주파수</b>.</td></tr>
+  <tr><td>④ Predicting … is up to UE implementation</td><td>재료로 "언제 들어오고 나가는가"를 셈하는 방법은 <b>단말 구현</b>에 맡깁니다. spec은 식을 정하지 않았습니다.</td></tr>
+</table>
+<p>커버리지 밖이라고 판단한 Idle 단말이 무엇을 해도 되는지는 TS 36.304에 있습니다.</p>
+<blockquote class="spec-quote">If SystemInformationBlockType32 has been received and if the UE has determined that it is out of coverage using available satellite assistance information (e.g. ephemeris parameters and coverage parameters in current or previously received SystemInformationBlockType32, SystemInformationBlockType31, t-Service in SystemInformationBlockType3 or other parameters), the AS configuration (e.g. priorities provided by dedicated signalling and logged measurements) is kept, but the UE need not perform any idle mode tasks related to NTN. It is up to UE implementation to handle running timers. The detection of out of coverage using satellite assistance information is up to UE implementation and once in NTN coverage the UE shall perform all idle mode tasks related to NTN. If SystemInformationBlockType32 includes carrierFreqList the UE may store and use this information for the cell selection process when UE resumes the idle mode tasks related to NTN once in NTN coverage.
+<span class="cite">— TS 36.304 v19.3.0 §4.1 Overview · <a href="../../specs/4G/ts_136304v190300p.pdf#page=15">PDF p.15</a></span></blockquote>
+<pre class="asn">RRC_IDLE 단말, SIB32를 받은 적이 있음
+  <span class="k">if</span> 위성 보조 정보로 "지금은 커버리지 밖"이라고 판단   <span class="c">(판단 방법은 단말 구현)</span>
+        AS configuration은 그대로 둠        <span class="c">(dedicated priority, logged measurement 등)</span>
+        NTN과 관련된 idle mode task는 하지 않아도 됨   <span class="c">(need not)</span>
+        돌고 있는 타이머를 어떻게 할지는 단말 구현
+  커버리지 안으로 돌아오면
+        NTN과 관련된 idle mode task를 모두 해야 함      <span class="c">(shall)</span>
+        SIB32의 carrierFreqList를 저장해 두었다면 cell selection에 써도 됨  <span class="c">(may)</span></pre>
+<p>"need not"이지 "shall not"이 아닙니다. 쉬어도 된다는 허락이고, 쉬라는 명령이 아닙니다. 망 쪽 문장도 하나 있습니다. "If the eNB detects that the UE is out of coverage due to discontinuous coverage, it may initiate a UE Context Release Request procedure towards the serving MME."(§23.21.3, PDF p.382) 연결 중이던 단말이 커버리지를 벗어난 것을 eNB가 알면 context를 정리할 수 있습니다.</p>
+
+<p><b>SIB32가 싣는 것.</b></p>
+<blockquote class="spec-quote">The IE SystemInformationBlockType32 contains satellite assistance information for prediction of discontinuous coverage. SystemInformationBlockType32 is only signalled in a NTN cell.
+<span class="cite">— TS 36.331 v19.4.0 §6.3.1 SystemInformationBlockType32 · <a href="../../specs/4G/ts_136331v190400p.pdf#page=553">PDF p.553</a></span></blockquote>
+<table>
+  <tr><th>필드 (위성마다 하나씩, SatelliteInfo-r17)</th><th>설명 (field descriptions, PDF p.554)</th><th>값을 풀면 (이 노트의 계산)</th></tr>
+  <tr><td><code>satelliteId</code> 0–255</td><td>이 보조 정보가 어느 위성의 것인지</td><td>—</td></tr>
+  <tr><td><code>tle-EphemerisParameters</code></td><td>"Mean values of the satellite orbital parameters based on the TLE set format". Earth moving cell을 가진 위성에는 늘 넣음</td><td>SIB31의 궤도는 <b>순간 값</b>, 여기는 <b>평균 값</b>입니다</td></tr>
+  <tr><td><code>t-ServiceStart</code></td><td>"when the incoming satellite is going to start serving the area". Quasi-Earth-fixed cell에는 늘 넣음</td><td>시각 하나로 끝납니다</td></tr>
+  <tr><td><code>referencePoint</code> (longitude, latitude)</td><td>기준점. 한 칸 360 ÷ 262,144도</td><td>한 칸 0.00137도. 위도로 약 0.15 km</td></tr>
+  <tr><td><code>elevationAngleRight / Left</code> −14…14</td><td>위성 진행 방향에서 본 좌우 끝의 elevation angle. 한 칸 5도</td><td>−70도 … +70도</td></tr>
+  <tr><td><code>radius</code> 1–256</td><td>기준점에서 커버리지 가장자리까지. 한 칸 10 km</td><td>10 km … 2,560 km</td></tr>
+  <tr><td><code>carrierFreqList</code></td><td>다가올 위성이 쓸 E-UTRA 주파수 목록</td><td>돌아왔을 때 찾을 주파수를 줄여 줍니다</td></tr>
+</table>
+<p>필드 설명은 셀 종류에 따라 무엇을 주는지도 적습니다. "E-UTRAN may configure elevationAngles and/or radius for earth moving cell. E-UTRAN may configure referencePoint and radius for quasi-earth fixed cell."</p>
+<p><b>계산 예(이 노트의 계산, 값은 예시).</b> 고도 600 km 원궤도 위성의 속도는 √(398,600 ÷ 6,971) = 7.56 km/s이고, 땅에 비친 점은 7.56 × 6,371 ÷ 6,971 = 6.91 km/s로 움직입니다(지구 반지름 6,371 km, 중력 상수 398,600 km³/s²을 넣은 값). 한 바퀴는 약 96.5분입니다. footprint 반지름이 500 km(radius = 50)이고 위성이 머리 위를 곧게 지나가면, 커버리지는 1,000 ÷ 6.91 = 약 145초입니다. 다음 위성이 30분 뒤에 온다고 하면 30분 가운데 2분 25초(8%)만 위성이 있습니다. 나머지 92%의 시간에 셀을 찾는 것은 헛일입니다.</p>
+<p><span class="check new">TR에서 못 찾음</span> TR 38.821과 TR 38.811 본문에서 "discontinuous coverage"를 찾으면 나오지 않습니다(DRX의 "Discontinuous Reception"만 나옵니다). TS 38.300 v19.4.0 §16.14에도 이 말이 없습니다. 이 절은 IoT NTN 쪽에서만 읽을 수 있는 내용입니다.</p>
+</div>
+
+<div class="block why" id="why-dc"><span class="tag">🤔 왜 이렇게 만들었을까 — 없는 위성을 찾지 않게 해 주는 이유</span>
+<p class="q">Q. 단말은 원래 셀이 안 보이면 알아서 찾습니다. 그냥 두면 될 텐데, 왜 굳이 "다음 위성이 언제 오는지"를 방송해 주고 그동안 쉬어도 된다고 적었을까?</p>
+<p><b>지상망의 "셀이 안 보임"과 뜻이 다르기 때문</b>입니다. 지상에서 셀이 안 보이면 음영이거나 권역 밖이고, 조금 움직이면 다시 잡힐 수 있습니다. 그래서 계속 찾는 것이 옳습니다. 위성이 드문 망에서는 <b>지금 하늘에 위성이 없다</b>는 것이 확실하고, 언제 다시 오는지도 궤도로 정해져 있습니다. 찾아도 안 나온다는 것을 아는데 찾는 것은 배터리만 씁니다. 배터리로 몇 해를 버텨야 하는 단말에게 이것은 수명의 문제입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 276" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="0" y="112" width="760" height="10" fill="#eef4fb"/>
+  <g><animateTransform attributeName="transform" type="translate" dur="10s" repeatCount="indefinite" values="0 0;560 0" keyTimes="0;1"/>
+    <polygon points="430,44 350,112 510,112" fill="#fbeef4" opacity="0.8"/>
+    <rect x="414" y="26" width="32" height="18" rx="3" fill="#b0457a"/><rect x="392" y="30" width="20" height="10" fill="#9aa3ad"/><rect x="448" y="30" width="20" height="10" fill="#9aa3ad"/>
+    <polygon points="-130,44 -210,112 -50,112" fill="#fbeef4" opacity="0.8"/>
+    <rect x="-146" y="26" width="32" height="18" rx="3" fill="#b0457a"/><rect x="-168" y="30" width="20" height="10" fill="#9aa3ad"/><rect x="-112" y="30" width="20" height="10" fill="#9aa3ad"/></g>
+  <rect x="420" y="98" width="20" height="16" rx="3" fill="#2f6fb3"/><text x="430" y="136" text-anchor="middle" font-size="11" fill="#2f6fb3">UE</text>
+  <text x="14" y="20" font-size="11.5" fill="#5f6670">위성이 한 대 지나간 뒤 다음 위성까지 빈 하늘</text>
+
+  <text x="14" y="172" font-weight="700">보조 정보</text>
+  <text x="14" y="190" font-weight="700">없이</text>
+  <rect x="150" y="160" width="560" height="26" fill="#fde8e4" stroke="#c0392b"/>
+  <rect x="150" y="160" width="80" height="26" fill="#edf7f1" stroke="#2e8b57"/>
+  <rect x="630" y="160" width="80" height="26" fill="#edf7f1" stroke="#2e8b57"/>
+  <text x="430" y="178" text-anchor="middle" font-size="12" fill="#c0392b">없는 위성을 계속 찾음 (전력 소모)</text>
+
+  <text x="14" y="226" font-weight="700">SIB32로</text>
+  <text x="14" y="244" font-weight="700">예측</text>
+  <rect x="150" y="214" width="560" height="26" fill="#f1f3f5" stroke="#9aa3ad"/>
+  <rect x="150" y="214" width="80" height="26" fill="#edf7f1" stroke="#2e8b57"/>
+  <rect x="630" y="214" width="80" height="26" fill="#edf7f1" stroke="#2e8b57"/>
+  <text x="430" y="232" text-anchor="middle" font-size="12" fill="#5f6670">잠 (NTN idle 일을 쉬어도 됨)</text>
+  <text x="190" y="258" text-anchor="middle" font-size="11" fill="#2e8b57">위성 있음</text>
+  <text x="670" y="258" text-anchor="middle" font-size="11" fill="#2e8b57">위성 있음</text>
+  <g><animateTransform attributeName="transform" type="translate" dur="10s" repeatCount="indefinite" values="0 0;560 0" keyTimes="0;1"/>
+    <line x1="150" y1="152" x2="150" y2="246" stroke="#2f6fb3" stroke-width="2"/>
+    <text x="150" y="272" text-anchor="middle" font-size="11" fill="#2f6fb3">지금</text></g>
+</svg>
+<figcaption>움직이는 그림: 위성 두 대가 간격을 두고 지나갑니다. 아래 두 줄은 같은 시간을 단말이 어떻게 쓰는지입니다. 초록은 위성이 있는 때, 빨강은 헛되이 찾는 때, 회색은 자는 때입니다. 비율은 예시입니다.</figcaption>
+</figure>
+<table>
+  <tr><th>만약 이랬다면</th><th>생기는 문제</th></tr>
+  <tr><td>보조 정보 없이 계속 탐색</td><td>대부분의 시간에 얻는 것 없이 수신기를 켬. 위성이 드물수록 낭비가 커짐</td></tr>
+  <tr><td>단말이 제멋대로 긴 잠을 잠</td><td>위성이 지나가는 짧은 시간을 놓침. 다음 기회는 한참 뒤</td></tr>
+  <tr><td>망이 단말마다 깨울 시각을 지시</td><td>단말 위치마다 시각이 다름. Idle 단말 하나하나와 신호를 주고받아야 함</td></tr>
+</table>
+<ul class="think">
+  <li>커버리지 밖에 있는 동안 걸려 온 착신은 어떻게 될까요? 망은 단말이 지금 닿지 않는다는 것을 어떻게 알 수 있을까요?</li>
+  <li>TLE의 평균 궤도 값은 시간이 지나면 실제 궤도와 벌어집니다. 단말이 한 달 전에 받은 SIB32로 예측하면 무슨 일이 생길까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: "to save power during periods of no coverage … to enable the UE to predict when coverage will be provided"는 TS 36.300 §23.21.3, "need not perform any idle mode tasks related to NTN"은 TS 36.304 §4.1에 있습니다. 지상망과의 대비, 표, 생각해 볼 질문은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 가장 흔한 시간(위성 없음)의 값을 0에 가깝게</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>단말의 배터리. 그리고 위성의 수(하늘을 늘 덮을 만큼 띄우지 못함)</div>
+  <div class="spare"><b>남는 것</b>궤도는 미리 계산할 수 있습니다. 방송 몇 줄과 단말의 계산으로 "언제 오는지"를 알 수 있습니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>가장 흔한 경우인 "위성 없음"에는 아무 일도 하지 않게 하고, 드문 "위성 있음"에 일을 몰았습니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-6">🧭 6.6절 Locality와 Common Case 최적화</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>위성이 없는 동안에는 단말을 부를 수 없습니다. 예측이 틀리면 짧은 기회를 놓칩니다. 기다려도 되는 자료만 맞습니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>위성 없는 시간에 쓰는 전력</span><div class="g"><i style="--from:85%;--to:6%"></i></div></div>
+  <div class="spare"><span>단말이 하는 궤도 계산</span><div class="g"><i style="--from:0%;--to:30%"></i></div></div>
+  <div class="paid"><span>착신이 닿기까지 기다리는 시간</span><div class="g"><i style="--from:40%;--to:75%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 길이는 예시입니다.</p>
+<p>이 맞바꿈은 "위성을 더 띄운다"의 반대쪽 답입니다. 위성 수라는 비싼 자원을 아끼고, 그 값을 단말의 기다림으로 치렀습니다. Store and Forward(<a href="#s1">10.1절</a>)도 같은 쪽의 답입니다. 거기서는 땅과 이어지는 시간을 아끼고 전달 지연으로 치릅니다.</p>
+<p class="basis"><b>근거</b>: 전력 절약이라는 목적은 TS 36.300 §23.21.3에 적혀 있습니다("to save power during periods of no coverage"). 위성 수와 기다림의 맞바꿈으로 읽은 것과 막대는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 항로표를 보고 장날에만 나가기</span>
+<p>외딴 섬에는 비행선이 하루에 몇 번만 지나갑니다. 등대지기가 하루 종일 하늘만 쳐다보고 있을 수는 없습니다. 우체국은 지나갈 때마다 <b>항로표</b>(SIB32)를 내려 줍니다. "다음 비행선은 이 길로, 이 시각부터, 이 색 깃발로." 등대지기는 자명종을 맞추고 잡니다. 비행선이 올 때만 일어나 창구 일을 봅니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 214" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="0" y="178" width="760" height="36" fill="#eef4fb"/>
+  <g><animateTransform attributeName="transform" type="translate" dur="10s" repeatCount="indefinite" values="0 0;760 0" keyTimes="0;1"/>
+    <ellipse cx="200" cy="40" rx="58" ry="20" fill="#fbeef4" stroke="#b0457a" stroke-width="2"/><rect x="182" y="58" width="36" height="10" rx="3" fill="#b0457a"/>
+    <ellipse cx="-560" cy="40" rx="58" ry="20" fill="#fbeef4" stroke="#b0457a" stroke-width="2"/><rect x="-578" y="58" width="36" height="10" rx="3" fill="#b0457a"/></g>
+  <rect x="170" y="118" width="70" height="60" fill="#fdf5e7" stroke="#c27a12"/><path d="M162,118 L205,88 L248,118 z" fill="#c0392b"/>
+  <rect x="192" y="134" width="26" height="22" fill="#f6d365" stroke="#c27a12"><animate attributeName="fill" dur="10s" repeatCount="indefinite" values="#f6d365;#f6d365;#5f6670;#5f6670;#f6d365" keyTimes="0;0.12;0.16;0.88;1"/></rect>
+  <text x="262" y="112" font-size="14" fill="#5f6670" opacity="0.18">zZ<animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18" keyTimes="0;0.14;0.2;0.86;1"/></text>
+  <text x="205" y="200" text-anchor="middle" font-size="12">등대 (UE)</text>
+  <rect x="440" y="86" width="290" height="84" rx="8" fill="#fff" stroke="#b0457a"/>
+  <text x="456" y="106" font-weight="700" fill="#b0457a">비행선 항로표 (SIB32)</text>
+  <text x="456" y="126" font-size="12">어느 길로: tle-EphemerisParameters</text>
+  <text x="456" y="144" font-size="12">언제부터: t-ServiceStart</text>
+  <text x="456" y="162" font-size="12">어느 색 깃발: carrierFreqList</text>
+</svg>
+<figcaption>움직이는 그림: 비행선이 머리 위에 있을 때만 등대 창에 불이 켜지고, 떠나면 불이 꺼지고 "zZ"가 뜹니다. 간격은 예시입니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>비행선이 없는 시간</td><td>discontinuous coverage의 "periods of no coverage"</td></tr>
+  <tr><td>항로표</td><td>SIB32의 NTN payload assistance information</td></tr>
+  <tr><td>자명종을 맞추는 방법은 각자 알아서</td><td>"Predicting out of coverage and in coverage is up to UE implementation"</td></tr>
+  <tr><td>자는 동안에도 짐은 그대로 둠</td><td>"the AS configuration … is kept"</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 사람은 깨어 있기만 하면 비행선이 보이지만, 단말은 깨어난 뒤에 SIB31을 받아 궤도와 common TA를 새로 얻어야 송신할 수 있습니다(<a href="#s2">10.2절</a>). 깨어나는 데도 시간이 듭니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — PSM 문단 바로 아래에 붙은 문단</span>
+<p>TS 36.304 §4.1에서 불연속 커버리지 문단은 <b>PSM(Power Saving Mode) 문단 바로 다음</b>에 있고 글의 틀도 같습니다. PSM 문단은 <a class="xlink to-idle" href="../idle/u10-comparison.html#s8">🌙 Idle 10.8절</a>이 인용합니다. 둘을 나란히 놓으면 무엇을 빌려 왔고 무엇이 다른지 보입니다.</p>
+<table>
+  <tr><th>항목</th><th>PSM (지상, 같은 §4.1)</th><th>불연속 커버리지 (NTN)</th></tr>
+  <tr><td>누가 시작하나</td><td>"When NAS indicates that PSM starts"</td><td>단말이 위성 보조 정보로 스스로 판단</td></tr>
+  <tr><td>AS configuration</td><td>"is kept"</td><td>"is kept"</td></tr>
+  <tr><td>쉬는 범위</td><td>"need not perform any idle mode tasks"</td><td>"need not perform any idle mode tasks <b>related to NTN</b>"</td></tr>
+  <tr><td>타이머</td><td>"all running timers continue to run"</td><td>"It is up to UE implementation to handle running timers"</td></tr>
+  <tr><td>끝나면</td><td>"shall perform all idle mode tasks"</td><td>"shall perform all idle mode tasks related to NTN"</td></tr>
+</table>
+<p>PSM, eDRX가 왜 생겼는지는 <a class="xlink to-radio" href="../radio/ch16-mtc.html#gen">📡 무선 16장 ＋절</a>에 있습니다. PSM은 "단말이 할 말이 없어서" 자고, 불연속 커버리지는 "들어 줄 위성이 없어서" 잡니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · Release별 변화</span>
+<pre class="asn">SystemInformationBlockType32-r17 ::= SEQUENCE {
+   satelliteInfoList-r17      SatelliteInfoList-r17      OPTIONAL,
+   ...,
+   [[ satelliteInfoList-v1800 SatelliteInfoList-v1800    OPTIONAL ]],   <span class="c">-- 쓰지 않음</span>
+   [[ satelliteInfoList-v1830 SatelliteInfoList-v1830    OPTIONAL ]] }  <span class="c">-- carrierFreqList-r18</span>
+SatelliteInfo-r17 ::= SEQUENCE {
+   satelliteId-r17    INTEGER (0..255),
+   serviceInfo-r17    SEQUENCE { tle-EphemerisParameters-r17 … OPTIONAL,  t-ServiceStart-r17 TimeOffsetUTC-r17 OPTIONAL },
+   footprintInfo-r17  SEQUENCE { referencePoint-r17 …, elevationAngles-r17 …, radius-r17 INTEGER (1..256) OPTIONAL } }
+<span class="c">-- TS 36.331 v19.4.0, PDF p.553. 줄을 줄여 옮겼습니다</span></pre>
+<ul>
+  <li><b>Release</b>: SIB32와 그 안의 필드는 <code>-r17</code>입니다. 주파수 목록은 뒤에 붙었습니다. <code>satelliteInfoList-v1800</code>에 대해 필드 설명은 "In this version of the specification, E-UTRAN does not include satelliteInfoList-v1800"이라고 적습니다. 18.0.0에 넣은 확장을 쓰지 않게 하고 <code>-v1830</code>으로 다시 넣은 흔적입니다. 왜 바꿨는지는 문서에 없습니다.</li>
+  <li>TS 36.304 change history: 17.0.0 "Introduction of IoT NTN Idle mode", 17.4.0 "Correction related to AS deactivation due to discontinuous coverage"(<a href="../../specs/4G/ts_136304v190300p.pdf#page=72">PDF p.72</a>).</li>
+  <li>t-Service(셀이 이 지역을 떠나는 시각)는 SIB3의 <code>t-Service-r17</code>입니다. NR의 같은 필드는 <a class="xlink to-ntn" href="u07-idle-mobility.html">🛰️ 단원 7</a>에서 읽습니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 10.4 ============================ -->
+<h2 id="s4"><span class="num">10.4</span>이동성과 망 쪽 절차 (§23.21.4–§23.21.10)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TS 36.300 §23.21.4–§23.21.10 · §10.0 · §10.2.6–§10.2.7</span>
+<p>이 부분은 NR의 단원 7–9와 뼈대가 같습니다. 여기서는 IoT 쪽에서 <b>단말 종류에 따라 갈리는 곳</b>을 중심으로 읽습니다.</p>
+<p><b>Idle 이동성.</b></p>
+<blockquote class="spec-quote">The network may broadcast more than one TAC per PLMN in an NTN cell. The AS layer indicates all received TACs for the selected PLMN to the NAS layer. … <br>
+For quasi-Earth-fixed cells, timing information on when the cell is going to stop serving the area may be broadcast by the network. This may be used by the UE to start measurements on neighbour cells before the broadcast stop time of the serving cell, while the exact start of the measurements is up to UE implementation.<br>
+Initiation of measurements based on location and time is supported for cell reselection.
+<span class="cite">— TS 36.300 v19.2.0 §23.21.4.1 Mobility Management in ECM-IDLE · <a href="../../specs/4G/ts_136300v190200p.pdf#page=382">PDF p.382</a></span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① more than one TAC per PLMN</td><td>Tracking Area는 땅에 고정되어 있고 셀은 움직입니다. 셀 하나가 TA 여러 개에 걸칠 수 있어서 TAC를 <b>여러 개</b> 방송합니다. AS는 받은 TAC를 모두 NAS에 올립니다. 이유와 NR의 같은 규칙은 <a class="xlink to-ntn" href="u07-idle-mobility.html">🛰️ 단원 7</a>.</td></tr>
+  <tr><td>② when the cell is going to stop serving the area</td><td>Quasi-Earth-fixed 셀은 정해진 시각에 이 지역을 떠납니다. 그 시각(SIB3의 <code>t-Service</code>)을 미리 방송해서, 단말이 떠나기 전에 이웃 셀을 재기 시작하게 합니다. 언제 시작할지는 단말 구현입니다.</td></tr>
+  <tr><td>③ based on location and time</td><td>신호 세기 말고 <b>위치</b>와 <b>시각</b>으로도 측정을 시작합니다. 위치 쪽 재료는 SIB31의 <code>referenceLocation</code>과 <code>distanceThresh</code>(한 칸 50 m, 최대 65,535 × 50 m = 3,277 km, 이 노트의 계산)입니다.</td></tr>
+</table>
+
+<p><b>Connected 이동성 — 단말 종류에서 갈립니다.</b></p>
+<blockquote class="spec-quote">Conditional handover is supported for BL UEs and UEs in enhanced coverage.<br>
+When operating in NTNs the following additional trigger conditions upon which UE may execute CHO to a candidate cell are supported, as defined in TS 36.331 [16]:<br>
+- The RRM measurement-based event A4;<br>
+- A time-based trigger condition;<br>
+- A location-based trigger condition.
+<span class="cite">— TS 36.300 v19.2.0 §23.21.4.2 Mobility Management in ECM-CONNECTED · <a href="../../specs/4G/ts_136300v190200p.pdf#page=382">PDF p.382</a></span></blockquote>
+<blockquote class="spec-quote">For NB-IoT:<br>
+- Handover, measurement reports and inter-RAT mobility are not supported;
+<span class="cite">— TS 36.300 v19.2.0 §10.0 General · <a href="../../specs/4G/ts_136300v190200p.pdf#page=128">PDF p.128</a></span></blockquote>
+<p>첫 인용에는 NB-IoT가 없습니다. 둘째 인용이 이유입니다. NB-IoT에는 <b>handover가 아예 없습니다</b>. 이것은 위성 때문에 생긴 규칙이 아니라 NB-IoT의 원래 성질입니다. 그래서 §23.21의 여러 절이 단말 종류에 따라 다르게 적혀 있습니다.</p>
+<table>
+  <tr><th>일</th><th>BL UE · UE in enhanced coverage (eMTC)</th><th>NB-IoT UE</th><th>36.300의 절</th></tr>
+  <tr><td>셀을 옮기는 수단 (connected)</td><td>handover, conditional handover (A4 · 시간 · 위치 조건)</td><td>handover 없음. radio link failure와 RRC connection re-establishment는 NTN에서 지원("Radio link failure and RRC connection re-establishment are supported in NTN")</td><td>§23.21.4.2, §10.0</td></tr>
+  <tr><td>feeder link switchover 때</td><td>"the transfer of the affected UEs' at feeder link switchover is performed by means of handover"</td><td>본문에 적힌 것이 없음</td><td>§23.21.5.3</td></tr>
+  <tr><td>단말이 MME와 다른 나라에 있을 때</td><td>"it should perform an S1 handover to change to an appropriate MME or initiate an UE Context Release Request procedure"</td><td>"it should initiate a UE Context Release Request procedure" (handover라는 선택지가 없음)</td><td>§23.21.7</td></tr>
+  <tr><td>coarse UE location 요청과 보고</td><td>"in AS signalling for connected mode … after security is established"</td><td>"in NAS signalling for NB-IoT UEs, as specified in TS 23.401 [17] and TS 24.301 [20]"</td><td>§23.21.9</td></tr>
+</table>
+<blockquote class="spec-quote">The network may request the UE to report coarse UE location information (most significant bits of the GNSS coordinates, ensuring an accuracy in the order of 2km), if available.
+<span class="cite">— TS 36.300 v19.2.0 §23.21.9 Coarse UE location reporting · <a href="../../specs/4G/ts_136300v190200p.pdf#page=384">PDF p.384</a></span></blockquote>
+<p>단말이 보고하는 위치는 GNSS 좌표의 <b>앞자리만</b>이고 정확도는 2 km쯤입니다. 어느 나라인지, 어느 빔이 맞는지를 가리기에는 충분하고, 집 주소를 알기에는 모자란 값입니다. NB-IoT의 경우 eNB가 이 값을 MME에게 달라고 할 수 있습니다. 쓰임의 예로 "load balancing among different beams"가 적혀 있습니다.</p>
+
+<p><b>Regenerative payload에서 S1을 떼기.</b></p>
+<blockquote class="spec-quote">For the case of regenerative payload, when disconnecting from a MME is required due to e.g. the satellite movement in a LEO constellation, the eNB on board the satellite may request the removal of the S1 interface by initiating the S1 Removal procedure towards the MME based on e.g. ephemeris information.
+<span class="cite">— TS 36.300 v19.2.0 §23.21.10 S1 Removal · <a href="../../specs/4G/ts_136300v190200p.pdf#page=385">PDF p.385</a></span></blockquote>
+<p>eNB가 위성에 타고 있으면 eNB 자체가 움직입니다. 한 나라의 MME에서 멀어지면 <b>eNB가 스스로</b> S1을 떼고, 필요하면 다른 곳에서 S1 Setup을 다시 합니다(NOTE). 지상 eNB에서는 일어나지 않는 일입니다. NR의 같은 절은 38.300 §16.14.14 "NG Removal"입니다(<a class="xlink to-ntn" href="u09-network-procedures.html">🛰️ 단원 9</a>).</p>
+
+<p><b>지상 셀에서 위성 셀로.</b></p>
+<blockquote class="spec-quote">E-UTRAN supports inter-RAT cell reselection and redirection from TN to NR NTN. E-UTRAN provides NR NTN payload assistance information to assist UEs in searching and measuring NR NTN cells.
+<span class="cite">— TS 36.300 v19.2.0 §10.2.7 Inter-RAT cell reselection and redirection from TN to NR NTN · <a href="../../specs/4G/ts_136300v190200p.pdf#page=178">PDF p.178</a></span></blockquote>
+<p>§10.2.7은 이 두 문장이 전부입니다. <b>지상 LTE 셀</b>이 <b>NR 위성 셀</b>의 궤도 정보를 대신 알려 줍니다. 위성 셀은 빔이 좁고 주파수가 Doppler로 어긋나 있어서, 어디를 보아야 하는지 모르면 찾기 어렵기 때문입니다(이유는 이 노트의 해석). 재료는 SIB33에 실립니다. TS 36.331은 "When the SystemInformationBlockType33 is signalled in a TN cell, it may contain satellite assistance information for BL UEs, UEs in enhanced coverage, NB-IoT NTN and/or NR NTN capable UEs"라고 적습니다(<a href="../../specs/4G/ts_136331v190400p.pdf#page=554">PDF p.554</a>). 바로 앞 §10.2.6의 끝에는 "E-UTRAN may also redirect the UE to NB-IoT NTN"이 있고, §23.21.4.1의 끝에는 IoT NTN에서 NR NTN으로 cell selection할 때 쓰는 보조 정보가 있습니다.</p>
+<table>
+  <tr><th>어디서</th><th>어디로</th><th>36.300의 절</th><th>change history의 근거</th></tr>
+  <tr><td>LTE 지상 셀</td><td>NR NTN 셀 (reselection, redirection)</td><td>§10.2.7</td><td>19.0.0 "Introduction of LTE TN to NR NTN idle mode mobility"</td></tr>
+  <tr><td>LTE 지상 셀</td><td>NB-IoT NTN 셀 (redirection)</td><td>§10.2.6</td><td>19.1.0 "Introduction of TN to IoT NTN redirection"</td></tr>
+  <tr><td>IoT NTN 셀</td><td>NR NTN 셀 (cell selection 보조)</td><td>§23.21.4.1</td><td>19.1.0 "Assistance info for IoT-NTN to NR-NTN Cell Selection"</td></tr>
+</table>
+<p>그 밖의 절은 NR과 같은 내용입니다. feeder link switchover(§23.21.5, hard와 soft), Mapped Cell ID(§23.21.6), O&amp;M(§23.21.8)은 <a class="xlink to-ntn" href="u09-network-procedures.html">🛰️ 단원 9</a>에서 NR 쪽 원문으로 읽습니다.</p>
+</div>
+
+<div class="block why" id="why-country"><span class="tag">🤔 왜 이렇게 만들었을까 — 나라가 바뀌는 것을 기지국이 챙기는 이유</span>
+<p class="q">Q. 지상망에서는 단말이 어느 나라 망에 붙었는지가 문제 된 적이 없습니다. 왜 NTN에서는 eNB가 "이 단말이 MME와 같은 나라에 있는가"를 확인하게 했을까?</p>
+<p><b>셀 하나가 국경을 넘을 만큼 크기 때문</b>입니다. 지상 셀은 반경이 길어야 수십 km이고 한 나라 안에 서 있습니다. 셀이 정해지면 나라도 정해집니다. 위성 빔은 SIB32의 radius 필드가 2,560 km까지 표현할 만큼 큽니다(<a href="#s3">10.3절</a>). 한 셀 안에 두 나라의 단말이 함께 있을 수 있습니다. 그러면 "셀 = 나라"라는 지상망의 숨은 가정이 깨집니다. 그래서 셀이 아니라 <b>단말의 위치</b>로 나라를 가립니다. 긴급 호나 합법 감청처럼 나라마다 규칙이 다른 일은 그 나라의 core가 맡아야 하기 때문입니다(이 문장은 이 노트의 해석입니다).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="20" y="96" width="360" height="130" fill="#eef4fb"/><rect x="380" y="96" width="360" height="130" fill="#fdf5e7"/>
+  <line x1="380" y1="90" x2="380" y2="232" stroke="#5f6670" stroke-width="2" stroke-dasharray="7 4"/>
+  <text x="40" y="116" font-size="12" fill="#2f6fb3">나라 A</text><text x="676" y="116" font-size="12" fill="#c27a12">나라 B</text>
+  <ellipse cx="380" cy="168" rx="250" ry="50" fill="#fbeef4" stroke="#b0457a" stroke-dasharray="5 4" opacity="0.75"/>
+  <text x="380" y="199" text-anchor="middle" font-size="11" fill="#b0457a">위성 셀 하나가 두 나라에 걸침</text>
+  <rect x="110" y="22" width="150" height="44" rx="8" fill="#edf7f1" stroke="#2e8b57" stroke-width="2"><animate attributeName="fill" dur="9s" repeatCount="indefinite" values="#edf7f1;#edf7f1;#f1f3f5;#f1f3f5;#edf7f1" keyTimes="0;0.45;0.55;0.95;1"/></rect>
+  <text x="185" y="41" text-anchor="middle" font-weight="700">나라 A의 MME</text>
+  <text x="185" y="58" text-anchor="middle" font-size="11" fill="#5f6670">UE가 A에 있을 때 담당</text>
+  <rect x="500" y="22" width="150" height="44" rx="8" fill="#f1f3f5" stroke="#2e8b57" stroke-width="2"><animate attributeName="fill" dur="9s" repeatCount="indefinite" values="#f1f3f5;#f1f3f5;#edf7f1;#edf7f1;#f1f3f5" keyTimes="0;0.45;0.55;0.95;1"/></rect>
+  <text x="575" y="41" text-anchor="middle" font-weight="700">나라 B의 MME</text>
+  <text x="575" y="58" text-anchor="middle" font-size="11" fill="#5f6670">UE가 B에 있을 때 담당</text>
+  <text x="380" y="50" text-anchor="middle" font-size="18" fill="#2e8b57" opacity="0.18">→<animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18" keyTimes="0;0.42;0.5;0.62;1"/></text>
+  <text x="380" y="78" text-anchor="middle" font-size="11" fill="#5f6670">eNB가 MME를 바꿈</text>
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;240 0;240 0" keyTimes="0;0.9;1"/>
+    <rect x="250" y="158" width="26" height="18" rx="3" fill="#2f6fb3"/><text x="263" y="171" text-anchor="middle" font-size="10" fill="#fff">UE</text></g>
+  <text x="20" y="244" font-size="11.5" fill="#5f6670">eMTC: S1 handover 또는 Context Release · NB-IoT: Context Release 뒤 다시 접속</text>
+</svg>
+<figcaption>움직이는 그림: 단말(배에 실린 센서라고 합시다)이 같은 위성 셀 안에서 국경을 넘습니다. 셀은 그대로인데 담당 MME가 A에서 B로 바뀝니다. 셀 크기와 위치는 예시입니다.</figcaption>
+</figure>
+<table>
+  <tr><th>만약 이랬다면</th><th>생기는 문제</th></tr>
+  <tr><td>셀로만 나라를 정함</td><td>국경에 걸친 셀에서는 절반의 단말이 다른 나라의 core에 붙음</td></tr>
+  <tr><td>단말이 말한 위치를 그대로 믿음</td><td>단말이 거짓 위치를 말하면 막을 수 없음. 그래서 망이 위치를 확인하는 절차가 따로 있음(NR 쪽: 단원 9)</td></tr>
+  <tr><td>NB-IoT에도 handover를 넣음</td><td>값싼 단말에 측정 보고와 handover를 더하게 됨. NB-IoT가 일부러 뺀 기능</td></tr>
+</table>
+<ul class="think">
+  <li>NB-IoT 단말은 나라가 바뀌면 연결이 끊기고 다시 붙어야 합니다. 하루에 한 번 몇십 바이트를 보내는 단말에게 이것은 얼마나 큰 값일까요?</li>
+  <li>2 km 정확도의 위치로 국경 바로 위의 단말을 가릴 수 있을까요? 못 가리는 띠 모양 지역에서는 어떻게 하는 것이 안전할까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: "the eNB ensures that the … UE connects to an MME that serves the country in which the UE is located"와 두 가지 조치는 TS 36.300 §23.21.7, "Special Mapped Cell IDs or TACs may be used to indicate areas outside the serving PLMN's country"는 §23.21.6 NOTE 2, NB-IoT에 handover가 없다는 것은 §10.0에 있습니다. "셀이 국경을 넘을 만큼 커서"라는 이유와 표는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 탐조등은 움직여도 주소는 땅에 붙어 있다</span>
+<p>비행선의 탐조등 자리(셀)는 넓어서 강 건너 이웃 나라 마을까지 비춥니다. 우체국은 탐조등 자리가 아니라 <b>마을의 주소</b>로 일을 나눕니다. 땅에는 미리 그어 둔 칸(Tracking Area, Mapped Cell ID가 가리키는 구역)이 있고, 탐조등이 지나가도 칸은 움직이지 않습니다. 본부는 마을 사람이 알려 준 대략의 주소(2 km 칸)를 보고 어느 나라 지국 담당인지 정합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 200" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="20" y="40" width="720" height="120" fill="#f8f9fa" stroke="#9aa3ad"/>
+  <line x1="140" y1="40" x2="140" y2="160" stroke="#9aa3ad"/><line x1="260" y1="40" x2="260" y2="160" stroke="#9aa3ad"/><line x1="380" y1="40" x2="380" y2="160" stroke="#5f6670" stroke-width="2.5"/><line x1="500" y1="40" x2="500" y2="160" stroke="#9aa3ad"/><line x1="620" y1="40" x2="620" y2="160" stroke="#9aa3ad"/>
+  <line x1="20" y1="100" x2="740" y2="100" stroke="#9aa3ad"/>
+  <text x="30" y="58" font-size="11" fill="#5f6670">칸 1</text><text x="150" y="58" font-size="11" fill="#5f6670">칸 2</text><text x="270" y="58" font-size="11" fill="#5f6670">칸 3</text><text x="390" y="58" font-size="11" fill="#5f6670">칸 4</text><text x="510" y="58" font-size="11" fill="#5f6670">칸 5</text><text x="630" y="58" font-size="11" fill="#5f6670">칸 6</text>
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;300 0;0 0" keyTimes="0;0.5;1"/>
+    <ellipse cx="230" cy="100" rx="150" ry="52" fill="#fbeef4" stroke="#b0457a" stroke-width="2" opacity="0.6"/>
+    <text x="230" y="140" text-anchor="middle" font-size="11" fill="#b0457a">탐조등 자리 (셀)</text></g>
+  <rect x="318" y="84" width="14" height="14" fill="#2f6fb3"/><text x="325" y="80" text-anchor="middle" font-size="11" fill="#2f6fb3">마을</text>
+  <text x="20" y="24" font-size="12">땅에 그어 둔 칸은 그대로, 탐조등만 지나갑니다</text>
+  <text x="372" y="182" text-anchor="end" font-size="12" fill="#2f6fb3">나라 A</text><text x="388" y="182" font-size="12" fill="#c27a12">나라 B</text>
+</svg>
+<figcaption>움직이는 그림: 분홍 타원(탐조등 자리)이 좌우로 움직이며 여러 칸과 국경(굵은 선)에 걸칩니다. 마을은 늘 칸 3에 있습니다. 칸 수와 크기는 예시입니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>땅에 그어 둔 칸</td><td>Tracking Area("a fixed geographical area"), Mapped Cell ID가 가리키는 구역</td></tr>
+  <tr><td>탐조등이 여러 칸에 걸침</td><td>한 셀이 TAC를 여러 개 방송</td></tr>
+  <tr><td>대략의 주소</td><td>coarse UE location (2 km쯤)</td></tr>
+  <tr><td>나라별 지국</td><td>그 나라를 맡은 MME</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 칸과 Mapped Cell ID의 대응은 "configured in the RAN and Core Network"(§23.21.6)이고, 한 곳이 여러 Mapped Cell ID에 대응할 수도 있습니다(NOTE 1). 그림처럼 겹치지 않는 바둑판이라는 보장은 없습니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — 셀 하나에 TAC 하나, 셀은 한 나라 안</span>
+<table>
+  <tr><th>같은 일</th><th>지상 LTE</th><th>IoT NTN</th></tr>
+  <tr><td>셀과 Tracking Area</td><td>셀이 SIB1로 TAC 하나를 방송 (<a class="xlink to-idle" href="../idle/u08-ta-registration-csg.html#s2">🌙 Idle 8.2절</a>)</td><td>PLMN마다 TAC 여러 개를 방송할 수 있음</td></tr>
+  <tr><td>이웃 셀 측정을 시작하는 때</td><td>serving cell 신호가 문턱 아래로 내려갈 때 (<a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-7">📡 무선 2.7절</a>)</td><td>여기에 더해 셀이 떠나는 시각, 기준점에서의 거리</td></tr>
+  <tr><td>handover를 정하는 것</td><td>측정 보고를 받은 eNB (<a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-8">📡 무선 3.8절</a>)</td><td>eMTC: 조건(A4 · 시간 · 위치)을 미리 주고 단말이 실행하는 CHO도 가능</td></tr>
+  <tr><td>MME 고르기</td><td>eNB의 NAS Node Selection Function</td><td>같은 기능 + 단말이 있는 나라를 확인 (§23.21.7)</td></tr>
+</table>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · Release별 변화</span>
+<ul>
+  <li><b>Rel-17</b>: <code>t-Service-r17</code>(SIB3), TS 36.304 17.0.0 "Introduction of IoT NTN Idle mode".</li>
+  <li><b>Rel-18</b>: 이웃 위성 정보 <code>SystemInformationBlockType33-r18</code>, 위치 기반 측정의 <code>referenceLocation-r18</code> · <code>distanceThresh-r18</code>, 사건 <code>eventD1-r18</code> · <code>eventD2-r18</code> · <code>condEventD1-r18</code> · <code>condEventD2-r18</code>, 능력 비트 <code>ntn-TimeBasedCHO-r18</code> · <code>ntn-LocationBasedCHO-EFC-r18</code> · <code>ntn-EventA4BasedCHO-r18</code>. eMTC의 CHO와 위치·시간 기반 측정은 꼬리표로 보면 Rel-18입니다.</li>
+  <li><b>Rel-19</b>: SIB33 안의 <code>neighSatelliteInfoListNR-r19</code>(NR 위성 정보), <code>ntn-Redirection-r19</code>, <code>ntn-IdleMobilityForNR-r19</code>. NR 쪽에는 반대 방향의 <code>SIB28</code>이 있습니다("SIB28 contains satellite assistance information for IoT NTN access", TS 38.331 v19.4.0 <a href="../../specs/5G/ts_138331v190400p.pdf#page=721">PDF p.721</a>).</li>
+  <li>§23.21.5.2의 "In this version of the specification, for regenerative payload, it is assumed that the UE's serving MME is not changed due to feeder link switch over"는 이 판의 가정입니다.</li>
+  <li>NR의 같은 주제: <a class="xlink to-ntn" href="u07-idle-mobility.html">🛰️ 단원 7</a> Idle 이동성 · <a class="xlink to-ntn" href="u08-connected-mobility.html">🛰️ 단원 8</a> Connected 이동성 · <a class="xlink to-ntn" href="u09-network-procedures.html">🛰️ 단원 9</a> 망 쪽 절차.</li>
+</ul>
+</div>
+
+<!-- ============================ 10.5 ============================ -->
+<h2 id="s5"><span class="num">10.5</span>IoT NTN과 NR NTN — 같은 뼈대, 다른 살</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TS 36.300 §23.21과 TS 38.300 §16.14를 나란히</span>
+<p>두 문서의 NTN 절은 차례와 문장이 많이 겹칩니다. 36.300 §23.21.8은 아예 "The NTN related parameters equivalent to the corresponding list specified in TS 38.300 [79] shall be provided by O&amp;M to the eNB"라고 38.300을 가리킵니다. 다른 곳은 아래 두 문장에서 시작합니다.</p>
+<blockquote class="spec-quote">In this release, the UE supporting NTN is GNSS-capable.<br>
+In NTN, the distance refers to Euclidean distance.<br>
+In this release, NTN is only applicable to FDD system.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.1 Overview · <a href="../../specs/5G/ts_138300v190400p.pdf#page=236">PDF p.236</a></span></blockquote>
+<table>
+  <tr><th>항목</th><th>IoT NTN (TS 36.300 v19.2.0)</th><th>NR NTN (TS 38.300 v19.4.0)</th><th>NR 쪽 단원</th></tr>
+  <tr><td>대상 단말</td><td>BL UE, UE in enhanced coverage, NB-IoT UE만 (§4.12)</td><td>NTN을 지원하는 NR UE</td><td><a class="xlink to-ntn" href="u01-overview.html">🛰️ 단원 1</a></td></tr>
+  <tr><td>core</td><td>EPC만 (§23.21.1)</td><td>5GC (그림 16.14.1-1의 글자: gNB – NG – AMF/UPF)</td><td><a class="xlink to-ntn" href="u02-architecture.html">🛰️ 단원 2</a></td></tr>
+  <tr><td>GNSS</td><td>"with GNSS capability" (§23.21.1)</td><td>"the UE supporting NTN is GNSS-capable"</td><td><a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a></td></tr>
+  <tr><td>duplex</td><td>FDD와 IoT NTN TDD mode</td><td>"only applicable to FDD system"</td><td>—</td></tr>
+  <tr><td>serving cell의 위성 정보</td><td>SIB31 (<code>ServingSatelliteInfo-r17</code>)</td><td>SIB19 (<code>NTN-Config-r17</code>)</td><td><a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a></td></tr>
+  <tr><td>common TA 필드</td><td><code>nta-Common</code> 0…8,316,827, 한 칸 32.55208 × 10⁻³ µs</td><td><code>ta-Common</code> 0…66,485,757, 한 칸 4.072 × 10⁻³ µs (TS 38.331 <a href="../../specs/5G/ts_138331v190400p.pdf#page=1022">PDF p.1022</a>)</td><td><a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a></td></tr>
+  <tr><td>긴 반복 전송</td><td>UL segmented transmission (§23.21.1)</td><td>38.300 §16.14에서 같은 말을 찾지 못함</td><td>—</td></tr>
+  <tr><td>GNSS가 낡으면</td><td>GNSS acquisition, uplink transmission extension, 아니면 idle로 (§23.21.2.2)</td><td>"it shall not transmit until both are regained" (§16.14.2.2)</td><td><a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a></td></tr>
+  <tr><td>HARQ</td><td>DL feedback 켜기/끄기, UL mode A/B. RRC 또는 DCI</td><td>DL feedback 켜기/끄기, UL mode A/B</td><td><a class="xlink to-ntn" href="u06-harq-rlc-pdcp.html">🛰️ 단원 6</a></td></tr>
+  <tr><td>불연속 커버리지</td><td>§23.21.3, SIB32</td><td>38.300 v19.4.0에 "discontinuous coverage"라는 말이 없음</td><td>—</td></tr>
+  <tr><td>Store and Forward</td><td>§4.12</td><td>38.300 v19.4.0에 "store and forward"라는 말이 없음</td><td>—</td></tr>
+  <tr><td>connected 이동성</td><td>eMTC만 handover · CHO. NB-IoT는 없음</td><td>handover, CHO, satellite switch with re-synchronization (§16.14.3.2)</td><td><a class="xlink to-ntn" href="u08-connected-mobility.html">🛰️ 단원 8</a></td></tr>
+  <tr><td>위성이 core에서 떨어질 때</td><td>S1 Removal (§23.21.10)</td><td>NG Removal (§16.14.14)</td><td><a class="xlink to-ntn" href="u09-network-procedures.html">🛰️ 단원 9</a></td></tr>
+</table>
+<p><b>common TA의 최댓값이 같습니다(이 노트의 계산).</b> IoT: 8,316,827 × 32.55208 × 10⁻³ µs = 270.73 ms. NR: 66,485,757 × 4.072 × 10⁻³ µs = 270.73 ms. 눈금의 크기만 다르고 담을 수 있는 시간은 같습니다. 눈금은 각 RAT의 기본 시간 단위에서 왔습니다. LTE 쪽은 1/(15,000 × 2,048)초 = 32.552 ns입니다. NR 쪽 4.072 ns가 무엇의 배수인지는 <a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a>의 몫입니다.</p>
+<p>"찾지 못함"이라고 적은 칸은 38.300 v19.4.0 전문에서 그 말을 검색해 0건이었다는 뜻입니다. NR의 stage-3 문서(38.304, 38.331)에 비슷한 기능이 다른 이름으로 있는지는 <span class="check diff">확인하지 못함</span>.</p>
+</div>
+
+<div class="block why" id="why-two"><span class="tag">🤔 왜 이렇게 만들었을까 — NR NTN이 있는데 LTE 계열에도 따로 넣은 이유</span>
+<p class="q">Q. 위성용 규격을 NR 하나로 통일하면 문서도 단말도 한 벌이면 됩니다. 왜 같은 내용을 36 계열 문서에 한 번 더 적었을까?</p>
+<p>spec은 이유를 적지 않습니다. 문서에서 읽히는 것은 <b>"이미 있는 것을 그대로 쓰고, 하늘에 맞는 만큼만 고친다"</b>는 방식입니다. IoT NTN은 EPC를 그대로 씁니다(§23.21.1). 단말도 NB-IoT, eMTC의 무선을 그대로 쓰고, 그 위에 SIB31과 offset 몇 개를 얹습니다. NB-IoT는 "channel bandwidth limited to 200 kHz"인 가장 좁고 값싼 무선입니다. 멀리서 오는 약한 위성 신호에는 좁은 대역이 오히려 유리합니다. 같은 전력을 좁은 대역에 모을 수 있기 때문입니다(이 문단의 뒷부분은 이 노트의 해석입니다).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 232" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="190" y="22" text-anchor="middle" font-weight="700">IoT NTN (36 계열)</text>
+  <text x="570" y="22" text-anchor="middle" font-weight="700">NR NTN (38 계열)</text>
+  <rect x="60" y="36" width="260" height="30" rx="5" fill="#f1f3f5" stroke="#9aa3ad"/><text x="190" y="56" text-anchor="middle" font-size="12">EPC (MME) — 그대로</text>
+  <rect x="60" y="72" width="260" height="30" rx="5" fill="#f1f3f5" stroke="#9aa3ad"/><text x="190" y="92" text-anchor="middle" font-size="12">NB-IoT · eMTC 무선 — 그대로</text>
+  <rect x="440" y="36" width="260" height="30" rx="5" fill="#f1f3f5" stroke="#9aa3ad"/><text x="570" y="56" text-anchor="middle" font-size="12">5GC (AMF) — 그대로</text>
+  <rect x="440" y="72" width="260" height="30" rx="5" fill="#f1f3f5" stroke="#9aa3ad"/><text x="570" y="92" text-anchor="middle" font-size="12">NR 무선 — 그대로</text>
+  <rect x="60" y="116" width="640" height="34" rx="5" fill="#fbeef4" stroke="#b0457a" stroke-width="2"/>
+  <text x="380" y="138" text-anchor="middle" font-weight="700" fill="#b0457a">함께 쓰는 생각: 궤도 방송 + GNSS + 단말 사전 보상 + offset + 땅에 고정한 TA</text>
+  <rect x="60" y="162" width="260" height="56" rx="5" fill="#fdf5e7" stroke="#c27a12"/>
+  <text x="190" y="182" text-anchor="middle" font-size="12" fill="#c27a12" font-weight="700">IoT 쪽에만</text>
+  <text x="190" y="199" text-anchor="middle" font-size="11.5">불연속 커버리지(SIB32) · segment 보상</text>
+  <text x="190" y="213" text-anchor="middle" font-size="11.5">Store and Forward · GNSS 다시 재기</text>
+  <rect x="440" y="162" width="260" height="56" rx="5" fill="#eef4fb" stroke="#2f6fb3"/>
+  <text x="570" y="182" text-anchor="middle" font-size="12" fill="#2f6fb3" font-weight="700">NR 쪽에만 (38.300 §16.14)</text>
+  <text x="570" y="199" text-anchor="middle" font-size="11.5">satellite switch with re-sync</text>
+  <text x="570" y="213" text-anchor="middle" font-size="11.5">위치 검증 · 커버리지/용량 보강</text>
+</svg>
+<figcaption>두 문서를 나란히 놓은 그림입니다. 회색은 지상망에서 가져온 것, 분홍은 두 쪽이 함께 쓰는 생각, 아래 두 상자는 한쪽 문서(36.300 §23.21 또는 38.300 §16.14)에서만 찾은 절 제목입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>불연속 커버리지가 IoT 쪽 문서에만 적힌 것은 우연일까요? 스마트폰 사용자와 계량기는 "30분 뒤에 연결됨"을 얼마나 다르게 받아들일까요?</li>
+  <li>한 위성이 NR 셀과 NB-IoT 셀을 함께 쏜다면 궤도 정보는 한 번만 방송해도 될까요? (change history 18.5.0에 "Introduction of the inband operation for NTN IoT in NR NTN"이라는 CR 제목이 있습니다.)</li>
+</ul>
+<p class="basis"><b>근거</b>: EPC만 지원한다는 것은 TS 36.300 §23.21.1, NB-IoT의 200 kHz는 §3.1, 38.300을 가리키는 문장은 §23.21.8에 있습니다. 아래 두 상자는 두 문서의 절 제목과 전문 검색 결과입니다. "있는 것을 그대로 쓰려고", "좁은 대역이 유리해서"라는 설명은 spec에 없는 <b>이 노트의 공학적 해석</b>입니다. 3GPP가 실제로 어떤 이유로 정했는지는 확인하지 못했습니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 같은 비행선의 소포 창구와 엽서 창구</span>
+<p>비행선에는 창구가 둘 있습니다. <b>소포 창구</b>(NR)는 큰 짐을 빨리 다루고, 새 본부(5GC)와 일합니다. <b>엽서 창구</b>(IoT)는 엽서만 받고, 옛 본부(EPC)와 일합니다. 두 창구는 같은 항로표를 보고, 같은 방법으로 깃발 시각을 맞춥니다. 다만 엽서 창구에는 "비행선이 없는 날은 쉬세요"라는 안내문이 붙어 있고, 소포 창구에는 "비행선을 갈아탈 때는 줄을 다시 맞추세요"라는 안내문이 붙어 있습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 190" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <ellipse cx="380" cy="62" rx="250" ry="46" fill="#fbeef4" stroke="#b0457a" stroke-width="2"/>
+  <rect x="200" y="42" width="150" height="40" rx="6" fill="#eef4fb" stroke="#2f6fb3"/><text x="275" y="67" text-anchor="middle" font-weight="700" fill="#2f6fb3">소포 창구 (NR)</text>
+  <rect x="410" y="42" width="150" height="40" rx="6" fill="#fdf5e7" stroke="#c27a12"/><text x="485" y="67" text-anchor="middle" font-weight="700" fill="#c27a12">엽서 창구 (IoT)</text>
+  <rect x="0" y="160" width="760" height="30" fill="#eef4fb"/>
+  <text x="275" y="180" text-anchor="middle" font-size="12">스마트폰, 접시 단말</text>
+  <text x="485" y="180" text-anchor="middle" font-size="12">계량기, 센서</text>
+  <text x="275" y="150" text-anchor="middle" font-size="18">📦<animateTransform attributeName="transform" type="translate" dur="7s" repeatCount="indefinite" values="0 0;0 -56;0 -56" keyTimes="0;0.6;1"/></text>
+  <text x="485" y="150" text-anchor="middle" font-size="16">✉️<animateTransform attributeName="transform" type="translate" dur="7s" repeatCount="indefinite" values="0 0;0 0;0 -56;0 -56" keyTimes="0;0.3;0.9;1"/></text>
+  <text x="40" y="120" font-size="12" fill="#5f6670">큰 짐, 자주</text>
+  <text x="620" y="120" font-size="12" fill="#5f6670">작은 짐, 가끔</text>
+</svg>
+<figcaption>움직이는 그림: 소포와 엽서가 각자의 창구로 올라갑니다. 두 창구는 한 비행선에 있어도 다른 본부와 일합니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>소포 창구와 새 본부</td><td>NR NTN과 5GC</td></tr>
+  <tr><td>엽서 창구와 옛 본부</td><td>IoT NTN과 EPC</td></tr>
+  <tr><td>같은 항로표</td><td>ephemeris, common TA (필드 이름과 눈금만 다름)</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 한 위성이 두 창구를 함께 여는지는 사업자가 정할 일이고 spec이 요구하는 것이 아닙니다. 36.300과 38.300은 각자의 창구만 적습니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — 지상에서도 두 계열은 나란히 갔다</span>
+<p>지상망에서도 LTE(36 계열)와 NR(38 계열)은 문서가 따로 있고, 같은 일을 조금씩 다른 이름으로 합니다. <a class="xlink to-idle" href="../idle/u10-comparison.html#s1">🌙 Idle 10.1절</a>이 Idle 문서 넷(43.022, 25.304, 36.304, 38.304)을 나란히 놓고 비교한 것과 같은 읽기를 NTN에도 쓸 수 있습니다. NB-IoT가 handover를 갖지 않는 것, eMTC와 NB-IoT가 반복 전송으로 커버리지를 넓히는 것은 지상에서 이미 정해진 성질이고, IoT NTN은 그 위에서 출발했습니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · Release별 변화</span>
+<ul>
+  <li>두 문서의 첫 NTN CR은 같은 판 번호입니다. TS 38.300 17.0.0 "Support of Non-Terrestrial Networks", TS 36.300 17.0.0 "Introduction of IoT NTN Stage 2". 두 쪽 모두 Rel-17에서 시작했습니다(<a href="#s8">10.8절</a>).</li>
+  <li>서로를 돕는 필드는 Rel-19에 생겼습니다. LTE 쪽 SIB33의 <code>neighSatelliteInfoListNR-r19</code>, NR 쪽 <code>SIB28-r19</code>와 <code>NTN-NeighCellConfigListIoT-r19</code>.</li>
+  <li>RF는 문서가 갈립니다. NR 위성 단말은 TS 38.101-5(<a href="#s6">10.6절</a>)입니다. IoT NTN 단말의 RF 문서는 이 단원에서 열어 보지 않았습니다. <span class="check diff">확인하지 못함</span></li>
+</ul>
+</div>
+
+<!-- ============================ 10.6 ============================ -->
+<h2 id="s6"><span class="num">10.6</span>RF ① 주파수 범위와 대역 (TS 38.101-5 §5.1–§5.2)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TS 38.101-5 §1 · §4.4 · §5.1 · §5.2</span>
+<p>여기서부터는 문서가 바뀝니다. TS 38.101-5는 <b>NR</b> 위성 단말의 RF 규격입니다. 프로토콜 문서가 "무엇을 언제 보내나"를 적는다면, RF 문서는 "어느 주파수로, 얼마나 세게, 얼마나 깨끗하게"를 적습니다.</p>
+<blockquote class="spec-quote">The present document establishes the minimum RF and performance requirements for NR User Equipment (UE) supporting satellite access operation.<br><br>
+The Mobile VSAT communicating with non-GSO is not considered in this release.
+<span class="cite">— TS 38.101-5 v19.6.0 §1 Scope · <a href="../../specs/5G/ts_13810105v190600p.pdf#page=13">PDF p.13</a></span></blockquote>
+<blockquote class="spec-quote">The present document for the single-RAT specification of a satellite NR UE side is used together with the technical specification 3GPP TS 38.108 [4] specifying the Satellite Access Node (SAN).
+<span class="cite">— TS 38.101-5 v19.6.0 §4.4 Relationship with other core specifications · <a href="../../specs/5G/ts_13810105v190600p.pdf#page=19">PDF p.19</a></span></blockquote>
+<table>
+  <tr><th>말</th><th>뜻 (§3.1 Terms)</th></tr>
+  <tr><td>SAN (Satellite Access Node)</td><td>"node providing NR user plane and control plane protocol terminations towards NTN satellite capable UE, and connected via the NG interface to the 5GC". RF 문서에서 기지국 자리에 오는 말입니다. 단말에서 보면 위성 + Gateway + gNB가 한 덩어리입니다.</td></tr>
+  <tr><td>VSAT</td><td>Very Small Aperture Terminal. 접시 모양 안테나를 가진 단말. Fixed VSAT(한곳에 고정)과 Mobile VSAT("on moving platform … airborne, maritime or land based")으로 나뉩니다.</td></tr>
+  <tr><td>Scope의 둘째 문장</td><td>움직이는 VSAT이 non-GSO(LEO 등)와 통신하는 경우는 이 release에서 다루지 않는다고 적혀 있습니다. 그런데 §9.2.1의 표에는 "Mobile VSAT communicating with GSO and LEO"인 type이 있습니다(<a href="#s7">10.7절</a>). 두 곳이 어긋나 보입니다. 어느 쪽이 최신인지는 <span class="check diff">확인하지 못함</span>(change history 19.4.0에 "Mobile VSAT with NGSO for the Ka-band"라는 CR 제목이 있습니다).</td></tr>
+</table>
+
+<p><b>주파수 범위 두 개.</b></p>
+<blockquote class="spec-quote">Requirements throughout the RF specifications are in many cases defined separately for different frequency ranges (FR). The frequency ranges in which NTN satellite can operate according to this version of the specification are identified as described in Table 5.1-1.
+<span class="cite">— TS 38.101-5 v19.6.0 §5.1 General · <a href="../../specs/5G/ts_13810105v190600p.pdf#page=19">PDF p.19–20</a></span></blockquote>
+<table>
+  <tr><th>이름</th><th>범위 (Table 5.1-1)</th><th>NOTE</th></tr>
+  <tr><td><b>FR1-NTN</b></td><td>410 MHz – 14,500 MHz</td><td>번호가 256 이하인 대역은 다른 문서에서 참조할 때 <b>FR1</b> 대역으로 취급</td></tr>
+  <tr><td><b>FR2-NTN</b></td><td>10,700 MHz – 30,000 MHz</td><td>번호가 257–512인 대역은 다른 문서에서 참조할 때 <b>FR2-1</b> 대역으로 취급</td></tr>
+</table>
+<p>두 범위는 <b>10.7–14.5 GHz에서 겹칩니다</b>. 지상 NR의 FR1과 FR2는 겹치지 않는 것으로 알려져 있는데(38.101-1 · 38.101-2는 이 단원에서 열지 않아 <span class="check diff">확인하지 못함</span>), 여기서는 겹칩니다. 그래서 어느 쪽인지는 주파수가 아니라 <b>대역 번호</b>로 정해집니다. 왜 이렇게 되었는지는 아래 🤔 블록에서 봅니다.</p>
+
+<p><b>대역.</b> Table 5.2.2-1과 Table 5.2.3-1을 한 표로 옮겼습니다. 모두 FDD입니다.</p>
+<table>
+  <tr><th>대역</th><th>Uplink (단말 송신)</th><th>Downlink (단말 수신)</th><th>범위</th><th>표의 NOTE</th></tr>
+  <tr><td>n256</td><td>1,980 – 2,010 MHz</td><td>2,170 – 2,200 MHz</td><td>FR1-NTN</td><td>"numbered in descending order from n256"</td></tr>
+  <tr><td>n255</td><td>1,626.5 – 1,660.5 MHz</td><td>1,525 – 1,559 MHz</td><td>FR1-NTN</td><td></td></tr>
+  <tr><td>n254</td><td>1,610 – 1,626.5 MHz</td><td>2,483.5 – 2,500 MHz</td><td>FR1-NTN</td><td></td></tr>
+  <tr><td>n253</td><td>1,668 – 1,675 MHz</td><td>1,518 – 1,525 MHz</td><td>FR1-NTN</td><td></td></tr>
+  <tr><td>n252</td><td>2,000 – 2,020 MHz</td><td>2,180 – 2,200 MHz</td><td>FR1-NTN</td><td></td></tr>
+  <tr><td>n251</td><td>1,626.5 – 1,660.5 MHz</td><td>1,518 – 1,559 MHz</td><td>FR1-NTN</td><td></td></tr>
+  <tr><td>n250</td><td>1,668 – 1,675 MHz</td><td>1,518 – 1,559 MHz</td><td>FR1-NTN</td><td></td></tr>
+  <tr><td>n248</td><td>14,000 – 14,500 MHz</td><td>10,700 – 12,750 MHz</td><td>FR1-NTN</td><td>Region 2는 DL 12,700 MHz까지 · 미국의 Mobile VSAT은 12,200 MHz까지</td></tr>
+  <tr><td>n247</td><td>13,750 – 14,000 MHz</td><td>10,700 – 12,750 MHz</td><td>FR1-NTN</td><td>위와 같음</td></tr>
+  <tr><td>n512</td><td>27,500 – 30,000 MHz</td><td>17,300 – 20,200 MHz</td><td>FR2-NTN</td><td>CEPT ECC Decision (05)01, (13)01을 따르는 나라</td></tr>
+  <tr><td>n511</td><td>28,350 – 30,000 MHz</td><td>17,300 – 20,200 MHz</td><td>FR2-NTN</td><td>FCC 47 CFR part 25를 따르는 나라</td></tr>
+  <tr><td>n510</td><td>27,500 – 28,350 MHz</td><td>17,300 – 20,200 MHz</td><td>FR2-NTN</td><td>미국의 Earth Station. "FCC rules currently do not include ESIM operations in this band"</td></tr>
+  <tr><td>n509</td><td>14,000 – 14,500 MHz</td><td>10,700 – 12,750 MHz</td><td>FR2-NTN</td><td>n248과 같은 주파수</td></tr>
+  <tr><td>n508</td><td>13,750 – 14,000 MHz</td><td>10,700 – 12,750 MHz</td><td>FR2-NTN</td><td>n247과 같은 주파수</td></tr>
+</table>
+<p class="src">원문 표의 "–" 기호는 텍스트 추출에서 깨져, 숫자만 옮겼습니다. n249는 표에 없고, "Operating band n200 is a reserved value"(NOTE 4)입니다. 원문은 S band, L band, Ku band, Ka band라는 이름을 표에 쓰지 않습니다. 아래에서 이 노트가 편의로 붙인 이름입니다(2 GHz 근처 = S, 1.5–1.7 GHz = L, 10.7–14.5 GHz = Ku, 17.3–30 GHz = Ka. change history의 CR 제목은 "L/S-band", "Ku bands", "Ka-band"라는 말을 씁니다).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 276" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="226" y="24" text-anchor="middle" font-weight="700">1.5–2.5 GHz (L · S)</text>
+  <text x="610" y="24" text-anchor="middle" font-weight="700">10–30 GHz (Ku · Ka)</text>
+  <g font-size="11" fill="#5f6670" text-anchor="end">
+    <text x="54" y="66">n256</text><text x="54" y="88">n255</text><text x="54" y="110">n254</text><text x="54" y="132">n253</text><text x="54" y="154">n252</text><text x="54" y="176">n251</text><text x="54" y="198">n250</text>
+    <text x="474" y="66">n248 · n509</text><text x="474" y="88">n247 · n508</text><text x="474" y="110">n512</text><text x="474" y="132">n511</text><text x="474" y="154">n510</text>
+  </g>
+  <g stroke="#e3e6ea"><line x1="60" y1="62" x2="394" y2="62"/><line x1="60" y1="84" x2="394" y2="84"/><line x1="60" y1="106" x2="394" y2="106"/><line x1="60" y1="128" x2="394" y2="128"/><line x1="60" y1="150" x2="394" y2="150"/><line x1="60" y1="172" x2="394" y2="172"/><line x1="60" y1="194" x2="394" y2="194"/>
+    <line x1="480" y1="62" x2="740" y2="62"/><line x1="480" y1="84" x2="740" y2="84"/><line x1="480" y1="106" x2="740" y2="106"/><line x1="480" y1="128" x2="740" y2="128"/><line x1="480" y1="150" x2="740" y2="150"/></g>
+  <g fill="#2f6fb3">
+    <rect x="220" y="56" width="10" height="12"/><rect x="102.2" y="78" width="11.3" height="12"/><rect x="96.7" y="100" width="5.5" height="12"/><rect x="116" y="122" width="2.6" height="12"/><rect x="226.7" y="144" width="6.6" height="12"/><rect x="102.2" y="166" width="11.3" height="12"/><rect x="116" y="188" width="2.6" height="12"/>
+    <rect x="532" y="56" width="6.5" height="12"/><rect x="528.8" y="78" width="3.2" height="12"/><rect x="707.5" y="100" width="32.5" height="12"/><rect x="718.6" y="122" width="21.4" height="12"/><rect x="707.5" y="144" width="11.1" height="12"/>
+  </g>
+  <g fill="#c27a12">
+    <rect x="283.3" y="56" width="10" height="12"/><rect x="68.3" y="78" width="11.4" height="12"/><rect x="387.8" y="100" width="5.5" height="12"/><rect x="66" y="122" width="2.6" height="12"/><rect x="286.7" y="144" width="6.6" height="12"/><rect x="66" y="166" width="13.7" height="12"/><rect x="66" y="188" width="13.7" height="12"/>
+    <rect x="489.1" y="56" width="26.7" height="12"/><rect x="489.1" y="78" width="26.7" height="12"/><rect x="574.9" y="100" width="37.7" height="12"/><rect x="574.9" y="122" width="37.7" height="12"/><rect x="574.9" y="144" width="37.7" height="12"/>
+  </g>
+  <rect x="482" y="50" width="62" height="46" fill="none" stroke="#b0457a" stroke-width="2" stroke-dasharray="5 3" opacity="1"><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="1;0.18;1" keyTimes="0;0.5;1"/></rect>
+  <text x="552" y="186" font-size="11" fill="#b0457a">점선: 같은 주파수에 번호가 둘</text>
+  <line x1="60" y1="214" x2="394" y2="214" stroke="#5f6670"/><line x1="480" y1="214" x2="740" y2="214" stroke="#5f6670"/>
+  <g font-size="11" fill="#5f6670" text-anchor="middle">
+    <text x="60" y="230">1.5</text><text x="226.7" y="230">2.0</text><text x="393.3" y="230">2.5 GHz</text>
+    <text x="480" y="230">10</text><text x="610" y="230">20</text><text x="734" y="230">30 GHz</text></g>
+  <g stroke="#5f6670"><line x1="60" y1="210" x2="60" y2="218"/><line x1="226.7" y1="210" x2="226.7" y2="218"/><line x1="393.3" y1="210" x2="393.3" y2="218"/><line x1="480" y1="210" x2="480" y2="218"/><line x1="610" y1="210" x2="610" y2="218"/><line x1="740" y1="210" x2="740" y2="218"/></g>
+  <rect x="60" y="250" width="14" height="12" fill="#2f6fb3"/><text x="80" y="261" font-size="12">Uplink (단말 → 위성)</text>
+  <rect x="250" y="250" width="14" height="12" fill="#c27a12"/><text x="270" y="261" font-size="12">Downlink (위성 → 단말)</text>
+</svg>
+<figcaption>움직이는 그림: 표의 대역을 주파수 축에 놓았습니다(왼쪽과 오른쪽은 축척이 다르고, 각 칸 안에서는 축척이 맞습니다). 깜빡이는 점선은 FR1-NTN의 n248 · n247과 FR2-NTN의 n509 · n508이 같은 주파수라는 표시입니다.</figcaption>
+</figure>
+<p>표와 그림에서 읽히는 것 세 가지(이 노트의 관찰).</p>
+<ul>
+  <li><b>uplink와 downlink의 위아래가 대역마다 다릅니다.</b> n256은 downlink가 190 MHz 위에 있고(2,185 − 1,995), n255는 downlink가 101.5 MHz <b>아래</b>에 있습니다(1,542 − 1,643.5). Table 5.4.4-1의 기본 TX–RX separation 값 190 MHz, −101.5 MHz와 맞습니다.</li>
+  <li><b>n254는 uplink가 1.6 GHz, downlink가 2.5 GHz</b>로 873.5 MHz 떨어져 있습니다(Table 5.4.4-1의 기본값 873.5 MHz).</li>
+  <li><b>n251 · n250은 n255 · n253과 uplink가 같고 downlink만 넓습니다</b>(1,518–1,559 MHz). change history 19.2.0의 "Introduction of combined L-bands"가 이것으로 보이지만, CR 제목에 대역 번호가 없어 <span class="check diff">확인하지 못함</span>.</li>
+</ul>
+<p><b>TR의 후보와 비교.</b> TR 38.811 §5.2는 연구에서 볼 주파수를 이렇게 적었습니다. "For UE, S band: Downlink: 2170 - 2200 MHz, Uplink: 1980 - 2010 MHz", "For VSAT, Ka band: Downlink: 19.7 - 21.2 GHz, Uplink: 29.5 – 30.0 GHz".</p>
+<table>
+  <tr><th>TR 38.811 v15.4.0 §5.2 (연구 단계의 후보)</th><th>TS 38.101-5 v19.6.0</th><th>판정</th></tr>
+  <tr><td>S band: DL 2,170–2,200 MHz, UL 1,980–2,010 MHz</td><td>n256: UL 1,980–2,010 MHz, DL 2,170–2,200 MHz (Table 5.2.2-1)</td><td><span class="check ok">규격에 채택됨</span> 숫자가 같습니다</td></tr>
+  <tr><td>Ka band: DL 19.7–21.2 GHz, UL 29.5–30.0 GHz</td><td>n512: UL 27.5–30.0 GHz, DL 17.3–20.2 GHz (Table 5.2.3-1)</td><td><span class="check diff">다르게 채택됨</span> uplink는 TR 범위를 포함해 더 넓고, downlink는 19.7–20.2 GHz만 겹칩니다</td></tr>
+  <tr><td>듀플렉스: "the FDD … is selected, versus TDD"</td><td>모든 대역이 FDD</td><td><span class="check ok">규격에 채택됨</span></td></tr>
+  <tr><td>L band, Ku band</td><td>n255 · n254 · n253 · n251 · n250, n248 · n247 · n509 · n508</td><td><span class="check new">TR 후보에 없던 것</span> TR 38.811 §5.2가 든 두 후보 밖의 대역입니다</td></tr>
+</table>
+</div>
+
+<div class="block why" id="why-fr"><span class="tag">🤔 왜 이렇게 만들었을까 — 같은 주파수에 대역 번호를 둘 붙인 이유</span>
+<p class="q">Q. n248과 n509는 uplink도 downlink도 숫자가 똑같습니다. 대역은 주파수의 이름인데, 왜 같은 주파수에 이름이 둘일까?</p>
+<p>spec은 이유를 적지 않습니다. 표를 나란히 놓으면 두 번호가 <b>같은 전파를 다른 방식으로 쓰는 두 묶음</b>이라는 것이 보입니다. Table 5.3.5-1과 5.3.5-2에서 n248은 subcarrier spacing 15 · 30 kHz에 채널 10–100 MHz이고, n509는 120 kHz에 채널 50–400 MHz입니다. Table 5.1-1의 NOTE는 번호 256 이하를 FR1으로, 257–512를 FR2-1로 취급한다고 합니다. 다른 문서의 규칙들은 "FR1이면 이렇게, FR2면 저렇게"로 적혀 있으므로, 번호 하나를 고르면 그 뒤의 규칙이 한꺼번에 정해집니다(뒷문장은 이 노트의 해석).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 236" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="150" y="18" width="460" height="34" rx="6" fill="#fbeef4" stroke="#b0457a" stroke-width="2"/>
+  <text x="380" y="40" text-anchor="middle" font-weight="700">UL 14.0–14.5 GHz · DL 10.7–12.75 GHz (같은 전파)</text>
+  <line x1="260" y1="52" x2="200" y2="92" stroke="#2f6fb3" stroke-width="3" opacity="1"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="1;1;0.18;0.18;1" keyTimes="0;0.45;0.5;0.95;1"/></line>
+  <line x1="500" y1="52" x2="560" y2="92" stroke="#7a4bb5" stroke-width="3" opacity="0.18"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18" keyTimes="0;0.45;0.5;0.95;1"/></line>
+  <rect x="40" y="92" width="320" height="110" rx="8" fill="#eef4fb" stroke="#2f6fb3"/>
+  <text x="56" y="114" font-weight="700" fill="#2f6fb3">n248 — FR1-NTN (번호 256 이하)</text>
+  <text x="56" y="136" font-size="12">subcarrier spacing 15, 30 kHz</text>
+  <text x="56" y="154" font-size="12">채널 대역폭 10 – 100 MHz</text>
+  <text x="56" y="172" font-size="12">다른 문서에서는 FR1 대역으로 취급</text>
+  <text x="56" y="190" font-size="12">요구사항은 radiated (9–11절)</text>
+  <rect x="400" y="92" width="320" height="110" rx="8" fill="#f4effb" stroke="#7a4bb5"/>
+  <text x="416" y="114" font-weight="700" fill="#7a4bb5">n509 — FR2-NTN (번호 257–512)</text>
+  <text x="416" y="136" font-size="12">subcarrier spacing 120 kHz</text>
+  <text x="416" y="154" font-size="12">채널 대역폭 50 – 400 MHz</text>
+  <text x="416" y="172" font-size="12">다른 문서에서는 FR2-1 대역으로 취급</text>
+  <text x="416" y="190" font-size="12">요구사항은 radiated (9–11절)</text>
+  <text x="380" y="224" text-anchor="middle" font-size="12" fill="#c0392b">둘을 함께 구현한 단말도 동시에 쓰지는 못합니다 (§5.3.5)</text>
+</svg>
+<figcaption>움직이는 그림: 같은 전파가 번갈아 왼쪽 묶음(n248)과 오른쪽 묶음(n509)으로 쓰입니다. 값은 Table 5.1-1, 5.3.5-1, 5.3.5-2, 4.2-1에서 옮겼습니다.</figcaption>
+</figure>
+<table>
+  <tr><th>만약 이랬다면</th><th>생기는 문제</th></tr>
+  <tr><td>번호 하나에 15 kHz부터 120 kHz까지 모두 허용</td><td>"FR1 대역이면 …", "FR2 대역이면 …"으로 나뉜 다른 문서의 규칙들을 이 대역만을 위해 다시 적어야 함</td></tr>
+  <tr><td>10 GHz 위를 모두 FR2-NTN으로만 둠</td><td>좁은 채널(10 MHz)과 낮은 subcarrier spacing으로 쓰려는 경우를 담을 자리가 없음</td></tr>
+</table>
+<p class="src">§5.3.5의 문장: "For UE that implement both FR1-NTN and FR2-NTN bands for the same RF frequencies, simultaneous operation is not supported."</p>
+<ul class="think">
+  <li>단말은 셀을 찾을 때 어느 번호로 찾을까요? 같은 주파수에서 subcarrier spacing 30 kHz의 동기 신호와 120 kHz의 동기 신호를 둘 다 찾아 보아야 할까요?</li>
+  <li>지상 NR에서 FR1과 FR2를 가르는 것은 주파수였습니다. 위성에서는 "주파수가 높다"와 "안테나가 접시다"가 꼭 함께 가지 않습니다. 어느 쪽이 요구사항을 가르는 더 좋은 기준일까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 두 대역의 주파수는 Table 5.2.2-1과 5.2.3-1, subcarrier spacing과 채널 대역폭은 Table 5.3.5-1과 5.3.5-2, FR1 · FR2-1 취급은 Table 5.1-1의 NOTE, 동시 운용 불가는 §5.3.5에 있습니다. "번호를 고르면 규칙 묶음이 정해진다"는 설명과 위 표는 <b>이 노트의 공학적 해석</b>입니다. 3GPP가 실제로 든 이유는 확인하지 못했습니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 올리는 깃발 색과 내리는 깃발 색</span>
+<p>마을 사람이 비행선에 올려 보내는 깃발과 비행선이 내려 보내는 깃발은 <b>색이 다릅니다</b>(FDD). 같은 색이면 내 깃발에 가려 상대 깃발이 안 보이기 때문입니다. 우체국은 색의 짝을 미리 정해 번호를 붙였습니다(대역 번호). 256번 짝부터 거꾸로 세어 내려갑니다. 어떤 짝은 올리는 색이 더 붉고, 어떤 짝은 내리는 색이 더 붉습니다. 손 깃발용 짝(L · S)과 큰 접시 거울용 짝(Ka)이 따로 있고, 그 사이의 색(Ku)은 두 방식 모두에 번호가 있습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 196" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="0" y="162" width="760" height="34" fill="#eef4fb"/>
+  <ellipse cx="380" cy="36" rx="70" ry="22" fill="#fbeef4" stroke="#b0457a" stroke-width="2"/><text x="380" y="41" text-anchor="middle" font-size="12" font-weight="700">비행선 (SAN)</text>
+  <rect x="368" y="130" width="24" height="32" fill="#fdf5e7" stroke="#c27a12"/><text x="380" y="184" text-anchor="middle" font-size="12">마을 사람 (UE)</text>
+  <line x1="350" y1="128" x2="350" y2="62" stroke="#2f6fb3" stroke-width="3" stroke-dasharray="8 6"><animate attributeName="stroke-dashoffset" dur="2s" repeatCount="indefinite" values="0;-28" keyTimes="0;1"/></line>
+  <line x1="410" y1="62" x2="410" y2="128" stroke="#c27a12" stroke-width="3" stroke-dasharray="8 6"><animate attributeName="stroke-dashoffset" dur="2s" repeatCount="indefinite" values="0;-28" keyTimes="0;1"/></line>
+  <text x="340" y="100" text-anchor="end" font-size="12" fill="#2f6fb3">올리는 색 (uplink)</text>
+  <text x="340" y="116" text-anchor="end" font-size="11" fill="#5f6670">n256: 1,980–2,010 MHz</text>
+  <text x="420" y="100" font-size="12" fill="#c27a12">내리는 색 (downlink)</text>
+  <text x="420" y="116" font-size="11" fill="#5f6670">n256: 2,170–2,200 MHz</text>
+  <text x="20" y="30" font-size="12" fill="#5f6670">짝 번호 = 대역 번호</text>
+  <text x="20" y="48" font-size="12" fill="#5f6670">256번부터 거꾸로</text>
+</svg>
+<figcaption>움직이는 그림: 파란 점선은 올라가고 주황 점선은 내려갑니다. 두 줄은 색(주파수)이 달라 서로 가리지 않습니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>올리는 색 / 내리는 색</td><td>uplink / downlink operating band (FDD)</td></tr>
+  <tr><td>색의 짝에 붙인 번호</td><td>NTN satellite operating band (n256, n255, …)</td></tr>
+  <tr><td>손 깃발용 / 접시 거울용</td><td>FR1-NTN / FR2-NTN</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 깃발 색은 눈으로 구분되지만, 전파에서는 송신이 수신보다 엄청나게 세서 두 주파수가 떨어져 있어도 새어 들어옵니다. 그래서 RF 문서의 큰 부분이 "내 송신이 내 수신과 남의 수신을 얼마나 덜 더럽히는가"(spurious emission, blocking)에 쓰입니다. 그 절들은 이 단원에서 읽지 않았습니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — 지상 대역 바로 옆에 붙은 위성 대역</span>
+<p>지상 LTE의 대역표는 TS 36.101에 있습니다. v10.33.0의 Table 5.5-1에서 Band 1은 uplink 1,920–1,980 MHz, downlink 2,110–2,170 MHz입니다(<a href="../../specs/4G/ts_136101v103300p.pdf#page=21">PDF p.21</a>). 위성 대역 n256은 uplink 1,980–2,010 MHz, downlink 2,170–2,200 MHz입니다. <b>지상 Band 1의 바로 위에 맞닿아 있습니다</b>(이 노트가 두 표의 숫자를 견준 것). 그래서 38.101-5에는 지상 대역을 지키기 위한 요구사항이 들어 있습니다(change history의 "CR addition of protection for n100 and n101 into 38.101-5" 같은 제목들). 그 절들은 이 단원에서 읽지 않았습니다.</p>
+<table>
+  <tr><th>항목</th><th>지상 LTE (TS 36.101 v10.33.0)</th><th>NR 위성 (TS 38.101-5 v19.6.0)</th></tr>
+  <tr><td>대역 번호</td><td>1부터 올라감</td><td>256부터 내려감(FR1-NTN). FR2-NTN은 512부터 내려감(표에 적힌 번호로 본 것)</td></tr>
+  <tr><td>상대 장비의 이름</td><td>BS (표 머리글 "BS receive / UE transmit")</td><td>SAN (표 머리글 "Satellite Access Node receive / UE transmit")</td></tr>
+  <tr><td>듀플렉스</td><td>FDD와 TDD</td><td>모두 FDD</td></tr>
+</table>
+<p>지상 NR의 대역표(TS 38.101-1, 38.101-2)는 이 사이트에 받아 두지 않아 견주지 못했습니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · Release별 변화</span>
+<p>TS 38.101-5의 change history(<a href="../../specs/5G/ts_13810105v190600p.pdf#page=232">PDF p.232–236</a>)에서 대역과 관련된 줄만 뽑았습니다. CR 제목에 대역 번호가 있는 것만 번호를 적습니다.</p>
+<table>
+  <tr><th>판</th><th>change history의 글</th><th>이 노트가 읽은 것</th></tr>
+  <tr><td>17.0.0 (2022-06)</td><td>"Approved by plenary – Rel-17 spec under change control". 그 앞 초안 단계에 "Updates to TS 38.101-5 related to n255 A-MPR clause"</td><td>Rel-17에 문서가 생겼고, n255는 그때 이미 있었습니다. n256은 "numbered in descending order from n256"으로 보아 첫 대역입니다</td></tr>
+  <tr><td>18.4.0 (2023-12)</td><td>"Introduction of the NTN L/S-band"</td><td>이어지는 18.5.0 CR이 "satellite band n254"를 고치므로 n254로 보입니다. <span class="check diff">확인하지 못함</span></td></tr>
+  <tr><td>18.x (2024)</td><td>"Maintenance CR for NTN VSAT in Ka-band", "NTN Ka band n510, n511"</td><td>Ka 대역(n512 · n511 · n510)과 VSAT은 Rel-18 판에 있습니다. 처음 들어온 CR은 "Big CR" 제목뿐이라 짚지 못했습니다</td></tr>
+  <tr><td>19.1.0 (2025-06)</td><td>"Introduction of band n252"</td><td>n252는 Rel-19</td></tr>
+  <tr><td>19.2.0 (2025-09)</td><td>"Introduction of combined L-bands" · "Big CR for 38.101-5 for the addition of Ku bands"</td><td>Ku(n248 · n247 · n509 · n508)는 Rel-19. combined L-bands는 n251 · n250으로 보입니다. <span class="check diff">확인하지 못함</span></td></tr>
+  <tr><td>19.2.0 (TS 38.331)</td><td>"Introduction of FR1-NTN terminology"</td><td>FR1-NTN이라는 이름이 RRC 문서에 들어온 때</td></tr>
+</table>
+<p>n253이 언제 들어왔는지는 change history의 제목에서 찾지 못했습니다. 채널 모델과 link budget은 <a class="xlink to-ntn" href="u03-channel.html">🛰️ 단원 3</a>에서 읽습니다.</p>
+</div>
+
+<!-- ============================ 10.7 ============================ -->
+<h2 id="s7"><span class="num">10.7</span>RF ② 단말 종류 · 전력 · 채널 대역폭 · 문서 구성</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TS 38.101-5 §4.2 · §4.3 · §5.3 · §6.1 · §6.2.1 · §9.1 · §9.2.1</span>
+<p><b>요구사항을 재는 자리가 둘입니다.</b></p>
+<blockquote class="spec-quote">Unless otherwise stated, the transmitter characteristics for satellite access UEs are specified at the antenna connector of the UE with a single or multiple transmit antenna(s). For UE with integral antenna only, a reference antenna with a gain of 0 dBi is assumed.<br>
+All requirements in this section are applicable to devices supporting GSO and/or NGSO satellites.
+<span class="cite">— TS 38.101-5 v19.6.0 §6.1 General (Conducted transmitter characteristics) · <a href="../../specs/5G/ts_13810105v190600p.pdf#page=30">PDF p.30</a></span></blockquote>
+<blockquote class="spec-quote">Unless otherwise stated, the transmitter characteristics are specified over the air (OTA) with a single or multiple transmit chains under either LHCP (Left Hand Circular Polarization) or RHCP (Right Hand Circular Polarization) or Linear Polarization.
+<span class="cite">— TS 38.101-5 v19.6.0 §9.1 General (Radiated transmitter characteristics) · <a href="../../specs/5G/ts_13810105v190600p.pdf#page=102">PDF p.102</a></span></blockquote>
+<p><b>conducted</b>는 안테나 단자에 계측기를 꽂아 재는 것이고, <b>radiated</b>는 안테나까지 포함해 공중에서 재는 것입니다. 어느 대역이 어느 쪽인지는 Table 4.2-1이 정합니다.</p>
+<table>
+  <tr><th>요구사항</th><th>FR1-NTN · 10 GHz 아래, 안테나 단자 있음</th><th>FR1-NTN · 10 GHz 위</th><th>FR2-NTN</th></tr>
+  <tr><td>Conducted transmitter characteristics</td><td>6절</td><td>NA</td><td>NA</td></tr>
+  <tr><td>Conducted receiver characteristics</td><td>7절</td><td>NA</td><td>NA</td></tr>
+  <tr><td>Conducted performance requirements</td><td>8절</td><td>NA</td><td>NA</td></tr>
+  <tr><td>Radiated transmitter characteristics</td><td>NA</td><td>9절</td><td>9절</td></tr>
+  <tr><td>Radiated receiver characteristics</td><td>NA</td><td>10절</td><td>10절</td></tr>
+  <tr><td>Demodulation performance (Radiated)</td><td>NA</td><td>11절</td><td>11절</td></tr>
+</table>
+<p>10 GHz 아래의 일곱 대역(n256–n250)은 손에 드는 단말처럼 단자에서 재고, 10 GHz 위(Ku · Ka)는 FR1-NTN이든 FR2-NTN이든 공중에서 잽니다. 절 번호 뒤의 글자는 변형을 뜻합니다(Table 4.3-1: 없음 = Single Carrier, <b>I</b> = (e)RedCap). 예를 들어 6.2I는 RedCap 단말의 송신 전력입니다.</p>
+
+<p><b>손에 드는 쪽: UE Power Class (Table 6.2.1-1).</b></p>
+<table>
+  <tr><th>대역</th><th>Class 1</th><th>Class 2</th><th>Class 3</th></tr>
+  <tr><td>n256</td><td>31 dBm (+2/−3 dB)</td><td>26 dBm (+2/−3 dB)</td><td>23 dBm (±2 dB)</td></tr>
+  <tr><td>n255</td><td>31 dBm (+2/−3 dB)</td><td>26 dBm (+2/−3 dB)</td><td>23 dBm (±2 dB)</td></tr>
+  <tr><td>n254 · n253 · n252 · n251 · n250</td><td>—</td><td>—</td><td>23 dBm (±2 dB)</td></tr>
+</table>
+<p class="src">Class 3의 tolerance는 원문에서 "2" 앞의 기호가 깨져 있습니다. ±로 읽었습니다. mW로 바꾸면 23 dBm = 200 mW, 26 dBm = 398 mW, 31 dBm = 1,259 mW입니다(이 노트의 계산: 10^(dBm/10)).</p>
+<table>
+  <tr><th>표의 NOTE</th><th>풀이</th></tr>
+  <tr><td>"Power class 3 is default power class unless otherwise stated"</td><td>기본은 23 dBm입니다. 지상 단말의 기본과 같은 값입니다(📖 블록).</td></tr>
+  <tr><td>"Generally, PC1 UE are not targeted for smartphone form factor in this version of the specification"</td><td>31 dBm 단말은 스마트폰 모양을 겨냥한 것이 아닙니다.</td></tr>
+  <tr><td>"When a UE supports both 3MHz channel bandwidth and higher than default power class, the UE shall apply all requirements for power class PC3 for 3 MHz channel bandwidth"</td><td>3 MHz 채널에서는 높은 power class 단말도 PC3 요구사항을 따릅니다.</td></tr>
+  <tr><td>§6.2I.1 "For (e)Redcap UE, the requirements for power class 3 specified in clause 6.2.1 apply"</td><td>RedCap · eRedCap 단말은 PC3입니다.</td></tr>
+</table>
+
+<p><b>접시 쪽: NTN VSAT의 type (Table 9.2.1.0-1).</b> §3.1은 "NTN VSAT: a UE operating in FR2-NTN which could be a Fixed VSAT or a Mobile VSAT"이라고 정의합니다. 본문의 다른 곳은 "VSAT operating in FR1-NTN bands above 10 GHz"라고도 적으므로, Ku의 FR1-NTN 대역도 VSAT의 자리입니다.</p>
+<table>
+  <tr><th>class</th><th>type</th><th>설명 (원문)</th></tr>
+  <tr><td rowspan="3">Fixed VSAT</td><td>1</td><td>"communicating with GSO and LEO with mechanical steering antenna"</td></tr>
+  <tr><td>2</td><td>"communicating with GSO and LEO with electronic steering antenna"</td></tr>
+  <tr><td>3</td><td>"communicating with LEO only with electronic steering antenna"</td></tr>
+  <tr><td rowspan="3">Mobile VSAT</td><td>4</td><td>"communicating with GSO and LEO with mechanical steering antenna"</td></tr>
+  <tr><td>5</td><td>"communicating with GSO and LEO with electronic steering antenna"</td></tr>
+  <tr><td>6</td><td>"communicating with LEO only with electronic steering antenna". NOTE 4: n509, n508, n248, n247에만 적용</td></tr>
+</table>
+<p>나누는 기준은 셋입니다. 고정인가 움직이는가, 안테나를 <b>기계로 돌리는가 전자식으로 돌리는가</b>, GSO도 보는가 LEO만 보는가. NOTE 1은 "NTN VSAT has only one antenna beam towards one satellite at a given time in this release"라고 가정을 적습니다. VSAT의 전력은 단자 전력이 아니라 <b>EIRP</b>(안테나 이득까지 곱한, 한 방향으로 쏘는 세기)로 적습니다. Table 9.2.1.1-1에서 Fixed VSAT의 "Min guaranteed EIRP"는 n512 · n511 · n510에서 type 1과 2가 70 dBm, type 3이 61 dBm입니다(<a href="../../specs/5G/ts_13810105v190600p.pdf#page=103">PDF p.103–104</a>). 지원하는 최소 elevation angle은 제조사가 3도–75도 범위에서 선언합니다.</p>
+
+<p><b>채널 대역폭.</b> Table 5.3.2-1(FR1-NTN)과 5.3.2-2(FR2-NTN)의 N<sub>RB</sub>(자원 블록 수)입니다.</p>
+<table>
+  <tr><th>SCS</th><th>3</th><th>5</th><th>10</th><th>15</th><th>20</th><th>25</th><th>30</th><th>35</th><th>50</th><th>70</th><th>100 MHz</th></tr>
+  <tr><td>15 kHz</td><td>15</td><td>25</td><td>52</td><td>79</td><td>106</td><td>133</td><td>160</td><td>188</td><td>270</td><td>N/A</td><td>N/A</td></tr>
+  <tr><td>30 kHz</td><td>N/A</td><td>11</td><td>24</td><td>38</td><td>51</td><td>65</td><td>78</td><td>92</td><td>133</td><td>189</td><td>273</td></tr>
+  <tr><td>60 kHz</td><td>N/A</td><td>N/A</td><td>11</td><td>18</td><td>24</td><td>31</td><td>38</td><td>44</td><td>65</td><td>93</td><td>135</td></tr>
+</table>
+<table>
+  <tr><th>SCS (FR2-NTN)</th><th>50</th><th>100</th><th>200</th><th>400 MHz</th></tr>
+  <tr><td>60 kHz</td><td>66</td><td>132</td><td>264</td><td>N/A</td></tr>
+  <tr><td>120 kHz</td><td>32</td><td>66</td><td>132</td><td>264</td></tr>
+</table>
+<p>대역마다 쓸 수 있는 폭은 Table 5.3.5-1, 5.3.5-2가 정합니다. 요약하면 이렇습니다.</p>
+<table>
+  <tr><th>대역</th><th>SCS</th><th>채널 대역폭</th></tr>
+  <tr><td>n256 · n255</td><td>15 · 30 · 60 kHz</td><td>15 kHz: 3(선택), 5, 10, 15, 20 MHz · 30과 60 kHz: 10, 15, 20 MHz</td></tr>
+  <tr><td>n254</td><td>15 · 30 · 60 kHz</td><td>15 kHz: 3(선택), 5, 10, 15 MHz · 30과 60 kHz: 10, 15 MHz</td></tr>
+  <tr><td>n253</td><td>15 kHz</td><td>5 MHz뿐</td></tr>
+  <tr><td>n252 · n251</td><td>15 · 30 · 60 kHz</td><td>5(15 kHz만), 10, 15, 20 MHz</td></tr>
+  <tr><td>n250</td><td>15 · 30 · 60 kHz</td><td>5 MHz. 10 · 15 · 20 MHz는 "applicable only to downlink"</td></tr>
+  <tr><td>n248 · n247</td><td>15 · 30 kHz</td><td>15 kHz: 10, 15, 25, 35, 50 MHz · 30 kHz: 10, 20, 25, 35, 50, 70, 100 MHz</td></tr>
+  <tr><td>n512 · n511 · n510</td><td>60 · 120 kHz</td><td>50, 100, 200(선택) MHz · 120 kHz는 400(선택)까지</td></tr>
+  <tr><td>n509 · n508</td><td>120 kHz</td><td>50, 100, 200(선택), 400(선택) MHz. n508의 400 MHz는 downlink에만</td></tr>
+</table>
+<p class="src">표의 열 위치는 텍스트 추출에서 사라져 값만 남습니다. 값이 곧 폭(MHz)이어서 옮길 수 있었지만, 어깨 번호(NOTE 번호)가 값에 붙어 "32"(3 MHz, NOTE 2)처럼 보이는 곳은 이 노트가 풀어 읽었습니다. n250의 uplink 폭이 downlink보다 좁은 것은 §5.3.6 "Asymmetric channel bandwidths"와 이어집니다.</p>
+<p><b>계산 예 — guardband.</b> Table 5.3.3-1의 NOTE는 식을 줍니다. "(BW<sub>Channel</sub> x 1000 (kHz) - N<sub>RB</sub> x SCS x 12) / 2 - SCS/2". 5 MHz, 15 kHz라면 (5,000 − 25 × 15 × 12) ÷ 2 − 7.5 = (5,000 − 4,500) ÷ 2 − 7.5 = <b>242.5 kHz</b>로 표의 값과 같습니다. 3 MHz라면 (3,000 − 15 × 180) ÷ 2 − 7.5 = 142.5 kHz, 100 MHz · 30 kHz라면 (100,000 − 273 × 360) ÷ 2 − 15 = 845 kHz입니다. 모두 표와 맞습니다(이 노트의 검산).</p>
+
+<p><b>문서의 짜임 — 지상 문서를 가리키며 쓴다.</b> 38.101-5는 지상 NR 단말의 RF 문서(38.101-1, 38.101-2)를 통째로 다시 적지 않고, 같은 곳은 가리킵니다. 본문에 "38.101-1"이 68번, "38.101-2"가 7번 나옵니다(텍스트 검색으로 센 값). 두 가지 예입니다.</p>
+<blockquote class="spec-quote">The RB alignment for FR1-NTN refers to NR RB alignments as specified in 3GPP TS 38.101-1 [5] clause 5.3.4.<br>
+The RB alignment for FR2-NTN refers to NR RB alignments as specified in 3GPP TS 38.101-2 [15] clause 5.3.4.
+<span class="cite">— TS 38.101-5 v19.6.0 §5.3.4 RB alignment · <a href="../../specs/5G/ts_13810105v190600p.pdf#page=23">PDF p.23</a></span></blockquote>
+<blockquote class="spec-quote">The requirements for configured transmitted power defined in 3GPP TS 38.101-1 [5] clause 6.2.4 shall apply to NTN satellite UE, with following notes:
+<span class="cite">— TS 38.101-5 v19.6.0 §6.2.4 Configured transmitted power · <a href="../../specs/5G/ts_13810105v190600p.pdf#page=61">PDF p.61</a></span></blockquote>
+<table>
+  <tr><th>항목</th><th>TS 38.101-5가 적은 것</th></tr>
+  <tr><td>문서의 성격</td><td>"a Single-RAT specification for satellite NR UE" (§4.1)</td></tr>
+  <tr><td>짝이 되는 문서</td><td>위성 쪽 RF는 TS 38.108, 시험은 TS 38.521-5 (§4.1, §4.4)</td></tr>
+  <tr><td>절의 차례</td><td>5 대역과 채널 · 6–8 conducted(송신, 수신, 성능) · 9–11 radiated(송신, 수신, 복조 성능)</td></tr>
+  <tr><td>지상 문서와 같은 곳</td><td>절 번호를 맞춰 가리킵니다(5.3.4 → 38.101-1 5.3.4, 6.2.4 → 38.101-1 6.2.4)</td></tr>
+  <tr><td>위성에만 있는 절</td><td>9.2.2 Off-axis EIRP emission density limit, 9.6 Antenna pointing accuracy and performance, 9.7.2 Power Flux Density (목차의 절 제목. 본문은 읽지 않았습니다)</td></tr>
+</table>
+<p>38.101-1 자체는 이 사이트에 없어서, 가리킨 절에 무엇이 적혀 있는지는 <span class="check diff">확인하지 못함</span>. 위 비교는 38.101-5 쪽에서 보이는 것만입니다.</p>
+</div>
+
+<div class="block why" id="why-eirp"><span class="tag">🤔 왜 이렇게 만들었을까 — 접시 단말은 공중에서 재는 이유</span>
+<p class="q">Q. 송신 전력은 안테나 단자에서 재면 정확하고 쉽습니다. 왜 10 GHz 위의 단말은 공중에서 EIRP로 재게 했을까?</p>
+<p><b>접시 단말에서는 "얼마나 세게"보다 "어느 쪽으로"가 성능을 정하기 때문</b>입니다. 손에 드는 단말의 안테나는 거의 모든 방향으로 고르게 퍼뜨립니다. 그래서 spec도 "a reference antenna with a gain of 0 dBi is assumed"라고 두고 단자 전력만 봅니다. VSAT은 좁은 빔을 위성 쪽으로 겨눕니다. 단자 전력이 같아도 빔이 1도 어긋나면 위성에 닿는 세기가 크게 달라지고, 어긋난 쪽에 있는 <b>다른 위성</b>을 방해합니다. 그래서 요구사항이 "위성 방향의 EIRP", "빗나간 방향(off-axis)의 EIRP 밀도", "겨냥 정확도"로 적혀 있습니다(§9.2.1, §9.2.2, §9.6의 제목). LEO 위성은 움직이므로 빔도 따라 돌아야 합니다. type 표가 기계식과 전자식을 가르는 까닭입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 246" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="0" y="206" width="760" height="40" fill="#eef4fb"/>
+  <line x1="320" y1="10" x2="320" y2="236" stroke="#9aa3ad" stroke-dasharray="4 4"/>
+  <text x="160" y="22" text-anchor="middle" font-weight="700">손에 드는 단말 (FR1-NTN, 10 GHz 아래)</text>
+  <circle cx="160" cy="150" r="56" fill="#eef4fb" stroke="#2f6fb3" stroke-dasharray="5 4" opacity="0.5"><animate attributeName="r" dur="4s" repeatCount="indefinite" values="20;64" keyTimes="0;1"/><animate attributeName="opacity" dur="4s" repeatCount="indefinite" values="0.8;0.18" keyTimes="0;1"/></circle>
+  <rect x="150" y="132" width="20" height="36" rx="4" fill="#2f6fb3"/>
+  <text x="160" y="226" text-anchor="middle" font-size="12">사방으로 고르게 → 단자에서 측정</text>
+  <text x="160" y="60" text-anchor="middle" font-size="12" fill="#5f6670">0 dBi 가정, Class 3 = 23 dBm</text>
+
+  <text x="540" y="22" text-anchor="middle" font-weight="700">NTN VSAT (10 GHz 위)</text>
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;80 0;160 0;240 0;320 0" keyTimes="0;0.25;0.5;0.75;1"/>
+    <rect x="366" y="36" width="28" height="16" rx="3" fill="#b0457a"/><rect x="346" y="40" width="18" height="8" fill="#9aa3ad"/><rect x="396" y="40" width="18" height="8" fill="#9aa3ad"/></g>
+  <g><animateTransform attributeName="transform" type="rotate" dur="9s" repeatCount="indefinite" values="-47.6 540 190;-28.7 540 190;0 540 190;28.7 540 190;47.6 540 190" keyTimes="0;0.25;0.5;0.75;1"/>
+    <polygon points="540,190 530,60 550,60" fill="#fbeef4" stroke="#b0457a" opacity="0.85"/>
+    <path d="M518,190 Q540,170 562,190 z" fill="#c27a12"/></g>
+  <rect x="534" y="190" width="12" height="16" fill="#5f6670"/>
+  <text x="540" y="226" text-anchor="middle" font-size="12">좁은 빔을 위성 쪽으로 → 공중에서 EIRP 측정</text>
+</svg>
+<figcaption>움직이는 그림: 왼쪽 단말의 전파는 사방으로 퍼집니다. 오른쪽 VSAT은 지나가는 위성을 따라 좁은 빔을 돌립니다. 빔 폭과 위성 속도는 예시입니다.</figcaption>
+</figure>
+<table>
+  <tr><th>만약 이랬다면</th><th>생기는 문제</th></tr>
+  <tr><td>VSAT도 단자 전력만 잼</td><td>안테나가 엉뚱한 쪽을 보아도 합격. 위성에 닿는 세기와 이웃 위성에 주는 방해를 보장할 수 없음</td></tr>
+  <tr><td>손에 드는 단말도 공중에서 잼</td><td>사람 손과 머리에 따라 달라지는 값을 요구사항으로 삼게 됨. 시험이 무거워짐</td></tr>
+</table>
+<ul class="think">
+  <li>type 3과 6은 "LEO only"입니다. GSO를 보지 않아도 되면 안테나에서 무엇이 쉬워질까요? Fixed VSAT type 3의 최소 EIRP가 70이 아니라 61 dBm인 것과 관계가 있을까요?</li>
+  <li>10 GHz 아래에서도 안테나 단자가 없는 단말이 있습니다. Table 4.2-1의 "with antenna connector"라는 조건은 그런 단말을 어떻게 다루라는 뜻일까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: conducted와 radiated의 구분은 TS 38.101-5 Table 4.2-1, 0 dBi 가정은 §6.1, VSAT type과 "only one antenna beam towards one satellite"는 Table 9.2.1.0-1, EIRP 값은 Table 9.2.1.1-1에 있습니다. "방향이 성능을 정해서", "다른 위성을 방해해서"라는 이유와 표는 <b>이 노트의 공학적 해석</b>입니다. §9.2.2와 §9.6의 본문은 읽지 않았습니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 먼 거리를 단말의 몸집으로 메운다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>위성에 닿는 신호의 세기. 거리가 지상 기지국의 수백 배에서 수만 배입니다</div>
+  <div class="spare"><b>남는 것</b>단말 쪽의 여유: 더 큰 전력(Class 2, Class 1), 더 큰 안테나(VSAT). 모든 단말이 주머니에 들어갈 필요는 없습니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>기본(Class 3)은 그대로 두고, 더 센 class와 접시 단말을 <b>고를 수 있는 단계</b>로 얹었습니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-13">🧭 6.13절 Extensibility와 성능 튜닝</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>센 단말은 크고 전력을 많이 씁니다("not targeted for smartphone form factor"). 좁은 빔은 겨냥과 추적이라는 새 일을 만듭니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>경로 손실 (2 GHz): 지상 1 km 98.5 dB</span><div class="g"><i style="--from:0%;--to:46%"></i></div></div>
+  <div class="lack"><span>LEO 600 km 154.0 dB</span><div class="g"><i style="--from:0%;--to:72%"></i></div></div>
+  <div class="lack"><span>GEO 35,786 km 189.5 dB</span><div class="g"><i style="--from:0%;--to:89%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 자유 공간 경로 손실. 이 노트의 계산입니다(20·log₁₀(거리 km) + 20·log₁₀(주파수 MHz) + 32.45, 주파수 2,000 MHz). 막대 길이는 dB 값에 비례하게 그렸습니다(0–213 dB).</p>
+<p>LEO 600 km는 지상 1 km보다 55.5 dB, GEO는 91 dB 더 잃습니다. Class 3에서 Class 1로 올려 얻는 것은 8 dB(23 → 31 dBm)입니다. 차이의 대부분은 단말이 아니라 <b>위성의 큰 안테나</b>와 낮은 전송 속도가 메웁니다. link budget의 실제 항목은 <a class="xlink to-ntn" href="u03-channel.html">🛰️ 단원 3</a>에서 TR 38.821 §6.1로 읽습니다. TR 38.821 §9.1은 "Class 3 UE can be served by LEO and GEO in S-band with appropriate beam layout"이라고 결론을 적었습니다. <span class="check ok">규격에 채택됨</span> TS 38.101-5 Table 6.2.1-1에서 Class 3이 S band 대역(n256)의 기본 power class입니다.</p>
+<p class="basis"><b>근거</b>: power class 값과 NOTE는 TS 38.101-5 Table 6.2.1-1, TR의 결론은 TR 38.821 v16.2.0 §9.1에 있습니다. 경로 손실 숫자는 이 노트의 계산이고, 맞바꿈으로 읽은 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 목소리 크기 세 단계와 접시 나팔</span>
+<p>높이 뜬 비행선에 말이 닿으려면 크게 외쳐야 합니다. 마을 사람의 목소리는 세 단계입니다. <b>보통 목소리</b>(Class 3), <b>큰 목소리</b>(Class 2), <b>확성기</b>(Class 1). 확성기는 주머니에 들어가지 않습니다. 지붕에 <b>접시 나팔</b>(VSAT)을 단 집도 있습니다. 접시 나팔은 소리를 한쪽으로 모으므로 멀리 가지만, 비행선을 정확히 겨눠야 하고, 비행선이 움직이면 따라 돌려야 합니다. 손으로 돌리는 집(기계식)과 나팔 안의 판을 바꿔 방향을 트는 집(전자식)이 있습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 200" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="0" y="166" width="760" height="34" fill="#eef4fb"/>
+  <g fill="none" stroke="#2f6fb3" stroke-width="2">
+    <path d="M86,110 q12,-14 24,0" opacity="1"><animate attributeName="opacity" dur="3s" repeatCount="indefinite" values="1;0.18;1" keyTimes="0;0.5;1"/></path>
+    <path d="M256,104 q16,-18 32,0"/><path d="M248,90 q24,-26 48,0" opacity="1"><animate attributeName="opacity" dur="3s" repeatCount="indefinite" values="1;0.18;1" keyTimes="0;0.5;1"/></path>
+    <path d="M436,104 q16,-18 32,0"/><path d="M428,90 q24,-26 48,0"/><path d="M420,76 q32,-34 64,0" opacity="1"><animate attributeName="opacity" dur="3s" repeatCount="indefinite" values="1;0.18;1" keyTimes="0;0.5;1"/></path>
+  </g>
+  <circle cx="98" cy="128" r="10" fill="#fdf5e7" stroke="#c27a12"/><rect x="90" y="138" width="16" height="28" fill="#fdf5e7" stroke="#c27a12"/>
+  <circle cx="272" cy="124" r="10" fill="#fdf5e7" stroke="#c27a12"/><rect x="264" y="134" width="16" height="32" fill="#fdf5e7" stroke="#c27a12"/>
+  <circle cx="452" cy="124" r="10" fill="#fdf5e7" stroke="#c27a12"/><rect x="444" y="134" width="16" height="32" fill="#fdf5e7" stroke="#c27a12"/><path d="M462,128 l20,-10 v20 z" fill="#c0392b"/>
+  <text x="98" y="186" text-anchor="middle" font-size="12">보통 목소리</text><text x="98" y="30" text-anchor="middle" font-size="12" fill="#2f6fb3">Class 3 · 23 dBm</text>
+  <text x="272" y="186" text-anchor="middle" font-size="12">큰 목소리</text><text x="272" y="30" text-anchor="middle" font-size="12" fill="#2f6fb3">Class 2 · 26 dBm</text>
+  <text x="452" y="186" text-anchor="middle" font-size="12">확성기</text><text x="452" y="30" text-anchor="middle" font-size="12" fill="#2f6fb3">Class 1 · 31 dBm</text>
+  <rect x="600" y="126" width="70" height="40" fill="#fdf5e7" stroke="#c27a12"/><path d="M592,126 L635,100 L678,126 z" fill="#c0392b"/>
+  <g><animateTransform attributeName="transform" type="rotate" dur="6s" repeatCount="indefinite" values="-25 635 100;25 635 100;-25 635 100" keyTimes="0;0.5;1"/>
+    <path d="M618,100 Q635,84 652,100 z" fill="#c27a12"/><polygon points="635,92 629,44 641,44" fill="#fbeef4" stroke="#b0457a"/></g>
+  <text x="635" y="186" text-anchor="middle" font-size="12">접시 나팔 (VSAT)</text><text x="635" y="30" text-anchor="middle" font-size="12" fill="#b0457a">EIRP 61–70 dBm</text>
+</svg>
+<figcaption>움직이는 그림: 왼쪽 세 사람은 목소리(소리 줄의 수)가 다르고, 오른쪽 집은 접시 나팔을 좌우로 돌립니다. EIRP 값은 Fixed VSAT의 최소 보장값(Table 9.2.1.1-1)입니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>목소리 세 단계</td><td>UE Power Class 3 · 2 · 1 (23 · 26 · 31 dBm)</td></tr>
+  <tr><td>접시 나팔</td><td>NTN VSAT. 세기는 EIRP로 적음</td></tr>
+  <tr><td>손으로 돌림 / 판을 바꿈</td><td>mechanical steering / electronic steering antenna</td></tr>
+  <tr><td>지붕에 붙음 / 배나 차에 실림</td><td>Fixed VSAT / Mobile VSAT</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: dBm은 로그 눈금입니다. 23에서 31로 가면 숫자는 8 늘지만 전력은 6.3배입니다. 그리고 VSAT의 70 dBm은 단자 전력이 아니라 안테나 이득을 곱한 값이어서 Class의 dBm과 바로 견줄 수 없습니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — 23 dBm은 그대로 가져왔다</span>
+<p>지상 LTE 단말의 기본 송신 전력도 23 dBm입니다. TS 36.101 v10.33.0 Table 6.2.2-1에서 E-UTRA 대역들의 Class 3이 23 dBm으로 적혀 있습니다(<a href="../../specs/4G/ts_136101v103300p.pdf#page=30">PDF p.30</a>). 이 값이 프로토콜에서 어디에 쓰이는지는 두 곳에서 읽었습니다. cell selection의 P<sub>PowerClass</sub>(<a class="xlink to-idle" href="../idle/u04-cell-selection.html#s4">🌙 Idle 4.4절</a>)와 power headroom 보고(<a class="xlink to-radio" href="../radio/ch06-mac.html#s6-5">📡 무선 6.5절</a>)입니다.</p>
+<table>
+  <tr><th>항목</th><th>지상 LTE (TS 36.101 v10.33.0)</th><th>NR 위성 (TS 38.101-5 v19.6.0)</th></tr>
+  <tr><td>기본 power class</td><td>Class 3 = 23 dBm</td><td>Class 3 = 23 dBm ("default power class")</td></tr>
+  <tr><td>재는 자리</td><td>안테나 단자 (conducted)</td><td>10 GHz 아래는 단자, 10 GHz 위는 공중 (radiated)</td></tr>
+  <tr><td>단말 종류</td><td>손에 드는 단말</td><td>손에 드는 단말 + (e)RedCap + Fixed / Mobile VSAT</td></tr>
+</table>
+<p>TR 38.811 Table 4.4-1도 연구 단계에서 같은 값을 적었습니다. "Handheld or IoT devices (3GPP class 3, see [2])"의 Transmit Power 200 mW (23 dBm), VSAT의 Transmit Power 2 W (33 dBm). <span class="check ok">규격에 채택됨</span> 23 dBm은 Table 6.2.1-1의 Class 3과 같습니다. <span class="check diff">다르게 채택됨</span> VSAT은 TS에서 단자 전력 33 dBm이 아니라 type별 EIRP로 적혀 있습니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · Release별 변화</span>
+<ul>
+  <li><b>RRC에서 보이는 VSAT</b>(TS 38.331): <code>cellBarredFixedVSAT-r18</code>, <code>cellBarredMobileVSAT-r18</code>(셀이 VSAT 종류별로 접속을 막을 수 있음), 능력 <code>ntn-VSAT-AntennaType-r18</code>, <code>ntn-VSAT-MobilityType-r18</code>, <code>fr2-Add-UE-NR-CapabilitiesNTN-r18</code>. 꼬리표로 보면 VSAT과 FR2-NTN은 Rel-18입니다. Ku용은 <code>ntn-VSAT-AntennaTypeKuBand-r19</code>로 Rel-19입니다.</li>
+  <li><b>Rel-19 필드</b>: <code>ntn-ERedCap-FR1-r19</code>, <code>powerBoostNTN-r19</code>, <code>ntn-LinearPolarizationDL-r19</code>. §6.2.4에는 <code>powerBoosting-Pi2BPSK-QPSK-NTN-r19</code> 능력이 있을 때 P<sub>PowerBoost</sub> 0.5 dB를 주는 조건이 적혀 있습니다.</li>
+  <li><b>change history</b>(TS 38.101-5): 18.3.0 "Adding 30 MHz CBW for NTN UE", 18.4.0 "Introduction of the enhanced channel raster", 19.2.0 "Big CR on UE RF requirements for NTN less than 5MHz"(3 MHz 채널로 보입니다) · "Formal BigCR to TS 38.101-5 for NR-NTN HPUE"(높은 power class로 보입니다). 괄호 안은 CR 제목에서 미룬 것이고 CR 본문은 보지 못했습니다.</li>
+  <li>30 MHz 채널에 대해 Table 5.3.5-1의 NOTE 1은 "Deployment of 30 MHz channel bandwidth for NTN SAN needs to be preceded by introduction of all applicable Tx RF, Rx RF, and demodulation requirements"라고 적습니다. 표에 칸은 있지만 아직 채워지지 않은 요구사항이 있다는 뜻입니다.</li>
+  <li>IoT NTN 단말(NB-IoT, eMTC)의 RF는 다른 문서의 몫이고 이 단원에서 열지 않았습니다. <span class="check diff">확인하지 못함</span></li>
+</ul>
+</div>
+
+<!-- ============================ 10.8 ============================ -->
+<h2 id="s8"><span class="num">10.8</span>Release별 정리 — 이 트랙의 지도</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — 두 TR의 Scope · TR 38.821 §9 · 각 TS의 change history와 ASN.1 꼬리표</span>
+<p>이 절은 새 내용을 읽지 않습니다. 단원 1–10에서 읽은 것을 <b>언제 들어왔는가</b>로 다시 줄 세웁니다. 근거는 세 가지만 씁니다. ① TR의 표지와 Scope, ② TS 끝의 change history에 적힌 CR 제목과 판 번호, ③ ASN.1 필드 이름의 꼬리표(<code>-r17</code>, <code>-r18</code>, <code>-r19</code>, <code>-v1700</code>). 3GPP 회의에서 무슨 논의가 있었는지, 언제 어느 회사가 무엇을 냈는지는 이 문서들에 없으므로 적지 않습니다.</p>
+<p><b>연구 ① Rel-15.</b></p>
+<blockquote class="spec-quote">The objectives for the study are the following<br>
+- Definition of the Non-Terrestrial Networks deployment scenarios and related system parameters such as architecture, altitude, orbit etc.<br>
+- Adaptation of the 3GPP channel models for non-terrestrial networks (propagation conditions, mobility, …).<br>
+- For the described deployment scenarios, identification of any key impact areas on the New Radio interface that may need further evaluations.
+<span class="cite">— TR 38.811 v15.4.0 §1 Scope. 표지: "Study on New Radio (NR) to support non-terrestrial networks (Release 15)"</span></blockquote>
+<p><b>연구 ② Rel-16.</b></p>
+<blockquote class="spec-quote">The objectives for this document are, based on the outcomes of the TR 38.811 [2], to study a set of necessary features/adaptations enabling the operation of the New Radio (NR) protocol in non-terrestrial networks for 3GPP Release 16 with a priority on satellite access.
+<span class="cite">— TR 38.821 v16.2.0 §1 Scope. 표지: "Solutions for NR to support non-terrestrial networks (NTN) (Release 16)"</span></blockquote>
+<p>첫 보고서는 <b>어디에 어떻게 띄울지(시나리오)</b>, <b>전파가 어떻게 가는지(채널 모델)</b>, <b>NR의 어디가 영향을 받는지</b>를 정했습니다. 둘째 보고서는 그 결과 위에서 <b>NR을 어떻게 고칠지</b>를 계층별로 살폈습니다. 둘째 보고서의 NOTE는 "As far as architecture issues are concerned, this TR supersedes TR 38.811"이라고 적습니다. 구조는 둘째 보고서가 기준입니다. 두 보고서 모두 규격이 아니라 <b>연구 단계의 후보</b>입니다.</p>
+
+<p><b>Release별 표.</b> "근거" 열에 적힌 글은 해당 문서에서 그대로 옮긴 것입니다.</p>
+<table>
+  <tr><th>Release</th><th>근거 (문서에 적힌 것)</th><th>들어온 것</th><th>읽는 단원</th></tr>
+  <tr><td><b>Rel-15</b><br>연구</td><td>TR 38.811 표지 "(Release 15)", §1 Scope</td><td>배치 시나리오(GEO, non-GEO, UAS/HAPS), 지연과 Doppler의 크기, 채널 모델, NR에 영향이 가는 곳의 목록. 규격 변경은 없음</td><td><a class="xlink to-ntn" href="u01-overview.html">🛰️ 단원 1</a> <a class="xlink to-ntn" href="u03-channel.html">🛰️ 단원 3</a></td></tr>
+  <tr><td><b>Rel-16</b><br>연구</td><td>TR 38.821 표지 "(Release 16)", §1 Scope, §9 Recommendations on the way forward</td><td>구조 후보(transparent, regenerative), 계층별 문제와 해결 후보, 다음 단계에서 할 일의 권고. 규격 변경은 없음</td><td><a class="xlink to-ntn" href="u02-architecture.html">🛰️ 단원 2</a> 그리고 단원 3–8의 "TR의 논의"</td></tr>
+  <tr><td><b>Rel-17</b><br>첫 규격</td><td>TS 38.300 17.0.0 "Support of Non-Terrestrial Networks" (<a href="../../specs/5G/ts_138300v190400p.pdf#page=310">PDF p.310</a>) · TS 38.331 17.0.0 "Introduction of Release-17 NTN" (<a href="../../specs/5G/ts_138331v190400p.pdf#page=1848">PDF p.1848</a>) · TS 38.101-5 17.0.0 "Approved by plenary – Rel-17 spec under change control" (<a href="../../specs/5G/ts_13810105v190600p.pdf#page=232">PDF p.232</a>) · TS 36.300 17.0.0 "Introduction of IoT NTN Stage 2" (<a href="../../specs/4G/ts_136300v190200p.pdf#page=422">PDF p.422</a>)</td><td><b>NR NTN</b>: <code>NTN-Config-r17</code>, <code>SIB19-r17</code>, <code>cellSpecificKoffset-r17</code>, <code>kmac-r17</code>, <code>ta-Common-r17</code>, <code>ta-Report-r17</code> · <code>sr-ProhibitTimer-v1700</code> · <code>downlinkHARQ-FeedbackDisabled-r17</code>, <code>uplinkHARQ-mode-r17</code>, <code>nrofHARQ-ProcessesForPDSCH-v1700</code>, <code>t-ReassemblyExt-r17</code> · <code>t-Service-r17</code>, <code>referenceLocation-r17</code>, <code>trackingAreaList-r17</code>, <code>cellBarredNTN-r17</code> · <code>condEventD1-r17</code>, <code>condEventT1-r17</code> · <code>coarseLocationRequest-r17</code><br><b>IoT NTN</b>: SIB31 · SIB32(<code>-r17</code>), <code>k-Offset-r17</code>, <code>cellBarred-NTN-r17</code><br><b>RF</b>: TS 38.101-5가 생김</td><td><a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a> <a class="xlink to-ntn" href="u05-rach-mac.html">🛰️ 단원 5</a> <a class="xlink to-ntn" href="u06-harq-rlc-pdcp.html">🛰️ 단원 6</a> <a class="xlink to-ntn" href="u07-idle-mobility.html">🛰️ 단원 7</a> <a class="xlink to-ntn" href="u08-connected-mobility.html">🛰️ 단원 8</a> <a class="xlink to-ntn" href="u09-network-procedures.html">🛰️ 단원 9</a> · <a href="#s1">10.1–10.3절</a></td></tr>
+  <tr><td><b>Rel-18</b><br>넓히기</td><td>TS 38.300 18.0.0 "Introduction of NTN enhancements" (<a href="../../specs/5G/ts_138300v190400p.pdf#page=312">PDF p.312</a>) · TS 38.331 18.0.0 "Introduction of Rel-18 NR NTN enhancements" (<a href="../../specs/5G/ts_138331v190400p.pdf#page=1854">PDF p.1854</a>) · TS 36.300 18.0.0 "Introduction of IoT NTN enhancements" · TS 38.101-5 18.4.0 "Introduction of the NTN L/S-band"</td><td><b>NR NTN</b>: <code>SatSwitchWithReSync-r18</code>, <code>eventD2-r18</code>, <code>condEventD2-r18</code>, <code>movingReferenceLocation-r18</code>, <code>ntn-NeighbourCellInfo-r18</code>, <code>TN-AreaId-r18</code>, <code>NTN-CovEnh-r18</code>, <code>ntn-DMRS-BundlingNGSO-r18</code><br><b>VSAT · FR2-NTN</b>: <code>cellBarredFixedVSAT-r18</code>, <code>fr2-Add-UE-NR-CapabilitiesNTN-r18</code><br><b>IoT NTN</b>: SIB33(<code>-r18</code>), GNSS 다시 재기(<code>gnss-AutonomousEnabled-r18</code>), HARQ feedback 끄기(<code>downlinkHARQ-FeedbackDisabledBitmap-r18</code>), eMTC의 CHO(<code>ntn-TimeBasedCHO-r18</code>)</td><td><a class="xlink to-ntn" href="u07-idle-mobility.html">🛰️ 단원 7</a> <a class="xlink to-ntn" href="u08-connected-mobility.html">🛰️ 단원 8</a> <a class="xlink to-ntn" href="u09-network-procedures.html">🛰️ 단원 9</a> · <a href="#s2">10.2</a>, <a href="#s4">10.4</a>, <a href="#s6">10.6</a>, <a href="#s7">10.7절</a></td></tr>
+  <tr><td><b>Rel-19</b><br>phase 3</td><td>TS 38.300 19.0.0 "Introduction of NR NTN phase 3", 19.1.0 "Introduction of redirection from NR TN to NR NTN" (<a href="../../specs/5G/ts_138300v190400p.pdf#page=314">PDF p.314</a>) · TS 38.331 19.0.0 "Introduction of NTN Phase 3 enhancements", "Introduction of less than 5MHz in NTN" (<a href="../../specs/5G/ts_138331v190400p.pdf#page=1860">PDF p.1860</a>) · TS 36.300 19.0.0 "Introduction of IoT NTN phase 3", "Introduction of IoT NTN TDD mode", "Introduction of LTE TN to NR NTN idle mode mobility" (<a href="../../specs/4G/ts_136300v190200p.pdf#page=423">PDF p.423</a>) · TS 38.101-5 19.1.0 "Introduction of band n252", 19.2.0 "addition of Ku bands" (<a href="../../specs/5G/ts_13810105v190600p.pdf#page=235">PDF p.235</a>)</td><td><b>NR NTN</b>: <code>NTN-Config-r19</code>, <code>ntn-Redirection-r19</code>, <code>AreaConfigurationNTN-r19</code>, <code>eventD2-MultiReferenceLocations-r19</code>, <code>pusch-InterSlotOCC-r19</code>, <code>ntn-ERedCap-FR1-r19</code>, <code>powerBoostNTN-r19</code><br><b>서로 돕기</b>: NR의 <code>SIB28-r19</code>, LTE의 <code>neighSatelliteInfoListNR-r19</code><br><b>IoT NTN</b>: <code>sf-OperationMode-r19</code>(Store and Forward), IoT NTN TDD mode<br><b>RF</b>: n252, Ku 대역, 3 MHz 채널</td><td><a class="xlink to-ntn" href="u02-architecture.html">🛰️ 단원 2</a> <a class="xlink to-ntn" href="u08-connected-mobility.html">🛰️ 단원 8</a> <a class="xlink to-ntn" href="u09-network-procedures.html">🛰️ 단원 9</a> · <a href="#s1">10.1</a>, <a href="#s4">10.4</a>, <a href="#s6">10.6절</a></td></tr>
+</table>
+<p class="src">꼬리표 읽는 법: <code>-r17</code>은 Rel-17에 새로 생긴 필드, <code>-v1700</code>은 예전 필드에 17.0.0 판에서 붙인 확장입니다. 꼬리표는 "그 필드가 생긴 때"를 말할 뿐, 그 필드를 쓰는 절차의 모든 문장이 그때 쓰였다는 뜻은 아닙니다. 필드가 무슨 일을 하는지는 각 단원에서 읽습니다. 이 표에는 이름만 옮겼습니다.</p>
+
+<p><b>TR 38.821의 권고와 규격의 결과.</b> TR 38.821 §9는 다음 단계에서 할 일을 권고로 적었습니다. 그 가운데 두 줄이 이 트랙 전체의 방향을 정했습니다.</p>
+<blockquote class="spec-quote">Based on the study performed, Rel.15 and NR can support NTN scenarios with enhancements identified below to be considered as part of the normative work.<br>
+In general,<br>
+● Offset based solutions for timer adaptations are preferred to support all NTN scenarios.<br>
+● Earth fixed tracking area is recommended.
+<span class="cite">— TR 38.821 v16.2.0 §9.2 Recommendations from RAN2</span></blockquote>
+<table>
+  <tr><th>TR 38.821 §9의 권고 (연구 단계의 후보)</th><th>TS에서 찾은 것</th><th>판정</th><th>단원</th></tr>
+  <tr><td>§9.1 "Timing relationship enhancements"</td><td><code>cellSpecificKoffset-r17</code> INTEGER(1..1023) (TS 38.331, <a href="../../specs/5G/ts_138331v190400p.pdf#page=1020">PDF p.1020</a>)</td><td><span class="check ok">규격에 채택됨</span></td><td><a class="xlink to-ntn" href="u04-timing.html">🛰️ 4</a></td></tr>
+  <tr><td>§9.1 "Enhancements on UL time and frequency synchronization"</td><td>TS 38.300 §16.14.2.2: 단말이 GNSS 위치, ephemeris, Common TA로 계산해 "autonomously pre-compensate"</td><td><span class="check ok">규격에 채택됨</span></td><td><a class="xlink to-ntn" href="u04-timing.html">🛰️ 4</a></td></tr>
+  <tr><td>§9.1 "Enhancement on the PRACH sequence and/or format in the case pre-compensation of timing and frequency offset is not done at UE side"</td><td>TS 38.300은 단말의 사전 보상을 의무로 적음. 조건절의 경우가 생기지 않음</td><td><span class="check new">규격에서 못 찾음</span> 새 PRACH format은 38.300 §16.14에 없습니다(38.211은 찾아보지 않음)</td><td><a class="xlink to-ntn" href="u05-rach-mac.html">🛰️ 5</a></td></tr>
+  <tr><td>§9.2 ra-ResponseWindow와 ra-ContentionResolutionTimer의 시작에 offset</td><td>TS 38.321: "start or restart the ra-ContentionResolutionTimer … plus the UE-gNB RTT" (<a href="../../specs/5G/ts_138321v190400p.pdf#page=58">PDF p.58</a>). UE-gNB RTT = "the sum of the UE's Timing Advance value … and kmac"</td><td><span class="check ok">규격에 채택됨</span></td><td><a class="xlink to-ntn" href="u05-rach-mac.html">🛰️ 5</a></td></tr>
+  <tr><td>§9.2 "extension of the ra-ResponseWindow duration to support UE without location information"</td><td>TS 38.300 §16.14.1 "In this release, the UE supporting NTN is GNSS-capable"</td><td><span class="check diff">다르게 채택됨</span> 위치를 모르는 단말은 대상에서 빠졌습니다</td><td><a class="xlink to-ntn" href="u05-rach-mac.html">🛰️ 5</a></td></tr>
+  <tr><td>§9.2 DRX: drx-HARQ-RTT-TimerDL / UL에 offset</td><td>TS 38.321: "… TimerDL plus the latest available UE-gNB RTT value" (<a href="../../specs/5G/ts_138321v190400p.pdf#page=110">PDF p.110</a>)</td><td><span class="check ok">규격에 채택됨</span></td><td><a class="xlink to-ntn" href="u05-rach-mac.html">🛰️ 5</a></td></tr>
+  <tr><td>§9.2 "Extension of the value range of sr-ProhibitTimer"</td><td><code>sr-ProhibitTimer-v1700</code> ENUMERATED {ms192 … ms1082} (<a href="../../specs/5G/ts_138331v190400p.pdf#page=1193">PDF p.1193</a>)</td><td><span class="check ok">규격에 채택됨</span></td><td><a class="xlink to-ntn" href="u05-rach-mac.html">🛰️ 5</a></td></tr>
+  <tr><td>§9.2 HARQ feedback 켜기/끄기를 UE마다, HARQ process마다</td><td><code>downlinkHARQ-FeedbackDisabled-r17</code>, <code>uplinkHARQ-mode-r17</code> · TS 38.300 §16.14.2.1 "per HARQ process"</td><td><span class="check ok">규격에 채택됨</span></td><td><a class="xlink to-ntn" href="u06-harq-rlc-pdcp.html">🛰️ 6</a></td></tr>
+  <tr><td>§9.1 "Number of HARQ process …"</td><td><code>nrofHARQ-ProcessesForPDSCH-v1700</code> ENUMERATED {n32} (<a href="../../specs/5G/ts_138331v190400p.pdf#page=1061">PDF p.1061</a>)</td><td><span class="check ok">규격에 채택됨</span></td><td><a class="xlink to-ntn" href="u06-harq-rlc-pdcp.html">🛰️ 6</a></td></tr>
+  <tr><td>§9.2 RLC "Extension of the value range of t-Reassembly"</td><td><code>t-ReassemblyExt-r17</code> (<a href="../../specs/5G/ts_138331v190400p.pdf#page=1187">PDF p.1187</a>)</td><td><span class="check ok">규격에 채택됨</span></td><td><a class="xlink to-ntn" href="u06-harq-rlc-pdcp.html">🛰️ 6</a></td></tr>
+  <tr><td>§9.2 PDCP discardTimer 확장 "will be discussed during the work item phase"</td><td><code>discardTimerExt2-r17</code> ENUMERATED {ms2000, …}. 필드 설명에 NTN이라는 말은 없음</td><td>값은 있습니다. NTN 때문에 넣은 것인지는 <span class="check diff">확인하지 못함</span></td><td><a class="xlink to-ntn" href="u06-harq-rlc-pdcp.html">🛰️ 6</a></td></tr>
+  <tr><td>§9.2 RLC · PDCP "extension of the SN space … will be discussed"</td><td>이 단원에서 찾아보지 않음</td><td><span class="check diff">확인하지 못함</span></td><td><a class="xlink to-ntn" href="u06-harq-rlc-pdcp.html">🛰️ 6</a></td></tr>
+  <tr><td>§9.2 "Earth fixed tracking area is recommended"</td><td>TS 38.300 §16.14.1 "A Tracking Area corresponds to a fixed geographical area"</td><td><span class="check ok">규격에 채택됨</span></td><td><a class="xlink to-ntn" href="u07-idle-mobility.html">🛰️ 7</a></td></tr>
+  <tr><td>§9.2 "Additional CHO triggering conditions (e.g. location/time based)"</td><td><code>condEventD1-r17</code>(거리), <code>condEventT1-r17</code>(시간)</td><td><span class="check ok">규격에 채택됨</span></td><td><a class="xlink to-ntn" href="u08-connected-mobility.html">🛰️ 8</a></td></tr>
+  <tr><td>§9.2 2-step RACH의 NTN 적응 "can be considered during the WI phase"</td><td>이 단원에서 찾아보지 않음</td><td><span class="check diff">확인하지 못함</span></td><td><a class="xlink to-ntn" href="u05-rach-mac.html">🛰️ 5</a></td></tr>
+  <tr><td>§9.3 "GEO based satellite access with transparent payloads", "LEO based satellite access with transparent or regenerative payloads"</td><td>TS 38.300 v19.4.0 §16.14.1에 transparent(Figure 16.14.1-1)와 regenerative(Figure 16.14.1-2)가 모두 있음</td><td><span class="check ok">규격에 채택됨</span> 다만 regenerative가 들어온 release는 <span class="check diff">확인하지 못함</span></td><td><a class="xlink to-ntn" href="u02-architecture.html">🛰️ 2</a></td></tr>
+</table>
+<p>표의 "TS에서 찾은 것"은 이 단원이 release를 가리려고 필드 이름과 한 문장만 확인한 것입니다. 동작의 자세한 풀이와 값의 뜻은 각 단원이 원문으로 읽습니다.</p>
+
+<p><b>문서만으로는 release를 가릴 수 없었던 것.</b></p>
+<ul>
+  <li>TS 38.300 §16.14.9–§16.14.14의 절들(coverage enhancements, Verification of UE location, capacity enhancements, ISA for MBS Broadcast, Half-Duplex UE, NG Removal). change history의 CR 제목은 "Introduction of NTN enhancements"(18.0.0), "Introduction of NR NTN phase 3"(19.0.0)처럼 묶음 이름뿐이어서, 절 하나하나가 어느 쪽인지는 알 수 없습니다. <code>NTN-CovEnh-r18</code>로 coverage enhancement가 Rel-18이라는 것만 확인했습니다.</li>
+  <li>regenerative payload(위성에 gNB/eNB 탑재)와 inter-satellite link가 규격 본문에 들어온 release.</li>
+  <li>TS 38.101-5의 n256, n253이 들어온 판. Ka 대역이 처음 들어온 CR.</li>
+  <li>TS 38.213, 38.321, 38.304의 change history는 이 단원에서 열지 않았습니다.</li>
+</ul>
+</div>
+
+<div class="block why" id="why-release"><span class="tag">🤔 왜 이렇게 만들었을까 — 연구 두 번, 그 뒤에 규격</span>
+<p class="q">Q. 위성에서 무엇이 문제인지는 통신 공학자라면 대강 압니다. 왜 곧바로 규격을 쓰지 않고, 보고서를 두 release에 걸쳐 먼저 썼을까?</p>
+<p>문서에서 읽히는 순서는 이렇습니다. 첫 보고서는 <b>문제의 크기를 숫자로</b> 만들었습니다. 어느 궤도, 어느 주파수, 어느 단말인지를 정하고(TR 38.811 Table 5.1-1의 Deployment D1–D5), 그때의 지연과 Doppler를 계산하고, 모의실험에 쓸 채널 모델을 맞췄습니다. 둘째 보고서는 그 숫자 위에서 <b>후보를 견주고 버렸습니다</b>. TR 38.821 §9는 결론을 "고쳐야 할 곳"과 "고치지 않아도 되는 곳"으로 나눠 적습니다. 예를 들어 §9.1은 "Existing Rel-15 and Rel-16 NR functionalities form a very good basis for supporting NTN scenarios"라고 한 뒤 고칠 곳을 셋으로 좁히고, "PAPR optimizations for downlink channels are not necessary to be specified for NTN at least for Rel-17"처럼 <b>하지 않을 일</b>도 적었습니다. 규격은 그 좁힌 목록에서 출발했습니다(위 표).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 236" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <line x1="60" y1="150" x2="720" y2="150" stroke="#9aa3ad" stroke-width="2"/>
+  <g font-size="12">
+    <rect x="30" y="40" width="130" height="84" rx="8" fill="#fdf5e7" stroke="#c27a12"/>
+    <text x="95" y="60" text-anchor="middle" font-weight="700" fill="#c27a12">Rel-15 연구</text><text x="95" y="78" text-anchor="middle">TR 38.811</text><text x="95" y="96" text-anchor="middle" font-size="11">시나리오, 채널</text><text x="95" y="112" text-anchor="middle" font-size="11">영향받는 곳</text>
+    <rect x="172" y="40" width="130" height="84" rx="8" fill="#fdf5e7" stroke="#c27a12"/>
+    <text x="237" y="60" text-anchor="middle" font-weight="700" fill="#c27a12">Rel-16 연구</text><text x="237" y="78" text-anchor="middle">TR 38.821</text><text x="237" y="96" text-anchor="middle" font-size="11">해결 후보 견주기</text><text x="237" y="112" text-anchor="middle" font-size="11">할 일의 권고</text>
+    <rect x="314" y="40" width="130" height="84" rx="8" fill="#edf7f1" stroke="#2e8b57"/>
+    <text x="379" y="60" text-anchor="middle" font-weight="700" fill="#2e8b57">Rel-17 첫 규격</text><text x="379" y="78" text-anchor="middle">NR NTN</text><text x="379" y="96" text-anchor="middle">IoT NTN</text><text x="379" y="112" text-anchor="middle" font-size="11">TS 38.101-5</text>
+    <rect x="456" y="40" width="130" height="84" rx="8" fill="#edf7f1" stroke="#2e8b57"/>
+    <text x="521" y="60" text-anchor="middle" font-weight="700" fill="#2e8b57">Rel-18 넓히기</text><text x="521" y="78" text-anchor="middle" font-size="11">위성 갈아타기</text><text x="521" y="96" text-anchor="middle" font-size="11">VSAT, Ka, L/S</text><text x="521" y="112" text-anchor="middle" font-size="11">IoT: GNSS, CHO</text>
+    <rect x="598" y="40" width="130" height="84" rx="8" fill="#edf7f1" stroke="#2e8b57"/>
+    <text x="663" y="60" text-anchor="middle" font-weight="700" fill="#2e8b57">Rel-19 phase 3</text><text x="663" y="78" text-anchor="middle" font-size="11">TN → NTN 넘기기</text><text x="663" y="96" text-anchor="middle" font-size="11">Ku, 3 MHz</text><text x="663" y="112" text-anchor="middle" font-size="11">Store and Forward</text>
+  </g>
+  <g fill="#5f6670"><circle cx="95" cy="150" r="5"/><circle cx="237" cy="150" r="5"/><circle cx="379" cy="150" r="5"/><circle cx="521" cy="150" r="5"/><circle cx="663" cy="150" r="5"/></g>
+  <g><animateTransform attributeName="transform" type="translate" dur="10s" repeatCount="indefinite" values="0 0;142 0;284 0;426 0;568 0;568 0" keyTimes="0;0.2;0.4;0.6;0.8;1"/>
+    <rect x="81" y="140" width="28" height="18" rx="3" fill="#b0457a"/><rect x="63" y="145" width="16" height="8" fill="#9aa3ad"/><rect x="111" y="145" width="16" height="8" fill="#9aa3ad"/></g>
+  <rect x="30" y="178" width="272" height="24" rx="5" fill="#fdf5e7" stroke="#c27a12"/><text x="166" y="195" text-anchor="middle" font-size="12" fill="#c27a12">보고서(TR): 후보. 규격이 아님</text>
+  <rect x="314" y="178" width="414" height="24" rx="5" fill="#edf7f1" stroke="#2e8b57"/><text x="521" y="195" text-anchor="middle" font-size="12" fill="#2e8b57">규격(TS): 정해진 것. 단말과 망이 지켜야 함</text>
+  <text x="380" y="226" text-anchor="middle" font-size="11.5" fill="#5f6670">상자 안의 말은 이 단원 Release 표에서 고른 것입니다</text>
+</svg>
+<figcaption>움직이는 그림: 위성 표식이 다섯 release를 차례로 지나갑니다. 주황은 연구 보고서, 초록은 규격입니다.</figcaption>
+</figure>
+<table>
+  <tr><th>만약 이랬다면</th><th>생기는 문제</th></tr>
+  <tr><td>시나리오를 정하지 않고 규격부터 씀</td><td>회사마다 다른 궤도와 주파수를 놓고 말하게 됨. 타이머를 얼마나 늘릴지 같은 숫자를 정할 근거가 없음</td></tr>
+  <tr><td>후보를 견주지 않고 모두 규격에 넣음</td><td>단말이 구현할 것이 늘고, 쓰이지 않는 기능이 남음</td></tr>
+</table>
+<ul class="think">
+  <li>TR 38.821 §9.4는 "The NTN study results apply to GEO scenarios as well as all NGSO scenarios with circular orbit at altitude greater than or equal to 600 km"라고 범위를 적었습니다. 600 km보다 낮은 궤도의 위성에는 이 트랙의 숫자들이 그대로 맞을까요?</li>
+  <li>Rel-17에서 "GNSS가 있는 단말만"으로 좁힌 것은 일을 줄였습니다. 그 대신 무엇을 잃었을까요? GNSS 신호가 막히거나 방해받는 곳의 단말은 어떻게 될까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 두 보고서의 목표는 각각의 §1 Scope, Deployment D1–D5는 TR 38.811 Table 5.1-1, 인용한 결론 문장들은 TR 38.821 §9.1과 §9.4에 있습니다. "문제의 크기를 숫자로", "후보를 견주고 버렸다"는 정리와 표는 <b>이 노트의 공학적 해석</b>입니다. 3GPP가 왜 두 번에 나눠 연구했는지를 적은 문장은 찾지 못했습니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 타이머 값을 정하지 않고 "그때의 RTT"에 묶었다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>모든 궤도에 맞는 타이머 값. 왕복 지연이 LEO의 몇 ms에서 GEO의 수백 ms까지 벌어집니다</div>
+  <div class="spare"><b>남는 것</b>단말이 이미 계산해 둔 값. 자기 Timing Advance와 kmac을 더하면 그 순간의 왕복 지연(UE-gNB RTT)이 나옵니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>타이머의 길이는 그대로 두고 <b>시작 시점</b>을 실행할 때의 RTT만큼 미룹니다. 값을 미리 정하지 않고 쓸 때 정합니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-8">🧭 6.8절 Binding, Indirection, Virtualization</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>단말이 계산한 TA가 틀리면 타이머도 틀립니다. 망은 단말의 TA를 알아야 해서 TA 보고가 필요해졌습니다(<code>ta-Report-r17</code>)</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>궤도마다 따로 정해야 하는 타이머 값</span><div class="g"><i style="--from:85%;--to:12%"></i></div></div>
+  <div class="spare"><span>단말이 계산한 RTT를 다시 쓰는 곳</span><div class="g"><i style="--from:5%;--to:65%"></i></div></div>
+  <div class="paid"><span>단말의 TA 계산에 기대는 정도</span><div class="g"><i style="--from:10%;--to:70%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 길이는 예시입니다.</p>
+<p>이 한 줄의 권고("Offset based solutions for timer adaptations are preferred to support all NTN scenarios")가 단원 4–6의 여러 곳에서 같은 모양으로 되풀이됩니다. ra-ContentionResolutionTimer도, drx-HARQ-RTT-Timer도 "plus the UE-gNB RTT"입니다. IoT NTN의 "increased timer values and window sizes, or delayed starting times"(<a href="#s1">10.1절</a>)도 같은 생각입니다.</p>
+<p class="basis"><b>근거</b>: 권고 문장은 TR 38.821 v16.2.0 §9.2, "plus the UE-gNB RTT"와 UE-gNB RTT의 정의는 TS 38.321 v19.4.0 §3.1, §5.1.5, §5.7에 있습니다. 이것을 늦은 binding으로 읽은 것과 막대는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 비행선 우체국이 지어진 순서</span>
+<p>비행선 우체국은 하루아침에 열리지 않았습니다. 먼저 <b>답사대</b>가 하늘길을 재고 바람과 소리가 얼마나 늦게 닿는지를 적었습니다(Rel-15). 다음에 <b>설계자들</b>이 "깃발 신호 시각을 어떻게 맞출까", "우편 구역을 땅에 붙일까 비행선에 붙일까"를 놓고 안을 견주었습니다(Rel-16). 그 뒤에 <b>첫 비행선</b>이 떴고 소포 창구와 엽서 창구가 함께 열렸습니다(Rel-17). 다음 해에는 비행선을 갈아타는 법과 접시 나팔 손님이 더해졌고(Rel-18), 그다음에는 새 깃발 색과 엽서를 싣고 가는 운항이 더해졌습니다(Rel-19).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 240" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="0" y="212" width="760" height="28" fill="#eef4fb"/>
+  <rect x="150" y="176" width="460" height="34" fill="#fdf5e7" stroke="#c27a12"/><text x="380" y="198" text-anchor="middle" font-size="12">1층 답사 보고서 — 하늘길, 늦게 닿는 정도 (Rel-15)</text>
+  <rect x="150" y="140" width="460" height="34" fill="#fdf5e7" stroke="#c27a12"/><text x="380" y="162" text-anchor="middle" font-size="12">2층 설계안 견주기 — 권고 목록 (Rel-16)</text>
+  <rect x="150" y="104" width="460" height="34" fill="#edf7f1" stroke="#2e8b57"/><text x="380" y="126" text-anchor="middle" font-size="12">3층 첫 운항 — 소포 창구와 엽서 창구 (Rel-17)</text>
+  <rect x="150" y="68" width="460" height="34" fill="#edf7f1" stroke="#2e8b57"/><text x="380" y="90" text-anchor="middle" font-size="12">4층 갈아타기, 접시 나팔 손님 (Rel-18)</text>
+  <rect x="150" y="32" width="460" height="34" fill="#edf7f1" stroke="#2e8b57"/><text x="380" y="54" text-anchor="middle" font-size="12">5층 새 깃발 색, 엽서 싣고 가기 (Rel-19)</text>
+  <rect x="626" y="32" width="14" height="178" fill="#f1f3f5" stroke="#9aa3ad"/>
+  <rect x="622" y="178" width="22" height="30" rx="3" fill="#b0457a"><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;0 -36;0 -72;0 -108;0 -144;0 -144" keyTimes="0;0.2;0.4;0.6;0.8;1"/></rect>
+  <text x="660" y="126" font-size="12" fill="#5f6670">한 층씩</text>
+  <text x="660" y="144" font-size="12" fill="#5f6670">위로</text>
+  <text x="20" y="198" font-size="12" fill="#c27a12">보고서</text>
+  <text x="20" y="90" font-size="12" fill="#2e8b57">규격</text>
+</svg>
+<figcaption>움직이는 그림: 승강기가 1층에서 5층으로 올라갑니다. 아래 두 층은 보고서, 위 세 층은 규격입니다. 아래층이 없으면 위층을 올릴 수 없습니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>답사대의 기록</td><td>TR 38.811 (Rel-15)</td></tr>
+  <tr><td>설계안과 권고</td><td>TR 38.821 (Rel-16), §9 Recommendations</td></tr>
+  <tr><td>첫 운항</td><td>Rel-17: TS 38.300 §16.14, TS 36.300 §23.21, TS 38.101-5</td></tr>
+  <tr><td>층을 더 올림</td><td>Rel-18 "NTN enhancements", Rel-19 "NR NTN phase 3"</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 건물은 아래층을 고치지 않고 위층을 올리지만, 규격은 새 release에서 옛 절의 문장도 고칩니다. v19.4.0에서 읽은 §16.14의 문장이 Rel-17 때와 같다는 보장은 없습니다. 이 트랙은 최신 판 하나만 읽었습니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — 같은 문서를 판별로 견주는 읽기</span>
+<p>지상망 노트에서도 "언제 들어왔는가"는 같은 방법으로 읽었습니다. <a class="xlink to-idle" href="../idle/u10-comparison.html#s8">🌙 Idle 10.8절</a>은 TS 36.304의 v10.9.0과 v19.3.0을 견주며 change history의 CR 제목을 근거로 썼고, 거기에 "Introduction of IoT NTN Idle mode"(17.0.0)가 이미 나옵니다. <a class="xlink to-radio" href="../radio/ch16-mtc.html#gen">📡 무선 16장 ＋절</a>은 MTC 기능이 Release 10–11에서 그 뒤로 어떻게 이어졌는지를 적습니다. NTN은 그 흐름의 가장 뒤쪽입니다. 지상망을 위해 만든 절차(TA, HARQ, DRX, 셀 재선택, handover)가 먼저 있었고, NTN은 그것들에 offset과 새 조건을 얹었습니다.</p>
+<table>
+  <tr><th>지상망에서 이미 있던 것</th><th>NTN이 얹은 것</th><th>단원</th></tr>
+  <tr><td>eNB/gNB가 재서 알려 주는 TA (<a class="xlink to-radio" href="../radio/ch06-mac.html#s6-10">📡 무선 6.10절</a>)</td><td>단말의 사전 보상, common TA 방송</td><td><a class="xlink to-ntn" href="u04-timing.html">🛰️ 4</a></td></tr>
+  <tr><td>Random Access의 타이머 (<a class="xlink to-radio" href="../radio/ch06-mac.html#s6-9">📡 무선 6.9절</a>)</td><td>시작 시점에 UE-gNB RTT를 더함</td><td><a class="xlink to-ntn" href="u05-rach-mac.html">🛰️ 5</a></td></tr>
+  <tr><td>HARQ (<a class="xlink to-radio" href="../radio/ch06-mac.html#s6-8">📡 무선 6.8절</a>)</td><td>feedback 끄기, process 수 늘리기</td><td><a class="xlink to-ntn" href="u06-harq-rlc-pdcp.html">🛰️ 6</a></td></tr>
+  <tr><td>셀에 붙은 Tracking Area (<a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-5">📡 무선 2.5절</a>)</td><td>땅에 고정한 TA, 셀 하나에 TAC 여럿</td><td><a class="xlink to-ntn" href="u07-idle-mobility.html">🛰️ 7</a></td></tr>
+  <tr><td>측정에 따른 handover (<a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-8">📡 무선 3.8절</a>)</td><td>시간과 위치 조건, 위성 갈아타기</td><td><a class="xlink to-ntn" href="u08-connected-mobility.html">🛰️ 8</a></td></tr>
+</table>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 이 트랙을 다시 읽는 순서</span>
+<ul>
+  <li><b>처음 읽을 때</b>: <a class="xlink to-ntn" href="u01-overview.html">🛰️ 단원 1</a> NTN이란 무엇인가 → <a class="xlink to-ntn" href="u02-architecture.html">🛰️ 단원 2</a> 구조 → <a class="xlink to-ntn" href="u03-channel.html">🛰️ 단원 3</a> 위성 채널. 여기까지가 "무엇이 다른가"입니다.</li>
+  <li><b>단말 프로토콜</b>: <a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a> 타이밍과 동기 → <a class="xlink to-ntn" href="u05-rach-mac.html">🛰️ 단원 5</a> Random Access와 MAC 타이머 → <a class="xlink to-ntn" href="u06-harq-rlc-pdcp.html">🛰️ 단원 6</a> HARQ · RLC · PDCP. 단원 4의 TA와 offset을 알아야 5, 6이 읽힙니다.</li>
+  <li><b>이동성과 망</b>: <a class="xlink to-ntn" href="u07-idle-mobility.html">🛰️ 단원 7</a> Idle / Inactive → <a class="xlink to-ntn" href="u08-connected-mobility.html">🛰️ 단원 8</a> Connected → <a class="xlink to-ntn" href="u09-network-procedures.html">🛰️ 단원 9</a> 망 쪽 절차.</li>
+  <li><b>release로 다시 읽을 때</b>: 위 Release 표의 필드 이름을 각 단원에서 찾아, <code>-r17</code>만 모아 읽으면 "첫 규격의 최소한"이 보이고, <code>-r18</code> · <code>-r19</code>를 더하면 "무엇이 모자랐는지"가 보입니다.</li>
+  <li>이 절에서 쓴 change history의 자리: TS 38.300 <a href="../../specs/5G/ts_138300v190400p.pdf#page=310">PDF p.310–314</a> · TS 38.331 <a href="../../specs/5G/ts_138331v190400p.pdf#page=1848">PDF p.1848–1860</a> · TS 36.300 <a href="../../specs/4G/ts_136300v190200p.pdf#page=422">PDF p.422–423</a> · TS 36.331 <a href="../../specs/4G/ts_136331v190400p.pdf#page=1196">PDF p.1196–1197</a> · TS 38.101-5 <a href="../../specs/5G/ts_13810105v190600p.pdf#page=232">PDF p.232–236</a>.</li>
+</ul>
+</div>
+
+<h2 id="summary"><span class="num">✔</span>핵심 정리 · 셀프 퀴즈</h2>
+<div class="key"><b class="t">단원 10을 한 문단으로</b>
+<b>IoT NTN</b>은 LTE 계열의 작은 단말(BL UE, UE in enhanced coverage, NB-IoT UE) 가운데 <b>GNSS가 있는 것</b>을 <b>EPC</b>에 위성으로 붙이는 것입니다. NTN 셀은 SIB1에서 <code>cellBarred</code>를 늘 barred로 적어 옛 단말을 막고, NTN 단말은 <code>cellBarred-NTN</code>을 봅니다. 타이밍은 NR과 같은 뼈대입니다. <b>SIB31</b>이 궤도, common TA(최대 270.73 ms), <code>k-Offset</code>, <code>k-Mac</code>을 방송하고 단말이 미리 보상합니다. IoT에만 있는 것은 셋입니다. 긴 반복 전송을 <b>segment</b>마다 다시 보상하는 것, 연결 중 <b>GNSS를 다시 재는</b> 규칙, 그리고 <b>불연속 커버리지</b>입니다. 위성이 드문 망에서는 <b>SIB32</b>로 다음 위성이 오는 때를 알려 주고, Idle 단말은 그동안 NTN 관련 일을 쉬어도 됩니다("need not"). NB-IoT에는 handover가 없어서, 나라가 바뀌면 eNB는 context를 풀 뿐입니다. <b>RF</b>는 TS 38.101-5가 정합니다. 주파수 범위는 <b>FR1-NTN</b>(410 MHz–14.5 GHz)과 <b>FR2-NTN</b>(10.7–30 GHz)이고 겹치는 곳은 대역 번호로 가릅니다. 10 GHz 아래의 일곱 대역은 안테나 단자에서 재고 기본 power class는 <b>23 dBm</b>입니다. 10 GHz 위는 접시 단말(VSAT)이 공중에서 EIRP로 잽니다. <b>Release</b>로 보면 Rel-15와 Rel-16은 연구 보고서(TR 38.811, TR 38.821)이고, 규격은 <b>Rel-17</b>에서 NR NTN과 IoT NTN이 함께 시작해 Rel-18(위성 갈아타기, VSAT, IoT 보강)과 Rel-19(phase 3, Ku 대역, Store and Forward)로 넓어졌습니다.
+</div>
+
+<details class="quiz"><summary>Q1. 보통의 LTE 스마트폰(BL도 NB-IoT도 아님)이 IoT NTN 셀의 신호를 잡았습니다. camp할 수 있습니까? 근거 두 가지를 드세요.</summary>못 합니다. ① 대상 단말은 "BL UEs, UEs in enhanced coverage and NB-IoT UEs"뿐이고 그 가운데서도 "with GNSS capability"인 것만입니다(TS 36.300 §4.12, §23.21.1). ② "UEs not supporting NTN are barred from accessing an NTN cell"이고, 실제로 NTN 셀은 SIB1에 cellBarred = barred를 늘 적습니다(TS 36.331 SIB1 필드 설명 "E-UTRAN always includes cellBarred-NTN and sets cellBarred to 'barred' in an NTN cell"). 10.1절.</details>
+<details class="quiz"><summary>Q2. SIB31에 nta-Common = 4,000,000이 실려 있습니다. common TA는 몇 ms입니까? service link 왕복이 5 ms라면 k-Offset은 얼마 이상이어야 합니까?</summary>한 칸이 32.55208 × 10⁻³ µs이므로 4,000,000 × 32.55208 × 10⁻³ µs = 130,208 µs = 약 130.2 ms입니다(TS 36.331 SIB31 nta-Common). k-Offset은 "larger or equal to the sum of the service link RTT and the Common TA"여야 하므로 5 + 130.2 = 135.2 ms보다 크거나 같아야 하고, 단위가 ms인 정수이므로 136 이상입니다(TS 36.300 §23.21.2.1). 10.2절.</details>
+<details class="quiz"><summary>Q3. 연결 중인 IoT NTN 단말의 GNSS 위치가 유효 기간을 넘겼습니다. idle mode로 가지 않아도 되는 경우 두 가지는 무엇입니까?</summary>"Upon outdated GNSS position the UE shall move to idle mode, unless GNSS acquisition was triggered or uplink transmission extension is active"이므로, ① GNSS acquisition이 trigger된 경우, ② uplink transmission extension이 켜져 있는 경우입니다(TS 36.300 §23.21.2.2). ①에서 재는 동안에는 RLM 타이머, RACH, SR, BSR 같은 AS 동작이 멈춥니다(같은 절 NOTE). 10.2절.</details>
+<details class="quiz"><summary>Q4. SIB32를 받은 Idle 단말이 "지금은 커버리지 밖"이라고 판단했습니다. 해도 되는 것, 해야 하는 것, spec이 정하지 않은 것을 하나씩 말해 보세요. SIB32의 radius = 120은 몇 km입니까?</summary>해도 되는 것: NTN과 관련된 idle mode task를 쉬는 것("need not perform"). 해야 하는 것: AS configuration을 유지하고, 커버리지 안으로 돌아오면 NTN 관련 idle mode task를 모두 하는 것("is kept", "shall perform"). 정하지 않은 것: 커버리지 밖인지 판단하는 방법과 돌고 있는 타이머의 처리("up to UE implementation"). 모두 TS 36.304 v19.3.0 §4.1입니다. radius는 한 칸 10 km이므로 1,200 km입니다(TS 36.331 SIB32). 10.3절.</details>
+<details class="quiz"><summary>Q5. eNB가 연결 중인 NB-IoT 단말이 serving MME와 다른 나라에 있다는 것을 알았습니다. 무엇을 합니까? eMTC 단말이라면 무엇이 더 가능하고, 왜 다릅니까?</summary>NB-IoT: "it should initiate a UE Context Release Request procedure towards the serving MME"입니다. eMTC(BL UE, UE in enhanced coverage): "it should perform an S1 handover to change to an appropriate MME or initiate an UE Context Release Request procedure"로 S1 handover라는 선택지가 더 있습니다(TS 36.300 §23.21.7). 다른 까닭은 NB-IoT에 handover가 없기 때문입니다("For NB-IoT: Handover, measurement reports and inter-RAT mobility are not supported", §10.0). 10.4절.</details>
+<details class="quiz"><summary>Q6. n248과 n509는 주파수가 같습니다. 무엇이 다릅니까? 두 대역의 요구사항은 conducted입니까 radiated입니까?</summary>n248은 FR1-NTN 대역(번호 256 이하, 다른 문서에서 FR1으로 취급)이고 subcarrier spacing 15 · 30 kHz에 채널 10–100 MHz입니다. n509는 FR2-NTN 대역(번호 257–512, FR2-1로 취급)이고 120 kHz에 채널 50–400 MHz입니다(TS 38.101-5 Table 5.1-1의 NOTE, Table 5.3.5-1, 5.3.5-2). 둘 다 10 GHz 위이므로 radiated 요구사항(9–11절)이 적용됩니다(Table 4.2-1). 둘을 함께 구현해도 동시에 쓸 수는 없습니다(§5.3.5). 10.6절, 10.7절.</details>
+<details class="quiz"><summary>Q7. "satellite switch with re-synchronization은 Rel-18에 들어왔다"고 말하려면 어떤 근거를 댈 수 있습니까? TR 38.821의 권고 가운데 규격에서 다르게 된 것 하나도 드세요.</summary>근거는 TS 38.331의 필드 이름 <code>SatSwitchWithReSync-r18</code>의 꼬리표와, change history의 18.0.0 "Introduction of Rel-18 NR NTN enhancements"(TS 38.331), "Introduction of NTN enhancements"(TS 38.300)입니다. 다르게 된 것: TR 38.821 §9.2는 "extension of the ra-ResponseWindow duration to support UE without location information"을 적었지만, TS 38.300 §16.14.1은 "In this release, the UE supporting NTN is GNSS-capable"이라고 해서 위치를 모르는 단말을 대상에서 뺐습니다. RF 쪽에서는 TR 38.811 §5.2의 Ka band 후보(DL 19.7–21.2 GHz)가 n512(DL 17.3–20.2 GHz)로 범위가 달라졌습니다. 10.6절, 10.8절.</details>
+
+<div class="pager"><a href="u09-network-procedures.html">← 단원 9 망 쪽 절차</a><span class="src">마지막 단원입니다</span></div>
+</main></div></body></html>

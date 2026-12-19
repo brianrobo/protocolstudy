@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>단원 8 Connected 이동성 — NTN 학습 노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav class="toc">
+  <a class="home" href="index.html">← NTN 목차</a>
+  <ol>
+    <li><a href="#intro">8.0 이 단원에서 읽는 곳</a></li>
+    <li><a href="#s1">8.1 왜 어려운가 ① 긴 지연과 작은 near-far 차이</a></li>
+    <li><a href="#s2">8.2 왜 어려운가 ② 잦고, 모두가 한꺼번에</a></li>
+    <li><a href="#s3">8.3 Handover의 기본 규칙과 NTN–TN 이동</a></li>
+    <li><a href="#s4">8.4 Conditional Handover와 시간 조건 (CondEvent T1)</a></li>
+    <li><a href="#s5">8.5 위치 조건 (Event D1 · D2)</a></li>
+    <li><a href="#s6">8.6 RACH-less handover</a></li>
+    <li><a href="#s7">8.7 Satellite switch with re-synchronization</a></li>
+    <li><a href="#s8">8.8 측정: 여러 SMTC와 전파 지연 차이</a></li>
+    <li><a href="#trts">＋ TR의 후보와 TS의 결과 한눈에</a></li>
+    <li><a href="#summary">핵심 정리 · 셀프 퀴즈</a></li>
+  </ol>
+</nav>
+<main>
+<header class="chapter-head">
+  <div class="kicker">UNIT 8 · TS 38.300 v19.4.0 §16.14.3.2–§16.14.3.3 · TR 38.821 v16.2.0 §7.3.2 · TS 38.331 v19.4.0 (CHO 시간·위치 조건, Satellite switch, SMTC)</div>
+  <h1>Connected 이동성 — 셀이 달아날 때의 Handover</h1>
+  <p>지상망에서는 단말이 움직여서 handover가 일어납니다. NTN의 저궤도(LEO) 위성에서는 <b>셀이 움직여서</b> handover가 일어납니다. 가만히 서 있는 단말도 몇 초에서 몇 분마다 셀을 바꿔야 하고, 같은 셀의 단말이 거의 같은 때에 함께 바꿉니다. 이 단원은 세 가지를 읽습니다. ① 연구 보고서(TR 38.821 §7.3.2)가 적은 <b>문제</b>, ② 규격(TS 38.300 §16.14.3.2)이 정한 <b>해법</b>: 시간과 위치를 조건으로 쓰는 Conditional Handover, RACH-less handover, PCI를 그대로 두는 Satellite switch with re-synchronization, ③ 이웃 위성을 재기 위한 <b>측정 창(SMTC)</b> 조정입니다. 비유는 <b>하늘을 도는 비행선 우체국</b>을 이어 씁니다.</p>
+  <div class="legend">
+    <span class="l-spec">📜 ① spec 원문과 풀이</span>
+    <span class="l-why">🤔 왜 이렇게 만들었을까</span>
+    <span class="l-trade">⚖️ 무엇이 모자라서 무엇을 내줬나</span>
+    <span class="l-analogy">🏠 ② 일상 비유</span>
+    <span class="l-book">📖 ③ 지상망에서는 어땠나</span>
+    <span class="l-ref">📚 ④ 관련 spec · Release별 변화</span>
+  </div>
+</header>
+
+<h2 id="intro"><span class="num">8.0</span>이 단원에서 읽는 곳</h2>
+<div class="block spec" style="margin-top:0"><span class="tag">📜 이 단원에서 쓰는 spec</span>
+<table>
+  <tr><th>문서</th><th>읽는 곳</th><th>역할</th></tr>
+  <tr><td>TR 38.821 v16.2.0 <span class="src">(Rel-16 연구 보고서, PDF 없음)</span></td><td>§7.3.2 Connected mode mobility enhancements 전체, §7.2.1.1.3의 RACH-less HO 한 항목, Table 4.2-2</td><td><b>왜 문제인가.</b> 여기 적힌 해법은 모두 <b>연구 단계의 후보</b>입니다</td></tr>
+  <tr><td><a href="../../specs/5G/ts_138300v190400p.pdf#page=239">TS 38.300</a> v19.4.0</td><td>§16.14.3.2 Mobility in RRC_CONNECTED, §16.14.3.3 Measurements <span class="src">(PDF p.239–241)</span>, §9.2.3.4.1, §9.2.3.6</td><td><b>어떻게 정했나</b> (Stage 2)</td></tr>
+  <tr><td><a href="../../specs/5G/ts_138331v190400p.pdf#page=293">TS 38.331</a> v19.4.0</td><td>§5.5.4.15 Event D1, §5.5.4.15a Event D2, §5.5.4.16 CondEvent T1, §5.3.5.13.4, §5.7.19, §5.5.2.10, §5.7.4.2, 그리고 SIB19 · ReportConfigNR · RACH-LessHO · SSB-MTC4의 ASN.1</td><td>조건식, 필드, 단위 (Stage 3)</td></tr>
+  <tr><td><a href="../../specs/5G/ts_138321v190400p.pdf#page=64">TS 38.321</a> v19.4.0</td><td>§5.2의 rach-LessHO 문장, §5.2a Maintenance of UL Synchronization</td><td>MAC이 하는 일</td></tr>
+  <tr><td><a href="../../specs/5G/ts_138413v190400p.pdf#page=82">TS 38.413</a> v19.4.0</td><td>§8.4.2.2의 Time Based Handover Information 한 문장</td><td>시간 조건을 target에 넘기는 길이 있는지 확인</td></tr>
+</table>
+<p class="src">읽지 못한 것: TS 38.133(측정 요구사항과 gap 조합), TS 38.306(UE capability의 뜻), TS 38.423(Xn)은 이 PC에 받아 두지 않았습니다. 이 문서들의 내용이 필요한 곳에는 <span class="check diff">확인하지 못함</span>이라고 적었습니다. TR의 그림(Figure 7.3.2.1.1-1 등)과 식 하나는 본문 텍스트에 들어 있지 않아 볼 수 없었습니다. 그림은 글로 다시 그렸고 그렇게 적었습니다.</p>
+<p>이웃 단원과의 경계는 이렇습니다. Idle과 Inactive의 셀 재선택은 <a class="xlink to-ntn" href="u07-idle-mobility.html">🛰️ 단원 7</a>, Timing Advance를 단말이 스스로 계산하는 방법과 <code>ntn-Config</code>의 내용은 <a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a>, Random Access의 타이머는 <a class="xlink to-ntn" href="u05-rach-mac.html">🛰️ 단원 5</a>, feeder link switchover를 망이 준비하는 절차는 <a class="xlink to-ntn" href="u09-network-procedures.html">🛰️ 단원 9</a>가 맡습니다.</p>
+</div>
+
+<!-- ============================ 8.1 ============================ -->
+<h2 id="s1"><span class="num">8.1</span>왜 어려운가 ① 긴 지연과 작은 near-far 차이</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TR 38.821 §7.3.2.1.1–§7.3.2.1.3 (연구 단계의 문제 정리)</span>
+<blockquote class="spec-quote">Propagation delay in NTN is orders of magnitude higher than terrestrial systems, introducing additional latency to mobility signalling such as measurement reporting, reception of the HO command, and HO request/ACK (if the target cell originates from a different satellite).<br><br>
+Without considering latencies such as RRC processing delay and UE retuning its frequency circuits (which is smaller than the RTT), the interruption time would be 2 RTT (about 1080ms) for downlink and 1.5 RTT (about 810ms) for uplink.
+<span class="cite">— TR 38.821 v16.2.0 §7.3.2.1.1 Latency associated with mobility signalling</span></blockquote>
+<p><b>첫째 문제는 지연</b>입니다. handover는 측정 보고, handover 명령, 목표 셀에서의 Random Access, 완료 메시지로 이루어집니다. 이 메시지가 하나하나 위성을 거쳐 오갑니다.</p>
+<table>
+  <tr><th>TR의 말</th><th>풀이</th></tr>
+  <tr><td>interruption time</td><td>서비스가 끊기는 시간입니다. TR은 하향과 상향을 따로 셉니다. <b>하향</b>은 망이 <code>RRCReconfiguration</code> with sync(TR 그림의 Step 3)를 보낸 때부터 목표 gNB가 <code>RRCReconfigurationComplete</code>(Step 6)를 받을 때까지입니다. <b>상향</b>은 단말이 Step 3을 <b>받은</b> 때부터 셉니다. 단말은 명령을 받기 전까지 원래 셀로 계속 보낼 수 있기 때문입니다.</td></tr>
+  <tr><td>2 RTT, 1.5 RTT</td><td>RTT는 왕복 시간입니다. 편도 한 번이 0.5 RTT입니다. 하향은 편도 네 번(명령 ↓, preamble ↑, 응답 ↓, 완료 ↑) = 2 RTT이고, 상향은 첫 편도를 빼서 1.5 RTT입니다.</td></tr>
+  <tr><td>about 1080ms, about 810ms</td><td>RTT를 약 540 ms로 둔 값입니다. TR Table 4.2-2는 GEO transparent(Scenario A)의 최대 왕복 지연을 541.46 ms로 적습니다. <b>이 노트의 계산</b>: 2 × 541.46 ≈ 1083 ms, 1.5 × 541.46 ≈ 812 ms. LEO 600 km transparent(25.77 ms)라면 2 RTT ≈ 52 ms입니다.</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 330" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs><marker id="n08a1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#2f6fb3"/></marker></defs>
+  <rect x="190" y="14" width="120" height="28" rx="6" fill="#f4effb" stroke="#7a4bb5"/><text x="250" y="33" text-anchor="middle" font-weight="700">UE</text>
+  <rect x="490" y="14" width="150" height="28" rx="6" fill="#fbeef4" stroke="#b0457a"/><text x="565" y="33" text-anchor="middle" font-weight="700">gNB (위성 경유)</text>
+  <line x1="250" y1="42" x2="250" y2="300" stroke="#9aa3ad" stroke-dasharray="4 3"/>
+  <line x1="565" y1="42" x2="565" y2="300" stroke="#9aa3ad" stroke-dasharray="4 3"/>
+  <line x1="565" y1="62" x2="250" y2="112" stroke="#2f6fb3" stroke-width="1.8" marker-end="url(#n08a1)"/>
+  <text x="435" y="70" text-anchor="end" font-size="12">Step 3  RRCReconfiguration with sync</text>
+  <line x1="250" y1="120" x2="565" y2="170" stroke="#2f6fb3" stroke-width="1.8" marker-end="url(#n08a1)"/>
+  <text x="380" y="128" font-size="12">Random Access preamble</text>
+  <line x1="565" y1="178" x2="250" y2="228" stroke="#2f6fb3" stroke-width="1.8" marker-end="url(#n08a1)"/>
+  <text x="435" y="186" text-anchor="end" font-size="12">Random Access Response</text>
+  <line x1="250" y1="236" x2="565" y2="286" stroke="#2f6fb3" stroke-width="1.8" marker-end="url(#n08a1)"/>
+  <text x="380" y="244" font-size="12">Step 6  RRCReconfigurationComplete</text>
+  <circle r="7" fill="#c0392b"><animateMotion dur="8s" repeatCount="indefinite" path="M565,62 L250,112 L250,120 L565,170 L565,178 L250,228 L250,236 L565,286"/></circle>
+  <line x1="600" y1="62" x2="600" y2="286" stroke="#c0392b" stroke-width="2"/><line x1="594" y1="62" x2="606" y2="62" stroke="#c0392b" stroke-width="2"/><line x1="594" y1="286" x2="606" y2="286" stroke="#c0392b" stroke-width="2"/>
+  <text x="612" y="166" fill="#c0392b" font-weight="700">하향 중단</text><text x="612" y="184" fill="#c0392b">2 RTT</text><text x="612" y="202" fill="#c0392b" font-size="12">약 1080 ms (GEO)</text>
+  <line x1="215" y1="112" x2="215" y2="286" stroke="#c27a12" stroke-width="2"/><line x1="209" y1="112" x2="221" y2="112" stroke="#c27a12" stroke-width="2"/><line x1="209" y1="286" x2="221" y2="286" stroke="#c27a12" stroke-width="2"/>
+  <text x="204" y="190" text-anchor="end" fill="#c27a12" font-weight="700">상향 중단</text><text x="204" y="208" text-anchor="end" fill="#c27a12">1.5 RTT</text><text x="204" y="226" text-anchor="end" fill="#c27a12" font-size="12">약 810 ms (GEO)</text>
+  <text x="408" y="318" text-anchor="middle" font-size="12" fill="#5f6670">화살표 하나 = 편도 0.5 RTT. 기울기는 지연을 나타냅니다.</text>
+</svg>
+<figcaption>움직이는 그림: 빨간 점이 네 번의 편도를 차례로 지나갑니다. TR의 Figure 7.3.2.1.1-1은 볼 수 없어서, Step 3과 Step 6 사이를 Random Access 두 걸음으로 채워 이 노트가 다시 그렸습니다. 2 RTT와 1.5 RTT라는 TR의 숫자와 맞습니다.</figcaption>
+</figure>
+
+<blockquote class="spec-quote">Extending Rel-15 measurement-based mobility mechanisms to NTN may introduce the risk of outdated measurements given sufficient delay between transmission of the measurement report and reception of the HO command. The measurements may no longer be valid, possibly leading to an incorrect mobility action e.g. early/late handover.
+<span class="cite">— TR 38.821 v16.2.0 §7.3.2.1.2 Measurement Validity</span></blockquote>
+<p><b>둘째 문제는 측정값이 낡는 것</b>입니다. 단말이 보고를 보낸 때와 명령을 받는 때 사이가 길면, 그 사이에 위성이 움직여 상황이 달라집니다. 너무 이르거나 너무 늦은 handover가 됩니다. TR은 GEO에서는 셀이 크고 신호 변화가 작아 이 문제가 크지 않다고 보고, LEO에서는 지연은 작아도 위성의 움직임 때문에 문제가 된다고 적습니다.</p>
+
+<blockquote class="spec-quote">In terrestrial systems, a UE can determine it is near a cell edge due to a clear difference in RSRP as compared to cell center. Such an effect may not be as pronounced in non-terrestrial deployments, resulting in a small difference in signal strength between two beams in a region of overlap. As the Rel-15 handover mechanism is based on measurement events (e.g. A3), the UE may thus have difficulty distinguishing the better cell.
+<span class="cite">— TR 38.821 v16.2.0 §7.3.2.1.3 Cell overlap and reduced signal strength variation</span></blockquote>
+<p><b>셋째 문제가 이 단원의 중심</b>입니다. 신호 세기로는 "지금 셀 가장자리다"를 알기 어렵습니다.</p>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>a clear difference in RSRP as compared to cell center</td><td>지상에서는 기지국에 가까우면 세고 멀면 약합니다. 셀 중심과 가장자리의 RSRP 차이가 뚜렷합니다. 이것이 <b>near-far 효과</b>입니다.</td></tr>
+  <tr><td>may not be as pronounced in non-terrestrial deployments</td><td>위성은 수백~수만 km 위에 있습니다. 빔 한가운데의 단말과 가장자리의 단말이 위성까지 가는 거리가 비율로는 크게 다르지 않습니다. 그래서 RSRP 차이가 작습니다.</td></tr>
+  <tr><td>based on measurement events (e.g. A3)</td><td>Event A3은 "이웃이 서빙보다 offset만큼 좋아짐"입니다. 두 빔의 세기가 겹치는 구역에서 거의 같으면, 어느 쪽이 더 좋은지가 측정 오차에 묻힙니다.</td></tr>
+</table>
+<p>TR은 이 문제의 결과로 <b>ping-pong</b>(두 셀 사이를 오락가락)을 들고, GEO와 LEO 모두에서 우선 다룰 문제로 꼽습니다. 그리고 실마리를 적습니다. "Location information and/or satellite ephemeris would be useful in addition to measurement results"(같은 절). 위치와 궤도 정보를 쓰자는 것입니다. 이 실마리가 8.4절과 8.5절의 시간 조건, 위치 조건이 됩니다.</p>
+<p><b>거리 비율로 본 near-far (이 노트의 계산, 자유 공간 손실만 따진 어림)</b>: TR Table 4.2-2는 600 km LEO에서 단말까지의 최대 거리를 1,932 km(고도각 10°)로 적습니다. 위성 바로 아래는 600 km입니다. 위성의 <b>전체 가시 범위</b>에서 거리 비는 1932 / 600 ≈ 3.2배, 손실 차이는 20 log<sub>10</sub>(3.2) ≈ 10 dB입니다. 빔 하나는 그 범위의 일부만 덮으므로 빔 안의 차이는 이보다 훨씬 작습니다. 지상 셀에서 기지국 앞 50 m와 가장자리 1 km를 견주면 거리 비가 20배, 자유 공간으로만 쳐도 26 dB입니다. 실제 빔 안의 RSRP 차이는 안테나 패턴에도 달려 있고, 그 값은 이 단원에서 읽은 글에 없습니다.</p>
+</div>
+
+<div class="block why" id="why-nearfar"><span class="tag">🤔 왜 이렇게 만들었을까 — 신호 세기만으로는 셀 가장자리를 알 수 없다</span>
+<p class="q">Q. 지상망은 수십 년 동안 "이웃 셀이 더 세지면 옮긴다"로 잘 지냈습니다. 위성에서는 왜 이 규칙이 흔들릴까?</p>
+<p>지상망의 규칙은 한 가지 사실에 기대고 있습니다. <b>신호 세기가 위치를 알려 준다</b>는 사실입니다. 기지국에서 멀어지면 급하게 약해지므로, RSRP만 보고도 "가장자리에 왔다"를 알 수 있습니다. 위성에서는 이 연결이 약해집니다. 빔 안에서 세기가 거의 평평하고, 이웃 빔과 겹치는 구역이 넓습니다.</p>
+<p><b>이것을 그대로 두면</b> 두 가지가 생깁니다. 첫째, A3의 offset을 작게 잡으면 측정이 조금 흔들릴 때마다 조건이 켜졌다 꺼졌다 해서 ping-pong이 납니다. 둘째, offset을 크게 잡으면 조건이 늦게 켜지고, LEO에서는 그 사이에 빔이 지나가 버립니다. 게다가 보고와 명령이 오가는 데 시간이 걸립니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 270" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="195" y="22" text-anchor="middle" font-weight="700">지상망</text>
+  <text x="565" y="22" text-anchor="middle" font-weight="700">NTN</text>
+  <line x1="40" y1="40" x2="40" y2="200" stroke="#5f6670"/><line x1="40" y1="200" x2="350" y2="200" stroke="#5f6670"/>
+  <line x1="410" y1="40" x2="410" y2="200" stroke="#5f6670"/><line x1="410" y1="200" x2="720" y2="200" stroke="#5f6670"/>
+  <text x="36" y="50" text-anchor="end" font-size="11" fill="#5f6670">RSRP</text><text x="406" y="50" text-anchor="end" font-size="11" fill="#5f6670">RSRP</text>
+  <text x="195" y="218" text-anchor="middle" font-size="11" fill="#5f6670">서빙 셀 중심 → 이웃 셀 중심</text>
+  <text x="565" y="218" text-anchor="middle" font-size="11" fill="#5f6670">서빙 빔 중심 → 이웃 빔 중심</text>
+  <path d="M45,62 C150,66 230,140 345,188" fill="none" stroke="#2f6fb3" stroke-width="2.5"/>
+  <path d="M45,188 C160,140 240,66 345,62" fill="none" stroke="#c27a12" stroke-width="2.5"/>
+  <text x="52" y="78" font-size="12" fill="#2f6fb3">서빙</text><text x="308" y="78" font-size="12" fill="#c27a12">이웃</text>
+  <rect x="415" y="104" width="300" height="30" fill="#9aa3ad" opacity="0.25"/>
+  <path d="M415,112 L715,126" fill="none" stroke="#2f6fb3" stroke-width="2.5"/>
+  <path d="M415,126 L715,112" fill="none" stroke="#c27a12" stroke-width="2.5"/>
+  <text x="420" y="98" font-size="12" fill="#2f6fb3">서빙</text><text x="686" y="98" font-size="12" fill="#c27a12">이웃</text>
+  <text x="565" y="156" text-anchor="middle" font-size="11.5" fill="#5f6670">회색 띠 = 측정이 흔들리는 폭 (예시)</text>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;290 0;0 0" keyTimes="0;0.5;1"/>
+    <line x1="50" y1="44" x2="50" y2="200" stroke="#7a4bb5" stroke-dasharray="4 3"/><circle cx="50" cy="200" r="7" fill="#7a4bb5"/>
+    <line x1="420" y1="44" x2="420" y2="200" stroke="#7a4bb5" stroke-dasharray="4 3"/><circle cx="420" cy="200" r="7" fill="#7a4bb5"/>
+  </g>
+  <text x="195" y="244" text-anchor="middle" font-size="12.5">두 선이 <tspan font-weight="700" fill="#2e8b57">가파르게</tspan> 엇갈림 → 바꿀 자리가 뚜렷</text>
+  <text x="565" y="244" text-anchor="middle" font-size="12.5">두 선이 <tspan font-weight="700" fill="#c0392b">띠 안에서</tspan> 엇갈림 → 어디서나 비슷</text>
+  <text x="380" y="262" text-anchor="middle" font-size="11" fill="#5f6670">곡선의 모양과 높이는 설명을 위한 예시입니다 (TR Figure 7.3.2.1.3-1은 보지 못함)</text>
+</svg>
+<figcaption>움직이는 그림: 보라 점(UE)이 서빙 쪽에서 이웃 쪽으로 갔다가 돌아옵니다. 왼쪽에서는 지나는 동안 두 선의 차이가 크게 바뀌고, 오른쪽에서는 내내 회색 띠 안에 있습니다.</figcaption>
+</figure>
+<table>
+  <tr><th>만약 이랬다면</th><th>생기는 문제</th></tr>
+  <tr><td>A3만 쓰고 offset을 작게</td><td>측정의 흔들림만으로 조건이 켜짐. ping-pong</td></tr>
+  <tr><td>A3만 쓰고 offset을 크게, time-to-trigger를 길게</td><td>늦은 handover. LEO의 작은 빔은 몇 초면 지나감(8.2절)</td></tr>
+  <tr><td>측정 보고를 받고 나서 망이 결정</td><td>보고와 명령이 오가는 사이에 측정값이 낡음(§7.3.2.1.2)</td></tr>
+</table>
+<ul class="think">
+  <li>신호 세기가 위치를 알려 주지 못한다면, 단말이 "가장자리에 왔다"를 알 수 있는 다른 재료는 무엇이 있을까요? 위성의 움직임이 미리 정해져 있다는 점은 어떻게 쓸 수 있을까요?</li>
+  <li>GEO는 위성이 움직이지 않는데도 TR이 이 문제를 GEO에도 해당한다고 적은 까닭은 무엇일까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 세 인용문과 "ping-ponging", "Location information and/or satellite ephemeris would be useful"는 TR 38.821 §7.3.2.1.1–§7.3.2.1.3에 있습니다. offset을 작게/크게 잡았을 때의 결과를 나눈 표와 "신호 세기가 위치를 알려 준다"는 표현은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 가로등 밑과 탐조등 밑</span>
+<p>밤길의 <b>가로등</b>(지상 기지국) 아래에서는 등에서 몇 걸음만 멀어져도 어두워집니다. 밝기만 봐도 "다음 가로등 쪽으로 넘어왔구나"를 압니다. <b>비행선의 탐조등</b>(위성 빔)은 아주 높은 곳에서 비춥니다. 탐조등 자리 한가운데나 가장자리나 밝기가 비슷합니다. 옆 비행선의 탐조등과 겹치는 곳에서는 어느 쪽이 더 밝은지 눈으로 가리기 어렵습니다. 게다가 비행선에 깃발 신호로 "옮겨도 됩니까?"를 묻고 답을 받는 데 시간이 걸립니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="190" y="22" text-anchor="middle" font-weight="700">가로등 (지상 기지국)</text>
+  <text x="570" y="22" text-anchor="middle" font-weight="700">비행선 탐조등 (위성 빔)</text>
+  <line x1="20" y1="210" x2="740" y2="210" stroke="#5f6670" stroke-width="1.5"/>
+  <line x1="100" y1="210" x2="100" y2="120" stroke="#5f6670" stroke-width="3"/><circle cx="100" cy="114" r="8" fill="#c27a12"/>
+  <polygon points="100,120 40,210 160,210" fill="#c27a12" opacity="0.35"/>
+  <line x1="280" y1="210" x2="280" y2="120" stroke="#5f6670" stroke-width="3"/><circle cx="280" cy="114" r="8" fill="#c27a12"/>
+  <polygon points="280,120 220,210 340,210" fill="#c27a12" opacity="0.35"/>
+  <text x="100" y="232" text-anchor="middle" font-size="12">밝음</text><text x="190" y="232" text-anchor="middle" font-size="12" fill="#c0392b">어두움</text><text x="280" y="232" text-anchor="middle" font-size="12">밝음</text>
+  <ellipse cx="480" cy="52" rx="42" ry="14" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/><rect x="468" y="64" width="24" height="8" fill="#b0457a"/>
+  <ellipse cx="660" cy="52" rx="42" ry="14" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/><rect x="648" y="64" width="24" height="8" fill="#b0457a"/>
+  <polygon points="480,72 400,210 610,210" fill="#c27a12" opacity="0.22"/>
+  <polygon points="660,72 530,210 740,210" fill="#c27a12" opacity="0.22"/>
+  <text x="455" y="232" text-anchor="middle" font-size="12">비슷</text><text x="570" y="232" text-anchor="middle" font-size="12" fill="#c0392b">겹침: 비슷</text><text x="690" y="232" text-anchor="middle" font-size="12">비슷</text>
+  <circle cx="190" cy="203" r="6" fill="#7a4bb5"/><circle cx="570" cy="203" r="6" fill="#7a4bb5"/>
+</svg>
+<figcaption>왼쪽은 두 가로등 사이에 어두운 곳이 뚜렷합니다. 오른쪽은 두 탐조등 자리가 넓게 겹치고 밝기가 고릅니다. 보라 점이 마을 사람(UE)입니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>가로등 밑의 밝기 차이</td><td>지상 셀의 near-far 효과 (셀 중심과 가장자리의 RSRP 차이)</td></tr>
+  <tr><td>탐조등 자리의 고른 밝기</td><td>위성 빔 안의 작은 RSRP 변화</td></tr>
+  <tr><td>깃발 신호가 오가는 시간</td><td>measurement report와 HO command의 전파 지연</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 탐조등 자리는 눈으로 가장자리가 보이지만, 단말은 빔의 가장자리를 보지 못하고 RSRP 숫자만 얻습니다. 그리고 실제 빔은 안테나 패턴에 따라 가장자리에서 얼마쯤 약해집니다. "전혀 차이가 없다"가 아니라 "지상보다 작다"입니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — 재서 보고하고, 망이 정한다</span>
+<p>LTE의 handover는 <a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-8">📡 무선 노트 3.8절</a>에 정리했습니다. 단말이 측정을 보고하면 망이 목표 셀을 정하고, 목표 셀에 먼저 준비를 시킨 뒤 명령을 내립니다. 단말은 목표 셀에 Random Access를 하고 완료 메시지를 보냅니다. 측정 이벤트 A1~A5와 hysteresis, time-to-trigger는 <a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-9">📡 무선 노트 3.9절</a>에 있습니다.</p>
+<table>
+  <tr><th></th><th>지상망</th><th>NTN에서 달라진 전제</th></tr>
+  <tr><td>누가 움직이나</td><td>단말</td><td>LEO에서는 셀(위성)이 훨씬 빠르게 움직임</td></tr>
+  <tr><td>가장자리의 표시</td><td>RSRP가 뚜렷이 떨어짐</td><td>RSRP 차이가 작음. 위치와 시간이 더 믿을 만한 재료</td></tr>
+  <tr><td>메시지 왕복</td><td>수 ms</td><td>LEO 수십 ms, GEO 약 540 ms (TR Table 4.2-2)</td></tr>
+  <tr><td>끊기는 시간</td><td>Random Access와 완료 메시지만큼</td><td>같은 절차를 쓰면 2 RTT (GEO 약 1080 ms)</td></tr>
+</table>
+<p><span class="check ok">같은 뼈대</span> NTN도 기본 절차는 지상 NR과 같습니다. TS 38.300 §16.14.3.2.1의 첫 문장이 "The same principle as described in 9.2.3.2 applies unless hereunder specified"입니다(8.3절). 바뀐 것은 <b>언제 옮길지를 판단하는 재료</b>와 <b>옮길 때 줄이는 왕복 수</b>입니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · TR의 논의</span>
+<ul>
+  <li>TR 38.821 §7.3.2.1.5 Dynamic neighbour cell set: LEO에서는 이웃 셀 목록이 계속 바뀝니다. TR은 위성의 움직임이 정해져 있으므로 망이 기존 Rel-15 방식(과 단말 위치)으로 따라갈 수 있을 것이라고만 적었습니다.</li>
+  <li>TR 38.821 §7.3.2.4: 연구 단계에서 RAN2는 transparent GEO(Scenario A)와 moving beam LEO(C2, D2)를 먼저 분석하기로 했고, cell level mobility만 다룬다고 적었습니다.</li>
+  <li>지연과 도플러의 크기 자체는 <a class="xlink to-ntn" href="u03-channel.html">🛰️ 단원 3</a>이 다룹니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 8.2 ============================ -->
+<h2 id="s2"><span class="num">8.2</span>왜 어려운가 ② 잦고, 모두가 한꺼번에</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TR 38.821 §7.3.2.1.4, §7.3.2.1.6 (연구 단계의 계산)</span>
+<blockquote class="spec-quote">Satellites in non-GEO orbits move with high speed relative to a fixed position on earth, leading to frequent and unavoidable handover for both stationary and moving UEs. This may result in significant signalling overhead and impact power consumption, as well as exacerbating other potential challenges related to mobility e.g. service interruption due to signalling latency.<br><br>
+For a UE travelling at a constant speed and direction, the maximum time it can remain connected to a cell is approximated by dividing the cell diameter by UE speed. For NTN LEO deployments, the cell size is divided by the relative speed between the satellite and the UE, where a UE moving in the same direction as the satellite subtracts from the relative speed, and a UE moving in the opposite direction increases relative speed
+<span class="cite">— TR 38.821 v16.2.0 §7.3.2.1.4 Frequent and unavoidable handover</span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>frequent and unavoidable … for both stationary and moving UEs</td><td>지상에서는 서 있는 단말은 handover를 하지 않습니다. LEO의 움직이는 빔 아래에서는 <b>서 있어도</b> 합니다. 피할 수 없습니다.</td></tr>
+  <tr><td>cell diameter by UE speed</td><td>지상의 어림: 한 셀에 머무는 최대 시간 = 셀 지름 ÷ 단말 속도.</td></tr>
+  <tr><td>relative speed between the satellite and the UE</td><td>LEO의 어림: 셀 지름 ÷ (위성 속도 ± 단말 속도). 위성과 같은 방향으로 가면 빼고, 반대 방향이면 더합니다.</td></tr>
+</table>
+<p>TR은 여기에 식 하나를 두었는데 그림으로 들어 있어 본문 텍스트에는 없습니다. <span class="check diff">식 원문은 확인하지 못함</span> 위 문장과 아래 표의 값으로 되짚으면 <b>머무는 시간 = 셀 지름 ÷ (위성 속도 ± 단말 속도)</b>입니다.</p>
+<p><b>Table 7.3.2.1.4-1 Time to HO</b> (TR의 값. 위성 속도 7.56 km/s. 괄호는 이 노트가 같은 식으로 다시 계산한 값)</p>
+<table>
+  <tr><th>셀 지름</th><th>단말 속도</th><th>Time to HO (TR)</th><th>이 노트의 검산</th></tr>
+  <tr><td rowspan="3">50 km (lower bound)</td><td>무시</td><td><b>6.61 s</b></td><td>50 ÷ 7.56 = 6.61</td></tr>
+  <tr><td>+500 km/h</td><td>6.49 s</td><td>50 ÷ (7.56 + 0.139) = 6.49</td></tr>
+  <tr><td>−1200 km/h</td><td>6.92 s</td><td>50 ÷ (7.56 − 0.333) = 6.92</td></tr>
+  <tr><td rowspan="3">1000 km (upper bound)</td><td>무시</td><td><b>132.28 s</b></td><td>1000 ÷ 7.56 = 132.28</td></tr>
+  <tr><td>+500 km/h</td><td>129.89 s</td><td>1000 ÷ 7.699 = 129.89</td></tr>
+  <tr><td>−1200 km/h</td><td>138.38 s</td><td>1000 ÷ 7.227 = 138.38</td></tr>
+</table>
+<p class="src">TR 표에는 −500, +1200 km/h 행도 있습니다(6.74, 6.33, 134.75, 126.69 s). TR 본문은 1000 km의 값을 "132.38 seconds"라고 적었는데 표의 132.28과 다릅니다. 계산으로는 132.28이 맞습니다.</p>
+<p>TR의 결론은 둘입니다. ① 단말 속도는 약 ±4%만 바꿉니다. LEO에서 handover 빈도를 정하는 것은 위성의 속도입니다. ② 이 빈도는 지상에서 시속 500 km로 달리는 단말이 지름 0.918 km ~ 18.39 km인 셀을 지나는 것과 같습니다(6.61 s × 500 km/h ≈ 0.918 km). TR은 이것을 "HO frequency in LEO NTN can be similar to that experienced by a terrestrial UE on a high-speed train"이라고 적고, GEO에서는 셀이 커서 잦은 handover가 없을 것으로 봅니다.</p>
+
+<blockquote class="spec-quote">Considering the large cell size of non-terrestrial networks, many devices may be served within a single cell. Depending on constellation assumptions (e.g. propagation delay and satellite speed) and UE density, a potentially very large number of UEs may need to perform HO at a given time, leading to possibly large signalling overhead and service continuity challenges.
+<span class="cite">— TR 38.821 v16.2.0 §7.3.2.1.6 Handover for a large number of UEs</span></blockquote>
+<p><b>잦을 뿐 아니라 한꺼번에</b>입니다. TR의 어림법은 이렇습니다. 셀이 처음 덮던 자리에서 <b>완전히 벗어나는 데 걸리는 시간</b> 동안, 처음에 있던 단말이 모두 나가야 합니다. 나가는 만큼 새 자리의 단말이 들어옵니다. 그래서 셀의 이동성 부하는 hand-out 속도의 약 2배입니다.</p>
+<p><b>Table 7.3.2.1.6-1 Average HO rate</b> (TR의 값. 연결된 단말 65,519명 = 그때의 C-RNTI 최댓값이라는 가정, 단말의 움직임은 무시)</p>
+<table>
+  <tr><th>셀 지름 (km)</th><th>셀 넓이 (km²)</th><th>단말 밀도 (UE/km²)</th><th>모두 나가는 시간 (s)</th><th>hand-out (UE/s)</th><th>in + out (UE/s)</th></tr>
+  <tr><td>50</td><td>1964</td><td>33.36</td><td>6.61</td><td>9912</td><td><b>19824</b></td></tr>
+  <tr><td>100</td><td>7854</td><td>8.34</td><td>13.23</td><td>4952</td><td>9904</td></tr>
+  <tr><td>250</td><td>49087</td><td>1.33</td><td>33.07</td><td>1981</td><td>3962</td></tr>
+  <tr><td>500</td><td>196000</td><td>0.33</td><td>66.14</td><td>991</td><td>1982</td></tr>
+  <tr><td>1000</td><td>785000</td><td>0.08</td><td>132.28</td><td>495</td><td>990</td></tr>
+</table>
+<p><b>검산 (이 노트의 계산)</b>: 50 km 행은 65519 ÷ 6.61 = 9912 UE/s, 두 배가 19824입니다. 밀도는 65519 ÷ 1964 = 33.36입니다. 표와 맞습니다.</p>
+<p><b>한 걸음 더: 위성 속도와 지상 속도 (이 노트의 계산)</b>. TR은 위성 속도 7.56 km/s에 주를 달았습니다. "This value may need to be updated … (e.g. if this is the ground speed, and what altitude this value corresponds to)". TR 38.811은 600 km 고도의 궤도 속도를 7.5622 km/s로 적고, 지구를 반지름 6371 km의 구로 둡니다. 빔이 <b>땅 위를 훑는 속도</b>는 궤도 속도에 반지름의 비를 곱한 값입니다.</p>
+<pre class="asn">지상 속도 = 7.5622 × 6371 ÷ (6371 + 600) = 7.5622 × 0.9139 ≈ <span class="h">6.91 km/s</span>
+지름 50 km 빔이 지나가는 시간 = 50 ÷ 6.91 ≈ 7.2 s      <span class="c">(TR 표: 6.61 s)</span>
+지름 1000 km 빔                 = 1000 ÷ 6.91 ≈ 144.7 s  <span class="c">(TR 표: 132.28 s)</span>
+hand-out 속도(50 km, 65519명)  = 65519 ÷ 7.2 ≈ 9100 UE/s <span class="c">(TR 표: 9912 UE/s)</span></pre>
+<p>약 9% 차이입니다. 결론은 달라지지 않습니다. 가장 작은 빔에서는 <b>몇 초마다</b>, 초당 <b>만 명 가까이</b>가 셀을 바꿉니다. 지구 자전은 넣지 않았습니다.</p>
+<p><span class="check new">TR에만 있음</span> 이 표의 숫자는 연구 단계의 최악값 어림입니다. 규격에는 이런 숫자가 없습니다. 규격에 남은 것은 이 부담을 줄이는 수단들입니다(8.4절~8.7절).</p>
+</div>
+
+<div class="block why" id="why-moving"><span class="tag">🤔 왜 이렇게 만들었을까 — 단말이 아니라 셀이 달아난다</span>
+<p class="q">Q. handover가 잦은 것은 고속열차에서도 겪는 일입니다. LEO는 무엇이 더 나쁠까?</p>
+<p>고속열차에서는 <b>열차에 탄 단말만</b> 자주 옮깁니다. 옆 마을의 단말은 가만히 있습니다. LEO의 움직이는 빔에서는 <b>셀 안의 모든 단말</b>이 같은 방향으로 같은 속도로 밀려납니다. 그리고 순서가 정해져 있습니다. 빔의 뒤쪽 가장자리에 있는 단말부터 차례로 나갑니다.</p>
+<p><b>이것을 지상 방식 그대로 처리하면</b> 단말마다 측정 보고 한 번, 준비 한 번, 명령 한 번, Random Access 한 번이 필요합니다. 초당 만 번 가까운 절차가 위성 한 대의 링크를 지나야 하고, 같은 때에 Random Access가 몰립니다. 그런데 이 움직임에는 지상에 없는 성질이 있습니다. <b>미리 알 수 있다</b>는 것입니다. 위성의 궤도는 정해져 있으므로 "이 자리는 몇 시 몇 분 몇 초에 다음 빔으로 넘어간다"를 망이 미리 계산할 수 있습니다. 뒤의 절들은 모두 이 성질을 씁니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="20" y="24" font-weight="700">움직이는 빔과 서 있는 단말들</text>
+  <text x="740" y="24" text-anchor="end" font-size="12" fill="#5f6670">빔 지름 50 km, 위성 속도 7.56 km/s (TR의 가정)</text>
+  <rect x="20" y="40" width="720" height="150" fill="#edf7f1" stroke="#9aa3ad"/>
+  <g fill="#7a4bb5">
+    <circle cx="70" cy="80" r="4"/><circle cx="110" cy="140" r="4"/><circle cx="150" cy="100" r="4"/><circle cx="190" cy="160" r="4"/><circle cx="215" cy="70" r="4"/><circle cx="250" cy="125" r="4"/><circle cx="290" cy="90" r="4"/><circle cx="320" cy="150" r="4"/><circle cx="355" cy="110" r="4"/><circle cx="390" cy="70" r="4"/><circle cx="420" cy="140" r="4"/><circle cx="455" cy="95" r="4"/><circle cx="490" cy="160" r="4"/><circle cx="520" cy="75" r="4"/><circle cx="555" cy="125" r="4"/><circle cx="590" cy="95" r="4"/><circle cx="625" cy="150" r="4"/><circle cx="660" cy="80" r="4"/><circle cx="700" cy="130" r="4"/>
+  </g>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" from="0 0" to="150 0"/>
+    <circle cx="140" cy="115" r="75" fill="#2f6fb3" fill-opacity="0.10" stroke="#2f6fb3" stroke-width="2" stroke-dasharray="6 4"/>
+    <text x="140" y="68" text-anchor="middle" font-size="12" fill="#2f6fb3">뒤따르는 빔</text>
+    <circle cx="290" cy="115" r="75" fill="#b0457a" fill-opacity="0.14" stroke="#b0457a" stroke-width="2.5"/>
+    <text x="290" y="68" text-anchor="middle" font-size="12" font-weight="700" fill="#b0457a">서빙 빔 →</text>
+    <circle cx="440" cy="115" r="75" fill="#2f6fb3" fill-opacity="0.10" stroke="#2f6fb3" stroke-width="2" stroke-dasharray="6 4"/>
+    <text x="440" y="68" text-anchor="middle" font-size="12" fill="#2f6fb3">앞선 빔</text>
+  </g>
+  <text x="20" y="212" font-size="12.5">빔이 지름만큼 움직이는 <tspan font-weight="700" fill="#c0392b">6.61초</tspan> 동안, 처음 안에 있던 단말이 <tspan font-weight="700">모두</tspan> 뒤따르는 빔으로 넘어갑니다.</text>
+  <text x="20" y="232" font-size="12.5">65,519명이 연결돼 있다면 hand-out 9,912 UE/s, 들어오는 쪽까지 19,824 UE/s (TR Table 7.3.2.1.6-1)</text>
+</svg>
+<figcaption>움직이는 그림: 세 빔이 오른쪽으로 한 지름만큼 움직입니다(실제 6.61초를 8초로 그림). 보라 점은 서 있는 단말입니다. 빔의 왼쪽 가장자리를 벗어난 점은 뒤따르는 빔에 들어갑니다. 점의 수와 자리는 예시입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>빔이 움직이는 방향과 속도를 알면, 망은 단말의 위치만으로 "이 단말은 몇 초 뒤에 나간다"를 계산할 수 있습니다. 그렇다면 측정 보고는 무엇을 위해 남겨 두어야 할까요?</li>
+  <li>모두가 같은 순간에 목표 셀에 Random Access를 하면 어떻게 될까요? 망이 단말마다 조금씩 다른 시각을 줄 수 있다면 무엇이 달라질까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 머무는 시간과 HO rate의 숫자는 TR 38.821 Table 7.3.2.1.4-1, Table 7.3.2.1.6-1입니다. "deterministic satellite movement"를 쓰자는 생각은 TR §7.3.2.2.2에 있습니다. 고속열차와 견준 "셀 안의 모두가 함께 밀려난다"는 설명과 뒤쪽 가장자리부터 나간다는 설명은 <b>이 노트의 공학적 해석</b>입니다. 지상 속도 6.91 km/s는 이 노트의 계산입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 탐조등 자리가 마을을 훑고 지나간다</span>
+<p>비행선 우체국은 멈춰 있지 않습니다. 정해진 <b>항로표</b>(ephemeris)대로 날아갑니다. 탐조등 자리(빔)가 마을 위를 훑고 지나갑니다. 마을 사람은 집에 가만히 있는데, 우편을 맡아 주던 비행선이 몇 초 만에 지나가고 뒤따르는 비행선의 탐조등이 들어옵니다. 한 동네 사람 모두가 거의 같은 때에 담당 비행선을 바꿔야 합니다. 다행히 항로표가 있어서 <b>언제 바뀌는지는 누구나 미리 압니다</b>.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 240" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <line x1="20" y1="200" x2="740" y2="200" stroke="#5f6670" stroke-width="1.5"/>
+  <g fill="#fdf5e7" stroke="#c27a12">
+    <rect x="120" y="178" width="26" height="22"/><polygon points="116,178 133,164 150,178"/>
+    <rect x="250" y="178" width="26" height="22"/><polygon points="246,178 263,164 280,178"/>
+    <rect x="380" y="178" width="26" height="22"/><polygon points="376,178 393,164 410,178"/>
+    <rect x="510" y="178" width="26" height="22"/><polygon points="506,178 523,164 540,178"/>
+    <rect x="640" y="178" width="26" height="22"/><polygon points="636,178 653,164 670,178"/>
+  </g>
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" from="0 0" to="260 0"/>
+    <polygon points="60,66 -30,200 150,200" fill="#2f6fb3" opacity="0.16"/>
+    <ellipse cx="60" cy="48" rx="46" ry="15" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/><rect x="48" y="60" width="24" height="8" fill="#2f6fb3"/>
+    <text x="60" y="26" text-anchor="middle" font-size="12" fill="#2f6fb3">뒤따르는 비행선</text>
+    <polygon points="320,66 230,200 410,200" fill="#b0457a" opacity="0.2"/>
+    <ellipse cx="320" cy="48" rx="46" ry="15" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/><rect x="308" y="60" width="24" height="8" fill="#b0457a"/>
+    <text x="320" y="26" text-anchor="middle" font-size="12" font-weight="700" fill="#b0457a">담당 비행선 →</text>
+  </g>
+  <text x="380" y="226" text-anchor="middle" font-size="12.5">집은 그대로인데, 머리 위의 탐조등 자리가 바뀝니다</text>
+</svg>
+<figcaption>움직이는 그림: 두 비행선이 오른쪽으로 날아갑니다. 가운데 집들은 자주색 탐조등 아래에 있다가 파란 탐조등 아래로 들어갑니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>날아가는 비행선의 탐조등 자리</td><td>Earth-moving cell (빔이 위성과 함께 움직임)</td></tr>
+  <tr><td>집에 가만히 있는 마을 사람</td><td>stationary UE. 그래도 handover를 함</td></tr>
+  <tr><td>항로표</td><td>ephemeris. 언제 바뀌는지 미리 계산할 수 있음</td></tr>
+  <tr><td>한 동네가 함께 담당을 바꿈</td><td>handover for a large number of UEs</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 비행선은 느리지만 LEO 위성은 초속 7.5 km가 넘습니다. 그리고 비행선은 탐조등을 한 마을에 계속 맞춰 줄 수도 있습니다. 실제로도 그런 방식(quasi-Earth-fixed)이 있고, 그 경우는 8.7절에서 따로 다룹니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — handover는 움직이는 단말의 일</span>
+<p>지상망에서 handover 빈도는 단말의 속도와 셀의 크기로 정해집니다. 서 있는 단말은 옮기지 않습니다. 그래서 측정 보고 → 준비 → 명령이라는 단말별 절차(<a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-8">📡 무선 노트 3.8절</a>)로 충분했습니다. 단말마다 옮기는 때가 흩어져 있으므로 망의 부하도 흩어집니다.</p>
+<table>
+  <tr><th></th><th>지상망</th><th>LEO, 움직이는 빔</th></tr>
+  <tr><td>서 있는 단말</td><td>handover 없음</td><td>빔 지름 50 km면 최대 약 6.6초마다 (TR)</td></tr>
+  <tr><td>옮기는 때</td><td>단말마다 제각각</td><td>빔이 지나가는 순서대로, 몰려서</td></tr>
+  <tr><td>미리 알 수 있나</td><td>단말이 어디로 갈지 모름</td><td>위성 궤도는 정해져 있음</td></tr>
+</table>
+<p><span class="check new">더 알기</span> TS 38.300 §16.14.1은 서비스 링크를 셋으로 나눕니다. 늘 같은 곳을 덮는 Earth-fixed(GSO 위성), 한동안 한 곳을 덮다가 다른 곳으로 옮기는 Quasi-Earth-fixed(빔을 돌릴 수 있는 NGSO 위성), 덮는 자리가 땅 위를 미끄러지는 Earth-moving(빔이 고정된 NGSO 위성)입니다(<a href="../../specs/5G/ts_138300v190400p.pdf#page=236">PDF p.236–237</a>). 이 절의 계산은 Earth-moving의 경우입니다. 정의는 <a class="xlink to-ntn" href="u01-overview.html">🛰️ 단원 1</a>과 <a class="xlink to-ntn" href="u07-idle-mobility.html">🛰️ 단원 7</a>에서 읽습니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · TR의 논의</span>
+<ul>
+  <li>TR §7.3.2.1.6은 끝에 "FFS: An analysis of Peak HO rate"를 남겼습니다. 단말이 몰린 좁은 지역 위를 지날 때의 최댓값은 계산하지 않았습니다.</li>
+  <li>TR의 65,519는 "the current maximum C-RNTI value"로 든 값입니다. TR은 NTN에서 C-RNTI 범위가 바뀌면 분석을 고쳐야 한다고 주를 달았습니다. 규격에서 C-RNTI 범위가 NTN용으로 바뀌었는지는 이 단원에서 찾아보지 않았습니다.</li>
+  <li>TR §7.3.2.2.2의 표는 시간 조건의 장점으로 "Network can configure different timing lengths to mitigate possible RACH congestion"을 듭니다. 몰리는 Random Access를 시각을 달리 주어 흩는다는 생각입니다. 8.4절에서 이어집니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 8.3 ============================ -->
+<h2 id="s3"><span class="num">8.3</span>Handover의 기본 규칙과 NTN–TN 이동</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TS 38.300 §16.14.3.2.1 Handover</span>
+<blockquote class="spec-quote">The same principle as described in 9.2.3.2 applies unless hereunder specified:<br><br>
+During mobility between NTN and TN, a UE is not required to connect to both NTN and TN at the same time.<br><br>
+NOTE: NTN TN handover refers to mobility in both directions, i.e. from NTN to TN (hand-in) and from TN to NTN (hand-out).<br><br>
+DAPS handover is not supported for NTN in this release of the specification.<br><br>
+UE may support mobility between gNBs operating with NTN payloads, transparent and/or regenerative, in different orbits (e.g., GSO, NGSO at different altitudes).<br><br>
+RACH-less handover as specified in 9.2.3.6, in TS 38.321 [6] and in TS 38.331 [12] is supported in NTNs.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.3.2.1 Handover · <a href="../../specs/5G/ts_138300v190400p.pdf#page=239">PDF p.239</a></span></blockquote>
+<p>§16.14.3.2.1은 이 여섯 문장이 전부입니다. 규격이 정한 <b>바닥</b>입니다.</p>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① The same principle as described in 9.2.3.2 applies</td><td>NTN handover의 뼈대는 지상 NR의 handover(§9.2.3.2)와 같습니다. 준비, 실행, 완료의 세 단계, 망이 결정한다는 원칙이 그대로입니다. 아래는 예외와 덧붙임입니다.</td></tr>
+  <tr><td>② not required to connect to both NTN and TN at the same time</td><td>위성 셀과 지상 셀 사이를 옮길 때, 단말이 <b>양쪽에 동시에 연결될 것을 요구하지 않습니다</b>. 한쪽을 끊고 다른 쪽에 붙는 hard handover로 충분합니다.</td></tr>
+  <tr><td>③ NOTE: hand-in, hand-out</td><td>말의 방향을 정합니다. <b>hand-in = NTN → TN</b>, <b>hand-out = TN → NTN</b>. 지상망을 기준으로 "들어온다, 나간다"입니다.</td></tr>
+  <tr><td>④ DAPS handover is not supported for NTN</td><td>DAPS는 handover 동안 원래 셀과 목표 셀의 protocol stack을 함께 살려 두는 방식입니다. NTN에서는 이 Release에 지원하지 않습니다.</td></tr>
+  <tr><td>⑤ in different orbits</td><td>GSO 위성의 gNB와 NGSO 위성의 gNB 사이, 고도가 다른 NGSO 사이의 이동을 단말이 지원할 수 있습니다("may"). payload가 transparent든 regenerative든 같습니다.</td></tr>
+  <tr><td>⑥ RACH-less handover … is supported in NTNs</td><td>목표 셀에서 Random Access를 건너뛰는 handover를 NTN에서 씁니다. 8.6절에서 읽습니다.</td></tr>
+</table>
+<p><b>NTN–TN 이동에 대해 Connected 쪽 규격이 말하는 것은 ②와 ③뿐</b>입니다. 지상 셀이 어디에 있는지 알려 주는 SIB25의 TN coverage 정보는 Idle/Inactive 쪽(§16.14.3.1)에 있고 <a class="xlink to-ntn" href="u07-idle-mobility.html">🛰️ 단원 7</a>이 다룹니다. Connected에서 NTN ↔ TN을 옮기는 데에는 따로 만든 절차가 없고, ①의 일반 handover와 8.4절의 조건들을 씁니다.</p>
+<p><b>TR과 견주면</b>: TR 38.821 §7.3.2.2.2의 표는 시간 조건의 장점으로 "Can be useful to maintain service continuity if UE loses terrestrial coverage"를 들었습니다. 지상 커버리지를 벗어날 때를 염두에 둔 것입니다. <span class="check ok">규격에 채택됨</span> 시간 조건 자체는 TS 38.331에 CondEvent T1로 들어왔습니다(8.4절). 다만 규격은 그것이 TN → NTN용이라고 따로 적지 않습니다.</p>
+</div>
+
+<div class="block why" id="why-ntn-tn"><span class="tag">🤔 왜 이렇게 만들었을까 — 위성과 지상에 동시에 붙으라고 하지 않는 이유</span>
+<p class="q">Q. 지상 커버리지 끝에서 위성으로 넘어갈 때, 잠깐 양쪽에 다 붙어 있으면 끊김이 없을 텐데, 왜 규격은 "동시에 연결될 필요가 없다"고 적었을까?</p>
+<p>규격은 이유를 적지 않습니다. 따져 볼 수 있는 것은 이렇습니다. 위성 링크와 지상 링크는 <b>지연이 크게 다릅니다</b>. 지상은 1 ms 안쪽이고 LEO transparent는 왕복 최대 25.77 ms, GEO는 541.46 ms입니다(TR Table 4.2-2). 단말이 두 링크에 동시에 붙으려면 수신기와 송신기가 서로 다른 타이밍, 서로 다른 도플러 보상, 경우에 따라 서로 다른 대역을 함께 다뤄야 합니다. 이것을 <b>모든 NTN 단말의 의무</b>로 두면 단말이 비싸집니다.</p>
+<p><b>동시 연결이 없으면</b> 넘어가는 동안 끊깁니다. 그 값을 줄이는 길은 따로 열어 두었습니다. 미리 조건을 줘 두는 Conditional Handover(8.4절)와 Random Access를 건너뛰는 RACH-less(8.6절)입니다. "동시에 붙지 않아도 되게 하되, 끊기는 시간을 줄이는 수단을 준다"가 이 절의 선택으로 읽힙니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs><marker id="n08f1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5f6670"/></marker></defs>
+  <ellipse cx="520" cy="40" rx="40" ry="12" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/>
+  <rect x="470" y="34" width="16" height="12" fill="#b0457a"/><rect x="554" y="34" width="16" height="12" fill="#b0457a"/>
+  <text x="520" y="20" text-anchor="middle" font-size="12" fill="#b0457a" font-weight="700">위성 (NTN 셀)</text>
+  <polygon points="520,52 250,200 740,200" fill="#b0457a" opacity="0.10"/>
+  <line x1="20" y1="200" x2="740" y2="200" stroke="#5f6670" stroke-width="1.5"/>
+  <line x1="130" y1="200" x2="130" y2="120" stroke="#2f6fb3" stroke-width="4"/><polygon points="118,120 142,120 130,104" fill="#2f6fb3"/>
+  <path d="M30,200 A100,80 0 0 1 330,200" fill="#2f6fb3" fill-opacity="0.12" stroke="#2f6fb3" stroke-dasharray="5 4"/>
+  <text x="62" y="150" font-size="12" fill="#2f6fb3" font-weight="700">지상</text><text x="62" y="167" font-size="12" fill="#2f6fb3" font-weight="700">기지국</text><text x="62" y="184" font-size="12" fill="#2f6fb3" font-weight="700">(TN 셀)</text>
+  <g><animateTransform attributeName="transform" type="translate" dur="10s" repeatCount="indefinite" values="0 0;300 0;300 0;0 0;0 0" keyTimes="0;0.4;0.5;0.9;1"/>
+    <rect x="186" y="184" width="34" height="13" rx="4" fill="#7a4bb5"/><circle cx="194" cy="199" r="4" fill="#333"/><circle cx="212" cy="199" r="4" fill="#333"/>
+    <text x="203" y="178" text-anchor="middle" font-size="11" fill="#7a4bb5" font-weight="700">UE</text>
+  </g>
+  <line x1="250" y1="222" x2="470" y2="222" stroke="#5f6670" marker-end="url(#n08f1)"/>
+  <text x="360" y="218" text-anchor="middle" font-size="12">hand-out: TN → NTN</text>
+  <line x1="470" y1="240" x2="250" y2="240" stroke="#5f6670" marker-end="url(#n08f1)"/>
+  <text x="360" y="236" text-anchor="middle" font-size="12">hand-in: NTN → TN</text>
+  <text x="596" y="232" text-anchor="middle" font-size="12" fill="#c0392b">한 번에 한쪽에만 연결</text>
+</svg>
+<figcaption>움직이는 그림: 차에 탄 단말이 지상 셀을 벗어나 위성 셀로 나갔다가(hand-out) 돌아옵니다(hand-in). 방향의 이름은 TS 38.300 §16.14.3.2.1의 NOTE를 따랐습니다. 셀의 크기는 예시입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>hand-out(TN → NTN)과 hand-in(NTN → TN) 가운데 어느 쪽이 더 급할까요? 지상 커버리지가 끊기는 쪽과 위성 커버리지가 계속 남아 있는 쪽을 견줘 보세요.</li>
+  <li>DAPS는 두 stack을 함께 돌려 끊김을 없앱니다. 두 링크의 지연이 수백 ms 다르면 PDCP의 재정렬에는 어떤 부담이 생길까요? (<a class="xlink to-ntn" href="u06-harq-rlc-pdcp.html">🛰️ 단원 6</a>과 이어집니다.)</li>
+</ul>
+<p class="basis"><b>근거</b>: "a UE is not required to connect to both NTN and TN at the same time", "DAPS handover is not supported for NTN in this release"는 TS 38.300 §16.14.3.2.1에 있습니다. 왜 그렇게 정했는지는 규격에 없습니다. 지연 차이와 단말 비용으로 풀이한 것은 <b>이 노트의 공학적 해석</b>입니다. 3GPP 회의에서 어떤 이유가 논의됐는지는 확인하지 못했습니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 마을 우체국과 비행선 우체국, 한 번에 한 창구</span>
+<p>마을에는 <b>땅 위의 우체국</b>(지상 기지국)도 있습니다. 마을 안에서는 그곳을 쓰고, 마을을 벗어나면 <b>비행선 우체국</b>으로 담당을 옮깁니다. 규칙은 "한 번에 한 창구"입니다. 두 창구에 동시에 줄을 설 필요는 없습니다. 마을을 나가며 비행선으로 옮기는 것이 hand-out, 돌아와 마을 우체국으로 옮기는 것이 hand-in입니다. 그리고 비행선끼리는 낮게 나는 것과 아주 높이 떠 있는 것 사이에서도 담당을 옮길 수 있습니다(different orbits).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 210" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <line x1="20" y1="180" x2="740" y2="180" stroke="#5f6670" stroke-width="1.5"/>
+  <rect x="90" y="120" width="110" height="60" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/><polygon points="80,120 145,90 210,120" fill="#2f6fb3"/>
+  <text x="145" y="146" text-anchor="middle" font-weight="700" fill="#2f6fb3">마을 우체국</text><text x="145" y="166" text-anchor="middle" font-size="12">창구 1</text>
+  <ellipse cx="420" cy="100" rx="56" ry="18" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/><rect x="402" y="116" width="36" height="10" fill="#b0457a"/>
+  <text x="420" y="105" text-anchor="middle" font-size="12" font-weight="700" fill="#b0457a">낮은 비행선</text><text x="420" y="144" text-anchor="middle" font-size="12">창구 2 (NGSO)</text>
+  <ellipse cx="630" cy="36" rx="56" ry="18" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/><rect x="612" y="52" width="36" height="10" fill="#b0457a"/>
+  <text x="630" y="41" text-anchor="middle" font-size="12" font-weight="700" fill="#b0457a">높은 비행선</text><text x="630" y="80" text-anchor="middle" font-size="12">창구 3 (GSO)</text>
+  <circle cx="270" cy="168" r="7" fill="#7a4bb5"/><line x1="270" y1="175" x2="270" y2="180" stroke="#7a4bb5" stroke-width="2"/>
+  <line x1="262" y1="164" x2="204" y2="150" stroke="#2f6fb3" stroke-width="2"/>
+  <line x1="278" y1="162" x2="372" y2="118" stroke="#b0457a" stroke-width="2" stroke-dasharray="5 4"/>
+  <text x="270" y="200" text-anchor="middle" font-size="12">마을 사람: 줄은 한 곳에만</text>
+  <text x="570" y="150" text-anchor="middle" font-size="12" fill="#5f6670">비행선끼리도 옮길 수 있음</text>
+</svg>
+<figcaption>실선이 지금 쓰는 창구, 점선이 옮겨 갈 창구입니다. 둘을 동시에 쓰지 않습니다.</figcaption>
+</figure>
+<p><b>비유가 깨지는 곳</b>: 사람은 두 줄에 번갈아 설 수 있지만, 단말이 두 링크에 동시에 붙으려면 수신기와 송신기를 따로 갖춰야 합니다. 규격은 "요구하지 않는다"고 했을 뿐 금지한 것은 아닙니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — hard handover가 기본</span>
+<p>LTE 단말은 늘 한 셀에만 연결되고 Soft Handover가 없습니다. 원본을 떠나 목표에 붙는 사이가 끊깁니다(<a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-8">📡 무선 노트 3.8절</a>). NTN의 "동시에 연결될 필요가 없다"는 이 기본을 위성 ↔ 지상 사이에도 그대로 둔 것입니다. 다른 RAT로 옮기는 절차는 <a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-11">📡 무선 노트 3.11절</a>에 있습니다. NTN ↔ TN은 둘 다 NR이면 RAT가 바뀌는 것이 아니라 같은 NR 안의 handover입니다.</p>
+<p><span class="check new">더 알기</span> 지상 NR에는 끊김을 줄이는 DAPS handover가 있습니다. TS 38.300은 NTN에 대해 "not supported for NTN in this release"라고 적었습니다. v19.4.0에서도 그대로입니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec</span>
+<ul>
+  <li>TS 38.300 §16.14.1은 "In this release, the UE supporting NTN is GNSS-capable"이라고 적습니다(<a href="../../specs/5G/ts_138300v190400p.pdf#page=237">PDF p.237</a>). 단말이 제 위치를 안다는 것이 8.5절 위치 조건과 8.6절 RACH-less의 바탕입니다.</li>
+  <li>망 쪽에서 handover를 준비하는 NG-RAN 신호와 feeder link switchover는 <a class="xlink to-ntn" href="u09-network-procedures.html">🛰️ 단원 9</a>, transparent와 regenerative의 구조 차이는 <a class="xlink to-ntn" href="u02-architecture.html">🛰️ 단원 2</a>에서 읽습니다.</li>
+  <li>TR 38.821 §7.3.2.3은 feeder link switch 때의 Connected 이동성을 §8.6, §8.7로 넘깁니다. Uu에서 보면 transparent와 regenerative가 다르다는 말만 있습니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 8.4 ============================ -->
+<h2 id="s4"><span class="num">8.4</span>Conditional Handover와 시간 조건 (CondEvent T1)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TS 38.300 §16.14.3.2.2, TS 38.331 §5.5.4.16</span>
+<p>먼저 지상 NR의 Conditional Handover(CHO)가 무엇인지 한 문단으로 봅니다.</p>
+<blockquote class="spec-quote">A Conditional Handover (CHO) is defined as a handover that is executed by the UE when one or more handover execution conditions are met. The UE starts evaluating the execution condition(s) upon receiving the CHO configuration, and stops evaluating the execution condition(s) once a handover is executed.
+<span class="cite">— TS 38.300 v19.4.0 §9.2.3.4.1 General · <a href="../../specs/5G/ts_138300v190400p.pdf#page=107">PDF p.107</a></span></blockquote>
+<p>보통의 handover는 망이 "지금 옮겨라"라고 명령합니다. CHO는 망이 <b>미리</b> 목표 후보 셀의 설정과 <b>실행 조건</b>을 줍니다. 단말은 조건을 스스로 살피다가 맞으면 묻지 않고 실행합니다. 같은 절은 지상 NR의 조건을 "CHO events A3/A5"라고 적습니다. 둘 다 신호 세기 조건입니다.</p>
+
+<blockquote class="spec-quote">The same principle as described in 9.2.3.4 applies to NTN unless hereunder specified.<br><br>
+NTN supports the following additional trigger conditions upon which UE may execute CHO to a candidate cell, as defined in TS 38.331 [12]:<br>
+- The RRM measurement-based event A4;<br>
+- A time-based trigger condition;<br>
+- A location-based trigger condition.<br><br>
+Time-based or location-based trigger conditions may be configured independently from the RRM measurement-based trigger conditions for CHO in NTN in some scenarios, e.g., when the service discontinuity gap time length is zero or negligible.<br><br>
+It is up to UE implementation how the UE evaluates the time- or location-based trigger condition together with the RRM measurement-based event.<br><br>
+When a time-based trigger condition is used, the source gNB may signal the corresponding parameters to a target gNB in an NG-C based handover, see TS 23.502 [22], or Xn based handover. The source gNB signals the corresponding CHO configuration to the UE in the RRC Reconfiguration message for handover.<br><br>
+When time-based trigger condition is used, the source NG-RAN node should consider the time indicated to the UE to decide when to start the early data forwarding to the target NG-RAN node.<br><br>
+Time-based CHO can be performed via RACH-less.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.3.2.2 Conditional Handover · <a href="../../specs/5G/ts_138300v190400p.pdf#page=240">PDF p.239–240</a></span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① additional trigger conditions</td><td>지상의 A3/A5에 <b>세 가지를 더합니다</b>. 측정 기반의 <b>A4</b>(이웃이 절대 문턱보다 좋아짐), <b>시간</b> 조건, <b>위치</b> 조건입니다. TS 38.331에서의 이름은 <code>condEventA4</code>, <code>condEventT1</code>, <code>condEventD1</code>과 <code>condEventD2</code>입니다.</td></tr>
+  <tr><td>② may be configured independently … e.g., when the service discontinuity gap time length is zero or negligible</td><td>시간이나 위치 조건을 측정 조건 <b>없이 혼자</b> 줄 수도 있습니다. 예로 든 경우는 서비스가 끊기는 틈이 0이거나 무시할 만할 때입니다. 한 위성이 물러나자마자 다음 위성이 같은 자리를 덮는 상황으로 읽힙니다.</td></tr>
+  <tr><td>③ up to UE implementation how the UE evaluates … together</td><td>시간/위치 조건과 측정 조건을 <b>함께</b> 줬을 때, 둘을 어떤 순서와 방법으로 살필지는 단말 구현에 맡깁니다.</td></tr>
+  <tr><td>④ source gNB may signal the corresponding parameters to a target gNB</td><td>시간 조건의 값을 target gNB도 알 수 있게 넘깁니다. target은 "이 단말이 언제쯤 온다"를 알고 자원을 준비합니다. TS 38.413 §8.4.2.2는 "the target NG-RAN node may use this information to allocate necessary resources for the incoming handover"라고 적습니다(<a href="../../specs/5G/ts_138413v190400p.pdf#page=82">PDF p.82</a>, Time Based Handover Information IE).</td></tr>
+  <tr><td>⑤ early data forwarding</td><td>source는 단말에게 알려 준 시각을 보고 target으로 데이터를 미리 넘기기 시작할 때를 정합니다. 단말이 언제 옮길지 알기 때문에 할 수 있는 일입니다.</td></tr>
+  <tr><td>⑥ Time-based CHO can be performed via RACH-less</td><td>시간 조건 CHO에 8.6절의 RACH-less를 겹쳐 쓸 수 있습니다.</td></tr>
+</table>
+<p class="src">한 가지 걸리는 곳: §9.2.3.4.1의 끝에는 "CHO is not supported for NG-C based handover in this release of the specification"이 있고, 위 ④는 NG-C based handover를 말합니다. §16.14.3.2.2가 "unless hereunder specified"로 시작하므로 NTN의 시간 조건은 그 예외라고 읽는 것이 자연스럽습니다. 이것은 이 노트의 해석이고, TS 23.502의 해당 절차는 읽지 않았습니다.</p>
+
+<p><b>시간 조건의 식</b>은 TS 38.331에 있습니다.</p>
+<blockquote class="spec-quote">The UE shall:<br>
+1&gt; consider the entering condition for this event to be satisfied when condition T1-1, as specified below, is fulfilled;<br>
+1&gt; consider the leaving condition for this event to be satisfied when condition T1-2, as specified below, is fulfilled;<br>
+Inequality T1-1 (Entering condition)<br>
+Mt &gt; Thresh1<br>
+Inequality T1-2 (Leaving condition)<br>
+Mt &gt; Thresh1 + Duration<br>
+…<br>
+Mt is the time measured at UE.
+<span class="cite">— TS 38.331 v19.4.0 §5.5.4.16 CondEvent T1 (Time measured at UE is within a duration from threshold) · <a href="../../specs/5G/ts_138331v190400p.pdf#page=295">PDF p.295</a></span></blockquote>
+<pre class="asn"><span class="k">if</span>   Mt ≤ Thresh1                       <span class="c">아직 때가 아님</span>
+<span class="k">elif</span> Thresh1 &lt; Mt ≤ Thresh1 + Duration   <span class="h">실행 가능 창</span> <span class="c">(T1-1 만족, T1-2는 아직)</span>
+<span class="k">else</span> Mt &gt; Thresh1 + Duration            <span class="c">창이 지남 (leaving). 이 조건은 더는 만족이 아님</span></pre>
+<table>
+  <tr><th>변수</th><th>필드와 단위 (TS 38.331 CondTriggerConfig field descriptions, <a href="../../specs/5G/ts_138331v190400p.pdf#page=1175">PDF p.1175</a>)</th></tr>
+  <tr><td>Mt</td><td>단말이 잰 시각. 식에서는 ms로 나타냅니다</td></tr>
+  <tr><td>Thresh1 = <code>t1-Threshold</code></td><td>"The field counts the number of UTC seconds in 10 ms units since 00:00:00 on Gregorian calendar date 1 January, 1900". 1900년 1월 1일 0시부터 센 <b>절대 시각</b>이고 한 칸이 10 ms입니다. 범위는 0..549755813887입니다</td></tr>
+  <tr><td>Duration = <code>duration</code></td><td>"Each step represents 100ms". 범위 1..6000이므로 창의 길이는 <b>0.1초 ~ 600초</b>입니다</td></tr>
+</table>
+<p><b>계산 예 (이 노트의 계산)</b>: 2026년 12월 19일 00:00:00 UTC는 1900년 1월 1일부터 46,373일 뒤입니다. 46373 × 86400 = 4,006,627,200초이고 10 ms 단위로는 <code>t1-Threshold</code> = 400,662,720,000입니다(윤초는 넣지 않은 달력 계산). 필드의 최댓값 549,755,813,887은 약 174.2년에 해당해 2074년까지 적을 수 있습니다. 8.2절의 지름 50 km 빔처럼 6.6초 만에 지나가는 셀이라면 <code>duration</code> = 66(6.6초)쯤이 창의 길이가 됩니다. 이 66은 설명을 위한 예시입니다.</p>
+<p><b>다른 조건과 묶는 규칙</b>은 <code>condExecutionCond</code>의 설명에 있습니다.</p>
+<blockquote class="spec-quote">Except for CHO with only event condEventD1, or condEventD2, or condEventT1, if the network configures condEventD1 or condEventD2 or condEventT1 for a candidate cell, the network configures a second triggering event condEventA3, condEventA4 or condEventA5 for the same candidate cell. The network configures at most one from condEventD1, condEventD2 or condEventT1 for the same candidate cell.
+<span class="cite">— TS 38.331 v19.4.0 §6.3.2 CondReconfigToAddMod field descriptions, condExecutionCond · <a href="../../specs/5G/ts_138331v190400p.pdf#page=808">PDF p.808</a></span></blockquote>
+<ul>
+  <li>후보 셀 하나에 시간/위치 조건은 <b>많아야 하나</b>입니다(T1, D1, D2 가운데 하나).</li>
+  <li>시간/위치 조건을 주면 보통 <b>측정 조건 하나(A3, A4, A5)를 짝으로</b> 줍니다. "시각이 됐고, 목표 셀도 실제로 잘 들린다"를 함께 보는 것입니다.</li>
+  <li>예외가 "CHO with only event condEventD1, or condEventD2, or condEventT1"입니다. 시간이나 위치만으로 실행하는 CHO입니다. TS 38.300의 ②와 맞습니다.</li>
+  <li>평가 절차(§5.3.5.13.4, <a href="../../specs/5G/ts_138331v190400p.pdf#page=160">PDF p.160</a>)를 보면 A계열과 D계열은 조건이 <code>timeToTrigger</code> 동안 이어져야 만족으로 치지만, <b>T1에는 timeToTrigger가 없습니다</b>. 시각은 흔들리지 않기 때문에 바로 만족으로 칩니다.</li>
+</ul>
+<p><b>TR과 견주면</b>: TR 38.821 §7.3.2.2.2는 "Time(r)-based triggering … This may be based on UTC time, or a timer-based solution, and may be considered independently or jointly with another trigger"라고 적었습니다. <span class="check ok">규격에 채택됨</span> UTC 절대 시각 방식이 <code>condEventT1-r17</code>로 들어왔고, "independently or jointly"도 위 인용문 그대로입니다. <span class="check new">규격에서 못 찾음</span> "timer-based", 곧 받은 때부터 세는 타이머 방식의 CHO 조건은 TS 38.331 v19.4.0의 CondEvent 목록(A3, A4, A5, D1, D2, T1, 그리고 고도 조건이 붙은 A3H1 등)에 없습니다.</p>
+</div>
+
+<div class="block why" id="why-cho-time"><span class="tag">🤔 왜 이렇게 만들었을까 — 명령을 그때 내리지 않고 "시각"을 미리 준다</span>
+<p class="q">Q. 망은 위성이 언제 물러나는지 정확히 압니다. 그 순간에 handover 명령을 내리면 될 텐데, 왜 조건을 미리 주고 단말이 시계를 보고 스스로 옮기게 했을까?</p>
+<p>세 가지 문제가 겹치기 때문입니다. ① <b>명령이 닿는 데 시간이 걸립니다</b>. 보고와 명령이 오가는 사이에 상황이 바뀝니다(8.1절). ② <b>모두에게 한꺼번에 명령해야 합니다</b>. 셀 안의 단말이 거의 같은 때에 나가므로, 그 순간에 수많은 명령이 몰립니다(8.2절). ③ <b>신호 세기는 "지금이 그때다"를 알려 주지 못합니다</b>(8.1절).</p>
+<p>위성의 움직임은 미리 정해져 있습니다. 그러니 "이 자리는 이 시각에 넘어간다"를 망이 미리 계산해 여유 있을 때 알려 줄 수 있습니다. 단말은 GNSS로 정확한 시각을 압니다. <b>시계는 전파가 필요 없는 조건</b>입니다. 측정도, 보고도, 그 순간의 명령도 필요 없습니다.</p>
+<p><b>창(duration)을 둔 이유</b>도 읽을 수 있습니다. 시각 하나만 주면 그 순간에 목표 셀이 아직 안 들리는 단말은 영영 기회를 놓칩니다. 창을 주면 그 안에서 측정 조건(A4 등)이 맞는 때를 기다릴 수 있습니다. 창이 지나면 leaving 조건이 맞아 이 조건은 만족이 아닌 것으로 칩니다. 때를 놓친 후보로 뒤늦게 옮기는 일을 막는 것으로 읽힙니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 270" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="20" y="22" font-weight="700">시간 조건 CondEvent T1의 창</text>
+  <text x="20" y="62" font-size="12">source 셀이 덮는 시간</text>
+  <rect x="170" y="48" width="310" height="20" rx="4" fill="#2f6fb3" opacity="0.75"/>
+  <text x="20" y="94" font-size="12">target 셀이 덮는 시간</text>
+  <rect x="400" y="80" width="330" height="20" rx="4" fill="#c27a12" opacity="0.75"/>
+  <rect x="400" y="110" width="80" height="60" fill="#2e8b57" opacity="0.2" stroke="#2e8b57"/>
+  <text x="440" y="134" text-anchor="middle" font-size="12" font-weight="700" fill="#2e8b57">실행</text><text x="440" y="152" text-anchor="middle" font-size="12" font-weight="700" fill="#2e8b57">가능 창</text>
+  <line x1="170" y1="180" x2="735" y2="180" stroke="#5f6670" stroke-width="1.5"/>
+  <line x1="400" y1="104" x2="400" y2="188" stroke="#2e8b57" stroke-width="2"/><line x1="480" y1="104" x2="480" y2="188" stroke="#c0392b" stroke-width="2"/>
+  <text x="396" y="204" text-anchor="end" font-size="12" fill="#2e8b57">t1-Threshold</text>
+  <text x="484" y="204" font-size="12" fill="#c0392b">t1-Threshold + duration</text>
+  <rect x="208" y="116" width="34" height="22" fill="#fff" stroke="#5f6670" stroke-width="1.5"/><path d="M208,116 L225,129 L242,116" fill="none" stroke="#5f6670" stroke-width="1.5"/>
+  <text x="225" y="156" text-anchor="middle" font-size="11.5" fill="#5f6670">CHO 설정을 미리 받음</text>
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" from="0 0" to="520 0"/>
+    <line x1="190" y1="40" x2="190" y2="186" stroke="#7a4bb5" stroke-width="2" stroke-dasharray="5 3"/>
+    <text x="190" y="36" text-anchor="middle" font-size="11.5" fill="#7a4bb5" font-weight="700">Mt (지금 시각)</text>
+  </g>
+  <text x="20" y="232" font-size="12.5"><tspan font-weight="700" fill="#5f6670">창 앞</tspan>: 기다림   →   <tspan font-weight="700" fill="#2e8b57">창 안</tspan>: T1-1 만족. 짝지은 측정 조건도 맞으면 실행   →   <tspan font-weight="700" fill="#c0392b">창 뒤</tspan>: T1-2 만족 (leaving)</text>
+  <text x="20" y="254" font-size="11.5" fill="#5f6670">두 셀이 겹치는 시간과 창의 길이는 예시입니다. duration은 0.1초 ~ 600초로 줄 수 있습니다 (TS 38.331).</text>
+</svg>
+<figcaption>움직이는 그림: 보라 세로선(단말의 시계)이 왼쪽에서 오른쪽으로 흐릅니다. 초록 창 안에 있을 때만 시간 조건이 만족입니다. 설정(봉투 그림)은 그보다 훨씬 앞, 링크가 좋을 때 받아 둡니다.</figcaption>
+</figure>
+<table>
+  <tr><th>만약 이랬다면</th><th>생기는 문제</th></tr>
+  <tr><td>그 순간에 망이 명령</td><td>명령이 몰리고, 늦게 닿고, 못 받은 단말은 연결을 잃음</td></tr>
+  <tr><td>측정 조건만 미리 줌 (지상의 CHO)</td><td>RSRP 차이가 작아 조건이 제때 켜지지 않거나 ping-pong</td></tr>
+  <tr><td>시각 하나만 줌 (창 없음)</td><td>그 순간에 목표 셀이 안 들리면 기회가 없음. 시계가 조금 어긋나면 틀림</td></tr>
+</table>
+<ul class="think">
+  <li>TR은 시간 조건의 단점으로 "The UE may trigger HO to an unavailable cell"을 들었습니다. 규격이 시간 조건에 측정 조건 하나를 짝지어 주게 한 것은 이 단점과 어떤 관계일까요?</li>
+  <li>source gNB가 단말에게 준 시각을 target에도 알려 줍니다. target은 그 시각을 어디에 쓸 수 있을까요? (자원, data forwarding, RACH-less의 uplink grant를 떠올려 보세요.)</li>
+</ul>
+<p class="basis"><b>근거</b>: 조건식과 단위는 TS 38.331 §5.5.4.16과 CondTriggerConfig field descriptions, 묶는 규칙은 condExecutionCond의 설명, target에 알리는 것과 early data forwarding은 TS 38.300 §16.14.3.2.2에 있습니다. 시간 조건의 장단점(RACH congestion 완화, unavailable cell, early/late HO)은 TR 38.821 Table 7.3.2.2.2-1에 있습니다. "명령이 몰린다", "시계는 전파가 필요 없다", 창을 둔 이유의 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 그 순간의 명령 대신 미리 준 조건</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>바꿔야 하는 <b>바로 그 순간</b>에 오갈 수 있는 신호. 왕복이 길고, 모든 단말이 같은 때에 필요로 합니다</div>
+  <div class="spare"><b>남는 것</b>바꾸기 <b>전의 시간</b>, 그리고 예측. 위성 궤도는 정해져 있고 단말은 GNSS 시계를 갖고 있습니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>준비와 조건 전달(한 번 하면 되는 일)을 앞당기고, 그 순간에는 실행만 남깁니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-12">🧭 6.12절 Data와 Control의 분리</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>후보 셀이 자원을 미리 잡아 둡니다. 조건이 틀리면 없는 셀로 옮기려 합니다. 망은 단말이 정확히 언제 옮겼는지 그 순간에는 모릅니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>그 순간에 오가는 신호</span><div class="g"><i style="--from:85%;--to:15%"></i></div></div>
+  <div class="spare"><span>미리 보내 둔 설정</span><div class="g"><i style="--from:10%;--to:70%"></i></div></div>
+  <div class="paid"><span>후보 셀이 미리 잡아 둔 자원</span><div class="g"><i style="--from:5%;--to:55%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 길이는 예시입니다.</p>
+<p>지상의 CHO도 같은 맞바꿈입니다. NTN은 여기에 "조건을 신호 세기에서 시계와 위치로 바꾼다"를 더했습니다. 시계와 위치는 왕복 신호 없이 단말 혼자 알 수 있는 값입니다.</p>
+<p class="basis"><b>근거</b>: CHO의 정의는 TS 38.300 §9.2.3.4.1, NTN의 조건 추가는 §16.14.3.2.2에 있습니다. TR 38.821 Table 7.3.2.2.2-1은 시간 조건의 단점으로 "The UE may trigger HO to an unavailable cell"과 "Maintaining multiple timers for every UE could introduce high overhead"를 적었습니다. 네 칸의 정리는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — "이 시각이 되면 다음 비행선으로" 적힌 쪽지</span>
+<p>비행선 우체국은 항로표를 보고 "우리 비행선은 3시 정각에 이 마을을 떠나고, 다음 비행선이 그때 들어온다"를 압니다. 떠나는 순간에 집집마다 깃발 신호를 보내면 늦습니다. 그래서 <b>미리 쪽지</b>를 돌립니다. "3시부터 3시 1분 사이에 다음 비행선으로 담당을 바꾸세요. 다음 비행선의 탐조등이 보이면 바로 하세요." 마을 사람은 <b>제 시계</b>를 보고 스스로 바꿉니다. 3시 1분이 지나면 그 쪽지는 버립니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 210" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="40" y="30" width="250" height="150" rx="6" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.5"/>
+  <text x="165" y="56" text-anchor="middle" font-weight="700" fill="#c27a12">미리 받은 쪽지</text>
+  <text x="56" y="84" font-size="12.5">3:00 부터 (t1-Threshold)</text>
+  <text x="56" y="106" font-size="12.5">1분 동안 (duration)</text>
+  <text x="56" y="128" font-size="12.5">다음 비행선이 보이면 (A4)</text>
+  <text x="56" y="150" font-size="12.5">→ 담당을 바꾸세요</text>
+  <text x="56" y="170" font-size="11" fill="#5f6670">시각과 길이는 예시</text>
+  <circle cx="430" cy="105" r="62" fill="#fff" stroke="#5f6670" stroke-width="2.5"/>
+  <path d="M430,105 L430,43 A62,62 0 0 1 456,49 z" fill="#2e8b57" opacity="0.45"/>
+  <line x1="430" y1="105" x2="430" y2="66" stroke="#333" stroke-width="3"/>
+  <line x1="430" y1="105" x2="430" y2="50" stroke="#7a4bb5" stroke-width="2"><animateTransform attributeName="transform" type="rotate" dur="8s" repeatCount="indefinite" from="-40 430 105" to="60 430 105"/></line>
+  <circle cx="430" cy="105" r="4" fill="#333"/>
+  <text x="430" y="188" text-anchor="middle" font-size="12">마을 사람의 시계 (Mt)</text>
+  <text x="430" y="32" text-anchor="middle" font-size="11.5" fill="#2e8b57" font-weight="700">창</text>
+  <ellipse cx="640" cy="60" rx="50" ry="16" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/><rect x="624" y="74" width="32" height="9" fill="#b0457a"/>
+  <text x="640" y="110" text-anchor="middle" font-size="12">깃발 신호는</text><text x="640" y="128" text-anchor="middle" font-size="12">그 순간에 필요 없음</text>
+</svg>
+<figcaption>움직이는 그림: 보라 바늘이 초록 창(3시부터 1분)을 지나갑니다. 바늘이 창 안에 있을 때만 쪽지의 조건이 맞습니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>미리 돌린 쪽지</td><td>CHO configuration (RRCReconfiguration에 실린 후보 셀 설정과 실행 조건)</td></tr>
+  <tr><td>"3시부터"</td><td><code>t1-Threshold</code> (UTC 절대 시각, 10 ms 단위)</td></tr>
+  <tr><td>"1분 동안"</td><td><code>duration</code> (100 ms 단위)</td></tr>
+  <tr><td>"다음 비행선이 보이면"</td><td>짝지은 측정 조건 condEventA3/A4/A5</td></tr>
+  <tr><td>제 시계</td><td>Mt, 단말이 잰 시각</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 쪽지는 한 동네에 같은 내용을 돌릴 수 있지만, CHO 설정은 단말마다 따로 주는 dedicated signalling입니다. 그리고 마을 시계는 몇 분씩 틀리기도 하지만 단말은 GNSS로 맞춘 시각을 씁니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — 측정 보고를 받고 그때 명령</span>
+<p>LTE Rel-10의 handover에는 조건부 실행이 없습니다. 단말은 측정 이벤트(A3 등)가 맞으면 <b>보고</b>하고, 망이 판단해서 <b>명령</b>합니다(<a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-8">📡 무선 노트 3.8절</a>, <a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-9">📡 3.9절</a>). 명령이 닿지 못하고 링크가 끊기면 Re-establishment로 되살립니다(<a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-10">📡 3.10절</a>).</p>
+<table>
+  <tr><th></th><th>LTE의 handover</th><th>지상 NR의 CHO</th><th>NTN의 CHO</th></tr>
+  <tr><td>누가 실행을 정하나</td><td>망 (명령)</td><td>단말 (조건이 맞으면)</td><td>단말</td></tr>
+  <tr><td>조건의 재료</td><td>(보고용) RSRP, RSRQ</td><td>A3, A5</td><td>A3, A4, A5 + <b>시각(T1)</b> + <b>거리(D1, D2)</b></td></tr>
+  <tr><td>그 순간의 하향 신호</td><td>필요</td><td>불필요</td><td>불필요</td></tr>
+</table>
+<p><span class="check new">더 알기</span> Re-establishment와도 이어져 있습니다. TS 38.331 §5.3.7.3은 링크가 끊긴 뒤 고른 셀이 CHO 후보이면 그 설정으로 바로 handover를 시도하게 하는데, 조건이 "if the selected cell is not configured with CondEventT1, or the selected cell is configured with CondEventT1 and leaving condition has not been fulfilled"입니다(<a href="../../specs/5G/ts_138331v190400p.pdf#page=194">PDF p.194</a>). 시간 창이 이미 지난 후보는 쓰지 않습니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · ASN.1 · Release</span>
+<pre class="asn"><span class="c">-- TS 38.331 v19.4.0 ReportConfigNR, CondTriggerConfig의 condEventId (PDF p.1168). 줄 맞춤은 이 노트가 정리</span>
+condEventA4-r17   SEQUENCE { a4-Threshold-r17  MeasTriggerQuantity,
+                             hysteresis-r17    Hysteresis,
+                             timeToTrigger-r17 TimeToTrigger },
+<span class="h">condEventT1-r17</span>   SEQUENCE { t1-Threshold-r17  INTEGER (0..549755813887),
+                             duration-r17      INTEGER (1..6000) },</pre>
+<ul>
+  <li>필드 이름의 꼬리표가 <code>-r17</code>입니다. A4, T1, D1 조건은 Rel-17 필드입니다. D2는 <code>-r18</code>입니다(8.5절).</li>
+  <li>UE capability에는 <code>timeBasedCondHandover-r17</code>, <code>locationBasedCondHandover-r17</code>, <code>timeBasedCondHandoverOnlyWithA4-r17</code> 같은 이름이 TS 38.331의 ASN.1에 보입니다. 뜻을 적은 TS 38.306은 읽지 않았습니다. <span class="check diff">확인하지 못함</span></li>
+  <li>TS 38.413의 Time Based Handover Information은 <code>hOWindowStart</code>와 <code>hOWindowDuration</code>으로 이루어집니다. t1-Threshold와 duration에 대응한다는 설명이 표에 있습니다(표의 열이 섞여 추출돼 문장 그대로는 옮기지 못했습니다).</li>
+  <li>TR 38.821 Table 7.3.2.2.2-1의 다섯 후보 가운데 규격에 들어온 것과 아닌 것은 <a href="#trts">끝의 표</a>에 모았습니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 8.5 ============================ -->
+<h2 id="s5"><span class="num">8.5</span>위치 조건 (Event D1 · D2)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TS 38.331 §5.5.4.15 Event D1, §5.5.4.15a Event D2</span>
+<blockquote class="spec-quote">The UE shall:<br>
+1&gt; consider the entering condition for this event to be satisfied when both condition D1-1 and condition D1-2, as specified below, are fulfilled;<br>
+1&gt; consider the leaving condition for this event to be satisfied when condition D1-3 or condition D1-4, i.e. at least one of the two, as specified below, are fulfilled;<br>
+…<br>
+Ml1 is the distance between UE and a reference location for this event (i.e. referenceLocation1 as defined within reportConfigNR for this event), not taking into account any offsets.<br>
+Ml2 is the distance between UE and a reference location for this event (i.e. referenceLocation2 as defined within reportConfigNR for this event), not taking into account any offsets.<br>
+Hys is the hysteresis parameter for this event (i.e. hysteresisLocation as defined within reportConfigNR for this event).<br>
+…<br>
+NOTE: The definition of Event D1 also applies to CondEvent D1.
+<span class="cite">— TS 38.331 v19.4.0 §5.5.4.15 Event D1 (Distance between UE and referenceLocation1 is above threshold1 and distance between UE and referenceLocation2 is below threshold2) · <a href="../../specs/5G/ts_138331v190400p.pdf#page=293">PDF p.293–294</a></span></blockquote>
+<p>네 부등식은 수식 글꼴로 적혀 있어 텍스트로 뽑으면 기호가 빠집니다("1 − &gt; 1"처럼 남습니다). 남은 부호, 제목, 변수 정의로 되살리면 이렇습니다. <span class="check diff">기호는 되살린 것</span></p>
+<pre class="asn"><span class="k">들어감 (둘 다)</span>   D1-1:  Ml1 − Hys &gt; Thresh1     <span class="c">기준점 1에서 충분히 멀어졌다</span>
+                 D1-2:  Ml2 + Hys &lt; Thresh2     <span class="c">기준점 2에 충분히 가까워졌다</span>
+<span class="k">나감 (하나라도)</span>  D1-3:  Ml1 + Hys &lt; Thresh1     <span class="c">기준점 1 쪽으로 되돌아왔다</span>
+                 D1-4:  Ml2 − Hys &gt; Thresh2     <span class="c">기준점 2에서 다시 멀어졌다</span></pre>
+<table>
+  <tr><th>변수</th><th>뜻과 단위</th></tr>
+  <tr><td>Ml1, Ml2</td><td>단말과 기준점 사이의 <b>거리</b>(m). 신호 세기가 아닙니다. 단말은 제 위치(GNSS)와 기준점 좌표로 계산합니다</td></tr>
+  <tr><td>referenceLocation1, 2</td><td>CHO에서는 "The referenceLocation1 is associated to serving cell and referenceLocation2 is associated to candidate target cell"입니다(CondTriggerConfig field descriptions, <a href="../../specs/5G/ts_138331v190400p.pdf#page=1175">PDF p.1175</a>). 서빙 셀의 기준점과 목표 후보 셀의 기준점입니다. 좌표 형식은 TS 37.355의 Ellipsoid-Point입니다</td></tr>
+  <tr><td>Thresh1, Thresh2</td><td><code>distanceThreshFromReference1</code>, <code>2</code>. "Each step represents 50m". condEventD1의 범위 0..65525이면 최대 65525 × 50 m ≈ 3,276 km입니다</td></tr>
+  <tr><td>Hys</td><td><code>hysteresisLocation</code>. "The actual value is field value * 10 meters". 범위 0..32768이므로 최대 약 328 km입니다</td></tr>
+</table>
+<p><b>계산 예 (값은 예시)</b>: Thresh1 = 20 km(필드 값 400), Thresh2 = 30 km(600), Hys = 1 km(100)이라고 합시다.</p>
+<pre class="asn">들어감:  Ml1 &gt; 20 + 1 = <span class="h">21 km</span>  <span class="k">AND</span>  Ml2 &lt; 30 − 1 = <span class="h">29 km</span>
+나감:    Ml1 &lt; 20 − 1 = 19 km  <span class="k">OR</span>   Ml2 &gt; 30 + 1 = 31 km
+<span class="c">Ml1이 19~21 km 사이, Ml2가 29~31 km 사이에서는 앞의 판정이 그대로 남습니다 (hysteresis)</span></pre>
+<p>CHO에서는 들어감 조건이 <code>timeToTrigger</code> 동안 이어져야 만족으로 칩니다(§5.3.5.13.4의 "is fulfilled for the applicable cell during the corresponding timeToTrigger").</p>
+
+<p><b>Event D2는 기준점이 움직이는 경우</b>입니다. Earth-moving cell에서는 셀이 땅 위를 미끄러지므로 기준점도 함께 움직입니다.</p>
+<blockquote class="spec-quote">Ml1 is the distance between UE and a moving reference location for this event, not taking into account any offsets. The moving reference location is determined based on movingReferenceLocation and the corresponding epoch time and satellite ephemeris for the serving cell broadcast in SIB19.<br>
+Ml2 is the distance between UE and a moving reference location for this event, not taking into account any offsets. The moving reference location is determined based on the physical cell identity (i.e. eventD2PhysCellld as defined within reportConfigNR), if present, and the parameter referenceLocation and the corresponding epoch time and satellite ephemeris configured within the MeasObjectNR associated to this event.
+<span class="cite">— TS 38.331 v19.4.0 §5.5.4.15a Event D2 · <a href="../../specs/5G/ts_138331v190400p.pdf#page=294">PDF p.294</a></span></blockquote>
+<table>
+  <tr><th></th><th>D1</th><th>D2</th></tr>
+  <tr><td>기준점</td><td>고정된 두 점</td><td><b>움직이는</b> 두 점</td></tr>
+  <tr><td>서빙 쪽 기준점은 어디서 오나</td><td>reportConfigNR의 <code>referenceLocation1</code></td><td>SIB19의 <code>movingReferenceLocation</code>(어느 시각의 위치) + <code>epochTime</code> + 서빙 위성의 ephemeris로 단말이 <b>지금 위치를 계산</b></td></tr>
+  <tr><td>목표 쪽 기준점</td><td>reportConfigNR의 <code>referenceLocation2</code></td><td>MeasObjectNR에 실린 이웃 셀의 <code>referenceLocation</code> + epoch time + ephemeris로 계산</td></tr>
+  <tr><td>부등식</td><td colspan="2">꼴이 같습니다(D2-1 ~ D2-4). 문턱 범위만 0..65535로 조금 다릅니다</td></tr>
+  <tr><td>ASN.1 꼬리표</td><td><code>condEventD1-r17</code></td><td><code>condEventD2-r18</code></td></tr>
+</table>
+<p>SIB19의 <code>movingReferenceLocation</code> 설명에는 한 가지 배려가 있습니다. "changes to movingReferenceLocation should neither result in system information change notifications nor in a modification of valueTag in SIB1"(<a href="../../specs/5G/ts_138331v190400p.pdf#page=709">PDF p.709</a>). 기준점은 계속 움직이므로, 값이 바뀔 때마다 "시스템 정보가 바뀌었다"고 알리지 않습니다.</p>
+<p><b>TR과 견주면</b>: TR 38.821 §7.3.2.2.2는 "the location triggering condition may be expressed as distance between the UE and the satellite"를 예로 들었습니다. <span class="check diff">다르게 채택됨</span> 규격의 거리는 단말과 <b>위성</b> 사이가 아니라 단말과 <b>땅 위의 기준점</b> 사이입니다. 그리고 문턱이 하나가 아니라 둘(서빙에서 멀어짐 AND 목표에 가까워짐)이고 hysteresis가 붙었습니다. Earth-moving cell에서는 그 기준점을 ephemeris로 옮겨 가며 계산합니다. "deterministic satellite movement를 고려해야 한다"는 TR의 말이 D2로 구체화된 셈입니다.</p>
+</div>
+
+<div class="block why" id="why-location"><span class="tag">🤔 왜 이렇게 만들었을까 — 시간 조건이 있는데 위치 조건을 또 둔 이유, 문턱이 둘인 이유</span>
+<p class="q">Q. 시각만 알면 될 것 같은데 왜 거리 조건이 따로 있을까? 그리고 왜 "서빙에서 멀어짐" 하나로 끝내지 않고 "목표에 가까워짐"까지 함께 볼까?</p>
+<p><b>시각은 한 지역 전체에 같은 값</b>입니다. 한 자리를 덮던 빔이 어느 순간 통째로 다음 위성으로 바뀌는 경우(quasi-Earth-fixed)에는 잘 맞습니다. 빔이 땅 위를 미끄러지는 경우(Earth-moving)에는 셀의 경계가 단말마다 <b>다른 때에</b> 지나갑니다. 빔의 뒤쪽에 있는 단말은 먼저, 앞쪽에 있는 단말은 나중에 나갑니다. 이때 알맞은 조건은 "내가 셀의 어디에 있나"이고, 그것이 거리입니다. 단말마다 시각을 따로 계산해 주는 대신, 거리 조건 하나를 주면 단말이 제 위치에 맞춰 알아서 때를 잡습니다.</p>
+<p><b>문턱이 둘인 까닭</b>은 "나갈 때"와 "들어갈 곳"을 함께 확인하려는 것으로 읽힙니다. 서빙 기준점에서 멀어졌다는 것만으로는 목표 셀이 그 자리를 덮는지 알 수 없습니다. 단말이 빔의 옆으로 벗어났을 수도 있습니다. 목표 기준점에 가까워졌다는 조건이 "옮겨 갈 셀이 정말 거기 있다"를 보탭니다.</p>
+<p><b>hysteresis가 없으면</b> 문턱 바로 위에 서 있는 단말은 위치 측정이 몇 m 흔들릴 때마다 조건이 켜졌다 꺼졌다 합니다. 8.1절의 ping-pong이 거리에서 되풀이됩니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 350" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="20" y="22" font-weight="700">위에서 내려다본 그림: 두 기준점과 두 문턱</text>
+  <circle cx="230" cy="165" r="90" fill="#2f6fb3" fill-opacity="0.07" stroke="#2f6fb3" stroke-width="2"/>
+  <circle cx="230" cy="165" r="102" fill="none" stroke="#2f6fb3" stroke-dasharray="4 4"/>
+  <circle cx="500" cy="165" r="120" fill="#c27a12" fill-opacity="0.07" stroke="#c27a12" stroke-width="2"/>
+  <circle cx="500" cy="165" r="108" fill="none" stroke="#c27a12" stroke-dasharray="4 4"/>
+  <circle cx="230" cy="165" r="5" fill="#2f6fb3"/><text x="230" y="192" text-anchor="middle" font-size="12" fill="#2f6fb3">기준점 1 (서빙)</text>
+  <circle cx="500" cy="165" r="5" fill="#c27a12"/><text x="500" y="192" text-anchor="middle" font-size="12" fill="#c27a12">기준점 2 (목표)</text>
+  <text x="20" y="52" font-size="11.5" fill="#2f6fb3">파랑: Thresh1 (실선), Thresh1 + Hys (점선)</text>
+  <text x="740" y="30" text-anchor="end" font-size="11.5" fill="#c27a12">주황: Thresh2 (실선), Thresh2 − Hys (점선)</text>
+  <line x1="240" y1="165" x2="490" y2="165" stroke="#9aa3ad" stroke-dasharray="2 4"/>
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;190 0;190 0" keyTimes="0;0.7;1"/>
+    <circle cx="250" cy="165" r="8" fill="#7a4bb5"/><text x="250" y="151" text-anchor="middle" font-size="11" font-weight="700" fill="#7a4bb5">UE</text>
+  </g>
+  <rect x="20" y="296" width="230" height="26" rx="5" fill="#eef4fb" stroke="#2f6fb3" opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.3;0.32;1"/></rect>
+  <text x="135" y="314" text-anchor="middle" font-size="12.5">D1-1  Ml1 − Hys &gt; Thresh1</text>
+  <rect x="265" y="296" width="230" height="26" rx="5" fill="#fdf5e7" stroke="#c27a12" opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.52;0.54;1"/></rect>
+  <text x="380" y="314" text-anchor="middle" font-size="12.5">D1-2  Ml2 + Hys &lt; Thresh2</text>
+  <rect x="510" y="296" width="230" height="26" rx="5" fill="#edf7f1" stroke="#2e8b57" opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.54;0.56;1"/></rect>
+  <text x="625" y="314" text-anchor="middle" font-size="12.5" font-weight="700" fill="#2e8b57">둘 다 만족 → 들어감</text>
+  <text x="380" y="342" text-anchor="middle" font-size="11.5" fill="#5f6670">D1은 단말이 움직이고, D2는 기준점이 위성과 함께 움직입니다. 거리의 변화로 보면 같습니다. 원의 크기는 예시입니다.</text>
+</svg>
+<figcaption>움직이는 그림: 보라 점(UE)이 기준점 1에서 멀어지며 기준점 2 쪽으로 갑니다. 파란 점선 원을 벗어나면 D1-1이, 주황 점선 원 안으로 들어서면 D1-2가 켜지고, 둘이 다 켜져야 들어감 조건입니다.</figcaption>
+</figure>
+<ul>
+  <li>TR이 적은 위치 조건의 단점도 있습니다. "Some UEs may not have positioning capability". 규격은 "In this release, the UE supporting NTN is GNSS-capable"(TS 38.300 §16.14.1)로 이 걱정을 전제에서 지웠습니다.</li>
+</ul>
+<ul class="think">
+  <li>단말의 위치 오차가 100 m쯤이라면 Hys를 얼마로 잡는 것이 알맞을까요? 필드의 한 칸이 10 m인 것과 견줘 보세요.</li>
+  <li>D1의 기준점을 "빔의 중심"이 아니라 다른 곳에 두면 무엇을 할 수 있을까요? TR은 위치 조건의 장점으로 "Can enable mandatory HO based on UE location"을 들고, 측정 조건의 단점으로 "May be difficult to ensure UE performs handover to a specific country"를 들었습니다.</li>
+</ul>
+<p class="basis"><b>근거</b>: 조건과 변수는 TS 38.331 §5.5.4.15, §5.5.4.15a, 단위는 CondTriggerConfig field descriptions와 HysteresisLocation의 설명에 있습니다. 위치 조건의 장단점은 TR 38.821 Table 7.3.2.2.2-1에 있습니다. "시각은 지역 전체에 같고 거리는 단말마다 다르다", 문턱이 둘인 이유, hysteresis의 이유는 규격에 적힌 설명이 아니라 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 조금 늦게 판정하는 대신 오락가락을 없앤다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>경계 근처에서의 <b>판정의 안정</b>. 위치 값은 조금씩 흔들리고, 흔들릴 때마다 판정이 뒤집히면 handover가 되풀이됩니다</div>
+  <div class="spare"><b>남는 것</b>시간의 여유. 이웃 빔과 겹치는 구역이 넓어서 조금 늦게 옮겨도 연결은 이어집니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>들어가는 문턱과 나오는 문턱을 2 × Hys만큼 벌립니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-11">🧭 6.11절 Hysteresis</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>판정이 Hys만큼(거기에 timeToTrigger만큼) 늦습니다. 망이 정해 줄 값이 늘어납니다(문턱 둘, Hys, timeToTrigger, 기준점 둘)</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>판정이 뒤집히는 횟수</span><div class="g"><i style="--from:80%;--to:10%"></i></div></div>
+  <div class="spare"><span>판정까지의 늦음</span><div class="g"><i style="--from:5%;--to:35%"></i></div></div>
+  <div class="paid"><span>설정할 값의 수</span><div class="g"><i style="--from:20%;--to:60%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: hysteresis 없음 → 있음. 길이는 예시입니다.</p>
+<p>신호 세기 이벤트의 hysteresis와 같은 생각입니다. 재료가 dB에서 m로 바뀌었을 뿐입니다. 위 계산 예에서는 19 km와 21 km 사이가 "앞의 판정을 그대로 두는" 띠입니다.</p>
+<p class="basis"><b>근거</b>: Hys가 들어감과 나감 부등식에 반대 부호로 들어가는 것은 TS 38.331 §5.5.4.15에 있습니다(기호는 이 노트가 되살림). 겹치는 구역이 넓다는 것은 TR 38.821 §7.3.2.1.3의 "small difference in signal strength between two beams in a region of overlap"에서 온 풀이이고, 네 칸의 정리는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 표지석 두 개에서 걸음 수를 센다</span>
+<p>탐조등 자리마다 한가운데에 <b>표지석</b>(reference location)이 있다고 합시다. 쪽지에는 이렇게 적혀 있습니다. "지금 담당의 표지석에서 <b>400걸음 넘게</b> 멀어지고, 다음 담당의 표지석에서 <b>600걸음 안으로</b> 들어오면 담당을 바꾸세요." 마을 사람은 밝기를 보지 않고 <b>제 발걸음</b>(GNSS 위치)을 셉니다. 경계선 위에서 서성일 때 바꿨다 말았다 하지 않도록, 20걸음의 여유(Hys)를 둡니다. 비행선이 탐조등을 한 자리에 맞춰 두지 않고 훑고 지나가는 경우에는 표지석이 수레에 실려 비행선을 따라 움직입니다. 항로표를 보면 수레가 지금 어디 있는지 계산할 수 있습니다(D2).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 200" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <line x1="20" y1="150" x2="740" y2="150" stroke="#5f6670" stroke-width="1.5"/>
+  <rect x="140" y="110" width="20" height="40" fill="#2f6fb3"/><text x="150" y="100" text-anchor="middle" font-size="12" fill="#2f6fb3" font-weight="700">표지석 1</text>
+  <rect x="600" y="110" width="20" height="40" fill="#c27a12"/><text x="610" y="100" text-anchor="middle" font-size="12" fill="#c27a12" font-weight="700">표지석 2</text>
+  <circle cx="620" cy="154" r="6" fill="none" stroke="#c27a12" stroke-width="2"/><circle cx="600" cy="154" r="6" fill="none" stroke="#c27a12" stroke-width="2"/>
+  <text x="610" y="182" text-anchor="middle" font-size="11.5" fill="#5f6670">수레에 실리면 D2</text>
+  <circle cx="400" cy="128" r="9" fill="#7a4bb5"/><line x1="400" y1="137" x2="400" y2="150" stroke="#7a4bb5" stroke-width="3"/>
+  <path d="M160,60 L400,60" stroke="#2f6fb3" stroke-width="1.5"/><line x1="160" y1="54" x2="160" y2="66" stroke="#2f6fb3"/><line x1="400" y1="54" x2="400" y2="66" stroke="#2f6fb3"/>
+  <text x="280" y="52" text-anchor="middle" font-size="12" fill="#2f6fb3">Ml1: 400걸음보다 멀어졌나</text>
+  <path d="M400,34 L600,34" stroke="#c27a12" stroke-width="1.5"/><line x1="400" y1="28" x2="400" y2="40" stroke="#c27a12"/><line x1="600" y1="28" x2="600" y2="40" stroke="#c27a12"/>
+  <text x="500" y="26" text-anchor="middle" font-size="12" fill="#c27a12">Ml2: 600걸음 안으로 들어왔나</text>
+  <text x="400" y="182" text-anchor="middle" font-size="12">밝기가 아니라 걸음 수로 판단</text>
+</svg>
+<figcaption>마을 사람(보라)이 두 표지석까지의 걸음 수를 셉니다. 걸음 수는 예시입니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>표지석 1, 2</td><td>referenceLocation1(서빙 셀), referenceLocation2(목표 후보 셀)</td></tr>
+  <tr><td>걸음 수</td><td>Ml1, Ml2 (m)</td></tr>
+  <tr><td>400걸음, 600걸음</td><td>distanceThreshFromReference1, 2 (50 m 단위)</td></tr>
+  <tr><td>20걸음의 여유</td><td>hysteresisLocation (10 m 단위)</td></tr>
+  <tr><td>수레에 실린 표지석</td><td>movingReferenceLocation + epoch time + ephemeris (Event D2)</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 실제 기준점은 땅에 박힌 물건이 아니라 망이 알려 주는 좌표입니다. 그리고 단말은 걸어서 재지 않고 좌표 두 개의 거리를 계산합니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — 이벤트는 모두 신호 세기였다</span>
+<p>LTE의 측정 이벤트 A1~A5, B1, B2는 모두 RSRP나 RSRQ를 문턱이나 서로와 견줍니다(<a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-9">📡 무선 노트 3.9절</a>). 들어가는 조건과 나오는 조건에 hysteresis가 반대 부호로 들어가고 time-to-trigger 동안 이어져야 한다는 뼈대도 거기서 왔습니다. NTN의 D1, D2는 <b>뼈대는 그대로 두고 재료만 거리로 바꾼</b> 이벤트입니다.</p>
+<table>
+  <tr><th></th><th>Event A5 (지상)</th><th>Event D1 (NTN)</th></tr>
+  <tr><td>첫 조건</td><td>서빙이 threshold1보다 나빠짐</td><td>서빙 기준점까지의 거리가 Thresh1보다 커짐</td></tr>
+  <tr><td>둘째 조건</td><td>이웃이 threshold2보다 좋아짐</td><td>목표 기준점까지의 거리가 Thresh2보다 작아짐</td></tr>
+  <tr><td>재료</td><td>RSRP, RSRQ (dB)</td><td>거리 (m)</td></tr>
+  <tr><td>단말에 필요한 것</td><td>이웃 셀 측정</td><td>제 위치 (GNSS)</td></tr>
+</table>
+<p><span class="check ok">같은 꼴</span> "서빙 쪽 조건 AND 이웃 쪽 조건"이라는 A5의 꼴과 D1의 꼴이 같습니다. TS 38.331 §6.3.2의 요약도 A5를 "PCell/PSCell becomes worse than absolute threshold1 AND Neighbour/SCell becomes better than another absolute threshold2"로, D1을 "… becomes larger than configured threshold distanceThreshFromReference1 and … becomes shorter than configured threshold distanceThreshFromReference2"로 적습니다(<a href="../../specs/5G/ts_138331v190400p.pdf#page=1165">PDF p.1165</a>).</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · ASN.1 · Release</span>
+<pre class="asn"><span class="c">-- TS 38.331 v19.4.0 CondTriggerConfig (PDF p.1168). 줄 맞춤은 이 노트가 정리</span>
+<span class="h">condEventD1-r17</span>   SEQUENCE { distanceThreshFromReference1-r17  INTEGER(0.. 65525),
+                             distanceThreshFromReference2-r17  INTEGER(0.. 65525),
+                             referenceLocation1-r17            ReferenceLocation-r17,
+                             referenceLocation2-r17            ReferenceLocation-r17,
+                             hysteresisLocation-r17            HysteresisLocation-r17,
+                             timeToTrigger-r17                 TimeToTrigger },
+<span class="h">condEventD2-r18</span>   SEQUENCE { distanceThreshFromReference1-r18  INTEGER(0.. 65535),
+                             distanceThreshFromReference2-r18  INTEGER(0.. 65535),
+                             hysteresisLocation-r18            HysteresisLocation-r17,
+                             timeToTrigger-r18                 TimeToTrigger },</pre>
+<ul>
+  <li>D2에는 referenceLocation 필드가 없습니다. 기준점이 SIB19(서빙)와 MeasObjectNR(이웃)에서 오기 때문입니다. MeasObjectNR 쪽은 <code>NTN-NeighbourCellInfo-r18</code>(epochTime, ephemerisInfo, referenceLocation)입니다(<a href="../../specs/5G/ts_138331v190400p.pdf#page=961">PDF p.961</a>).</li>
+  <li><code>eventD2PhysCellId-r19</code>: MeasObjectNR에 움직이는 기준점이 여럿일 때 어느 이웃 셀의 것인지 PCI로 가리킵니다. 꼬리표가 <code>-r19</code>입니다.</li>
+  <li>CHO가 실패했을 때의 기록에도 거리가 들어갑니다. RLF-Report에 "the measured distance between the UE and the serving cell moving reference location, at the moment of handover failure or radio link failure"를 <code>distanceFromReference1</code>로 넣습니다(TS 38.331 §5.3.10.5 RLF report content determination, <a href="../../specs/5G/ts_138331v190400p.pdf#page=215">PDF p.215</a>).</li>
+  <li>같은 D1, D2가 <b>측정 보고</b>의 이벤트로도 쓰입니다. 8.8절에서 읽습니다. Idle/Inactive에서 거리로 이웃 측정을 시작하는 규칙(SIB19의 <code>referenceLocation</code>, <code>distanceThresh</code>)은 <a class="xlink to-ntn" href="u07-idle-mobility.html">🛰️ 단원 7</a>이 다룹니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 8.6 ============================ -->
+<h2 id="s6"><span class="num">8.6</span>RACH-less handover</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TS 38.300 §9.2.3.6, TS 38.331 RACH-LessHO, TS 38.321 §5.2</span>
+<blockquote class="spec-quote">RACH-less handover is supported for an intra-gNB handover procedure in TN and NTN. RACH-less handover is also supported for an inter-gNB handover procedure in the case of NTN or mobile IAB-DU migration procedure. The RACH-less handover procedure applies the following functionality:<br>
+- The UE uses the same timing advance value (i.e., NTA value) at the target cell as in the source cell or timing advance value (i.e., NTA value) of 0.<br>
+- The handover command for the UE may contain a beam identifier for the beam to be used by the UE at the target cell. The beam may be determined based on a UE measurement report and/or left up to gNB implementation, e.g., using the target cell's knowledge about the beam(s) used by the UE at the co-located source cell.<br>
+- The handover command may include a configured UL grant. UE can fallback to RACH when there is no valid configured uplink grant. Alternatively, an UL grant is dynamically signalled by the target cell.<br>
+- The UE transmits the RRCReconfigurationComplete message using the configured or dynamically signalled UL grant. Successful UL data reception on the target cell terminates the RACH-less handover execution.
+<span class="cite">— TS 38.300 v19.4.0 §9.2.3.6 RACH-less handover · <a href="../../specs/5G/ts_138300v190400p.pdf#page=116">PDF p.116</a></span></blockquote>
+<p>보통의 handover에서 Random Access가 하는 일은 둘입니다. 목표 셀에 맞는 <b>Timing Advance</b>를 받는 것, 그리고 첫 상향 전송에 쓸 <b>uplink grant</b>를 받는 것입니다. RACH-less는 이 둘을 다른 길로 얻고 Random Access를 건너뜁니다.</p>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① intra-gNB … in TN and NTN / inter-gNB … in the case of NTN</td><td>같은 gNB 안의 handover라면 지상에서도 씁니다. <b>gNB가 바뀌는</b> handover에서는 NTN(과 mobile IAB)에서만 씁니다. NTN에 더 넓게 허용한 것입니다.</td></tr>
+  <tr><td>② the same … NTA value … as in the source cell or … of 0</td><td>N<sub>TA</sub>는 망이 Timing Advance Command로 맞춰 주는 값입니다. 목표 셀에서 이 값을 source에서 쓰던 그대로 쓰거나 0으로 둡니다. 새로 받지 않습니다.</td></tr>
+  <tr><td>③ a beam identifier</td><td>Random Access에서는 단말이 고른 SSB에 맞는 preamble을 보내 빔을 알립니다. 그 걸음이 없으므로 명령에 빔을 적어 줍니다.</td></tr>
+  <tr><td>④ a configured UL grant … fallback to RACH … Alternatively … dynamically signalled</td><td>첫 상향 전송의 자원은 둘 가운데 하나입니다. 명령에 미리 실어 주는 <b>configured grant</b>, 또는 목표 셀이 PDCCH로 주는 <b>dynamic grant</b>. 쓸 수 있는 configured grant가 없으면 Random Access로 물러납니다.</td></tr>
+  <tr><td>⑤ Successful UL data reception … terminates</td><td>단말은 그 grant로 <code>RRCReconfigurationComplete</code>를 보냅니다. 목표 셀이 상향 데이터를 받으면 끝입니다.</td></tr>
+</table>
+<p><b>NTN에서 N<sub>TA</sub> = 0이 말이 되는 까닭</b>은 단원 4의 구조에 있습니다. TS 38.300 §16.14.2.2는 "the UE shall compute the RTT between UE and the RP based on the GNSS position, the ephemeris, and the Common TA parameters … and autonomously pre-compensate"라고 적습니다(<a href="../../specs/5G/ts_138300v190400p.pdf#page=238">PDF p.238</a>). 위성까지의 거리에서 오는 <b>큰 부분은 단말이 스스로 계산</b>합니다. 목표 셀의 ephemeris와 Common TA는 handover 명령 안의 <code>ntn-Config</code>로 옵니다(ServingCellConfigCommon의 <code>ntn-Config-r17</code>). 망이 Random Access로 재서 알려 줄 것은 남은 작은 오차뿐이고, 그것을 0에서 시작해도 된다는 것입니다. 자세한 식은 <a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a>에서 읽습니다.</p>
+
+<blockquote class="spec-quote">ssb-Index<br>
+This field indicates a beam that the UE should use in the target cell to monitor PDCCH for initial uplink transmission, see TS 38.321 [3]. The network configures this field when cg-RRC-Configuration is not configured for the initial uplink transmission in RACH-less handover in NTN or in case this cell is not a mobile IAB cell.<br>
+targetNTA<br>
+This field refers to the timing adjustment, see TS 38.213 [13] and TS 38.321 [3], indicating the NTA value which the UE shall use for the target PTAG of handover. The value zero corresponds to NTA=0, while the value source corresponds to the NTA value of the source PTAG indicated by the tag-Id.
+<span class="cite">— TS 38.331 v19.4.0 §6.3.2 RACH-LessHO field descriptions · <a href="../../specs/5G/ts_138331v190400p.pdf#page=780">PDF p.780</a></span></blockquote>
+<pre class="asn"><span class="c">-- TS 38.331 v19.4.0 (PDF p.772). OPTIONAL 표시는 열이 섞여 추출돼 이 노트가 정리</span>
+<span class="h">RACH-LessHO-r18</span> ::= SEQUENCE {
+    targetNTA-r18        ENUMERATED {zero, source}             OPTIONAL, <span class="c">-- Need N</span>
+    beamIndication-r18   CHOICE { tci-StateID-r18  TCI-StateId,
+                                  ssb-Index-r18    SSB-Index }  OPTIONAL, <span class="c">-- Need N</span>
+    ...
+}</pre>
+<ul>
+  <li><code>targetNTA</code>가 38.300의 ②입니다. 같은 설명에 "the network shall always configure this field if rach-LessHO is part of an RRCReconfiguration message"가 있습니다.</li>
+  <li>빔은 NTN에서는 <code>ssb-Index</code>로 알려 줍니다. <code>tci-StateID</code>의 설명은 "The network configures this field in case this cell is not a NTN cell"입니다.</li>
+  <li>MAC의 동작은 TS 38.321 §5.2에 있습니다. "when the MAC entity is configured with rach-LessHO: set the NTA value … to the value indicated by targetNTA in rach-LessHO for PTAG; start the timeAlignmentTimer associated with PTAG"(<a href="../../specs/5G/ts_138321v190400p.pdf#page=64">PDF p.64</a>).</li>
+  <li>끝나는 때는 RRC 쪽에서 "upon indication from lower layers that the RACH-less handover has been successfully completed"이고, 그때 T304를 멈춥니다(TS 38.331 §5.3.5.3, <a href="../../specs/5G/ts_138331v190400p.pdf#page=117">PDF p.116–117</a>). MAC은 첫 PUSCH 전송 뒤 C-RNTI로 온 PDCCH를 받으면 성공으로 칩니다(TS 38.321 §5.3.1, <a href="../../specs/5G/ts_138321v190400p.pdf#page=69">PDF p.69</a>).</li>
+</ul>
+<p><b>TR과 견주면</b>: TR 38.821 §7.2.1.1.3은 후보로 이렇게 적었습니다. "RACH-less HO: Based on satellite ephemeris and UE location, the UE can estimate the required TA value of the target gNB enabling the UE to perform RACH-less handover. The feasibility of this solution given the large propagation delay and possible uncertainties in satellite/UE position can be discussed in WI phase." <span class="check ok">규격에 채택됨</span> TS 38.300 §16.14.3.2.1이 "RACH-less handover … is supported in NTNs"라고 적고, 필드는 <code>RACH-LessHO-r18</code>입니다. TR의 생각(ephemeris와 위치로 TA를 어림)과 규격의 틀(N<sub>TA</sub>는 0이나 source 값, 큰 부분은 단말의 자체 보상)이 맞물립니다.</p>
+</div>
+
+<div class="block why" id="why-rachless"><span class="tag">🤔 왜 이렇게 만들었을까 — 왕복 한 번이 비싼 곳에서 Random Access를 건너뛴다</span>
+<p class="q">Q. Random Access는 handover의 당연한 한 걸음이었습니다. NTN은 왜 그 걸음을 없애려 했을까?</p>
+<p>왕복 한 번의 값이 다르기 때문입니다. 8.1절에서 본 대로 하향 중단은 2 RTT였고, 그 가운데 <b>절반(1 RTT)이 Random Access</b>(preamble ↑, 응답 ↓)입니다. GEO에서는 약 540 ms입니다. 게다가 8.2절의 상황에서는 셀 안의 단말이 거의 같은 때에 목표 셀에 Random Access를 합니다. preamble이 몰립니다.</p>
+<p>그런데 NTN 단말은 Random Access가 알려 주던 것을 <b>이미 알고 있습니다</b>. GNSS로 제 위치를 알고, 명령에 실려 온 목표 위성의 ephemeris를 압니다. 거리를 계산할 수 있으니 Timing Advance의 큰 부분을 스스로 맞춥니다. 남은 것은 grant인데, 그것은 명령에 미리 실어 줄 수 있습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 300" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs><marker id="n08l1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5f6670"/></marker></defs>
+  <text x="195" y="20" text-anchor="middle" font-weight="700">Random Access가 있는 handover</text>
+  <text x="565" y="20" text-anchor="middle" font-weight="700">RACH-less handover</text>
+  <text x="70" y="44" text-anchor="middle" font-size="12" font-weight="700" fill="#7a4bb5">UE</text><text x="320" y="44" text-anchor="middle" font-size="12" font-weight="700" fill="#b0457a">gNB</text>
+  <text x="440" y="44" text-anchor="middle" font-size="12" font-weight="700" fill="#7a4bb5">UE</text><text x="690" y="44" text-anchor="middle" font-size="12" font-weight="700" fill="#b0457a">gNB</text>
+  <line x1="70" y1="50" x2="70" y2="250" stroke="#9aa3ad" stroke-dasharray="4 3"/><line x1="320" y1="50" x2="320" y2="250" stroke="#9aa3ad" stroke-dasharray="4 3"/>
+  <line x1="440" y1="50" x2="440" y2="250" stroke="#9aa3ad" stroke-dasharray="4 3"/><line x1="690" y1="50" x2="690" y2="250" stroke="#9aa3ad" stroke-dasharray="4 3"/>
+  <line x1="320" y1="60" x2="70" y2="105" stroke="#5f6670" stroke-width="1.6" marker-end="url(#n08l1)"/><text x="215" y="67" text-anchor="end" font-size="12">HO 명령</text>
+  <line x1="70" y1="107" x2="320" y2="152" stroke="#c0392b" stroke-width="1.6" marker-end="url(#n08l1)"/><text x="180" y="115" font-size="12" fill="#c0392b">preamble</text>
+  <line x1="320" y1="154" x2="70" y2="199" stroke="#c0392b" stroke-width="1.6" marker-end="url(#n08l1)"/><text x="215" y="161" text-anchor="end" font-size="12" fill="#c0392b">응답 (TA, grant)</text>
+  <line x1="70" y1="201" x2="320" y2="246" stroke="#5f6670" stroke-width="1.6" marker-end="url(#n08l1)"/><text x="180" y="209" font-size="12">Complete</text>
+  <line x1="690" y1="60" x2="440" y2="105" stroke="#5f6670" stroke-width="1.6" marker-end="url(#n08l1)"/><text x="585" y="67" text-anchor="end" font-size="12">HO 명령</text>
+  <line x1="440" y1="107" x2="690" y2="152" stroke="#2e8b57" stroke-width="1.6" marker-end="url(#n08l1)"/><text x="550" y="115" font-size="12" fill="#2e8b57">Complete</text>
+  <rect x="455" y="170" width="220" height="62" rx="6" fill="#edf7f1" stroke="#2e8b57"/>
+  <text x="565" y="190" text-anchor="middle" font-size="12">명령에 실림: targetNTA, 빔, (grant)</text>
+  <text x="565" y="207" text-anchor="middle" font-size="12">TA의 큰 부분: 단말이 계산</text>
+  <text x="565" y="224" text-anchor="middle" font-size="12">(GNSS 위치 + 목표 ephemeris)</text>
+  <circle r="7" fill="#7a4bb5"><animateMotion dur="8s" repeatCount="indefinite" path="M320,60 L70,105 L70,107 L320,152 L320,154 L70,199 L70,201 L320,246"/></circle>
+  <circle r="7" fill="#7a4bb5"><animateMotion dur="8s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.5;1" calcMode="linear" path="M690,60 L440,105 L440,107 L690,152"/></circle>
+  <text x="195" y="274" text-anchor="middle" font-size="12.5">편도 <tspan font-weight="700" fill="#c0392b">4번</tspan> = 2 RTT (GEO 약 1080 ms)</text>
+  <text x="565" y="274" text-anchor="middle" font-size="12.5">편도 <tspan font-weight="700" fill="#2e8b57">2번</tspan> = 1 RTT (GEO 약 540 ms)</text>
+  <text x="380" y="294" text-anchor="middle" font-size="11" fill="#5f6670">2 RTT는 TR 38.821 §7.3.2.1.1의 값. 1 RTT는 이 노트의 계산 (configured grant를 쓰고 처리 시간을 무시한 경우)</text>
+</svg>
+<figcaption>움직이는 그림: 두 보라 점이 같은 속도로 출발합니다. 오른쪽은 절반의 시간에 끝나고 기다립니다. 빨간 두 화살표가 건너뛴 Random Access입니다.</figcaption>
+</figure>
+<table>
+  <tr><th>만약 이랬다면</th><th>생기는 문제</th></tr>
+  <tr><td>늘 Random Access를 함</td><td>handover마다 왕복 한 번이 더 듦. 셀 전체가 옮길 때 preamble이 몰림</td></tr>
+  <tr><td>grant를 미리 주지 않고 Random Access도 없음</td><td>단말이 첫 메시지를 보낼 자원이 없음. 그래서 dynamic grant를 기다리게 하고 볼 빔(<code>ssb-Index</code>)을 알려 줌</td></tr>
+  <tr><td>단말의 위치나 ephemeris가 낡음</td><td>계산한 TA가 틀려 상향이 어긋남. 그래서 "fallback to RACH"의 길을 남겨 둠</td></tr>
+</table>
+<ul class="think">
+  <li>configured grant를 미리 주면 단말이 언제 올지 모르는 동안 그 자원은 비어 있습니다. 8.4절의 시간 조건 CHO와 함께 쓰면("Time-based CHO can be performed via RACH-less") 이 낭비가 어떻게 달라질까요?</li>
+  <li>지상에서는 gNB가 바뀌는 handover에 RACH-less를 허용하지 않았습니다. 지상 단말은 무엇을 몰라서 Random Access가 필요할까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: RACH-less의 네 기능은 TS 38.300 §9.2.3.6, NTN에서의 지원은 §16.14.3.2.1, 단말의 TA 자체 보상은 §16.14.2.2에 있습니다. TR 38.821 §7.2.1.1.3은 RACH-less HO와 함께 "RACH back-off indication"도 후보로 적었습니다. "Random Access가 중단 시간의 절반", "preamble이 몰린다", 표의 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 물어서 알던 것을 계산해서 안다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>왕복 시간. 한 번 묻고 답을 듣는 데 LEO 수십 ms, GEO 약 540 ms가 듭니다</div>
+  <div class="spare"><b>남는 것</b>단말이 이미 가진 지식(GNSS 위치, ephemeris)과 계산 능력</div>
+  <div class="tech"><b>맞바꾼 방법</b>흔한 경우(단말의 위치와 궤도 정보가 맞는 경우)는 묻지 않고 계산으로 처리하고, 드문 경우만 Random Access로 돌아갑니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-6">🧭 6.6절 Locality와 Common Case 최적화</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>미리 잡아 둔 uplink grant가 비어 있을 수 있습니다. 단말의 위치와 ephemeris가 정확해야 합니다. 틀리면 fallback으로 시간이 더 듭니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>handover의 편도 수</span><div class="g"><i style="--from:80%;--to:40%"></i></div></div>
+  <div class="spare"><span>단말이 하는 계산</span><div class="g"><i style="--from:15%;--to:55%"></i></div></div>
+  <div class="paid"><span>미리 잡아 둔 상향 자원</span><div class="g"><i style="--from:5%;--to:45%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: Random Access 있음 → RACH-less. 첫 막대는 편도 4번 → 2번(80% → 40%)이고, 나머지 길이는 예시입니다.</p>
+<p class="basis"><b>근거</b>: "UE can fallback to RACH when there is no valid configured uplink grant"는 TS 38.300 §9.2.3.6에 있습니다. 편도 수는 TR 38.821 §7.3.2.1.1의 2 RTT에서 Random Access의 왕복을 뺀 이 노트의 계산입니다. 네 칸의 정리는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 번호표를 뽑지 않고, 미리 받은 예약표로 창구에 간다</span>
+<p>새 비행선 우체국에 처음 가면 보통은 이렇게 합니다. 깃발로 "저 왔어요"를 알리고(preamble), 비행선이 "당신은 이만큼 멀리 있으니 이만큼 일찍 외치세요, 그리고 몇 번 창구로 오세요"라고 답합니다(응답: TA와 grant). 깃발 신호가 하늘까지 오가는 동안 기다려야 합니다. RACH-less는 이 문답을 건너뜁니다. 옛 담당이 쪽지에 <b>예약표</b>(grant)와 <b>볼 방향</b>(빔)을 적어 줬고, 새 비행선까지의 거리는 항로표와 제 위치로 <b>스스로 셈</b>합니다. 도착하자마자 창구에 서류(Complete)를 냅니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 200" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="30" y="30" width="210" height="140" rx="6" fill="#fde8e4" stroke="#c0392b"/>
+  <text x="135" y="54" text-anchor="middle" font-weight="700" fill="#c0392b">문답으로 알기</text>
+  <text x="46" y="82" font-size="12.5">🚩 "저 왔어요"</text>
+  <text x="46" y="106" font-size="12.5">⏳ 답을 기다림</text>
+  <text x="46" y="130" font-size="12.5">📣 "이만큼 일찍 외치고</text>
+  <text x="66" y="150" font-size="12.5">3번 창구로 오세요"</text>
+  <rect x="275" y="30" width="230" height="140" rx="6" fill="#edf7f1" stroke="#2e8b57"/>
+  <text x="390" y="54" text-anchor="middle" font-weight="700" fill="#2e8b57">미리 받은 것으로 알기</text>
+  <text x="291" y="82" font-size="12.5">🎫 예약표 (uplink grant)</text>
+  <text x="291" y="106" font-size="12.5">👀 볼 방향 (ssb-Index)</text>
+  <text x="291" y="130" font-size="12.5">🧮 거리 셈 (항로표 + 내 위치)</text>
+  <text x="291" y="154" font-size="12.5">→ 바로 서류 제출</text>
+  <ellipse cx="630" cy="70" rx="56" ry="18" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/><rect x="612" y="86" width="36" height="10" fill="#b0457a"/>
+  <text x="630" y="75" text-anchor="middle" font-size="12" font-weight="700" fill="#b0457a">새 비행선</text>
+  <text x="630" y="130" text-anchor="middle" font-size="12">문답 한 번 = 깃발 왕복 한 번</text>
+  <text x="630" y="150" text-anchor="middle" font-size="12">하늘이 높을수록 오래 걸림</text>
+</svg>
+<figcaption>왼쪽은 물어서 아는 길, 가운데는 미리 받은 것과 셈으로 아는 길입니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>"저 왔어요" 깃발</td><td>Random Access preamble</td></tr>
+  <tr><td>"이만큼 일찍 외치세요"</td><td>Timing Advance (RACH-less에서는 N<sub>TA</sub> = 0 또는 source 값 + 단말의 자체 계산)</td></tr>
+  <tr><td>예약표</td><td>configured UL grant (또는 목표 셀의 dynamic grant)</td></tr>
+  <tr><td>서류 제출</td><td>RRCReconfigurationComplete</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 예약표는 버려져도 종이 한 장이지만, 비워 둔 uplink 자원은 다른 단말이 쓰지 못한 실제 손실입니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — handover의 Random Access는 TA를 얻는 걸음</span>
+<p>LTE handover에서 단말은 목표 셀의 시스템 정보를 읽지 않고 바로 Random Access를 합니다. 전용 preamble을 받으면 비경쟁 방식입니다(<a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-8">📡 무선 노트 3.8절</a>). Random Access의 걸음은 <a class="xlink to-radio" href="../radio/ch06-mac.html#s6-9">📡 무선 노트 6.9절</a>, 응답에 실린 TA로 상향 타이밍을 맞추는 것은 <a class="xlink to-radio" href="../radio/ch06-mac.html#s6-10">📡 6.10절</a>에 있습니다. 지상 단말은 기지국까지의 거리를 모르므로 망이 preamble의 도착 시각을 재서 알려 줘야 합니다.</p>
+<table>
+  <tr><th></th><th>지상의 handover</th><th>NTN의 RACH-less</th></tr>
+  <tr><td>TA를 아는 길</td><td>망이 재서 알려 줌 (RAR)</td><td>큰 부분은 단말이 계산, N<sub>TA</sub>는 0 또는 source 값</td></tr>
+  <tr><td>첫 grant</td><td>RAR 안에</td><td>명령 안의 configured grant, 또는 PDCCH</td></tr>
+  <tr><td>gNB가 바뀌어도 되나</td><td>RACH-less는 intra-gNB만 (TS 38.300 §9.2.3.6)</td><td>inter-gNB도 됨</td></tr>
+</table>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · Release</span>
+<ul>
+  <li>필드 꼬리표가 <code>-r18</code>입니다(<code>rach-LessHO-r18</code>, <code>cg-RRC-Configuration-r18</code>).</li>
+  <li><code>cg-RRC-Configuration</code>이 명령에 실리는 configured grant입니다. TS 38.321은 "Only configured grant Type 1 can be configured for … RACH-less handover"라고 적고, SSB를 고르는 문턱 <code>cg-RRC-RSRP-ThresholdSSB</code>를 둡니다(§5.8.2, <a href="../../specs/5G/ts_138321v190400p.pdf#page=123">PDF p.123</a>). 이 절의 세부는 읽지 않았습니다. <span class="check diff">확인하지 못함</span></li>
+  <li>TS 38.321 §5.7 DRX에는 Active Time에 드는 경우의 하나로 "there is an ongoing RACH-less handover in a terrestrial network"가 있습니다(<a href="../../specs/5G/ts_138321v190400p.pdf#page=109">PDF p.109</a>). 지상과 NTN의 RACH-less를 MAC이 구별하는 곳이 있다는 뜻인데, 무엇을 위한 구별인지는 읽지 않았습니다.</li>
+  <li>Random Access 자체가 NTN에서 어떻게 바뀌었는지는 <a class="xlink to-ntn" href="u05-rach-mac.html">🛰️ 단원 5</a>.</li>
+</ul>
+</div>
+
+<!-- ============================ 8.7 ============================ -->
+<h2 id="s7"><span class="num">8.7</span>Satellite switch with re-synchronization</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TS 38.300 §16.14.3.2.3, TS 38.331 §5.7.19, SIB19</span>
+<blockquote class="spec-quote">For transparent payload, upon both hard and soft satellite switch over in the quasi-Earth fixed scenario with the same SSB frequency and the same gNB, the satellite switch with re-synchronization procedure is supported. The satellite switch with re-sync avoids a L3 mobility for UEs in the cell by maintaining the same PCI on the geographical area covered by quasi-Earth fixed beam.<br><br>
+For soft satellite switch over, the UE can start synchronizing with the target satellite before the source satellite ends to serve the cell. It is not required for the UE to be connected to source satellite when the UE switches to target satellite.<br><br>
+For hard satellite switch over, the UE can only start synchronizing with the target satellite after the source satellite ends to serve the cell.<br><br>
+When both CHO and Satellite switch with re-synchronization are configured, it is up to UE implementation which procedure to initiate, if both of them are triggered simultaneously.<br><br>
+For the re-synchronization to the target satellite, random access can be triggered by a PDCCH order via the target satellite.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.3.2.3 Satellite switch with re-synchronization · <a href="../../specs/5G/ts_138300v190400p.pdf#page=240">PDF p.240</a></span></blockquote>
+<p>이 절차는 <b>handover가 아닙니다</b>. 위성은 바뀌지만 셀은 그대로입니다.</p>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① For transparent payload … quasi-Earth fixed … the same SSB frequency and the same gNB</td><td>조건이 넷입니다. ⓐ 위성이 중계만 함(transparent). gNB는 땅에 있습니다. ⓑ 빔이 한 자리를 한동안 덮는 quasi-Earth-fixed. ⓒ 두 위성의 SSB 주파수가 같음. ⓓ 두 위성 뒤의 gNB가 같음.</td></tr>
+  <tr><td>② avoids a L3 mobility … by maintaining the same PCI</td><td>그 자리의 <b>PCI를 그대로</b> 둡니다. 단말이 보기에 셀이 바뀌지 않으므로 RRC의 handover(L3 mobility)를 하지 않습니다. 셀 안의 단말 모두에게 해당합니다.</td></tr>
+  <tr><td>③ soft satellite switch over</td><td>두 위성이 <b>잠깐 함께</b> 그 자리를 덮습니다. 단말은 source가 물러나기 전에 target에 동기를 맞추기 시작할 수 있습니다. target으로 넘어가는 순간에 source와 연결돼 있을 필요는 없습니다.</td></tr>
+  <tr><td>④ hard satellite switch over</td><td>겹치는 때가 없습니다. source가 물러난 <b>뒤에야</b> target에 동기를 맞추기 시작합니다.</td></tr>
+  <tr><td>⑤ both CHO and Satellite switch … up to UE implementation</td><td>CHO와 이 절차가 둘 다 설정돼 있고 동시에 조건이 맞으면, 어느 쪽을 할지는 단말 구현에 맡깁니다.</td></tr>
+  <tr><td>⑥ random access can be triggered by a PDCCH order</td><td>동기를 다시 맞출 때 Random Access가 필요하면 망이 target 위성을 거쳐 PDCCH order로 시킬 수 있습니다. 필수가 아니라 "can"입니다.</td></tr>
+</table>
+
+<p><b>단말의 동작</b>은 TS 38.331에 있습니다. 재료는 SIB19로 방송됩니다.</p>
+<blockquote class="spec-quote">A UE capable of hard satellite switch with resynchronization in RRC_CONNECTED initiates the procedure when SatSwitchWithReSync and t-Service are included in SIB19.<br>
+Upon initiating the procedure, the UE shall:<br>
+1&gt; if t-ServiceStart is included in SIB19 and the UE supports soft satellite switch with resynchronization:<br>
+2&gt; start acquiring DL synchronization with the SpCell served by the satellite indicated by ntn-Config in SatSwitchWithReSync between the time indicated by t-ServiceStart and the time indicated by t-Service for the serving cell, in accordance with TS 38.133 [14];<br>
+1&gt; upon the time indicated by t-Service:<br>
+2&gt; stop timer T430 if running;<br>
+2&gt; inform lower layers that UL synchronisation is lost due to satellite switch with resynchronization;<br>
+2&gt; synchronise to the DL of the SpCell served by the satellite indicated by ntn-Config in SatSwitchWithReSync, if the UE has not previously synchronized to the DL of the SpCell;<br>
+2&gt; start timer T430 with the timer value set to ntn-UlSyncValidityDuration from the subframe indicated by epochTime in ntn-Config in SatSwitchWithReSync;<br>
+2&gt; inform lower layers when UL synchronisation is obtained.
+<span class="cite">— TS 38.331 v19.4.0 §5.7.19 Satellite switch with resynchronization · <a href="../../specs/5G/ts_138331v190400p.pdf#page=419">PDF p.419</a></span></blockquote>
+<pre class="asn"><span class="k">시작 조건</span>   SIB19에 satSwitchWithReSync와 t-Service가 둘 다 있음
+<span class="k">if</span> SIB19에 t-ServiceStart도 있고 단말이 soft를 지원:
+     [t-ServiceStart, t-Service] 사이에 target 위성의 DL 동기를 미리 잡기 시작      <span class="c">soft</span>
+<span class="k">t-Service가 되면</span> (soft든 hard든):
+     T430 정지                                    <span class="c">source 위성의 상향 동기 정보는 이제 무효</span>
+     MAC에 "상향 동기 잃음 (satellite switch 때문)" 알림  <span class="c">→ MAC: 상향 전송 멈춤</span>
+     target 위성의 DL에 동기 (미리 잡았으면 건너뜀)   <span class="c">ntn-Config in SatSwitchWithReSync 사용</span>
+     T430을 target의 epochTime부터 다시 시작
+     MAC에 "상향 동기 얻음" 알림                      <span class="c">→ MAC: N_TA = 0으로 두고 상향 재개</span></pre>
+<p>MAC 쪽 문장은 TS 38.321 §5.2a입니다. 동기를 잃었다는 알림을 받으면 "if uplink synchronization loss is due to satellite switch with re-synchronization … not perform any uplink transmission on the Serving Cell"이고, 다른 이유로 잃었을 때 하는 "flush all HARQ buffers"는 이 가지에 <b>없습니다</b>. 동기를 다시 얻으면 "set NTA value … to zero for PTAG; indicate to lower layers a Differential Koffset with value zero"입니다(<a href="../../specs/5G/ts_138321v190400p.pdf#page=67">PDF p.67</a>). 잠깐 멈췄다가 이어 가는 모양입니다.</p>
+<table>
+  <tr><th>SIB19의 필드</th><th>뜻 (TS 38.331 SIB19 field descriptions, <a href="../../specs/5G/ts_138331v190400p.pdf#page=709">PDF p.709–710</a>)</th></tr>
+  <tr><td><code>t-Service</code></td><td>"Indicates the time information on when a cell provided via NTN is going to stop serving the area it is currently covering." 10 ms 단위, 1900년 1월 1일 기준의 절대 시각입니다. 8.4절의 t1-Threshold와 같은 눈금입니다</td></tr>
+  <tr><td><code>satSwitchWithReSync</code></td><td>"Provides parameters for the target satellite required to perform satellite switch with resynchronization. … its presence indicates that satellite switch without PCI change is supported in the cell." 안에 target 위성의 <code>ntn-Config</code>(ephemeris, Common TA 등)가 있습니다</td></tr>
+  <tr><td><code>t-ServiceStart</code></td><td>"Indicates the time information on when the target satellite is going to start serving the area currently covered by the serving satellite." soft switch의 겹치는 구간이 여기서 시작합니다</td></tr>
+  <tr><td><code>ssb-TimeOffset</code></td><td>target 위성의 SSB가 source 위성의 SSB보다 얼마나 어긋나 있는지를 subframe 수로 알려 줍니다. 5의 배수만 됩니다. "This field is included only for soft satellite switch with re-synchronization."</td></tr>
+</table>
+<p><b>TR과 견주면</b>: <span class="check new">TR에서 못 찾음</span> TR 38.821 §7.3.2에는 "PCI를 그대로 두고 위성만 바꾼다"는 절차가 없습니다. 가장 가까운 생각은 §7.3.2.2.3 Mobility Configuration의 "common signalling in the HO configuration (e.g. T304 and spCellConfigCommon) can be broadcast, possibly via SIB"입니다. 단말마다 줄 것을 방송으로 준다는 방향이 같습니다. 규격의 이 절차는 SIB19의 <code>satSwitchWithReSync-r18</code>로, 꼬리표로 보면 Rel-18에 들어왔습니다. TR이 말한 "handover 명령의 공통 부분을 SIB로 방송"하는 일반적인 방식은 TS 38.300 §16.14.3.2에서 찾지 못했습니다.</p>
+</div>
+
+<div class="block why" id="why-satswitch"><span class="tag">🤔 왜 이렇게 만들었을까 — 위성이 바뀌는데 handover가 아닌 이유</span>
+<p class="q">Q. 전파를 쏘는 위성이 통째로 바뀝니다. 지연도 도플러도 달라집니다. 그런데 왜 handover를 하지 않아도 될까?</p>
+<p>handover에서 바뀌는 것을 나눠 보면 답이 보입니다. ① 무선 쪽: 타이밍, 주파수, 빔. ② RRC 쪽: 셀의 식별자, 설정, 보안 키, PDCP와 RLC의 상태. transparent 위성은 <b>중계기</b>일 뿐이고 gNB는 땅에 있습니다. 같은 gNB의 같은 셀이 위성 A를 거치다가 위성 B를 거치게 되면, ②는 <b>하나도 바뀔 까닭이 없습니다</b>. 바뀌는 것은 ①뿐입니다. 그래서 절차의 이름이 "re-synchronization"입니다.</p>
+<p><b>이것을 handover로 처리하면</b> quasi-Earth-fixed 셀의 모든 단말이 <b>같은 시각에</b> 옮겨야 합니다. 8.2절의 "모두가 한꺼번에"의 가장 심한 꼴입니다. 단말마다 RRCReconfiguration 하나, Complete 하나가 필요합니다. PCI를 그대로 두면 이 신호가 <b>SIB19 방송 하나</b>로 바뀝니다. 단말이 몇 명이든 방송의 양은 같습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 300" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="20" y="22" font-weight="700">soft switch</text><text x="110" y="22" font-size="12" fill="#5f6670">두 위성이 잠깐 함께 덮음</text>
+  <text x="20" y="54" font-size="12">source 위성</text><rect x="130" y="40" width="330" height="18" rx="4" fill="#2f6fb3" opacity="0.75"/>
+  <text x="20" y="80" font-size="12">target 위성</text><rect x="370" y="66" width="360" height="18" rx="4" fill="#c27a12" opacity="0.75"/>
+  <text x="20" y="106" font-size="12">단말</text><rect x="370" y="92" width="90" height="18" rx="4" fill="#2e8b57" opacity="0.6"/><text x="415" y="105" text-anchor="middle" font-size="11" fill="#fff">DL 동기 미리</text>
+  <rect x="460" y="92" width="26" height="18" rx="4" fill="#c0392b" opacity="0.6"/>
+  <line x1="370" y1="34" x2="370" y2="118" stroke="#2e8b57" stroke-width="1.5"/><text x="366" y="130" text-anchor="end" font-size="11.5" fill="#2e8b57">t-ServiceStart</text>
+  <line x1="460" y1="34" x2="460" y2="118" stroke="#c0392b" stroke-width="1.5"/><text x="464" y="130" font-size="11.5" fill="#c0392b">t-Service</text>
+  <line x1="20" y1="146" x2="740" y2="146" stroke="#9aa3ad" stroke-dasharray="3 4"/>
+  <text x="20" y="168" font-weight="700">hard switch</text><text x="110" y="168" font-size="12" fill="#5f6670">겹치는 때가 없음</text>
+  <text x="20" y="200" font-size="12">source 위성</text><rect x="130" y="186" width="330" height="18" rx="4" fill="#2f6fb3" opacity="0.75"/>
+  <text x="20" y="226" font-size="12">target 위성</text><rect x="460" y="212" width="270" height="18" rx="4" fill="#c27a12" opacity="0.75"/>
+  <text x="20" y="252" font-size="12">단말</text><rect x="460" y="238" width="90" height="18" rx="4" fill="#c0392b" opacity="0.6"/><text x="505" y="251" text-anchor="middle" font-size="11" fill="#fff">동기 다시 잡기</text>
+  <line x1="460" y1="180" x2="460" y2="264" stroke="#c0392b" stroke-width="1.5"/><text x="464" y="276" font-size="11.5" fill="#c0392b">t-Service</text>
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" from="0 0" to="520 0"/>
+    <line x1="160" y1="30" x2="160" y2="262" stroke="#7a4bb5" stroke-width="2" stroke-dasharray="5 3"/>
+  </g>
+  <text x="20" y="294" font-size="11.5" fill="#5f6670">빨간 구간 = 상향을 멈추는 시간. 막대의 길이는 예시입니다. PCI는 처음부터 끝까지 같습니다.</text>
+</svg>
+<figcaption>움직이는 그림: 보라 세로선이 시간입니다. soft에서는 t-ServiceStart와 t-Service 사이에 target의 하향 동기를 미리 잡아 두므로 t-Service 뒤의 빨간 구간이 짧습니다. hard에서는 t-Service 뒤에야 잡기 시작합니다.</figcaption>
+</figure>
+<table>
+  <tr><th>만약 이랬다면</th><th>생기는 문제</th></tr>
+  <tr><td>위성이 바뀔 때마다 PCI도 바꿈</td><td>셀 안의 모든 단말이 같은 시각에 L3 handover. 단말 수만큼의 RRC 신호</td></tr>
+  <tr><td>PCI는 두되 단말에 알리지 않음</td><td>단말은 옛 위성의 ephemeris로 TA와 도플러를 계산해 상향이 어긋남</td></tr>
+  <tr><td>regenerative 위성에서 같은 것을 하려 함</td><td>gNB가 위성에 실려 있어 위성이 바뀌면 gNB가 바뀜. "the same gNB"라는 조건이 깨짐 (이 노트의 풀이)</td></tr>
+</table>
+<ul class="think">
+  <li>hard switch에서 단말은 얼마 동안 상향을 보내지 못할까요? 그 시간을 정하는 것은 무엇일까요? (target SSB의 주기, ephemeris로 하는 계산, 필요하면 PDCCH order의 Random Access를 떠올려 보세요.)</li>
+  <li>SIB19는 주기적으로 방송됩니다. t-Service 직전에 셀에 들어온 단말이 SIB19를 못 읽었다면 어떻게 될까요? NOTE는 "UE should attempt to re-acquire SIB19 after satellite switch with resynchronization"이라고 적습니다.</li>
+</ul>
+<p class="basis"><b>근거</b>: 네 조건과 "avoids a L3 mobility … by maintaining the same PCI"는 TS 38.300 §16.14.3.2.3, 단말의 걸음은 TS 38.331 §5.7.19, MAC의 동작은 TS 38.321 §5.2a에 있습니다. "RRC 쪽은 바뀔 까닭이 없다", "방송 하나로 바뀐다"는 설명과 표는 <b>이 노트의 공학적 해석</b>입니다. 보안 키와 PDCP 상태가 그대로라는 것은 "L3 mobility를 피한다"에서 이끈 풀이이고, 그렇게 적은 문장을 규격에서 따로 찾지는 않았습니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 셀의 이름을 위성이 아니라 땅에 묶는다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>단말마다 보내는 RRC 신호. 한 자리의 단말 모두가 같은 시각에 필요로 합니다</div>
+  <div class="spare"><b>남는 것</b>몇 명이 듣든 값이 같은 방송(SIB19), 그리고 미리 정해진 교대 시각</div>
+  <div class="tech"><b>맞바꾼 방법</b>PCI(셀의 이름)를 위성이 아니라 <b>덮는 땅</b>에 묶습니다. 이름 뒤의 위성은 바뀌어도 이름은 그대로입니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-8">🧭 6.8절 Binding과 Indirection</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>쓸 수 있는 경우가 좁습니다(transparent, quasi-Earth-fixed, 같은 SSB 주파수, 같은 gNB). 교대 순간에는 모두가 함께 상향을 멈춥니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>교대 때의 단말별 RRC 신호</span><div class="g"><i style="--from:90%;--to:4%"></i></div></div>
+  <div class="spare"><span>방송(SIB19)에 싣는 정보</span><div class="g"><i style="--from:20%;--to:45%"></i></div></div>
+  <div class="paid"><span>배치에 붙는 조건</span><div class="g"><i style="--from:10%;--to:65%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: L3 handover → satellite switch with re-sync. 길이는 예시입니다.</p>
+<p class="basis"><b>근거</b>: "by maintaining the same PCI on the geographical area covered by quasi-Earth fixed beam"과 네 조건은 TS 38.300 §16.14.3.2.3에 있습니다. PCI를 "이름", 위성을 "이름 뒤의 실체"로 본 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 비행선은 교대하지만 간판과 창구 직원은 그대로</span>
+<p>중계만 하는 비행선(transparent)에는 직원이 타고 있지 않습니다. 직원은 <b>지상 본부</b>(gNB)에 있고, 비행선은 본부와 마을 사이에서 소리를 이어 줄 뿐입니다. 마을 위에는 "<b>7번 우체국</b>"이라는 간판(PCI)이 비칩니다. 비행선 A가 떠날 때가 되면 비행선 B가 와서 같은 자리에 같은 간판을 비춥니다. 마을 사람에게 우체국은 그대로입니다. 담당 직원도, 장부도, 하던 일도 그대로입니다. 할 일은 하나, <b>새 비행선에 귀를 맞추는 것</b>입니다. B는 A와 다른 곳에 떠 있어서 소리가 닿는 시간과 음높이가 다릅니다. 교대 시각은 마을 게시판(SIB19)에 미리 붙어 있습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 260" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <line x1="20" y1="210" x2="740" y2="210" stroke="#5f6670" stroke-width="1.5"/>
+  <rect x="300" y="196" width="160" height="14" fill="#edf7f1" stroke="#2e8b57"/>
+  <text x="380" y="232" text-anchor="middle" font-weight="700" fill="#2e8b57">마을: 간판은 늘 "7번 우체국" (PCI 그대로)</text>
+  <polygon points="380,72 300,198 460,198" fill="#2f6fb3" opacity="0.3"><animate attributeName="points" dur="10s" repeatCount="indefinite" values="380,72 300,198 460,198;640,72 300,198 460,198" keyTimes="0;1"/><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.3;0.3;0.04;0.04" keyTimes="0;0.5;0.56;1"/></polygon>
+  <polygon points="120,72 300,198 460,198" fill="#c27a12" opacity="0.04"><animate attributeName="points" dur="10s" repeatCount="indefinite" values="120,72 300,198 460,198;380,72 300,198 460,198" keyTimes="0;1"/><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.04;0.04;0.3;0.3" keyTimes="0;0.5;0.56;1"/></polygon>
+  <g><animateTransform attributeName="transform" type="translate" dur="10s" repeatCount="indefinite" from="0 0" to="260 0"/>
+    <ellipse cx="380" cy="54" rx="46" ry="15" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/><rect x="368" y="66" width="24" height="8" fill="#2f6fb3"/>
+    <text x="380" y="59" text-anchor="middle" font-size="12" font-weight="700" fill="#2f6fb3">비행선 A</text>
+    <ellipse cx="120" cy="54" rx="46" ry="15" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.5"/><rect x="108" y="66" width="24" height="8" fill="#c27a12"/>
+    <text x="120" y="59" text-anchor="middle" font-size="12" font-weight="700" fill="#c27a12">비행선 B</text>
+  </g>
+  <rect x="40" y="150" width="120" height="60" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/><text x="100" y="175" text-anchor="middle" font-weight="700" fill="#b0457a">지상 본부</text><text x="100" y="195" text-anchor="middle" font-size="12">직원 (gNB)</text>
+  <rect x="600" y="150" width="120" height="60" fill="#fff" stroke="#5f6670"/><text x="660" y="172" text-anchor="middle" font-size="12" font-weight="700">게시판 (SIB19)</text><text x="660" y="190" text-anchor="middle" font-size="11.5">교대 시각, B의 항로</text>
+  <text x="380" y="252" text-anchor="middle" font-size="11.5" fill="#5f6670">탐조등은 계속 같은 마을을 향합니다 (quasi-Earth-fixed). 중간에 A의 빛이 꺼지고 B의 빛이 켜집니다.</text>
+</svg>
+<figcaption>움직이는 그림: 두 비행선이 오른쪽으로 날아가면서 탐조등은 같은 마을을 비춥니다. 절반쯤에서 파란 빛(A)이 흐려지고 주황 빛(B)이 켜집니다. 마을의 간판은 바뀌지 않습니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>직원 없는 중계 비행선</td><td>transparent payload</td></tr>
+  <tr><td>지상 본부의 직원</td><td>gNB (교대 앞뒤로 같음)</td></tr>
+  <tr><td>"7번 우체국" 간판</td><td>PCI (그 지역에서 그대로 유지)</td></tr>
+  <tr><td>게시판의 교대 시각</td><td>SIB19의 t-Service, t-ServiceStart</td></tr>
+  <tr><td>게시판의 B의 항로</td><td>satSwitchWithReSync 안의 ntn-Config (target 위성의 ephemeris)</td></tr>
+  <tr><td>새 비행선에 귀를 맞춤</td><td>re-synchronization (하향 동기, TA와 도플러 다시 계산)</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 그림에서는 두 비행선이 같은 줄로 날지만, 실제 두 위성은 서로 다른 궤도면에 있을 수도 있습니다. 그리고 실제로는 지상 본부와 비행선 사이의 길(feeder link)도 함께 바뀔 수 있습니다. 그쪽은 <a class="xlink to-ntn" href="u09-network-procedures.html">🛰️ 단원 9</a>가 다룹니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — 셀과 안테나는 한 몸이었다</span>
+<p>지상망에서 셀은 한 자리에 선 안테나와 묶여 있습니다. "같은 셀인데 전파를 쏘는 곳이 통째로 바뀐다"는 일이 없으므로, 이런 절차도 없었습니다. 전파의 경로가 달라지면 그것은 다른 셀로 가는 것이었고, 곧 handover(<a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-8">📡 무선 노트 3.8절</a>)였습니다. 한 셀 안에서 상향 타이밍이 어긋났을 때 다시 맞추는 수단은 있었습니다. 망이 PDCCH order로 Random Access를 시키는 것입니다(<a class="xlink to-radio" href="../radio/ch06-mac.html#s6-9">📡 무선 노트 6.9절</a>, <a class="xlink to-radio" href="../radio/ch06-mac.html#s6-10">📡 6.10절</a>). Satellite switch with re-sync의 ⑥이 바로 그 수단을 다시 씁니다.</p>
+<table>
+  <tr><th></th><th>L3 handover</th><th>Satellite switch with re-sync</th></tr>
+  <tr><td>PCI</td><td>바뀜 (보통)</td><td>그대로</td></tr>
+  <tr><td>알리는 길</td><td>단말마다 RRCReconfiguration</td><td>SIB19 방송</td></tr>
+  <tr><td>실행 시각</td><td>명령을 받은 때, 또는 CHO 조건</td><td>t-Service (모두 같은 시각)</td></tr>
+  <tr><td>단말이 하는 일</td><td>MAC reset, PDCP/RLC 처리, 목표 셀 접속</td><td>하향 동기, T430 다시 시작, N<sub>TA</sub> = 0, 상향 재개</td></tr>
+</table>
+<p class="src">"단말이 하는 일"의 왼쪽 칸은 LTE 기준으로 무선 노트 3.8절에 적힌 것이고, 오른쪽 칸은 TS 38.331 §5.7.19와 TS 38.321 §5.2a입니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · ASN.1 · Release</span>
+<pre class="asn"><span class="c">-- TS 38.331 v19.4.0 SIB19 (PDF p.708). 열이 섞여 추출돼 필드 이름과 형을 이 노트가 다시 짝지음. OPTIONAL 표시는 확인하지 못함</span>
+SIB19-r17 ::= SEQUENCE {
+    ntn-Config-r17               NTN-Config-r17,
+    t-Service-r17                INTEGER (0..549755813887),
+    referenceLocation-r17        ReferenceLocation-r17,
+    distanceThresh-r17           INTEGER(0..65525),
+    ntn-NeighCellConfigList-r17  NTN-NeighCellConfigList-r17,
+    ...,
+    movingReferenceLocation-r18  ReferenceLocation-r17,
+    <span class="h">satSwitchWithReSync-r18</span>      SatSwitchWithReSync-r18,
+    refLocList-r19               RefLocList-r19
+}
+SatSwitchWithReSync-r18 ::= SEQUENCE {
+    ntn-Config-r18       NTN-Config-r17,
+    t-ServiceStart-r18   INTEGER (0..549755813887),
+    ssb-TimeOffset-r18   INTEGER (0..159)
+}</pre>
+<ul>
+  <li><b>T430</b>: 단말이 가진 상향 동기 정보(ephemeris, Common TA)의 유효 시간을 재는 타이머입니다. 값은 <code>ntn-UlSyncValidityDuration</code>입니다. 자세한 것은 <a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a>.</li>
+  <li>UE capability로 <code>softSatelliteSwitchResyncNTN-r18</code>, <code>hardSatelliteSwitchResyncNTN-r18</code>이 TS 38.331 ASN.1에 있습니다. §5.7.19의 첫 문장이 "A UE capable of hard satellite switch …"로 시작하는 것과 맞습니다. TS 38.306의 설명은 읽지 않았습니다.</li>
+  <li><code>t-Service</code>의 설명은 이 필드가 "service link switches in NTN quasi-Earth fixed cell"과 "feeder link switches for both NTN quasi-Earth fixed and Earth-moving cell" 양쪽에 쓰인다고 적습니다. Idle에서 이 시각을 재선택 측정에 쓰는 규칙은 <a class="xlink to-ntn" href="u07-idle-mobility.html">🛰️ 단원 7</a>.</li>
+  <li>동기를 미리 잡는 구체 요구사항은 "in accordance with TS 38.133"으로 넘어갑니다. TS 38.133은 읽지 않았습니다. <span class="check diff">확인하지 못함</span></li>
+</ul>
+</div>
+
+<!-- ============================ 8.8 ============================ -->
+<h2 id="s8"><span class="num">8.8</span>측정: 여러 SMTC와 전파 지연 차이</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TS 38.300 §16.14.3.3, TS 38.331 §5.5.2.10 · §5.7.4.2, TR 38.821 §7.3.2.1.7</span>
+<p>먼저 TR이 적은 문제입니다.</p>
+<blockquote class="spec-quote">Consider a UE served by a LEO satellite S1, however also within coverage of an incoming LEO satellite S2. The UE should perform measurements of the neighbouring cells originating from S2 for mobility purposes based on the measurement configuration provided to the UE, however the propagation delay difference from the UE to satellite S1 and the UE to satellite S2 may vary significantly.<br><br>
+If the SMTC measurement gap configuration does not consider the propagation delay difference, the UE may miss the SSB/CSI-RS measurement window and will thus be unable to perform measurements on the configured reference signals.
+<span class="cite">— TR 38.821 v16.2.0 §7.3.2.1.7 Impact of Propagation Delay Difference on Measurements</span></blockquote>
+<p><b>SMTC</b>(SS/PBCH block Measurement Timing Configuration)는 "이웃 셀의 SSB가 이 시간 창 안에 오니 그때만 재라"는 설정입니다. 주기, offset, 길이로 이루어지고, 시간의 기준은 <b>서빙 셀의 타이밍</b>입니다. 지상에서는 이웃 셀까지의 거리 차이가 작아서 이웃의 SSB가 창 안에 들어옵니다. 위성에서는 두 위성까지의 거리가 크게 다를 수 있습니다. 이웃 위성의 SSB가 몇 ms 늦거나 일찍 닿으면 창을 벗어납니다.</p>
+<p><b>크기 가늠 (이 노트의 계산)</b>: TR Table 4.2-2의 600 km LEO에서 위성 바로 아래는 600 km, 고도각 10°에서는 1,932 km입니다. 편도 지연은 600 ÷ 299,792 ≈ 2.0 ms와 1932 ÷ 299,792 ≈ 6.4 ms이고, 차이는 최대 약 <b>4.4 ms</b>입니다. SMTC 창의 길이는 <code>duration ENUMERATED { sf1, sf2, sf3, sf4, sf5 }</code>, 곧 최대 5 ms입니다(TS 38.331 SSB-MTC, <a href="../../specs/5G/ts_138331v190400p.pdf#page=1278">PDF p.1278</a>). 차이가 창의 길이와 같은 크기입니다. GEO 위성(35,786 km, 약 119 ms)과 LEO 위성 사이라면 차이가 100 ms를 넘습니다.</p>
+
+<p>규격의 답입니다.</p>
+<blockquote class="spec-quote">The same principle as described in 9.2.4 applies to measurements in NTN unless hereunder specified.<br>
+The network can configure:<br>
+- multiple SMTCs in parallel per carrier and for a given set of cells depending on UE capabilities;<br>
+- measurement gaps based on multiple SMTCs;<br>
+…<br>
+- two different SMTC periodicities for SMTCs per frequency layer for UE in RRC_IDLE/RRC_INACTIVE/RRC_CONNECTED;<br>
+…<br>
+NW-controlled adjustment of SMTCs can be based on UE assistance information reported in RRC_CONNECTED. The UE may be configured to report the closest reference locations to assist configuration of SMTC and measurement gap.<br>
+A UE in RRC_IDLE/RRC_INACTIVE can adjust SMTCs based on its location and assistance information in SIB19.<br>
+UE assistance information consists of the service link propagation delay difference(s) between serving the cell and neighbour cell(s).<br>
+…<br>
+For a UE in connected mode, it is up to UE implementation whether to perform NTN neighbour cell measurements on a cell included in the measurement configuration, but without corresponding satellite information in measurement configuration or in SIB19.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.3.3 Measurements · <a href="../../specs/5G/ts_138300v190400p.pdf#page=240">PDF p.240–241</a></span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① multiple SMTCs in parallel per carrier and for a given set of cells</td><td>한 주파수에 창을 <b>여러 개</b> 둡니다. 창마다 "이 PCI들은 이 창"이라고 셀 묶음을 붙입니다. 위성마다 지연이 다르니 위성(의 셀 묶음)마다 창을 따로 주는 것입니다. 몇 개까지 되는지는 단말 능력에 달렸습니다.</td></tr>
+  <tr><td>② measurement gaps based on multiple SMTCs</td><td>다른 주파수를 재려면 송수신을 비우는 measurement gap이 필요합니다. 창이 여럿이면 gap도 그에 맞춰 여럿 줄 수 있습니다.</td></tr>
+  <tr><td>③ two different SMTC periodicities</td><td>한 주파수 층에서 창의 주기를 두 가지까지 쓸 수 있습니다.</td></tr>
+  <tr><td>④ NW-controlled adjustment … based on UE assistance information reported in RRC_CONNECTED</td><td>Connected에서는 <b>망이</b> 창을 고칩니다. 그 재료로 단말이 <b>서빙과 이웃의 service link 전파 지연 차이</b>를 보고합니다. 가장 가까운 reference location들을 보고하게 할 수도 있습니다.</td></tr>
+  <tr><td>⑤ A UE in RRC_IDLE/RRC_INACTIVE can adjust SMTCs</td><td>Idle/Inactive에서는 보고할 길이 없으니 <b>단말이 스스로</b> 창을 옮깁니다. 재료는 제 위치와 SIB19의 정보입니다(<a class="xlink to-ntn" href="u07-idle-mobility.html">🛰️ 단원 7</a>).</td></tr>
+  <tr><td>⑥ up to UE implementation whether to perform …</td><td>측정 설정에는 있는데 그 셀의 위성 정보(ephemeris)가 측정 설정에도 SIB19에도 없으면, 잴지 말지는 단말 구현에 맡깁니다. 위성 정보가 없으면 창을 어디에 둘지 계산할 수 없기 때문으로 읽힙니다.</td></tr>
+</table>
+
+<p><b>Stage 3의 모양</b>은 TS 38.331에 있습니다.</p>
+<blockquote class="spec-quote">If smtc4list is present, for cells indicated in the pci-List parameter in each SSB-MTC4 element of the list in the same MeasObjectNR, the UE shall setup an additional SS/PBCH block measurement timing configuration (SMTC) in accordance with the received offset parameter in each SSB-MTC4 configuration and use the duration parameter and periodicity (derived from parameter periodicityAndOffset) from the smtc1 configuration.
+<span class="cite">— TS 38.331 v19.4.0 §5.5.2.10 Reference signal measurement timing configuration · <a href="../../specs/5G/ts_138331v190400p.pdf#page=266">PDF p.266</a></span></blockquote>
+<pre class="asn"><span class="c">-- TS 38.331 v19.4.0 (PDF p.959, p.1278)</span>
+SSB-MTC4List-r17 ::= SEQUENCE (SIZE(1..3)) OF SSB-MTC4-r17
+<span class="h">SSB-MTC4-r17</span> ::= SEQUENCE {
+    pci-List-r17   SEQUENCE (SIZE (1..maxNrofPCIsPerSMTC)) OF PhysCellId,   <span class="c">-- 이 창을 따르는 PCI들</span>
+    offset-r17     INTEGER (0..159)                                         <span class="c">-- subframe 단위</span>
+}
+SSB-MTC5-r19 ::= SEQUENCE {
+    pci-List-r19      SEQUENCE (SIZE (1..maxNrofPCIsPerSMTC)) OF PhysCellId,
+    periodicity-r19   ENUMERATED {sf10, sf20, sf40, sf80, sf160, spare3, spare2, spare1},
+    offset-r19        INTEGER (0..159)
+}</pre>
+<ul>
+  <li><b>SSB-MTC4</b>는 <b>offset만</b> 다릅니다. 주기와 길이는 기본 창 <code>smtc1</code>의 것을 씁니다. 같은 주기로 되풀이되는 창을 시간축에서 밀어 놓은 것입니다.</li>
+  <li><b>SSB-MTC5</b>(<code>-r19</code>)는 주기도 따로 줄 수 있습니다. 38.300의 ③입니다.</li>
+  <li>field description은 offset의 기준을 이렇게 적습니다. "The offset of each SSB-MTC4 in smtc4list and SSB-MTC5 in smtc5list is based on the assumption that the gNB-UE propagation delay difference between the serving cell and neighbour cells equals to 0 ms, and UE can adjust the actual offset based on the actual propagation delay difference"(<a href="../../specs/5G/ts_138331v190400p.pdf#page=675">PDF p.675</a>). 망은 <b>지연 차이가 0이라고 치고</b> offset을 주고, 실제 지연 차이만큼은 <b>단말이 옮길 수 있습니다</b>.</li>
+  <li>같은 설명에 한도가 있습니다. smtc4list와 smtc5list를 합쳐 offset은 6개를 넘지 않고, 주기는 smtc와 smtc5list를 합쳐 2가지를 넘지 않습니다.</li>
+</ul>
+<blockquote class="spec-quote">A UE capable of providing service link propagation delay difference between serving cell and neighbour cell(s) shall initiate the procedure upon being configured to do so, and upon determining that service link propagation delay difference between serving cell and a neighbour cell has changed more than threshPropDelayDiff compared with the last reported value.
+<span class="cite">— TS 38.331 v19.4.0 §5.7.4.2 (UE Assistance Information) Initiation · <a href="../../specs/5G/ts_138331v190400p.pdf#page=353">PDF p.353</a></span></blockquote>
+<table>
+  <tr><th>필드</th><th>값</th></tr>
+  <tr><td><code>propagationDelayDifference</code></td><td>"neighbour cell's service link propagation delay minus serving cell's service link propagation delay, in number of ms". 이웃 − 서빙, ms 단위, 편도입니다. 형은 <code>SEQUENCE (SIZE (1..4)) OF INTEGER (-270..270)</code>입니다(<a href="../../specs/5G/ts_138331v190400p.pdf#page=630">PDF p.630</a>)</td></tr>
+  <tr><td><code>threshPropDelayDiff</code></td><td>다시 보고하는 문턱. <code>ms0dot5, ms1, ms2, … ms10</code>(<a href="../../specs/5G/ts_138331v190400p.pdf#page=1538">PDF p.1538</a>). 마지막 보고에서 이만큼 넘게 바뀌면 보고합니다</td></tr>
+  <tr><td><code>neighCellInfoList</code></td><td>어느 이웃 셀들에 대해 보고할지. 보고의 n번째 값이 이 목록의 n번째 셀에 대응합니다</td></tr>
+</table>
+<p><b>보고 쪽의 위치 이벤트</b>: 8.5절의 D1, D2는 CHO의 조건일 뿐 아니라 <b>측정 보고의 이벤트</b>이기도 합니다. TS 38.331 §5.5.4.1은 <code>eventD1</code>이나 <code>eventD2</code>의 들어감 조건이 timeToTrigger 동안 맞으면 측정 보고를 시작하게 합니다(<a href="../../specs/5G/ts_138331v190400p.pdf#page=282">PDF p.282</a>). 보고에 위치를 싣는 길도 있습니다. reportConfig에 <code>coarseLocationRequest</code>가 켜져 있으면 <code>coarseLocationInfo</code>를 넣는데, 그 정밀도는 "a granularity of approximately 2 km"입니다(<a href="../../specs/5G/ts_138331v190400p.pdf#page=979">PDF p.979</a>).</p>
+<p><b>TR과 견주면</b> (TR 38.821 §7.3.2.2.1의 세 후보)</p>
+<table>
+  <tr><th>TR의 후보</th><th>규격</th></tr>
+  <tr><td>"Conditional triggering of measurement reporting: The triggering of measurement reporting can be based on UE location."</td><td><span class="check ok">규격에 채택됨</span> Event D1(<code>eventD1-r17</code>), Event D2(<code>eventD2-r18</code>). TS 38.331 §5.5.4.15, §5.5.4.15a</td></tr>
+  <tr><td>"Inclusion of location information in the measurement report" (TR은 signalling overhead와 privacy 우려를 함께 적음)</td><td><span class="check diff">다르게 채택됨</span> <code>coarseLocationInfo-r17</code>, 약 2 km 눈금의 <b>거친</b> 위치. 정밀 위치가 아닙니다. 거칠게 한 이유를 규격은 적지 않습니다</td></tr>
+  <tr><td>"Network compensation of propagation delay difference between satellites: The network can compensate for propagation delay differences in the UE measurement window, e.g. via system information, or in a UE specific manner via dedicated signalling."</td><td><span class="check diff">다르게 채택됨</span> 망이 창을 여럿 주고(smtc4list) 고치되, <b>단말이 지연 차이를 보고</b>하고(Connected) <b>단말도 offset을 옮길 수 있게</b> 했습니다. TR은 망의 보상만 적었습니다</td></tr>
+</table>
+</div>
+
+<div class="block why" id="why-smtc"><span class="tag">🤔 왜 이렇게 만들었을까 — 창을 넓히지 않고, 창을 여럿 두고 옮긴다</span>
+<p class="q">Q. 이웃 위성의 SSB가 언제 올지 모르면 측정 창을 넉넉히 넓게 열면 될 텐데, 왜 좁은 창을 여러 개 두고 offset을 따로 맞추게 했을까?</p>
+<p>창이 열려 있는 동안 단말은 <b>수신기를 그 일에 씁니다</b>. 다른 주파수라면 measurement gap 동안 서빙 셀과의 송수신이 멈춥니다. 창을 넓히면 그만큼 데이터를 못 주고받고 배터리를 씁니다. 그래서 창은 좁게 두고, 대신 <b>정확한 자리에</b> 둡니다.</p>
+<p>위성에서는 그 "정확한 자리"가 위성마다 다르고, 게다가 <b>시간이 지나면 움직입니다</b>. 위성이 다가오면 지연이 줄고 멀어지면 늘기 때문입니다. 한 번 맞춘 offset이 계속 맞지 않습니다. 그래서 고치는 길이 필요합니다. Connected에서는 단말이 지연 차이가 문턱(0.5~10 ms) 넘게 바뀔 때마다 보고하고 망이 고칩니다. 망은 위성의 위치는 알지만 단말이 빔 안의 어디에 있는지는 정확히 모르므로, 지연 차이는 단말이 계산하는 것이 자연스럽습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 290" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="20" y="20" font-weight="700">단말에서 본 시간축 (눈금: 10 px = 1 ms, 예시)</text>
+  <text x="20" y="56" font-size="12">서빙 위성의 SSB</text>
+  <g stroke="#2f6fb3" stroke-width="4"><line x1="200" y1="42" x2="200" y2="62"/><line x1="400" y1="42" x2="400" y2="62"/><line x1="600" y1="42" x2="600" y2="62"/></g>
+  <text x="20" y="94" font-size="12">smtc1 창 (5 ms)</text>
+  <g fill="#2f6fb3" fill-opacity="0.15" stroke="#2f6fb3"><rect x="190" y="78" width="50" height="24"/><rect x="390" y="78" width="50" height="24"/><rect x="590" y="78" width="50" height="24"/></g>
+  <line x1="20" y1="116" x2="740" y2="116" stroke="#9aa3ad" stroke-dasharray="3 4"/>
+  <text x="20" y="144" font-size="12">이웃 위성의 SSB</text><text x="20" y="160" font-size="11" fill="#5f6670">(실제로 닿는 때)</text>
+  <g fill="#2f6fb3" fill-opacity="0.08" stroke="#2f6fb3" stroke-dasharray="3 3"><rect x="190" y="128" width="50" height="24"/><rect x="390" y="128" width="50" height="24"/><rect x="590" y="128" width="50" height="24"/></g>
+  <g><animateTransform attributeName="transform" type="translate" dur="10s" repeatCount="indefinite" values="20 0;75 0;20 0" keyTimes="0;0.5;1"/>
+    <g stroke="#c27a12" stroke-width="4"><line x1="200" y1="130" x2="200" y2="150"/><line x1="400" y1="130" x2="400" y2="150"/><line x1="600" y1="130" x2="600" y2="150"/></g>
+    <g fill="#2e8b57" fill-opacity="0.2" stroke="#2e8b57" stroke-width="1.5"><rect x="190" y="178" width="50" height="24"/><rect x="390" y="178" width="50" height="24"/><rect x="590" y="178" width="50" height="24"/></g>
+    <text x="200" y="167" text-anchor="middle" font-size="11.5" fill="#c27a12" font-weight="700">Δ만큼 늦음</text>
+  </g>
+  <text x="20" y="194" font-size="12">옮긴 창</text><text x="20" y="210" font-size="11" fill="#5f6670">(SSB-MTC4 + 조정)</text>
+  <text x="20" y="242" font-size="12.5">Δ = 이웃의 service link 지연 − 서빙의 service link 지연. 위성이 움직이면 Δ도 <tspan font-weight="700" fill="#c0392b">계속 바뀝니다</tspan>.</text>
+  <text x="20" y="262" font-size="12.5">점선 상자(smtc1과 같은 자리)에 그대로 두면 주황 SSB가 창을 벗어납니다. 초록 창은 Δ를 따라갑니다.</text>
+  <text x="20" y="282" font-size="11.5" fill="#5f6670">그림의 Δ는 2 ms에서 7.5 ms까지 오갑니다 (예시). 600 km LEO의 가시 범위에서 편도 지연 차이는 최대 약 4.4 ms입니다 (이 노트의 계산).</text>
+</svg>
+<figcaption>움직이는 그림: 주황 SSB(이웃 위성)가 닿는 때가 늦어졌다 빨라졌다 합니다. 서빙 타이밍에 고정된 점선 창은 그것을 놓치고, offset을 옮긴 초록 창은 따라갑니다.</figcaption>
+</figure>
+<table>
+  <tr><th>만약 이랬다면</th><th>생기는 문제</th></tr>
+  <tr><td>창 하나를 서빙 타이밍에 맞춰 둠</td><td>이웃 위성의 SSB가 창 밖에 닿아 측정하지 못함. 이웃을 못 재면 handover도 못 함</td></tr>
+  <tr><td>창을 아주 넓게 엶</td><td>수신기를 오래 쓰고, gap이 길어져 데이터가 끊김</td></tr>
+  <tr><td>offset을 한 번만 맞춤</td><td>위성이 움직여 지연 차이가 바뀌면 다시 어긋남</td></tr>
+</table>
+<ul class="think">
+  <li>Connected에서는 망이 고치고 Idle에서는 단말이 스스로 고칩니다. 왜 Connected에서는 단말이 혼자 옮기게만 하지 않고 보고를 받을까요? 망이 gap을 스케줄링과 맞춰야 한다는 점을 떠올려 보세요.</li>
+  <li><code>propagationDelayDifference</code>의 범위는 −270..270 ms입니다. LEO끼리는 몇 ms인데 왜 이렇게 넓을까요? 8.3절의 "different orbits"와 이어 보세요.</li>
+</ul>
+<p class="basis"><b>근거</b>: 문제의 서술은 TR 38.821 §7.3.2.1.7, 규격의 수단은 TS 38.300 §16.14.3.3과 TS 38.331 §5.5.2.10, §5.7.4.2, smtc4list의 field description에 있습니다. "창을 넓히면 데이터를 못 주고받는다", "지연 차이는 단말이 계산하는 것이 자연스럽다"는 설명은 <b>이 노트의 공학적 해석</b>입니다. 4.4 ms는 TR Table 4.2-2의 거리로 한 이 노트의 계산입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 수신 시간을 아끼려고 계산과 보고를 쓴다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>단말이 이웃을 재는 데 쓸 수 있는 <b>수신 시간</b>. 창과 gap이 길수록 데이터와 배터리를 잃습니다</div>
+  <div class="spare"><b>남는 것</b>궤도 정보로 하는 <b>계산</b>. SSB가 언제 닿을지를 ephemeris와 위치로 미리 알 수 있습니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>언제 올지 아는 것만 골라 듣습니다. 넓은 창 하나 대신 좁은 창 여럿을 셀 묶음마다 맞춰 둡니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-6">🧭 6.6절 Locality와 Common Case 최적화</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>지연 차이가 바뀔 때마다 보고(UEAssistanceInformation)와 재설정이 듭니다. 창의 수는 단말 능력과 한도(offset 6개)에 묶입니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>창을 열어 두는 시간</span><div class="g"><i style="--from:75%;--to:25%"></i></div></div>
+  <div class="spare"><span>단말의 계산</span><div class="g"><i style="--from:10%;--to:50%"></i></div></div>
+  <div class="paid"><span>지연 차이 보고와 재설정</span><div class="g"><i style="--from:0%;--to:35%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 넓은 창 하나 → 좁은 창 여럿. 길이는 예시입니다.</p>
+<p class="basis"><b>근거</b>: "multiple SMTCs in parallel", "NW-controlled adjustment of SMTCs can be based on UE assistance information"은 TS 38.300 §16.14.3.3, offset 6개 한도는 TS 38.331 smtc4list의 field description에 있습니다. 네 칸의 정리는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 비행선마다 종소리가 닿는 때가 다르다</span>
+<p>비행선들은 모두 <b>같은 순간에</b> 종을 칩니다. 마을 사람은 다음 담당이 될 비행선의 종소리를 들어 봐야 합니다(이웃 셀 측정). 하루 종일 귀를 기울일 수는 없으니 "정각부터 5초 동안만 듣는다"고 정해 둡니다(SMTC). 그런데 멀리 있는 비행선의 종소리는 <b>늦게 닿습니다</b>. 정각부터 5초만 들으면 놓칩니다. 그래서 비행선마다 "몇 초 늦춰서 듣기"를 따로 정합니다(SSB-MTC4의 offset). 비행선이 다가오고 멀어지면 늦는 정도가 바뀌므로, 마을 사람은 "지금 담당보다 저 비행선의 소리가 몇 초 늦다"를 우체국에 알려 주고(지연 차이 보고) 우체국은 듣는 시간을 고쳐 줍니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 230" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <ellipse cx="130" cy="40" rx="44" ry="14" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/><text x="130" y="45" text-anchor="middle" font-size="12" font-weight="700" fill="#2f6fb3">담당 🔔</text>
+  <ellipse cx="370" cy="40" rx="44" ry="14" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.5"/><text x="370" y="45" text-anchor="middle" font-size="12" font-weight="700" fill="#c27a12">이웃 1 🔔</text>
+  <ellipse cx="640" cy="40" rx="44" ry="14" fill="#f4effb" stroke="#7a4bb5" stroke-width="1.5"/><text x="640" y="45" text-anchor="middle" font-size="12" font-weight="700" fill="#7a4bb5">이웃 2 🔔</text>
+  <circle cx="130" cy="200" r="8" fill="#333"/><text x="130" y="224" text-anchor="middle" font-size="12">마을 사람</text>
+  <line x1="130" y1="54" x2="130" y2="190" stroke="#2f6fb3" stroke-width="1.5"/>
+  <line x1="360" y1="54" x2="138" y2="194" stroke="#c27a12" stroke-width="1.5"/>
+  <line x1="630" y1="54" x2="140" y2="198" stroke="#7a4bb5" stroke-width="1.5"/>
+  <text x="200" y="94" font-size="11.5" fill="#c27a12">조금 멀다</text><text x="470" y="88" font-size="11.5" fill="#7a4bb5">많이 멀다</text>
+  <text x="440" y="140" font-size="12">듣는 시간표 (예시)</text>
+  <line x1="440" y1="212" x2="740" y2="212" stroke="#5f6670"/><text x="440" y="226" font-size="11" fill="#5f6670">정각</text>
+  <rect x="440" y="150" width="50" height="14" fill="#2f6fb3" opacity="0.6"/><text x="498" y="162" font-size="11.5">담당: 정각부터</text>
+  <rect x="475" y="171" width="50" height="14" fill="#c27a12" opacity="0.6"/><text x="533" y="183" font-size="11.5">이웃 1: 조금 늦춰서</text>
+  <rect x="540" y="192" width="50" height="14" fill="#7a4bb5" opacity="0.6"/><text x="598" y="204" font-size="11.5">이웃 2: 많이 늦춰서</text>
+</svg>
+<figcaption>같은 순간에 친 종소리가 거리에 따라 다른 때에 닿습니다. 듣는 시간(막대)을 비행선마다 따로 둡니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>종소리</td><td>SSB</td></tr>
+  <tr><td>"정각부터 5초만 듣는다"</td><td>SMTC (주기, offset, 길이)</td></tr>
+  <tr><td>비행선마다 늦춰 듣기</td><td>smtc4list의 SSB-MTC4 (PCI 묶음마다 다른 offset)</td></tr>
+  <tr><td>"저 소리가 몇 초 늦다"고 알림</td><td>UEAssistanceInformation의 propagationDelayDifference</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 종소리는 겹쳐도 들리지만, 다른 주파수의 SSB를 들으려면 단말은 지금 하던 송수신을 멈춰야 합니다(measurement gap). 듣는 시간을 늘리는 값이 비유보다 훨씬 큽니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — gap은 하나, 이웃의 타이밍은 걱정거리가 아니었다</span>
+<p>LTE의 측정 설정은 <a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-9">📡 무선 노트 3.9절</a>에 있습니다. measurement object, reporting configuration, measurement identity, quantity configuration, measurement gap의 다섯 요소입니다. 거기서 gap 설정은 <b>하나만</b> 줍니다. 이웃 셀의 신호가 "언제" 닿는지는 지상에서는 문제가 되지 않았습니다. 셀 사이의 거리 차이로 생기는 지연 차이가 아주 작기 때문입니다.</p>
+<table>
+  <tr><th></th><th>지상망</th><th>NTN</th></tr>
+  <tr><td>이웃 신호의 도착 시각 차이</td><td>아주 작음</td><td>LEO끼리 몇 ms, 궤도가 다르면 100 ms 넘게 (이 노트의 계산)</td></tr>
+  <tr><td>측정 창</td><td>(NR) 주파수마다 기본 하나</td><td>한 주파수에 여럿, PCI 묶음마다 offset</td></tr>
+  <tr><td>창을 고치는 재료</td><td>필요 없음</td><td>단말이 보고하는 지연 차이, ephemeris, 위치</td></tr>
+  <tr><td>measurement gap</td><td>LTE는 하나</td><td>여러 SMTC에 맞춘 여러 gap</td></tr>
+</table>
+<p class="src">SMTC는 NR에서 생긴 개념이라 LTE를 다룬 무선 노트에는 없습니다. "지상 NR은 주파수마다 기본 하나"는 TS 38.331 §5.5.2.10의 smtc1을 가리킨 말이고, 지상 NR에도 smtc2 같은 덧붙임이 있습니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · Release</span>
+<ul>
+  <li>NTN용 gap: MeasObjectNR의 <code>associatedMeasGapSSB2</code>는 "the associated additional measurement gap for SSB … for NTN deployments"입니다(<a href="../../specs/5G/ts_138331v190400p.pdf#page=963">PDF p.963</a>). <code>gapToAddModList</code>의 설명은 "For NTN the maximum number of configured measurement gap is limited by UE capability indicated in parallelMeasurementGap"입니다(<a href="../../specs/5G/ts_138331v190400p.pdf#page=945">PDF p.945</a>).</li>
+  <li>UE capability 이름으로 <code>parallelSMTC-r17 ENUMERATED {n4}</code>, <code>parallelMeasurementGap-r17 ENUMERATED {n2}</code>, <code>eventD1-MeasReportTrigger-r17</code>이 TS 38.331 ASN.1에 있습니다(<a href="../../specs/5G/ts_138331v190400p.pdf#page=1413">PDF p.1413</a>). 뜻은 TS 38.306에 있고 읽지 않았습니다. <span class="check diff">확인하지 못함</span></li>
+  <li>측정 요구사항(얼마나 빨리 재야 하는가, gap의 조합)은 TS 38.133 §9.1C가 맡습니다. 읽지 않았습니다. <span class="check diff">확인하지 못함</span></li>
+  <li>Release 표시: smtc4list, propagationDelayDifference, eventD1은 <code>-r17</code>, eventD2는 <code>-r18</code>, smtc5list와 refLocList(가장 가까운 reference location 보고에 쓰는 목록)는 <code>-r19</code>입니다.</li>
+  <li>Idle/Inactive에서 단말이 SMTC를 스스로 옮기는 것, "up to 7 SMTCs", 시간과 위치로 이웃 측정을 시작하는 규칙은 <a class="xlink to-ntn" href="u07-idle-mobility.html">🛰️ 단원 7</a>.</li>
+</ul>
+</div>
+
+<!-- ============================ TR vs TS ============================ -->
+<h2 id="trts"><span class="num">＋</span>TR의 후보와 TS의 결과 한눈에</h2>
+<div class="block spec"><span class="tag">📜 TR 38.821 §7.3.2 (Rel-16 연구) → TS v19.4.0</span>
+<p>TR은 후보를 적은 문서이고, 규격이 된 것은 TS에서 찾아야 합니다. 이 단원에서 찾은 결과를 모았습니다. "못 찾음"은 이 단원이 읽은 절(TS 38.300 §16.14.3.2–3, TS 38.331의 CondEvent 목록과 SIB19)에 없다는 뜻입니다.</p>
+<table>
+  <tr><th>TR 38.821의 후보</th><th>TR의 절</th><th>TS에서의 결과</th><th>이 노트의 절</th></tr>
+  <tr><td>CHO, 측정 기반 조건을 NTN에 맞게</td><td>§7.3.2.2.2</td><td><span class="check ok">채택</span> A4를 CHO 조건에 추가 (<code>condEventA4-r17</code>)</td><td><a href="#s4">8.4</a></td></tr>
+  <tr><td>CHO, 시간/타이머 기반 조건 (UTC 또는 timer)</td><td>§7.3.2.2.2</td><td><span class="check ok">채택</span> UTC 절대 시각 + 길이 (<code>condEventT1-r17</code>). <span class="check new">못 찾음</span> timer 방식</td><td><a href="#s4">8.4</a></td></tr>
+  <tr><td>CHO, 위치 기반 조건 (예: 단말과 위성 사이의 거리)</td><td>§7.3.2.2.2</td><td><span class="check diff">다르게 채택</span> 단말과 <b>땅 위 기준점</b> 사이의 거리, 문턱 둘 + hysteresis (<code>condEventD1-r17</code>, 움직이는 기준점은 <code>condEventD2-r18</code>)</td><td><a href="#s5">8.5</a></td></tr>
+  <tr><td>CHO, Timing Advance 값 기반 조건</td><td>§7.3.2.2.2</td><td><span class="check new">못 찾음</span> CondEvent 목록에 없음</td><td>—</td></tr>
+  <tr><td>CHO, source와 target의 elevation angle 기반 조건</td><td>§7.3.2.2.2</td><td><span class="check new">못 찾음</span> CondEvent 목록에 없음</td><td>—</td></tr>
+  <tr><td>위치로 측정 보고를 트리거</td><td>§7.3.2.2.1</td><td><span class="check ok">채택</span> Event D1(<code>-r17</code>), D2(<code>-r18</code>)</td><td><a href="#s8">8.8</a></td></tr>
+  <tr><td>측정 보고에 위치를 실음</td><td>§7.3.2.2.1</td><td><span class="check diff">다르게 채택</span> 약 2 km 눈금의 거친 위치 (<code>coarseLocationInfo-r17</code>)</td><td><a href="#s8">8.8</a></td></tr>
+  <tr><td>측정 창에서 지연 차이를 망이 보상</td><td>§7.3.2.2.1</td><td><span class="check diff">다르게 채택</span> 여러 SMTC(<code>smtc4list-r17</code>) + 단말의 지연 차이 보고 + 단말의 offset 조정</td><td><a href="#s8">8.8</a></td></tr>
+  <tr><td>RACH-less HO</td><td>§7.2.1.1.3</td><td><span class="check ok">채택</span> <code>RACH-LessHO-r18</code>, inter-gNB까지</td><td><a href="#s6">8.6</a></td></tr>
+  <tr><td>HO 명령에 RACH back-off indication</td><td>§7.2.1.1.3</td><td>이 단원에서는 찾아보지 않음 <span class="check diff">확인하지 못함</span></td><td>—</td></tr>
+  <tr><td>HO 설정의 공통 부분을 SIB로 방송</td><td>§7.3.2.2.3</td><td><span class="check new">못 찾음</span> 그 꼴로는 없음. 가까운 것은 SIB19로 알리는 satellite switch with re-sync</td><td><a href="#s7">8.7</a></td></tr>
+  <tr><td>(TR §7.3.2에 없음)</td><td>—</td><td>PCI를 그대로 두는 <b>Satellite switch with re-synchronization</b> (<code>satSwitchWithReSync-r18</code>)</td><td><a href="#s7">8.7</a></td></tr>
+  <tr><td>(TR §7.3.2에 없음)</td><td>—</td><td>NTN–TN 사이에서 동시 연결을 요구하지 않음, DAPS 미지원, 다른 궤도 사이의 이동</td><td><a href="#s3">8.3</a></td></tr>
+</table>
+<p class="src">Release 표시는 ASN.1 필드의 꼬리표(<code>-r17</code>, <code>-r18</code>, <code>-r19</code>)로만 적었습니다. 어느 회의에서 누가 제안했는지는 이 단원이 읽은 문서에 없고, 적지 않았습니다.</p>
+</div>
+
+<h2 id="summary"><span class="num">✔</span>핵심 정리 · 셀프 퀴즈</h2>
+<div class="key"><b class="t">단원 8을 한 문단으로</b>
+NTN의 Connected 이동성은 지상과 뼈대가 같지만 전제가 다릅니다. 빔 안의 RSRP 차이가 작아 <b>신호 세기로는 가장자리를 알기 어렵고</b>, 신호가 오가는 데 오래 걸리며, LEO의 움직이는 빔에서는 <b>서 있는 단말도 몇 초~몇 분마다, 셀 전체가 함께</b> 옮깁니다(TR 38.821: 지름 50 km 빔에서 6.61초, 최악 19,824 UE/s). 대신 위성의 움직임은 <b>미리 알 수 있습니다</b>. 규격은 이 성질을 씁니다. ① <b>Conditional Handover</b>에 A4, <b>시간 조건 T1</b>(t1-Threshold &lt; Mt ≤ t1-Threshold + duration), <b>위치 조건 D1/D2</b>(서빙 기준점에서 멀어지고 목표 기준점에 가까워짐, hysteresis)를 더했습니다. ② <b>RACH-less handover</b>로 Random Access의 왕복을 없앴습니다. 단말이 TA의 큰 부분을 스스로 계산하므로 N<sub>TA</sub>는 0이나 source 값으로 둡니다. ③ transparent, quasi-Earth-fixed, 같은 SSB 주파수, 같은 gNB라면 <b>PCI를 그대로 두고</b> SIB19의 t-Service에 맞춰 동기만 다시 잡는 <b>Satellite switch with re-synchronization</b>을 씁니다. ④ 이웃 위성을 재려고 <b>SMTC를 여럿</b> 두고, 단말이 보고하는 <b>전파 지연 차이</b>로 창을 옮깁니다. NTN과 TN 사이에서는 동시 연결을 요구하지 않고, DAPS는 지원하지 않습니다.
+</div>
+
+<details class="quiz"><summary>Q1. GEO transparent에서 지상과 같은 절차로 handover를 하면 하향이 약 1080 ms 끊긴다고 TR이 적었습니다. 이 숫자는 어떻게 나옵니까? 상향은 왜 더 짧습니까?</summary>하향 중단은 망이 RRCReconfiguration with sync를 보낸 때부터 목표 gNB가 RRCReconfigurationComplete를 받을 때까지입니다. 그 사이에 편도가 네 번(명령, preamble, 응답, 완료)이므로 2 RTT이고, RTT 약 540 ms(TR Table 4.2-2: 541.46 ms)를 넣으면 약 1080 ms입니다. 상향은 단말이 명령을 받기 전까지 원래 셀로 보낼 수 있어 첫 편도가 빠진 1.5 RTT, 약 810 ms입니다(8.1절, TR 38.821 §7.3.2.1.1).</details>
+<details class="quiz"><summary>Q2. 지름 50 km의 움직이는 빔, 위성 속도 7.56 km/s, 연결된 단말 65,519명. 서 있는 단말이 한 셀에 머무는 최대 시간과 셀의 평균 HO rate(in + out)는 얼마입니까?</summary>머무는 시간 = 50 ÷ 7.56 = 6.61초. hand-out = 65519 ÷ 6.61 = 9912 UE/s이고, 나가는 만큼 들어오므로 in + out = 19824 UE/s입니다(8.2절, TR 38.821 Table 7.3.2.1.4-1, Table 7.3.2.1.6-1). 궤도 속도 대신 지상 속도 약 6.91 km/s를 쓰면 약 7.2초가 됩니다(이 노트의 계산).</details>
+<details class="quiz"><summary>Q3. condEventT1에서 t1-Threshold = T, duration = 50입니다. 단말의 시각 Mt가 T + 3초일 때와 T + 6초일 때 이 조건은 각각 어떻습니까?</summary>duration은 한 칸이 100 ms이므로 창의 길이는 5초입니다. T + 3초: Mt &gt; Thresh1이고 Mt &gt; Thresh1 + Duration은 아니므로 entering 조건 T1-1이 만족된 상태입니다. T + 6초: Mt &gt; Thresh1 + Duration이므로 leaving 조건 T1-2가 만족돼 더는 만족이 아닙니다(8.4절, TS 38.331 §5.5.4.16, CondTriggerConfig field descriptions).</details>
+<details class="quiz"><summary>Q4. 후보 셀 하나에 condEventT1과 condEventD1을 함께 줄 수 있습니까? condEventT1만 줄 수 있습니까?</summary>함께는 안 됩니다. "The network configures at most one from condEventD1, condEventD2 or condEventT1 for the same candidate cell"입니다. T1만 주는 것은 됩니다. 보통은 A3/A4/A5 가운데 하나를 둘째 조건으로 짝짓지만 "Except for CHO with only event condEventD1, or condEventD2, or condEventT1"이라는 예외가 있습니다(8.4절, TS 38.331 condExecutionCond, TS 38.300 §16.14.3.2.2 "may be configured independently").</details>
+<details class="quiz"><summary>Q5. Event D1에서 Thresh1 = 20 km, Thresh2 = 30 km, Hys = 1 km입니다. 단말이 서빙 기준점에서 20.5 km, 목표 기준점에서 28 km 떨어져 있으면 들어감 조건이 맞습니까?</summary>맞지 않습니다. D1-2(Ml2 + Hys &lt; Thresh2: 28 + 1 = 29 &lt; 30)는 맞지만 D1-1(Ml1 − Hys &gt; Thresh1: 20.5 − 1 = 19.5 &gt; 20)이 틀립니다. 들어감은 둘 다 맞아야 합니다. 서빙 기준점에서 21 km를 넘어야 합니다(8.5절, TS 38.331 §5.5.4.15. 부등식의 기호는 이 노트가 되살린 것).</details>
+<details class="quiz"><summary>Q6. RACH-less handover에서 단말은 목표 셀의 Timing Advance를 어떻게 정합니까? 첫 상향 전송의 자원은 어디서 옵니까?</summary>N<sub>TA</sub>는 <code>targetNTA</code>가 가리키는 대로 0 또는 source 셀에서 쓰던 값으로 둡니다(TS 38.321 §5.2, TS 38.331 RACH-LessHO). 위성까지의 거리에서 오는 큰 부분은 단말이 GNSS 위치, ephemeris, Common TA로 스스로 계산해 보상합니다(TS 38.300 §16.14.2.2). 자원은 handover 명령에 실린 configured UL grant이거나 목표 셀이 주는 dynamic grant이고, 쓸 configured grant가 없으면 RACH로 돌아갈 수 있습니다(8.6절, TS 38.300 §9.2.3.6).</details>
+<details class="quiz"><summary>Q7. Satellite switch with re-synchronization을 쓸 수 있는 조건 네 가지는 무엇이고, t-Service가 되면 단말은 무엇을 합니까? soft와 hard는 무엇이 다릅니까?</summary>조건: transparent payload, quasi-Earth-fixed, 같은 SSB 주파수, 같은 gNB(TS 38.300 §16.14.3.2.3). t-Service가 되면 T430을 멈추고, MAC에 상향 동기를 잃었다고 알려 상향을 멈추고, SatSwitchWithReSync의 ntn-Config가 가리키는 위성의 하향에 동기를 맞추고, T430을 그 epochTime부터 다시 시작하고, 상향 동기를 얻었다고 알립니다(TS 38.331 §5.7.19). MAC은 N<sub>TA</sub>를 0으로 두고 상향을 다시 허용합니다(TS 38.321 §5.2a). soft는 t-ServiceStart와 t-Service 사이에 target의 하향 동기를 미리 잡기 시작할 수 있고, hard는 source가 물러난 뒤에야 시작합니다(8.7절).</details>
+
+<div class="pager"><a href="u07-idle-mobility.html">← 단원 7 Idle / Inactive 이동성과 Paging</a><a href="u09-network-procedures.html">단원 9 망 쪽 절차 →</a></div>
+</main></div></body></html>

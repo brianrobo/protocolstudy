@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>단원 7 Idle / Inactive 이동성과 Paging — NTN 학습 노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav class="toc">
+  <a class="home" href="index.html">← NTN 목차</a>
+  <ol>
+    <li><a href="#intro">7.0 이 단원에서 읽는 곳</a></li>
+    <li><a href="#s1">7.1 세 가지 셀 — Earth-fixed, Quasi-Earth-fixed, Earth-moving</a></li>
+    <li><a href="#s2">7.2 Tracking Area를 땅에 고정하기</a></li>
+    <li><a href="#s3">7.3 TAC를 여러 개 방송하기 — hard switch와 soft switch</a></li>
+    <li><a href="#s4">7.4 NTN 셀에 camp하기 — cellBarredNTN과 SIB19</a></li>
+    <li><a href="#s5">7.5 재선택 측정을 언제 시작하나 — 시간(t-Service)과 거리</a></li>
+    <li><a href="#s6">7.6 이웃 셀의 위성 정보와 SMTC</a></li>
+    <li><a href="#s7">7.7 NTN과 TN 사이 — TN coverage 정보(SIB25)</a></li>
+    <li><a href="#s8">7.8 Paging과 RRC_INACTIVE</a></li>
+    <li><a href="#summary">핵심 정리 · 셀프 퀴즈</a></li>
+  </ol>
+</nav>
+<main>
+<header class="chapter-head">
+  <div class="kicker">UNIT 7 · TS 38.300 v19.4.0 §16.14.3.1 · TS 38.304 v19.3.0 §5.2.4.2 · TS 38.331 SIB19 · TR 38.821 v16.2.0 §7.3.1, §7.3.3, §7.4</div>
+  <h1>Idle / Inactive 이동성과 Paging — 셀이 단말 위를 지나갈 때</h1>
+  <p>지상망에서는 <b>단말이 움직여</b> 셀을 바꿉니다. LEO 위성에서는 단말이 가만히 있어도 <b>셀이 움직여</b> 단말을 지나갑니다. 이 한 가지 차이가 Idle mode의 세 장치를 흔듭니다. ① <b>Tracking Area</b>: 셀에 TAC를 붙여 두면 TA가 땅 위를 쓸고 지나갑니다. ② <b>재선택 측정</b>: 셀 한가운데와 가장자리의 신호 세기가 비슷해서 "약해지면 측정한다"가 잘 듣지 않습니다. ③ <b>Paging</b>: 빔 하나가 수백 km를 덮어 한 셀에 단말이 너무 많습니다. 이 단원은 TR 38.821이 이 문제를 어떻게 적었고, TS 38.300 · 38.304 · 38.331이 무엇을 정했는지를 원문으로 읽습니다. 지상망의 기본(S criterion, 우선순위, R criterion, TAU, PF/PO)은 <a class="xlink to-idle" href="../idle/index.html">🌙 Idle Mode 노트</a>에 있고, 여기서는 <b>NTN에서 달라진 곳만</b> 다룹니다.</p>
+  <div class="legend">
+    <span class="l-spec">📜 ① spec 원문과 풀이</span>
+    <span class="l-why">🤔 왜 이렇게 만들었을까</span>
+    <span class="l-trade">⚖️ 무엇이 모자라서 무엇을 내줬나</span>
+    <span class="l-analogy">🏠 ② 일상 비유</span>
+    <span class="l-book">📖 ③ 지상망에서는 어땠나</span>
+    <span class="l-ref">📚 ④ 관련 spec · Release별 변화</span>
+  </div>
+</header>
+
+<h2 id="intro"><span class="num">7.0</span>이 단원에서 읽는 곳</h2>
+<div class="block spec" style="margin-top:0"><span class="tag">📜 이 단원에서 쓰는 spec</span>
+<table>
+  <tr><th>문서</th><th>읽는 곳</th><th>역할</th></tr>
+  <tr><td>TR 38.821 v16.2.0 (Rel-16 연구 보고서, PDF 없음)</td><td>§7.3 머리말, §7.3.1 Idle mode mobility enhancements, §7.3.2.1.4의 표 하나, §7.3.3 Paging issue, §7.4 Earth fixed cells vs Earth moving cells</td><td><b>왜 문제인가</b>와 연구 단계의 <b>후보</b></td></tr>
+  <tr><td><a href="../../specs/5G/ts_138300v190400p.pdf#page=239">TS 38.300</a> v19.4.0</td><td>§16.14.1(셀 종류, TA), §16.14.3.1(Idle/Inactive 이동성), §16.14.3.3(측정) 가운데 Idle에 관한 문장, §16.14.5의 paging 문장</td><td><b>무엇을 정했나</b> (stage 2)</td></tr>
+  <tr><td><a href="../../specs/5G/ts_138304v190300p.pdf#page=27">TS 38.304</a> v19.3.0</td><td>§3.1 정의, §4.5 suitable cell, §5.2.4.2 Measurement rules, §5.2.4.7 파라미터 설명, §5.3.1 Cell status</td><td>단말의 Idle 절차 (stage 3)</td></tr>
+  <tr><td><a href="../../specs/5G/ts_138331v190400p.pdf#page=707">TS 38.331</a> v19.4.0</td><td>SIB1(cellBarredNTN, trackingAreaList), SIB2/SIB4(smtc4list, tn-AreaIdList), SIB19, SIB25, §5.2.2.4.2</td><td>방송되는 필드</td></tr>
+  <tr><td><a href="../../specs/5G/ts_123501v190900p.pdf#page=140">TS 23.501</a> v19.9.0 · <a href="../../specs/5G/ts_124501v190800p.pdf#page=158">TS 24.501</a> v19.8.0</td><td>§5.4.11.6, §5.4.11.7 · §4.23.5</td><td>TAC가 여러 개일 때 core와 NAS가 하는 일</td></tr>
+</table>
+<p class="src">TR 38.821은 Word 원본에서 뽑은 텍스트로 읽었습니다. <b>식과 그림은 텍스트에 들어 있지 않습니다</b>. §7.3.3의 paging 식은 본문에 남은 숫자로 다시 계산해 "이 노트의 계산"이라고 적었습니다. TS 38.133(측정 주기)과 TS 38.413(NGAP)은 이 단원에서 열어 보지 않았습니다. 이 문서들이 필요한 곳은 <span class="check diff">확인하지 못함</span>이라고 적었습니다. TS의 ASN.1은 PDF에서 글자로 뽑을 때 열이 섞여서, 이 노트가 줄을 다시 맞췄습니다.</p>
+</div>
+
+<!-- ============================ 7.1 ============================ -->
+<h2 id="s1"><span class="num">7.1</span>세 가지 셀 — Earth-fixed, Quasi-Earth-fixed, Earth-moving</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TS 38.304 §3.1 정의 · TS 38.300 §16.14.1 · TR 38.821 §7.4</span>
+<blockquote class="spec-quote"><b>Earth-fixed cell</b>: An NTN cell fixed with respect to a certain geographic area on the earth all the time. It can be provisioned by beam(s) continuously covering the same geographical areas all the time (e.g., the case of GSO satellites).<br><br>
+<b>Earth-moving cell</b>: An NTN cell moving on the ground. It can be provisioned by beam(s) whose coverage area slides over the Earth surface (e.g., the case of NGSO satellites generating fixed or non-steerable beams).<br>…<br>
+<b>Quasi-Earth fixed cell</b>: An NTN cell fixed with respect to a certain geographic area on the earth during a certain time duration. It can be provisioned by beam(s) covering one geographic area for a limited period and a different geographic area during another period (e.g., the case of NGSO satellites generating steerable beams).
+<span class="cite">— TS 38.304 v19.3.0 §3.1 Definitions · <a href="../../specs/5G/ts_138304v190300p.pdf#page=9">PDF p.9</a>, <a href="../../specs/5G/ts_138304v190300p.pdf#page=10">p.10</a></span></blockquote>
+<table>
+  <tr><th>셀 종류</th><th>땅에서 보면</th><th>spec이 든 예</th><th>Idle 단말에게 생기는 일</th></tr>
+  <tr><td><b>Earth-fixed</b></td><td>늘 같은 곳을 덮습니다</td><td>GSO(정지 궤도 쪽) 위성</td><td>지상 셀과 같습니다. 단말이 움직여야 셀이 바뀝니다</td></tr>
+  <tr><td><b>Quasi-Earth-fixed</b></td><td><b>한동안</b> 같은 곳을 덮고, 그 뒤에는 다른 곳을 덮습니다</td><td>NGSO 위성이 빔을 돌려(steerable beam) 한 곳을 계속 겨눔</td><td>셀은 제자리에 있다가 <b>정해진 시각에 사라집니다</b>. 그 시각이 <code>t-Service</code>입니다(<a href="#s5">7.5절</a>)</td></tr>
+  <tr><td><b>Earth-moving</b></td><td>덮는 자리가 땅 위를 <b>미끄러져</b> 갑니다</td><td>NGSO 위성이 빔을 고정해 둠(fixed, non-steerable beam)</td><td>가만히 있는 단말 위로 셀이 차례로 지나갑니다</td></tr>
+</table>
+<figure class="illu">
+<svg viewBox="0 0 760 330" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <!-- row 1 -->
+  <text x="14" y="58" font-weight="700" fill="#b0457a">Earth-fixed</text>
+  <text x="14" y="76" font-size="11.5" fill="#5f6670">(예: GSO 위성)</text>
+  <line x1="200" y1="96" x2="560" y2="96" stroke="#9aa3ad" stroke-width="2"/>
+  <polygon points="380,40 330,96 430,96" fill="#fbeef4" stroke="#b0457a" opacity="0.85"/>
+  <g transform="translate(380,32)"><rect x="-8" y="-6" width="16" height="12" fill="#b0457a"/><rect x="-26" y="-4" width="16" height="8" fill="#2f6fb3"/><rect x="10" y="-4" width="16" height="8" fill="#2f6fb3"/></g>
+  <circle cx="380" cy="89" r="7" fill="#2e8b57"/>
+  <text x="580" y="58" font-size="12">위성도 빔도 그대로.</text>
+  <text x="580" y="76" font-size="12">단말은 늘 같은 셀 안</text>
+  <!-- row 2 -->
+  <text x="14" y="158" font-weight="700" fill="#b0457a">Quasi-Earth-fixed</text>
+  <text x="14" y="176" font-size="11.5" fill="#5f6670">(NGSO, steerable beam)</text>
+  <line x1="200" y1="196" x2="560" y2="196" stroke="#9aa3ad" stroke-width="2"/>
+  <polygon points="250,140 330,196 430,196" fill="#fbeef4" stroke="#b0457a" opacity="0.85"><animate attributeName="points" dur="9s" repeatCount="indefinite" values="250,140 330,196 430,196;510,140 330,196 430,196" keyTimes="0;1"/></polygon>
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="250 132;510 132" keyTimes="0;1"/><rect x="-8" y="-6" width="16" height="12" fill="#b0457a"/><rect x="-26" y="-4" width="16" height="8" fill="#2f6fb3"/><rect x="10" y="-4" width="16" height="8" fill="#2f6fb3"/></g>
+  <circle cx="380" cy="189" r="7" fill="#2e8b57"/>
+  <text x="580" y="152" font-size="12">위성은 가고, 빔은 한 곳을</text>
+  <text x="580" y="170" font-size="12">계속 겨눔. 위성이 멀어지면</text>
+  <text x="580" y="188" font-size="12">정해진 시각에 끝남</text>
+  <!-- row 3 -->
+  <text x="14" y="258" font-weight="700" fill="#b0457a">Earth-moving</text>
+  <text x="14" y="276" font-size="11.5" fill="#5f6670">(NGSO, 고정 빔)</text>
+  <line x1="200" y1="296" x2="560" y2="296" stroke="#9aa3ad" stroke-width="2"/>
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="250 0;510 0" keyTimes="0;1"/>
+    <polygon points="0,240 -50,296 50,296" fill="#fbeef4" stroke="#b0457a" opacity="0.85"/>
+    <g transform="translate(0,232)"><rect x="-8" y="-6" width="16" height="12" fill="#b0457a"/><rect x="-26" y="-4" width="16" height="8" fill="#2f6fb3"/><rect x="10" y="-4" width="16" height="8" fill="#2f6fb3"/></g>
+  </g>
+  <circle cx="380" cy="289" r="7" fill="#9aa3ad"><animate attributeName="fill" dur="9s" repeatCount="indefinite" values="#9aa3ad;#9aa3ad;#2e8b57;#2e8b57;#9aa3ad;#9aa3ad" keyTimes="0;0.30;0.31;0.69;0.70;1"/></circle>
+  <text x="580" y="252" font-size="12">위성과 빔이 함께 감.</text>
+  <text x="580" y="270" font-size="12">단말(●)은 셀이 지나가는</text>
+  <text x="580" y="288" font-size="12">동안만 초록(서비스 중)</text>
+  <text x="200" y="322" font-size="11.5" fill="#5f6670">● = 가만히 있는 단말. 초록이면 이 셀이 덮고 있음</text>
+</svg>
+<figcaption>움직이는 그림: 세 가지 셀을 땅에서 본 모습입니다. 가운데 줄은 위성이 움직여도 빔 자리가 그대로이고, 아래 줄은 빔 자리가 위성과 함께 미끄러집니다. TS 38.304 §3.1의 정의를 이 노트가 그림으로 옮긴 것이고, 크기와 속도는 예시입니다.</figcaption>
+</figure>
+
+<blockquote class="spec-quote">NTN can be deployed to provide coverage with earth-moving cell, quasi-earth-fixed cell and earth-fixed cell which are supported respectively by the following three types of service link: …<br><br>
+With NGSO satellites, the gNB can provide either quasi-Earth-fixed service link or Earth-moving service link, while gNB operating with GSO satellite can provide Earth fixed service link or quasi-Earth-fixed service link.<br><br>
+In this release, the UE supporting NTN is GNSS-capable.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.1 Overview · <a href="../../specs/5G/ts_138300v190400p.pdf#page=236">PDF p.236</a>–<a href="../../specs/5G/ts_138300v190400p.pdf#page=237">237</a></span></blockquote>
+<p>궤도와 셀 종류의 짝은 이 문장이 정합니다. <b>NGSO</b>는 quasi-Earth-fixed 또는 Earth-moving, <b>GSO</b>는 Earth-fixed 또는 quasi-Earth-fixed입니다. 마지막 문장도 이 단원에 중요합니다. NTN을 지원하는 단말은 <b>GNSS를 쓸 수 있다</b>고 전제합니다. 7.5절과 7.7절의 "단말이 자기 위치를 알면"이라는 조건이 여기에 기댑니다.</p>
+
+<blockquote class="spec-quote">Compared to LEO based Earth moving cells scenario where cells are moving on the ground, LEO based Earth fixed cells scenario refer to NTN that provide cells fixed with respect to a certain location on the Earth during a certain time duration. This can be achieved with NTN platforms generating steerable beams which footprint is fixed on the ground.<br>
+The same solutions identified for Earth moving cell scenario can also be applied for Earth fixed cell scenario, however whether specific solutions are necessary (or preferred) for each scenario can be further evaluated in the normative phase
+<span class="cite">— TR 38.821 v16.2.0 §7.4 Earth fixed cells vs Earth moving cells (연구 단계의 문장)</span></blockquote>
+<p>TR §7.4는 이 두 문단이 전부입니다. TR이 "LEO based Earth fixed cells"라고 부른 것은 "during a certain time duration"이 붙어 있으므로 TS의 말로는 <b>quasi-Earth-fixed</b>입니다. TR은 "두 경우에 같은 해법을 쓸 수 있고, 따로 필요한지는 규격 단계에서 본다"고만 했습니다.</p>
+<p><span class="check diff">다르게 채택됨</span> TS는 이름을 <b>셋</b>으로 나눴고(TS 38.304 §3.1, TS 38.300 §16.14.1), 몇 가지 필드는 셀 종류마다 따로 둡니다. 예를 들어 기준 위치는 (quasi-)Earth-fixed 셀이면 <code>referenceLocation</code>, Earth-moving 셀이면 <code>movingReferenceLocation</code>입니다(<a href="#s5">7.5절</a>).</p>
+
+<h3>계산 예 — 움직이는 빔은 한 점을 얼마 동안 덮나</h3>
+<blockquote class="spec-quote">Neglecting UE movement, a UE served by an NTN LEO cell of diameter 50 km and 1000 km may remained connected for a maximum of 6.61 seconds and 132.38 seconds respectively due to satellite movement.
+<span class="cite">— TR 38.821 v16.2.0 §7.3.2.1.4 Frequent and unavoidable handover (Table 7.3.2.1.4-1 아래 문장)</span></blockquote>
+<p>이 문장은 Connected mode의 handover를 다루는 절에 있지만, 숫자의 뜻은 Idle에서도 같습니다. <b>한 셀이 가만히 있는 단말을 덮는 가장 긴 시간</b>입니다. TR의 식은 "셀 지름 ÷ (위성과 단말의 상대 속도)"이고, Table 7.3.2.1.4-1은 위성 속도를 <b>7.56 km/s</b>로 둡니다.</p>
+<table>
+  <tr><th>셀(빔) 지름</th><th>계산</th><th>머무는 시간</th><th>출처</th></tr>
+  <tr><td>50 km</td><td>50 ÷ 7.56</td><td><b>6.61초</b></td><td>TR Table 7.3.2.1.4-1 ("Neglected" 줄)</td></tr>
+  <tr><td>200 km</td><td>200 ÷ 7.56</td><td>26.5초</td><td>이 노트의 계산</td></tr>
+  <tr><td>500 km</td><td>500 ÷ 7.56</td><td>66.1초</td><td>이 노트의 계산</td></tr>
+  <tr><td>1000 km</td><td>1000 ÷ 7.56</td><td><b>132.28초</b></td><td>TR Table 7.3.2.1.4-1 ("Neglected" 줄)</td></tr>
+</table>
+<p class="src">TR의 표는 132.28초, 그 아래 문장은 132.38초라고 적었습니다. 1000 ÷ 7.56 = 132.28이므로 표의 값이 계산과 맞습니다. 7.56 km/s에는 TR의 NOTE 1이 붙어 있습니다("This value may need to be updated further …"): 이 값이 지상 속도인지, 어느 고도의 값인지는 TR 안에서 확정되지 않았습니다. 그리고 이 시간은 단말이 빔의 <b>한가운데 줄</b>에 있을 때의 최댓값입니다. 가운데에서 벗어난 단말은 빔이 스치는 길이가 짧아 더 일찍 벗어납니다(이 노트의 해석). 1000 km는 TR Table 4.2-2의 LEO "Max beam foot print size"입니다.</p>
+</div>
+
+<div class="block why" id="why-three-cells"><span class="tag">🤔 왜 이렇게 만들었을까 — 셀이 몇 초 만에 지나가면 Idle 장치가 모두 흔들린다</span>
+<p class="q">Q. 셀 종류를 굳이 셋으로 나눠 이름을 붙인 이유가 무엇일까? 어차피 단말은 신호가 센 셀을 고르면 되지 않나?</p>
+<p>Idle mode의 장치는 모두 <b>"셀은 땅에 붙어 있다"</b>는 가정 위에 서 있기 때문입니다. TAC는 셀에 붙고, 이웃 셀 목록은 바뀌지 않고, 단말은 자기가 움직인 만큼만 셀을 바꿉니다. Earth-moving 셀에서는 이 가정이 깨집니다. 50 km 셀은 가만히 있는 단말을 <b>6.61초</b> 만에 지나갑니다(위 표). 지상에서 이 정도로 셀이 자주 바뀌려면 단말이 시속 500 km로 지름 약 0.9 km인 셀을 지나야 합니다(TR §7.3.2.1.4: "approximately 0.918 km").</p>
+<p>반대로 quasi-Earth-fixed 셀은 땅에 붙어 있는 동안에는 지상 셀과 같습니다. 대신 <b>끝나는 시각이 정해져</b> 있습니다. 문제의 모양이 다르므로 해법도 다릅니다. 그래서 규격은 먼저 이름을 나눴습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 262" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs>
+    <clipPath id="n07w1a"><rect x="190" y="46" width="520" height="44"/></clipPath>
+    <clipPath id="n07w1b"><rect x="190" y="156" width="520" height="44"/></clipPath>
+  </defs>
+  <text x="14" y="64" font-weight="700">지름 50 km 셀</text>
+  <text x="14" y="82" font-size="11.5" fill="#5f6670">(Earth-moving)</text>
+  <g clip-path="url(#n07w1a)">
+    <g><animateTransform attributeName="transform" type="translate" dur="10s" repeatCount="indefinite" values="0 0;300 0" keyTimes="0;1"/>
+      <rect x="-210" y="46" width="100" height="44" fill="#fbeef4" stroke="#b0457a"/><rect x="-110" y="46" width="100" height="44" fill="#eef4fb" stroke="#b0457a"/><rect x="-10" y="46" width="100" height="44" fill="#f4effb" stroke="#b0457a"/>
+      <rect x="90" y="46" width="100" height="44" fill="#fbeef4" stroke="#b0457a"/><rect x="190" y="46" width="100" height="44" fill="#eef4fb" stroke="#b0457a"/><rect x="290" y="46" width="100" height="44" fill="#f4effb" stroke="#b0457a"/>
+      <rect x="390" y="46" width="100" height="44" fill="#fbeef4" stroke="#b0457a"/><rect x="490" y="46" width="100" height="44" fill="#eef4fb" stroke="#b0457a"/><rect x="590" y="46" width="100" height="44" fill="#f4effb" stroke="#b0457a"/>
+      <rect x="690" y="46" width="100" height="44" fill="#fbeef4" stroke="#b0457a"/>
+    </g>
+  </g>
+  <rect x="190" y="46" width="520" height="44" fill="none" stroke="#9aa3ad"/>
+  <circle cx="450" cy="68" r="9" fill="#2e8b57"/><text x="450" y="71.5" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">UE</text>
+  <text x="190" y="110" font-size="12">약 20초 동안 셀이 <tspan font-weight="700" fill="#c0392b">3번</tspan> 바뀜 (한 셀에 길어야 6.61초)</text>
+  <text x="14" y="174" font-weight="700">지름 1000 km 셀</text>
+  <text x="14" y="192" font-size="11.5" fill="#5f6670">(Earth-moving)</text>
+  <g clip-path="url(#n07w1b)">
+    <g><animateTransform attributeName="transform" type="translate" dur="10s" repeatCount="indefinite" values="0 0;300 0" keyTimes="0;1"/>
+      <rect x="-1700" y="156" width="2000" height="44" fill="#fbeef4" stroke="#b0457a"/>
+      <rect x="300" y="156" width="2000" height="44" fill="#eef4fb" stroke="#b0457a"/>
+    </g>
+  </g>
+  <rect x="190" y="156" width="520" height="44" fill="none" stroke="#9aa3ad"/>
+  <circle cx="450" cy="178" r="9" fill="#2e8b57"/><text x="450" y="181.5" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">UE</text>
+  <text x="190" y="220" font-size="12">같은 20초 동안 경계가 한 번 지나감 (한 셀에 길어야 132.28초)</text>
+  <text x="190" y="250" font-size="11.5" fill="#5f6670">그림의 10초 = 실제 약 20초. 위성 속도 7.56 km/s (TR Table 7.3.2.1.4-1), 2 px = 1 km</text>
+</svg>
+<figcaption>움직이는 그림: 가만히 있는 단말 위로 셀이 지나갑니다. 위는 지름 50 km, 아래는 1000 km입니다. 20초라는 길이와 축척은 이 노트가 고른 것이고, 머무는 시간은 TR 38.821 Table 7.3.2.1.4-1의 값입니다.</figcaption>
+</figure>
+<table>
+  <tr><th>만약 이랬다면</th><th>생기는 문제</th></tr>
+  <tr><td>셀 종류를 가리지 않고 지상 규칙만 씀</td><td>Earth-moving 셀에서 TA가 땅을 쓸고 지나가 등록이 쏟아짐(7.2절). quasi-Earth-fixed 셀이 끝나는 순간을 단말이 미리 알 수 없음(7.5절)</td></tr>
+  <tr><td>Earth-moving 셀만 생각하고 규격을 만듦</td><td>빔을 돌릴 수 있는 위성이 얻는 이점(셀이 한동안 제자리)을 쓸 수 없음</td></tr>
+</table>
+<ul class="think">
+  <li>위성이 빔을 돌려 한 곳을 겨누면(quasi-Earth-fixed) 단말에게는 편합니다. 그 대신 위성 쪽에는 무엇이 더 필요할까요?</li>
+  <li>6.61초마다 셀이 바뀐다면, 재선택 뒤에 SIB1과 SIB19를 다시 읽는 데 드는 시간은 그 가운데 얼마를 차지할까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 셀 세 종류의 정의는 TS 38.304 §3.1, 6.61초와 0.918 km는 TR 38.821 §7.3.2.1.4에 있습니다. "Idle 장치가 셀이 땅에 붙어 있다는 가정 위에 있다", "문제의 모양이 달라 이름을 나눴다"는 설명과 위 표는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 탐조등 자리는 세 가지로 움직인다</span>
+<p>하늘을 도는 <b>비행선 우체국</b>이 밤에 탐조등으로 마을을 비춥니다. 탐조등이 비추는 자리 안에 있는 사람만 우체국 일을 볼 수 있습니다. 탐조등 자리가 움직이는 방식은 셋입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 200" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <!-- col 1 -->
+  <g transform="translate(125,40)"><ellipse rx="34" ry="13" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/><rect x="-9" y="13" width="18" height="7" rx="2" fill="#b0457a"/><path d="M-34,0 l-10,-8 v16 z" fill="#b0457a"/></g>
+  <polygon points="125,60 85,140 165,140" fill="#fdf5e7" stroke="#c27a12" opacity="0.9"/>
+  <path d="M115,140 l10,-9 l10,9 v10 h-20 z" fill="#5f6670"/>
+  <line x1="40" y1="150" x2="210" y2="150" stroke="#9aa3ad" stroke-width="2"/>
+  <text x="125" y="172" text-anchor="middle" font-weight="700">하늘에 멈춘 비행선</text>
+  <text x="125" y="190" text-anchor="middle" font-size="11.5" fill="#5f6670">Earth-fixed</text>
+  <!-- col 2 -->
+  <g transform="translate(330,40)"><ellipse rx="34" ry="13" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/><rect x="-9" y="13" width="18" height="7" rx="2" fill="#b0457a"/><path d="M-34,0 l-10,-8 v16 z" fill="#b0457a"/></g>
+  <line x1="372" y1="40" x2="402" y2="40" stroke="#b0457a" stroke-width="2"/><path d="M402,40 l-8,-5 v10 z" fill="#b0457a"/>
+  <polygon points="330,60 340,140 420,140" fill="#fdf5e7" stroke="#c27a12" opacity="0.9"/>
+  <path d="M370,140 l10,-9 l10,9 v10 h-20 z" fill="#5f6670"/>
+  <line x1="290" y1="150" x2="470" y2="150" stroke="#9aa3ad" stroke-width="2"/>
+  <text x="380" y="172" text-anchor="middle" font-weight="700">가면서 탐조등을 돌림</text>
+  <text x="380" y="190" text-anchor="middle" font-size="11.5" fill="#5f6670">Quasi-Earth-fixed</text>
+  <!-- col 3 -->
+  <g transform="translate(610,40)"><ellipse rx="34" ry="13" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/><rect x="-9" y="13" width="18" height="7" rx="2" fill="#b0457a"/><path d="M-34,0 l-10,-8 v16 z" fill="#b0457a"/></g>
+  <line x1="652" y1="40" x2="682" y2="40" stroke="#b0457a" stroke-width="2"/><path d="M682,40 l-8,-5 v10 z" fill="#b0457a"/>
+  <polygon points="610,60 570,140 650,140" fill="#fdf5e7" stroke="#c27a12" opacity="0.9"/>
+  <line x1="662" y1="132" x2="692" y2="132" stroke="#c27a12" stroke-width="2"/><path d="M692,132 l-8,-5 v10 z" fill="#c27a12"/>
+  <path d="M600,140 l10,-9 l10,9 v10 h-20 z" fill="#5f6670"/>
+  <line x1="530" y1="150" x2="720" y2="150" stroke="#9aa3ad" stroke-width="2"/>
+  <text x="625" y="172" text-anchor="middle" font-weight="700">탐조등을 아래로 고정</text>
+  <text x="625" y="190" text-anchor="middle" font-size="11.5" fill="#5f6670">Earth-moving</text>
+</svg>
+<figcaption>비행선(위성)과 탐조등 자리(빔 = 셀). 가운데 비행선은 지나가면서도 한 마을을 계속 비추고, 오른쪽 비행선의 빛은 비행선과 함께 흘러갑니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>비행선</td><td>위성(NTN payload)</td></tr>
+  <tr><td>탐조등이 비추는 자리</td><td>beam, 그리고 그 빔으로 만든 cell</td></tr>
+  <tr><td>하늘에 멈춘 비행선</td><td>GSO 위성의 Earth-fixed cell</td></tr>
+  <tr><td>지나가면서 탐조등을 돌려 한 마을을 비춤</td><td>NGSO 위성의 steerable beam = quasi-Earth-fixed cell</td></tr>
+  <tr><td>탐조등을 아래로 고정하고 지나감</td><td>NGSO 위성의 fixed beam = Earth-moving cell</td></tr>
+  <tr><td>마을 사람</td><td>UE</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 비행선은 마음먹으면 멈출 수 있지만 LEO 위성은 멈출 수 없습니다. 그리고 실제 빔의 가장자리는 탐조등처럼 뚜렷하지 않습니다. 가장자리에서도 신호가 조금 약해질 뿐입니다(7.5절의 문제가 여기서 나옵니다).</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — 셀은 땅에 박혀 있었다</span>
+<p>지상망의 Idle 절차는 셀이 움직이지 않는다고 보고 만들어졌습니다. <a class="xlink to-idle" href="../idle/u04-cell-selection.html#s1">🌙 Idle 단원 4.1절</a>의 "When camped on a cell, the UE shall regularly search for a better cell"에서 "더 나은 셀"이 생기는 까닭은 <b>단말이 움직였거나 전파 환경이 바뀌었기</b> 때문입니다. 그래서 측정을 줄이는 규칙도 "지금 셀이 충분히 세면 이웃을 재지 않는다"로 충분했습니다(<a class="xlink to-idle" href="../idle/u05-reselection-priorities.html#s4">🌙 Idle 단원 5.4절</a>).</p>
+<p>NTN에서 달라진 것은 하나입니다. <b>셀이 바뀌는 까닭에 "위성이 움직였다"가 더해졌습니다</b>. 이 까닭은 단말의 측정이 아니라 <b>시계와 궤도</b>로 미리 알 수 있습니다. 이 단원의 나머지는 이 점을 Idle 절차 곳곳에 끼워 넣는 이야기입니다. Idle 노트는 LTE(TS 36.304 v10.9.0)를 읽었고 이 단원은 NR(TS 38.304 v19.3.0)을 읽지만, S criterion · 우선순위 · R criterion의 뼈대는 같습니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · TR과 TS · 다른 단원</span>
+<ul>
+  <li>TS 38.300 §16.14.1의 service link 세 종류 설명은 TS 38.304 §3.1의 셀 정의와 같은 말을 씁니다(Earth-fixed: "continuously covering the same geographical areas all the time").</li>
+  <li>TR 38.821 Table 4.2-2는 시나리오를 C1/D1(steerable beams)과 C2/D2("the beams move with the satellite")로 나눴습니다. TR §8.1.2는 "Hence we shall focus the study on scenario C2 and D2 for the idle/inactive mode mobility"라고 적었습니다. Idle 이동성의 어려움이 Earth-moving 쪽에 몰려 있다는 뜻입니다.</li>
+  <li>위성이 어떻게 생겼고 transparent와 regenerative가 어떻게 다른지는 <a class="xlink to-ntn" href="u02-architecture.html">🛰️ 단원 2</a>, 궤도와 고도는 <a class="xlink to-ntn" href="u01-overview.html">🛰️ 단원 1</a>에서 다룹니다.</li>
+  <li>Connected mode에서 같은 "셀이 지나간다" 문제를 푸는 방법(조건부 handover, satellite switch)은 <a class="xlink to-ntn" href="u08-connected-mobility.html">🛰️ 단원 8</a>의 몫입니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 7.2 ============================ -->
+<h2 id="s2"><span class="num">7.2</span>Tracking Area를 땅에 고정하기</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TR 38.821 §7.3.1.1–§7.3.1.3 · TS 38.300 §16.14.1</span>
+<p>먼저 TR이 적은 <b>문제</b>입니다.</p>
+<blockquote class="spec-quote">Moving tracking area means that the tracking area sweeps over the ground as the cells move. Due to high speed movement of satellite, the satellite beam and therefore the cell providing coverage for an earth stationary UE will be changed frequently. As a result, a stationary UE would have to keep performing Registration area update (can also be called as tracking area update, i.e. TAU) in RRC_IDLE state. For each Registration area update, the UE needs to initiate connection with the network. For Rel-15 NR this requires 4-steps of the random access procedure followed by some RRC message exchange over the service link. This can become a non-acceptable overhead if all IDLE mode UEs in the registration area need to perform tracking area update (TAU) frequently as the LEO satellite passes by.
+<span class="cite">— TR 38.821 v16.2.0 §7.3.1.2 Moving Tracking Area for NTN LEO, Scenario C2 and D2 (연구 단계의 문장)</span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① the tracking area sweeps over the ground</td><td>지상망처럼 <b>셀마다 TAC 하나</b>를 붙여 두면, 셀이 움직일 때 TA도 같이 움직입니다. 이것이 "moving tracking area"입니다.</td></tr>
+  <tr><td>② a stationary UE would have to keep performing … TAU</td><td>가만히 있는 단말도 머리 위의 셀이 바뀔 때마다 TAC가 바뀐 것을 봅니다. 등록된 TA 목록에 없는 TAC이면 등록을 다시 해야 합니다.</td></tr>
+  <tr><td>③ 4-steps of the random access procedure followed by some RRC message exchange</td><td>등록 한 번은 방송 듣기가 아니라 <b>연결을 맺는 일</b>입니다. Random Access 네 단계와 RRC 메시지가 service link를 오갑니다.</td></tr>
+  <tr><td>④ if all IDLE mode UEs … need to perform … frequently</td><td>한 대가 아니라 그 구역의 <b>모든 Idle 단말</b>이 위성이 지나갈 때마다 같은 일을 합니다. TR은 이것을 "non-acceptable overhead"라고 불렀습니다.</td></tr>
+</table>
+<blockquote class="spec-quote">Satellites may provide very large cells, covering hundreds of kilometres, and consequently would lead to large tracking areas. In this scenario the tracking area updates (TAUs) are minimal, however the paging load could be high because it then relates to the number of devices in the tracking area.<br>
+Moving cells and consequently moving tracking areas would be difficult to manage in the network as the contrast between the TAU and the paging signalling load would be too extreme to find a practical compromise.
+<span class="cite">— TR 38.821 v16.2.0 §7.3.1.1 General Tracking Area Issues (연구 단계의 문장)</span></blockquote>
+<p>TA를 크게 잡으면 TAU는 줄지만 한 TA 안의 단말이 많아져 <b>paging 부하</b>가 커집니다. 작게 잡으면 그 반대입니다. 지상망에도 있는 맞바꿈인데, TR은 "움직이는 TA에서는 둘의 차이가 너무 극단적이어서 쓸 만한 타협점을 찾기 어렵다"고 했습니다.</p>
+
+<p>다음은 TR이 내놓은 <b>후보</b>입니다.</p>
+<blockquote class="spec-quote">In order not to have TAU performed frequently by the UE triggered by the satellite motion, the tracking area may be designed to be fixed on ground. For NTN LEO, this implies that while the cells sweep on the ground, the tracking area code (i.e. TAC) broadcasted is changed when the cell arrives to the area of next planned earth fixed tracking area location.
+<span class="cite">— TR 38.821 v16.2.0 §7.3.1.3.1 Approach 1: For the case when UE location information is unavailable (연구 단계의 후보)</span></blockquote>
+<p>생각을 뒤집었습니다. <b>TA는 땅에 그려 두고</b>, 셀은 지금 지나는 땅의 TAC를 방송합니다. 셀이 다음 TA의 땅으로 들어가면 방송하는 TAC를 바꿉니다. 가만히 있는 단말은 어느 셀이 지나가든 같은 TAC를 듣습니다. TR §7.3.1.3.3의 결론은 한 문장입니다: "Fixed Tracking Area is recommended for the WI phase".</p>
+
+<p>그리고 <b>규격이 정한 것</b>입니다.</p>
+<blockquote class="spec-quote">For NTN, the following applies in addition to Network Identities as described in clause 8.2:<br>
+- A Tracking Area corresponds to a fixed geographical area. Any respective mapping is configured in the RAN;<br>
+- A Mapped Cell ID as specified in clause 16.14.5.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.1 Overview · <a href="../../specs/5G/ts_138300v190400p.pdf#page=236">PDF p.236</a></span></blockquote>
+<p><span class="check ok">규격에 채택됨</span> "A Tracking Area corresponds to a fixed geographical area"가 TR의 fixed tracking area입니다. 둘째 구절 "Any respective mapping is configured in the RAN"은 <b>어느 땅이 어느 TAC인지</b>를 RAN에 설정해 둔다는 뜻입니다. 단말은 그 지도를 모릅니다. 단말이 아는 것은 지금 셀이 방송하는 TAC뿐입니다.</p>
+<blockquote class="spec-quote">In the case of NR satellite access with moving cells, in order to ensure that each TA is Earth-stationary even if the radio cells are moving across the Earth's surface, the NG-RAN may change the TAC values that are broadcast in a cell's system information as the cell moves, as described in TS 38.300 [27] and TS 38.331 [28].
+<span class="cite">— TS 23.501 v19.9.0 §5.4.11.7 Tracking Area handling for NR satellite access · <a href="../../specs/5G/ts_123501v190900p.pdf#page=141">PDF p.141</a></span></blockquote>
+<p>System 쪽 규격인 TS 23.501도 같은 말을 합니다. "each TA is Earth-stationary"가 목표이고, 수단은 "셀이 움직이는 대로 방송하는 TAC 값을 바꾼다"입니다.</p>
+<table>
+  <tr><th>TR 38.821의 후보</th><th>TS의 결과</th></tr>
+  <tr><td>Moving tracking area (§7.3.1.2): TA가 셀을 따라감</td><td><span class="check new">규격에서 못 찾음</span> TS 38.300 §16.14.1은 TA가 "fixed geographical area"에 대응한다고만 적습니다</td></tr>
+  <tr><td>Fixed tracking area, Approach 1 (§7.3.1.3.1): 셀이 지나는 땅의 TAC를 방송</td><td><span class="check ok">규격에 채택됨</span> TS 38.300 §16.14.1, TS 23.501 §5.4.11.7</td></tr>
+  <tr><td>Fixed tracking area, Approach 2 (§7.3.1.3.2): 단말이 <b>자기 위치로 TAC를 계산</b>(단말과 망이 같은 지도 규칙을 가짐)</td><td><span class="check new">규격에서 못 찾음</span> TS 38.331과 TS 24.501에서 단말은 <b>방송된</b> TAC만 씁니다(7.3절). 단말이 위치로 TAC를 계산하는 절차는 이 단원에서 연 문서에서 찾지 못했습니다</td></tr>
+  <tr><td>GEO는 지금의 TA 관리를 그대로 (§7.3 머리말: "For GEO, the current tracking area management is assumed as a baseline")</td><td>Earth-fixed 셀은 셀이 움직이지 않으므로 TAC를 바꿀 까닭이 없습니다(이 노트의 해석)</td></tr>
+</table>
+</div>
+
+<div class="block why" id="why-fixed-ta"><span class="tag">🤔 왜 이렇게 만들었을까 — TAC를 셀이 아니라 땅에 붙인 이유</span>
+<p class="q">Q. 지상망처럼 셀마다 TAC를 하나씩 붙여 두면 기지국 설정도 그대로이고 간단합니다. 왜 "셀이 지나는 땅에 따라 TAC를 바꿔 방송한다"는 번거로운 방식을 골랐을까?</p>
+<p>TA는 원래 <b>"이 단말이 대략 어디 있는가"</b>를 core가 기억해 두는 단위입니다. paging을 그 구역에만 보내려는 것입니다(<a class="xlink to-idle" href="../idle/u08-ta-registration-csg.html#s1">🌙 Idle 단원 8.1절</a>). 그런데 TAC를 셀에 붙이면, 셀이 움직이는 순간 TA는 "어디"가 아니라 "어느 위성 빔 밑"을 뜻하게 됩니다. 단말은 한 발짝도 안 움직였는데 등록이 낡은 것이 됩니다.</p>
+<p><b>이것이 없다면</b>: 가만히 있는 단말이 셀이 지나갈 때마다 등록을 다시 합니다. 등록은 Random Access와 RRC 메시지가 오가는 일이고, 위성 링크에서는 한 번 오가는 데 걸리는 시간도 깁니다(<a class="xlink to-ntn" href="u05-rach-mac.html">🛰️ 단원 5</a>). 구역의 모든 Idle 단말이 거의 같은 때에 이 일을 합니다. TA를 크게 잡아 피하려 하면 이번에는 paging이 넘칩니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 270" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs>
+    <clipPath id="n07w2a"><rect x="190" y="40" width="520" height="44"/></clipPath>
+    <clipPath id="n07w2b"><rect x="190" y="156" width="520" height="38"/></clipPath>
+  </defs>
+  <text x="14" y="58" font-weight="700">TAC를 셀에 붙이면</text>
+  <text x="14" y="76" font-size="11.5" fill="#5f6670">(moving TA, TR의 문제)</text>
+  <g clip-path="url(#n07w2a)">
+    <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;260 0" keyTimes="0;1"/>
+      <rect x="-200" y="40" width="130" height="44" fill="#eef4fb" stroke="#b0457a"/><text x="-135" y="67" text-anchor="middle" font-size="12">TAC a</text>
+      <rect x="-70" y="40" width="130" height="44" fill="#f4effb" stroke="#b0457a"/><text x="-5" y="67" text-anchor="middle" font-size="12">TAC b</text>
+      <rect x="60" y="40" width="130" height="44" fill="#eef4fb" stroke="#b0457a"/><text x="125" y="67" text-anchor="middle" font-size="12">TAC a</text>
+      <rect x="190" y="40" width="130" height="44" fill="#f4effb" stroke="#b0457a"/><text x="255" y="67" text-anchor="middle" font-size="12">TAC b</text>
+      <rect x="320" y="40" width="130" height="44" fill="#eef4fb" stroke="#b0457a"/><text x="385" y="67" text-anchor="middle" font-size="12">TAC a</text>
+      <rect x="450" y="40" width="130" height="44" fill="#f4effb" stroke="#b0457a"/><text x="515" y="67" text-anchor="middle" font-size="12">TAC b</text>
+      <rect x="580" y="40" width="130" height="44" fill="#eef4fb" stroke="#b0457a"/><text x="645" y="67" text-anchor="middle" font-size="12">TAC a</text>
+    </g>
+  </g>
+  <rect x="190" y="40" width="520" height="44" fill="none" stroke="#9aa3ad"/>
+  <circle cx="400" cy="74" r="8" fill="#2e8b57"/><text x="400" y="77.5" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff">UE</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;0.18;0.18" keyTimes="0;0.29;0.31;0.46;1"/><g transform="translate(386,28)"><rect x="-10" y="-7" width="20" height="14" fill="#fff" stroke="#c0392b" stroke-width="1.5"/><path d="M-10,-7 L0,1 L10,-7" fill="none" stroke="#c0392b" stroke-width="1.5"/></g></g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;0.18;0.18" keyTimes="0;0.79;0.81;0.96;1"/><g transform="translate(414,28)"><rect x="-10" y="-7" width="20" height="14" fill="#fff" stroke="#c0392b" stroke-width="1.5"/><path d="M-10,-7 L0,1 L10,-7" fill="none" stroke="#c0392b" stroke-width="1.5"/></g></g>
+  <text x="190" y="104" font-size="12">단말은 가만히 있는데 TAC가 바뀜 → 그때마다 등록(봉투) <tspan font-weight="700" fill="#c0392b">2번</tspan></text>
+  <text x="14" y="168" font-weight="700">TAC를 땅에 붙이면</text>
+  <text x="14" y="186" font-size="11.5" fill="#5f6670">(fixed TA, 규격)</text>
+  <text x="190" y="150" font-size="11.5" fill="#b0457a">셀(점선)은 지나가면서 밑에 있는 땅의 TAC를 방송</text>
+  <rect x="190" y="194" width="260" height="14" fill="#eef4fb" stroke="#2f6fb3"/><text x="320" y="205" text-anchor="middle" font-size="11" fill="#2f6fb3">땅: TAC 1 구역</text>
+  <rect x="450" y="194" width="260" height="14" fill="#f4effb" stroke="#7a4bb5"/><text x="580" y="205" text-anchor="middle" font-size="11" fill="#7a4bb5">땅: TAC 2 구역</text>
+  <g clip-path="url(#n07w2b)">
+    <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;260 0" keyTimes="0;1"/>
+      <rect x="-200" y="160" width="130" height="32" fill="none" stroke="#b0457a" stroke-width="1.5" stroke-dasharray="5 3"/><rect x="-70" y="160" width="130" height="32" fill="none" stroke="#b0457a" stroke-width="1.5" stroke-dasharray="5 3"/>
+      <rect x="60" y="160" width="130" height="32" fill="none" stroke="#b0457a" stroke-width="1.5" stroke-dasharray="5 3"/><rect x="190" y="160" width="130" height="32" fill="none" stroke="#b0457a" stroke-width="1.5" stroke-dasharray="5 3"/>
+      <rect x="320" y="160" width="130" height="32" fill="none" stroke="#b0457a" stroke-width="1.5" stroke-dasharray="5 3"/><rect x="450" y="160" width="130" height="32" fill="none" stroke="#b0457a" stroke-width="1.5" stroke-dasharray="5 3"/>
+      <rect x="580" y="160" width="130" height="32" fill="none" stroke="#b0457a" stroke-width="1.5" stroke-dasharray="5 3"/>
+    </g>
+  </g>
+  <circle cx="400" cy="178" r="8" fill="#2e8b57"/><text x="400" y="181.5" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff">UE</text>
+  <text x="190" y="230" font-size="12">어느 셀이 지나가도 단말이 듣는 것은 TAC 1 → 등록 <tspan font-weight="700" fill="#2e8b57">0번</tspan></text>
+  <text x="190" y="256" font-size="11.5" fill="#5f6670">셀 크기와 TA 크기는 예시입니다</text>
+</svg>
+<figcaption>움직이는 그림: 위에서는 TAC가 셀과 함께 흘러가 가만히 있는 단말이 등록을 되풀이합니다. 아래에서는 TAC가 땅에 붙어 있어 셀이 지나가도 등록이 없습니다. TR 38.821 Figure 7.3.1.1-1의 뜻을 이 노트가 다시 그린 것이고(원본 그림은 보지 못함), 횟수는 이 그림 안에서 센 예입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>TA를 땅에 고정하면, 넓은 빔이 TA 두 개에 걸쳐 있을 때 그 셀은 어느 TAC를 방송해야 할까요? (7.3절이 이 물음입니다.)</li>
+  <li>"어느 땅이 어느 TAC인가"의 지도를 단말에게도 주는 방식(TR의 Approach 2)은 무엇이 좋고 무엇이 어려울까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: moving TA에서 가만히 있는 단말이 TAU를 되풀이한다는 것, 등록에 4-step RA와 RRC 메시지가 든다는 것은 TR 38.821 §7.3.1.2에 있습니다. TA가 fixed geographical area에 대응한다는 것은 TS 38.300 §16.14.1에 있습니다. "TA의 뜻이 '어디'에서 '어느 빔 밑'으로 바뀐다"는 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 단말의 등록 대신 망이 방송을 고쳐 쓴다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>단말마다 치르는 등록 신호. 한 번에 Random Access 네 단계와 RRC 메시지가 듭니다(TR §7.3.1.2)</div>
+  <div class="spare"><b>남는 것</b>망이 이미 아는 것: 위성의 궤도, 그리고 빔이 지금 비추는 땅</div>
+  <div class="tech"><b>맞바꾼 방법</b>TAC를 셀에 직접 묶지 않고 <b>땅</b>에 묶습니다. 셀은 지나는 땅의 TAC를 빌려 방송합니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-8">🧭 6.8절 Binding과 Indirection</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>System Information의 TAC가 시간에 따라 바뀝니다. 바뀌는 때가 빔이 실제로 비추는 곳과 꼭 맞지는 않습니다(TS 38.300 §16.14.3.1). 한 셀이 TA 여러 개에 걸치는 문제가 남습니다(<a href="#s3">7.3절</a>)</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>가만히 있는 단말의 등록 횟수</span><div class="g"><i style="--from:90%;--to:5%"></i></div></div>
+  <div class="spare"><span>망이 TAC 방송을 고치는 일</span><div class="g"><i style="--from:3%;--to:60%"></i></div></div>
+  <div class="paid"><span>셀과 TA 경계가 어긋나는 곳</span><div class="g"><i style="--from:5%;--to:45%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 길이는 예시입니다.</p>
+<p>단말 수만큼 되풀이되던 일(등록)이 셀 수만큼만 하는 일(방송 내용 바꾸기)로 옮겨 갔습니다. 궤도는 미리 알 수 있으므로 망은 TAC를 언제 바꿀지 계획할 수 있습니다.</p>
+<p class="basis"><b>근거</b>: "the NG-RAN may change the TAC values that are broadcast in a cell's system information as the cell moves"는 TS 23.501 §5.4.11.7, "it may not be exactly synchronised with real-time illumination of beams on ground"는 TS 38.300 §16.14.3.1에 있습니다. 묶는 대상을 바꿨다는 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 주소는 비행선이 아니라 마을에 붙는다</span>
+<p>본부는 주민 명부에 "이 사람은 <b>몇 구역</b>에 산다"고 적어 둡니다. 편지가 오면 그 구역 위를 지나는 비행선에만 "이름을 불러 달라"고 부탁하려는 것입니다. 만약 구역 이름을 <b>비행선</b>에 붙이면("3호 비행선 구역") 비행선이 지나갈 때마다 온 마을 사람이 명부를 고치러 나와야 합니다. 그래서 구역 이름은 <b>땅</b>에 붙입니다. 비행선은 지금 지나는 땅의 구역 이름을 크게 외칩니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 190" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="60" y="130" width="320" height="26" fill="#eef4fb" stroke="#2f6fb3"/><text x="220" y="148" text-anchor="middle" fill="#2f6fb3" font-weight="700">1구역 (땅에 그린 TA, TAC 1)</text>
+  <rect x="380" y="130" width="320" height="26" fill="#f4effb" stroke="#7a4bb5"/><text x="540" y="148" text-anchor="middle" fill="#7a4bb5" font-weight="700">2구역 (TAC 2)</text>
+  <g transform="translate(180,36)"><ellipse rx="34" ry="13" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/><rect x="-9" y="13" width="18" height="7" rx="2" fill="#b0457a"/><path d="M-34,0 l-10,-8 v16 z" fill="#b0457a"/></g>
+  <polygon points="180,56 120,130 240,130" fill="#fdf5e7" stroke="#c27a12" opacity="0.85"/>
+  <rect x="232" y="20" width="126" height="28" rx="8" fill="#fff" stroke="#b0457a"/><text x="295" y="39" text-anchor="middle" font-size="12">"여기는 1구역!"</text>
+  <g transform="translate(540,36)"><ellipse rx="34" ry="13" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/><rect x="-9" y="13" width="18" height="7" rx="2" fill="#b0457a"/><path d="M-34,0 l-10,-8 v16 z" fill="#b0457a"/></g>
+  <polygon points="540,56 480,130 600,130" fill="#fdf5e7" stroke="#c27a12" opacity="0.85"/>
+  <rect x="592" y="20" width="126" height="28" rx="8" fill="#fff" stroke="#b0457a"/><text x="655" y="39" text-anchor="middle" font-size="12">"여기는 2구역!"</text>
+  <path d="M170,120 l10,-9 l10,9 v10 h-20 z" fill="#5f6670"/><path d="M530,120 l10,-9 l10,9 v10 h-20 z" fill="#5f6670"/>
+  <text x="380" y="178" text-anchor="middle" font-size="12" fill="#5f6670">비행선이 2구역 위로 넘어가면 외치는 이름을 바꿉니다. 마을 사람은 명부를 고칠 일이 없습니다</text>
+</svg>
+<figcaption>구역 이름(TAC)은 땅에 있고, 비행선(셀)은 지나는 땅의 이름을 외칩니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>구역 이름</td><td>TAC (PLMN ID와 합치면 TAI)</td></tr>
+  <tr><td>본부의 주민 명부</td><td>AMF가 가진 단말의 Registration Area(TAI list)</td></tr>
+  <tr><td>명부를 고치러 나옴</td><td>Mobility Registration Update (LTE의 TAU)</td></tr>
+  <tr><td>비행선이 외치는 구역 이름</td><td>SIB1에 실린 TAC</td></tr>
+  <tr><td>어느 땅이 몇 구역인지 그린 본부의 지도</td><td>"Any respective mapping is configured in the RAN"</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 마을 사람은 자기 마을이 몇 구역인지 압니다. 단말은 모릅니다. 단말은 비행선이 외치는 이름만 듣고 판단합니다. 그래서 비행선이 이름을 조금 일찍 또는 늦게 바꾸면 단말은 그대로 따라갑니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — 셀 하나에 TAC 하나</span>
+<p>지상망에서는 셀이 SIB1에 TAC를 <b>하나</b> 방송하고, 그 값은 셀이 사라질 때까지 바뀌지 않습니다(<a class="xlink to-idle" href="../idle/u08-ta-registration-csg.html#s2">🌙 Idle 단원 8.2절</a>). 단말은 새 셀의 TAI가 TAI list에 없으면 TAU를 합니다(<a class="xlink to-idle" href="../idle/u08-ta-registration-csg.html#s3">🌙 Idle 단원 8.3절</a>, <a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-5">📡 무선 노트 2.5절</a>). NR도 같습니다. TS 38.300 §4.6 Radio Access Network Sharing(<a href="../../specs/5G/ts_138300v190400p.pdf#page=35">PDF p.35</a>)에는 "NR access provides only one TAC and one Cell Identity per cell per PLMN, SNPN or PNI-NPN"이라는 문장이 있습니다.</p>
+<p>NTN이 바꾼 것은 둘입니다. ① TAC가 셀의 고정된 이름이 아니라 <b>시간에 따라 바뀌는 방송 내용</b>이 되었습니다. ② 한 셀이 한 PLMN에 대해 TAC를 <b>여러 개</b> 방송할 수 있게 되었습니다(7.3절). TAI list로 ping-pong을 줄이는 지상망의 방법은 그대로 씁니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · TR과 TS · 다른 단원</span>
+<ul>
+  <li>TR 38.821 §8.1(구조 쪽 연구)도 같은 주제를 다룹니다. §8.1.2.1 "Tracking Area defined on satellite"와 §8.1.2.2 "Tracking Area defined on earth"를 나란히 놓고, 뒤쪽이면 "a NTN cell may have to broadcast multiple TAIs per PLMN ID"라고 적었습니다. 망 쪽에서 본 이야기는 <a class="xlink to-ntn" href="u09-network-procedures.html">🛰️ 단원 9</a>에서 다룹니다.</li>
+  <li>TS 38.300 §16.14.1의 둘째 항목 <b>Mapped Cell ID</b>도 같은 생각입니다. §3.1의 정의가 "Mapped Cell ID: in NTN, it corresponds to a fixed geographical area"입니다. 셀이 움직이므로 core에 알리는 "어느 셀"도 땅에 고정된 값으로 바꿔 보냅니다. 자세한 내용은 단원 9의 몫이고, paging에 관계된 한 줄만 <a href="#s8">7.8절</a>에서 읽습니다.</li>
+  <li>TR §7.3.1.1은 지상망의 경험칙도 적었습니다: "Ping-pong effect generating excessive TAU, and it can be minimised by ensuring 10-20% overlaps between the adjacent cells and appropriate allocation of TAI List to UEs". 이 숫자가 규격에 들어간 것은 아닙니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 7.3 ============================ -->
+<h2 id="s3"><span class="num">7.3</span>TAC를 여러 개 방송하기 — hard switch와 soft switch</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TR 38.821 §7.3.1.3.1 · TS 38.300 §16.14.3.1 · TS 23.501 §5.4.11.6–7 · TS 24.501 §4.23.5</span>
+<p>TA를 땅에 고정하면 새 물음이 생깁니다. 셀이 TA 경계를 넘어가는 동안 <b>언제, 어떻게</b> TAC를 바꿀 것인가입니다. TR은 두 가지를 적었습니다.</p>
+<blockquote class="spec-quote">"hard switch" option: one cell broadcast only one TAC per PLMN. The new TAC replaces the old TAC and there may be some fluctuation at the border area. …<br><br>
+"soft switch" option: one cell can broadcast more than one TACs per PLMN. The cell adds the new TAC in its system information in addition to the old and removes the old a bit later. If there is a chain of TAs, the TA list adds one TA more and removes one old while the cell sweeps the ground. This also reduces the amount of TAUs for UEs that happen to be located at the border area. However, for the "soft switch" option, the more TACs a cell broadcast, the heavier paging load it experiences, which usually leads to a significant imbalance distribution of paging load among cells.
+<span class="cite">— TR 38.821 v16.2.0 §7.3.1.3.1 (연구 단계의 후보: "Two possible options should be studied to update the broadcast TAC")</span></blockquote>
+<table>
+  <tr><th>방식</th><th>방송</th><th>좋은 점</th><th>치르는 값 (TR의 말)</th></tr>
+  <tr><td><b>hard switch</b></td><td>PLMN마다 TAC <b>하나</b>. 어느 순간 옛 값을 새 값으로 바꿉니다</td><td>지상 셀과 방송 형식이 같습니다</td><td>"some fluctuation at the border area": 경계 근처 단말은 TAC가 TAC-2 → TAC-1 → TAC-2처럼 오락가락하는 것을 봅니다</td></tr>
+  <tr><td><b>soft switch</b></td><td>PLMN마다 TAC <b>여러 개</b>. 새 값을 먼저 더하고, 옛 값을 조금 뒤에 뺍니다</td><td>경계 근처 단말의 TAU가 줄어듭니다</td><td>"the more TACs a cell broadcast, the heavier paging load": TAC를 많이 방송하는 셀일수록 paging을 많이 떠맡습니다</td></tr>
+</table>
+<p>soft switch에서 paging이 느는 까닭은 이렇습니다. core는 단말이 등록된 TA에 속한 셀 모두에 paging을 보냅니다. 셀이 TAC 1과 TAC 2를 함께 방송하면 그 셀은 <b>두 TA에 모두 속한 셀</b>이 되어, TA 1 단말을 찾는 paging과 TA 2 단말을 찾는 paging을 둘 다 내보내야 합니다(이 노트의 해석. TR은 결과만 적었습니다).</p>
+
+<p>규격은 이렇게 정했습니다.</p>
+<blockquote class="spec-quote">The network may broadcast multiple Tracking Area Codes (TACs) per PLMN in an NR NTN cell. A TAC change in the System Information is under network control, i.e. it may not be exactly synchronised with real-time illumination of beams on ground.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.3.1 Mobility in RRC_IDLE and RRC_INACTIVE · <a href="../../specs/5G/ts_138300v190400p.pdf#page=239">PDF p.239</a></span></blockquote>
+<blockquote class="spec-quote">NG-RAN may broadcast in a cell a single TAC per PLMN and change that TAC value as the cell moves. Alternatively, the NG-RAN may broadcast in a cell more than one TAC for a PLMN and add or remove TAC values as the cell moves.
+<span class="cite">— TS 23.501 v19.9.0 §5.4.11.7 Tracking Area handling for NR satellite access · <a href="../../specs/5G/ts_123501v190900p.pdf#page=141">PDF p.141</a></span></blockquote>
+<p><span class="check ok">규격에 채택됨</span> 두 방식이 <b>모두</b> 들어갔습니다. TS 23.501의 첫 문장이 hard switch, "Alternatively" 뒤가 soft switch입니다. 어느 쪽을 쓸지는 망이 고릅니다. "hard switch", "soft switch"라는 낱말 자체는 TS에 없습니다. TS 38.300의 둘째 문장은 단서입니다. TAC를 바꾸는 때는 <b>망이 정하고</b>, 빔이 실제로 땅을 비추는 것과 <b>정확히 맞지 않을 수 있습니다</b>.</p>
+
+<h3>방송 형식 — SIB1의 trackingAreaList</h3>
+<pre class="asn">PLMN-IdentityInfo ::=   SEQUENCE {
+    plmn-IdentityList          SEQUENCE (SIZE (1..maxPLMN)) OF PLMN-Identity,
+    trackingAreaCode           TrackingAreaCode                      OPTIONAL,   -- Need R
+    ranac                      RAN-AreaCode                          OPTIONAL,   -- Need R
+    cellIdentity               CellIdentity,
+    cellReservedForOperatorUse ENUMERATED {reserved, notReserved},
+    ...,
+    [[ iab-Support-r16         ENUMERATED {true}                     OPTIONAL ]],
+    [[ <span class="k">trackingAreaList-r17</span>    SEQUENCE (SIZE (1..maxTAC-r17)) OF TrackingAreaCode   OPTIONAL,
+       gNB-ID-Length-r17       INTEGER (22..32)                      OPTIONAL ]],
+    [[ mobileIAB-Support-r18   ENUMERATED {true}                     OPTIONAL ]]
+}
+maxTAC-r17   INTEGER ::= 12</pre>
+<p class="src">TS 38.331 v19.4.0 §6.3.2 PLMN-IdentityInfoList · <a href="../../specs/5G/ts_138331v190400p.pdf#page=1082">PDF p.1082</a>, maxTAC-r17은 <a href="../../specs/5G/ts_138331v190400p.pdf#page=1659">p.1659</a>. PDF에서 뽑은 글자의 열이 섞여 있어 줄 맞춤은 이 노트가 다시 했습니다. 몇몇 줄의 Need 표기는 옮기지 못했습니다(<span class="check diff">확인하지 못함</span>).</p>
+<blockquote class="spec-quote"><b>trackingAreaCode</b><br>Indicates Tracking Area Code to which the cell indicated by cellIdentity field belongs. The absence of the field indicates that the cell only supports PSCell/SCell functionality (per PLMN) or is an NTN cell.<br><br>
+<b>trackingAreaList</b><br>List of Tracking Areas to which the cell indicated by cellIdentity field belongs. If this field is present, network does not configure trackingAreaCode. Total number of different TACs across different PLMN-IdentityInfos shall not exceed maxTAC. This field is only present in an NTN cell.
+<span class="cite">— TS 38.331 v19.4.0 PLMN-IdentityInfo field descriptions · <a href="../../specs/5G/ts_138331v190400p.pdf#page=1083">PDF p.1083</a></span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① If this field is present, network does not configure trackingAreaCode</td><td>둘 가운데 <b>하나만</b> 씁니다. 목록이 있으면 옛 필드는 비웁니다.</td></tr>
+  <tr><td>② shall not exceed maxTAC</td><td>한 셀이 방송하는 서로 다른 TAC는 PLMN을 모두 합쳐 <b>12개</b>까지입니다.</td></tr>
+  <tr><td>③ only present in an NTN cell</td><td>지상 셀은 이 목록을 쓰지 않습니다. 필드 이름 끝의 <code>-r17</code>이 Rel-17에서 들어왔음을 말합니다.</td></tr>
+  <tr><td>④ The absence of the field indicates … or is an NTN cell</td><td>옛 <code>trackingAreaCode</code>가 없으면 "PSCell/SCell로만 쓰는 셀이거나 <b>NTN 셀</b>"이라는 뜻입니다.</td></tr>
+</table>
+<p>단말의 RRC는 이 목록을 그대로 위로 올립니다. TS 38.331 §5.2.2.4.2(<a href="../../specs/5G/ts_138331v190400p.pdf#page=68">PDF p.68</a>)의 "forward the trackingAreaList to upper layers, if included"입니다. 같은 절에는 "if neither trackingAreaCode nor trackingAreaList is provided for the selected PLMN nor the registered PLMN nor PLMN of the equivalent PLMN list: consider the cell as barred"도 있습니다. 둘 다 없는 셀에는 camp하지 않습니다.</p>
+
+<h3>단말의 NAS — 여러 TAC 가운데 하나를 "current TAI"로 고른다</h3>
+<blockquote class="spec-quote">When a UE camps on a satellite NG-RAN cell, the UE may receive multiple TACs from the lower layers. The UE shall construct TAIs from the multiple TACs (i.e. concatenate the identity of the current PLMN and each of the TACs) and select a TAI as follows:<br>
+a) If at least one TAI belongs to the current registration area of the UE, the UE shall select a TAI which belongs to the current registration area of the UE according to the followings. …<br>
+b) If the current registration area is not available in the UE or no TAI belongs to the current registration area of the UE and: …<br>
+The UE shall consider the selected TAI as the current TAI.
+<span class="cite">— TS 24.501 v19.8.0 §4.23.5 Handling multiple tracking area codes from the lower layers · <a href="../../specs/5G/ts_124501v190800p.pdf#page=158">PDF p.158</a>–<a href="../../specs/5G/ts_124501v190800p.pdf#page=159">159</a></span></blockquote>
+<pre class="asn">받은 TAC마다 TAI = PLMN ID + TAC 를 만든다
+<span class="k">if</span>   그 가운데 지금의 registration area에 든 TAI가 <b>하나라도</b> 있다          <span class="c">-- a)</span>
+        → 그런 TAI 가운데 하나를 current TAI로 고른다
+          <span class="c">("allowed tracking area" 목록에 들고 "non-allowed" 목록에 없는 것을 먼저.
+            같은 조건이 여럿이면 구현에 맡김. 전에 쓰던 current TAI가 그 안에 있으면 그대로 둘 수 있음)</span>
+<span class="k">else</span>                                                                    <span class="c">-- b)</span>
+        → forbidden 목록에 없는 TAI를 고른다. 모두 forbidden이면 구현에 맡김</pre>
+<blockquote class="spec-quote">A moving radio cell for NR satellite access may indicate support for one or more TACs for each PLMN. A UE that is registered with a PLMN may access a radio cell and does not need to perform a Mobility Registration Update procedure as long as at least one supported TAC for the RPLMN or equivalent to the RPLMN is part of the UE Registration Area. A UE shall perform a Mobility Registration Update procedure when accessing a radio cell where none of the supported TACs for the RPLMN or equivalent to the RPLMN are part of the UE Registration Area.
+<span class="cite">— TS 23.501 v19.9.0 §5.4.11.6 Support of Mobility Registration Update · <a href="../../specs/5G/ts_123501v190900p.pdf#page=140">PDF p.140</a></span></blockquote>
+<p>이 문장이 등록을 다시 하는 조건입니다. 두 줄로 줄이면 이렇습니다.</p>
+<pre class="asn"><span class="k">if</span>   방송된 TAC 가운데 <b>하나라도</b> 내 Registration Area에 있다   → 등록을 다시 하지 않는다
+<span class="k">else</span> (하나도 없다)                                          → Mobility Registration Update</pre>
+<p><b>계산 예</b>(예시): 단말 A의 Registration Area가 {TAC 1}입니다. 지나가는 셀이 차례로 {1} → {1, 2} → {2}를 방송합니다. A가 셀 안에 있는 동안 방송이 {1} 또는 {1, 2}이면 1이 들어 있으므로 등록은 없습니다. A가 아직 셀 안에 있는데 방송이 {2}로 바뀌면 등록을 다시 합니다. 그래서 망은 옛 TAC를 빼는 때를 "그 TA의 단말이 이 셀을 벗어난 뒤"로 잡으려 할 것입니다(이 노트의 해석). TS 38.300이 "정확히 맞지 않을 수 있다"고 적어 둔 곳이 바로 이 때맞춤입니다.</p>
+
+<table>
+  <tr><th>TR 38.821의 후보</th><th>TS의 결과</th></tr>
+  <tr><td>hard switch: TAC 하나를 바꿔 방송</td><td><span class="check ok">규격에 채택됨</span> TS 23.501 §5.4.11.7 "a single TAC per PLMN and change that TAC value as the cell moves"</td></tr>
+  <tr><td>soft switch: TAC 여러 개를 더하고 빼며 방송</td><td><span class="check ok">규격에 채택됨</span> TS 38.300 §16.14.3.1, TS 23.501 §5.4.11.7, TS 38.331 <code>trackingAreaList-r17</code>(최대 12개)</td></tr>
+  <tr><td>TR §8.1.2.2의 물음 "Which TAI is to be provided to CN on NG interface?"</td><td>TS 23.501 §5.4.11.7: NG-RAN은 방송한 TAI 하나 또는 <b>모두</b>를 AMF에 알리고, 알면 단말이 실제로 있는 TAI도 알립니다. 자세한 내용은 <a class="xlink to-ntn" href="u09-network-procedures.html">🛰️ 단원 9</a></td></tr>
+  <tr><td>TAC를 몇 개까지 함께 방송할지</td><td>TR에는 숫자가 없습니다. TS 38.331은 <code>maxTAC-r17</code> = 12로 정했습니다</td></tr>
+</table>
+</div>
+
+<div class="block why" id="why-soft-switch"><span class="tag">🤔 왜 이렇게 만들었을까 — 경계에서 TAC를 겹쳐 방송하는 이유</span>
+<p class="q">Q. 셀이 TA 경계를 넘는 순간에 TAC를 한 번에 바꾸면(hard switch) 방송 형식도 지상망과 같고 간단합니다. 왜 한 셀이 TAC를 여러 개 방송하는 길을 따로 열어 두었을까?</p>
+<p><b>셀이 TA보다 작지 않고, 경계에 걸쳐 있는 시간이 길기 때문</b>입니다. 셀은 점이 아니라 수십~수백 km의 넓이입니다. 셀이 경계를 넘는 동안 셀의 앞쪽은 새 TA의 땅을, 뒤쪽은 옛 TA의 땅을 덮습니다. TAC를 하나만 방송하면 어느 쪽을 고르든 <b>반대쪽 땅의 단말은 틀린 TAC를 듣습니다</b>.</p>
+<p><b>이것이 없다면</b>: 경계 근처의 단말은 셀이 지나갈 때마다 "내 구역이 아닌 TAC"를 잠깐 듣고 등록을 다시 합니다. 다음 셀이 오면 또 되풀이합니다. 단말은 움직이지도 않았는데 말입니다. TAC를 겹쳐 방송하면 양쪽 단말 모두 자기 TAC를 목록에서 찾습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 322" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="34" font-size="12">셀이 방송하는 TAC 목록</text>
+  <g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="1;1;0.2;0.2" keyTimes="0;0.27;0.28;1"/><rect x="190" y="14" width="70" height="30" rx="6" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/><text x="225" y="34" text-anchor="middle" font-weight="700">{1}</text></g>
+  <g opacity="0.2"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.2;0.2;1;1;0.2;0.2" keyTimes="0;0.27;0.28;0.72;0.73;1"/><rect x="270" y="14" width="90" height="30" rx="6" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/><text x="315" y="34" text-anchor="middle" font-weight="700">{1, 2}</text></g>
+  <g opacity="0.2"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.2;0.2;1;1" keyTimes="0;0.72;0.73;1"/><rect x="370" y="14" width="70" height="30" rx="6" fill="#f4effb" stroke="#7a4bb5" stroke-width="1.5"/><text x="405" y="34" text-anchor="middle" font-weight="700">{2}</text></g>
+  <text x="456" y="34" font-size="12" fill="#5f6670">soft switch: 새 값을 더하고, 옛 값은 나중에 뺌</text>
+  <rect x="120" y="186" width="260" height="20" fill="#eef4fb" stroke="#2f6fb3"/><text x="250" y="201" text-anchor="middle" font-size="12" fill="#2f6fb3">땅: TAC 1 구역</text>
+  <rect x="380" y="186" width="260" height="20" fill="#f4effb" stroke="#7a4bb5"/><text x="510" y="201" text-anchor="middle" font-size="12" fill="#7a4bb5">땅: TAC 2 구역</text>
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;360 0" keyTimes="0;1"/>
+    <polygon points="200,82 120,174 280,174" fill="#fbeef4" stroke="#b0457a" opacity="0.5"/>
+    <ellipse cx="200" cy="174" rx="80" ry="12" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5" opacity="0.8"/>
+    <g transform="translate(200,74)"><rect x="-8" y="-6" width="16" height="12" fill="#b0457a"/><rect x="-26" y="-4" width="16" height="8" fill="#2f6fb3"/><rect x="10" y="-4" width="16" height="8" fill="#2f6fb3"/></g>
+  </g>
+  <circle cx="330" cy="174" r="9" fill="#2f6fb3"/><text x="330" y="178" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">A</text>
+  <circle cx="430" cy="174" r="9" fill="#7a4bb5"/><text x="430" y="178" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">B</text>
+  <text x="14" y="234" font-size="12.5"><tspan font-weight="700" fill="#2e8b57">soft switch</tspan>: A가 셀 안에 있는 동안 목록에 늘 1이, B가 있는 동안 늘 2가 있음 → 등록 0번</text>
+  <text x="14" y="260" font-size="12.5"><tspan font-weight="700" fill="#c0392b">hard switch였다면</tspan> (셀 가운데가 경계를 넘을 때 {1}을 {2}로 한 번에 바꿈):</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18;0.18" keyTimes="0;0.41;0.42;0.50;0.51;1"/><text x="40" y="284" font-size="12.5">등록 발생 — B: 셀에 들어왔는데 TAC 1만 보임</text></g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18;0.18" keyTimes="0;0.50;0.51;0.58;0.59;1"/><text x="400" y="284" font-size="12.5">등록 발생 — A: 아직 셀 안인데 TAC 2만 보임</text></g>
+  <text x="14" y="310" font-size="11.5" fill="#5f6670">A의 등록 구역 = {TAC 1}, B의 등록 구역 = {TAC 2}라고 둔 예. 셀과 TA의 크기는 예시입니다</text>
+</svg>
+<figcaption>움직이는 그림: 셀 하나가 TA 경계를 넘어갑니다. 위의 상자는 soft switch에서 셀이 방송하는 목록입니다. 아래 두 줄은 같은 상황에서 hard switch였다면 등록이 생기는 때입니다. TR 38.821 §7.3.1.3.1의 두 option을 이 노트가 한 장면으로 그린 것입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>AMF가 단말에게 TAI list를 넉넉히 주면({TAC 1, TAC 2}) hard switch에서도 경계의 등록이 줄어듭니다. 그러면 soft switch와 무엇이 같고 무엇이 다를까요?</li>
+  <li>셀이 TAC를 12개까지 방송할 수 있다면, 셀이 아주 큰 위성에서는 paging 부하가 어떻게 될까요? (7.8절)</li>
+</ul>
+<p class="basis"><b>근거</b>: 두 option과 "reduces the amount of TAUs for UEs that happen to be located at the border area", "the more TACs a cell broadcast, the heavier paging load"는 TR 38.821 §7.3.1.3.1에 있습니다. 등록을 다시 하는 조건은 TS 23.501 §5.4.11.6에 있습니다. "셀이 넓이를 가지므로 한 값으로는 양쪽을 맞출 수 없다"는 설명과 그림의 장면은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 경계의 등록을 줄이고 paging을 더 낸다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>TA 경계 근처 단말의 등록 신호. 셀이 지나갈 때마다 되풀이될 수 있습니다</div>
+  <div class="spare"><b>남는 것</b>SIB1에 TAC 몇 개를 더 실을 자리(최대 12개), 그리고 셀의 paging 용량에 남은 여유</div>
+  <div class="tech"><b>맞바꾼 방법</b>바꾸는 순간을 점이 아니라 <b>겹치는 구간</b>으로 만듭니다. 새 값을 먼저 더하고 옛 값을 늦게 뺍니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-11">🧭 6.11절 Hysteresis</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>TAC를 여럿 방송하는 셀은 여러 TA의 paging을 함께 냅니다. 셀마다 paging 부하가 고르지 않게 됩니다(TR §7.3.1.3.1)</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>경계 근처 단말의 등록</span><div class="g"><i style="--from:70%;--to:10%"></i></div></div>
+  <div class="spare"><span>SIB1에 실리는 TAC 수</span><div class="g"><i style="--from:8%;--to:25%"></i></div></div>
+  <div class="paid"><span>경계를 지나는 셀의 paging 부하</span><div class="g"><i style="--from:30%;--to:65%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: hard switch → soft switch. 길이는 예시입니다.</p>
+<p>TR은 이 맞바꿈을 한 문장으로 적었습니다: "there is a trade-off between paging load and balancing the fluctuation of actual TA area enabled by the soft switch to be considered in network planning and implementation". 규격이 한쪽을 고르지 않고 둘 다 허용한 것도 이 때문으로 보입니다(이 노트의 해석).</p>
+<p class="basis"><b>근거</b>: 인용한 문장은 TR 38.821 §7.3.1.3.1, 12개는 TS 38.331의 maxTAC-r17입니다. Hysteresis에 견준 것은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 경계 위에서는 구역 이름을 둘 다 외친다</span>
+<p>비행선의 탐조등 자리가 1구역과 2구역의 경계에 걸쳤습니다. 비행선이 "여기는 2구역!"이라고만 외치면, 아직 빛 안에 있는 1구역 사람들이 "내 구역이 바뀌었나?" 하고 명부를 고치러 나옵니다. 그래서 비행선은 경계를 넘는 동안 <b>"여기는 1구역 그리고 2구역!"</b>이라고 외칩니다. 사람들은 자기 구역 이름이 들리면 가만히 있습니다. 하나도 들리지 않을 때만 명부를 고칩니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 196" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="100" y="136" width="280" height="24" fill="#eef4fb" stroke="#2f6fb3"/><text x="170" y="153" text-anchor="middle" fill="#2f6fb3" font-weight="700">1구역</text>
+  <rect x="380" y="136" width="280" height="24" fill="#f4effb" stroke="#7a4bb5"/><text x="590" y="153" text-anchor="middle" fill="#7a4bb5" font-weight="700">2구역</text>
+  <g transform="translate(380,34)"><ellipse rx="34" ry="13" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/><rect x="-9" y="13" width="18" height="7" rx="2" fill="#b0457a"/><path d="M-34,0 l-10,-8 v16 z" fill="#b0457a"/></g>
+  <polygon points="380,54 270,136 490,136" fill="#fdf5e7" stroke="#c27a12" opacity="0.85"/>
+  <rect x="432" y="16" width="210" height="30" rx="8" fill="#fff" stroke="#b0457a"/><text x="537" y="36" text-anchor="middle" font-size="12.5">"여기는 1구역 그리고 2구역!"</text>
+  <circle cx="320" cy="126" r="8" fill="#2f6fb3"/><text x="320" y="130" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fff">A</text>
+  <circle cx="440" cy="126" r="8" fill="#7a4bb5"/><text x="440" y="130" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fff">B</text>
+  <text x="230" y="182" text-anchor="middle" font-size="12">A의 명부: 1구역 → "1구역"이 들림 ✔</text>
+  <text x="540" y="182" text-anchor="middle" font-size="12">B의 명부: 2구역 → "2구역"이 들림 ✔</text>
+</svg>
+<figcaption>탐조등 자리가 경계에 걸친 동안 비행선은 두 구역 이름을 함께 외칩니다(soft switch).</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>구역 이름을 하나만 외치다가 바꿔 외침</td><td>hard switch (<code>trackingAreaCode</code> 값 교체, 또는 목록에 하나만)</td></tr>
+  <tr><td>두 이름을 함께 외침</td><td>soft switch (<code>trackingAreaList</code>에 TAC 여러 개)</td></tr>
+  <tr><td>내 구역 이름이 하나라도 들리면 가만히 있음</td><td>TS 23.501 §5.4.11.6의 "at least one supported TAC … is part of the UE Registration Area"</td></tr>
+  <tr><td>두 구역 사람을 모두 불러야 해서 목이 쉼</td><td>여러 TA의 paging을 한 셀이 떠맡음</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 사람은 여러 이름 가운데 자기 것만 알아들으면 끝이지만, 단말의 NAS는 그 가운데 하나를 골라 "current TAI"로 삼아야 합니다(TS 24.501 §4.23.5). 다음에 등록할 때 망에 알리는 값이 되기 때문입니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — 겹침은 단말 쪽 TAI list에만 있었다</span>
+<p>지상망에서도 TA 경계의 ping-pong은 문제였습니다. 해법은 <b>단말마다 TAI list를 여러 개 주는 것</b>이었습니다(<a class="xlink to-idle" href="../idle/u08-ta-registration-csg.html#s3">🌙 Idle 단원 8.3절</a>). 겹침을 <b>등록 쪽</b>에 둔 것입니다. 셀이 방송하는 TAC는 늘 하나였습니다.</p>
+<p>NTN은 겹침을 <b>방송 쪽</b>에도 둘 수 있게 했습니다. 지상망의 TAI list는 그대로 있습니다. 그래서 망은 두 손잡이를 함께 씁니다. AMF가 주는 TAI list의 크기, 그리고 셀이 함께 방송하는 TAC의 수입니다. TS 23.501 §5.4.11.7의 NOTE는 "The AMF may take the TAI where the UE is geographically located into account to generate a suitable Registration Area for the UE"라고 적습니다.</p>
+<p>suitable cell의 조건도 이 변화와 맞물립니다. TS 38.304 §4.5(<a href="../../specs/5G/ts_138304v190300p.pdf#page=18">PDF p.18</a>)의 조건은 "The cell is part of <b>at least one TA</b> that is not part of the list of "Forbidden Tracking Areas for Roaming""입니다. 셀이 TA 여러 개에 속해도 그 가운데 하나만 금지되지 않았으면 됩니다. 이 표현이 NTN 때문에 바뀐 것인지는 <span class="check diff">확인하지 못함</span>(옛 판과 문장을 대조하지 않았습니다).</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · TR과 TS · Release</span>
+<ul>
+  <li><b>Release</b>: <code>trackingAreaList-r17</code>, <code>maxTAC-r17</code>의 접미사가 Rel-17을 가리킵니다. TS 23.501의 변경 이력에는 "Support multiple TACs for satellite access"(17.3.0), TS 24.501의 변경 이력에는 "Multiple TACs from the lower layers"(17.7.0) 줄이 있습니다.</li>
+  <li><b>Forbidden area</b>: 방송된 TAI가 <b>모두</b> 금지일 때만 단말은 Forbidden Area에 있다고 봅니다(TS 23.501 §5.4.11.8, <a href="../../specs/5G/ts_123501v190900p.pdf#page=141">PDF p.141</a>: "if all received TAIs are forbidden").</li>
+  <li><b>current TAI의 정의</b>: TS 24.501 §3.1(<a href="../../specs/5G/ts_124501v190800p.pdf#page=37">PDF p.37</a>) "If the cell is a satellite NG-RAN cell broadcasting multiple TACs of the selected PLMN, the UE NAS layer selects the current TAI from these multiple TACs of the selected PLMN as specified in clause 4.23.5."</li>
+  <li><b>측정 보고</b>: CGI 보고에도 목록이 들어갑니다. TS 38.331 §5.5.5.1(<a href="../../specs/5G/ts_138331v190400p.pdf#page=311">PDF p.311</a>)의 "trackingAreaCode (if available), trackingAreaList (if available)".</li>
+  <li>TR §7.3.1.3.1의 마지막 문장 "In some area, the gNB may not be able to provide NTN service and thus not broadcast TAC(s)"와 짝이 되는 TS 문장은 위의 "neither trackingAreaCode nor trackingAreaList is provided … consider the cell as barred"입니다(이 노트의 해석).</li>
+</ul>
+</div>
+
+<!-- ============================ 7.4 ============================ -->
+<h2 id="s4"><span class="num">7.4</span>NTN 셀에 camp하기 — cellBarredNTN과 SIB19</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TS 38.300 §16.14.3.1 · TS 38.304 §5.3.1 · TS 38.331 SIB1</span>
+<blockquote class="spec-quote">The same principles as described in 9.2.1 apply to mobility in RRC_IDLE for NTN and the same principles as described in 9.2.2 apply to mobility in RRC_INACTIVE for NTN unless hereunder specified.<br>…<br>
+The UE can determine the network type (terrestrial or non-terrestrial) implicitly by the existence of cellBarredNTN in SIB1.<br><br>
+The NTN ephemeris is provided in SIB19. In an NTN cell, it includes serving cell's NTN payload ephemeris and optionally neighbouring cell's NTN payload ephemeris.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.3.1 · <a href="../../specs/5G/ts_138300v190400p.pdf#page=239">PDF p.239</a></span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① The same principles … unless hereunder specified</td><td>NTN의 Idle과 Inactive 이동성은 <b>지상 NR과 같은 원칙</b>(§9.2.1, §9.2.2)입니다. 다른 점만 이 절에 적습니다. cell selection의 S criterion, 재선택의 우선순위와 ranking은 그대로입니다.</td></tr>
+  <tr><td>② implicitly by the existence of cellBarredNTN in SIB1</td><td>"이 셀은 위성 셀입니다"라는 표지가 따로 있는 것이 아닙니다. SIB1에 <code>cellBarredNTN</code>이라는 필드가 <b>있으면</b> NTN 셀, 없으면 지상 셀입니다.</td></tr>
+  <tr><td>③ The NTN ephemeris is provided in SIB19</td><td>serving 위성의 궤도 정보(ephemeris)는 SIB19에 있습니다. 이웃 셀 위성의 것은 선택입니다("optionally").</td></tr>
+</table>
+<blockquote class="spec-quote">- cellBarred (IE type: "barred" or "not barred")<br>
+&nbsp;&nbsp;Indicated in MIB message. In case of multiple PLMNs or NPNs indicated in SIB1, this field is common for all PLMNs and NPNs. This field is ignored by UEs supporting NTN for NTN access, or by UEs supporting ATG for ATG access.<br>…<br>
+- cellBarredNTN (IE type: "barred" or "not barred")<br>
+&nbsp;&nbsp;Indicated in SIB1 message. In case of multiple PLMNs indicated in SIB1, this field is common for all PLMNs. This field is ignored if the UE does not support NTN access.<br>…<br>
+When cellBarredNTN is not broadcast in this cell,<br>
+&nbsp;&nbsp;- For NTN access, the UE shall treat this cell as if cell status is "barred".
+<span class="cite">— TS 38.304 v19.3.0 §5.3.1 Cell status and cell reservations · <a href="../../specs/5G/ts_138304v190300p.pdf#page=44">PDF p.44</a>, <a href="../../specs/5G/ts_138304v190300p.pdf#page=46">p.46</a></span></blockquote>
+<blockquote class="spec-quote">Value barred means that the cell is barred for connectivity to NTN, as defined in TS 38.304 [20]. Value notBarred means that the cell is allowed for connectivity to NTN. If not present, the UE considers the cell is not allowed for connectivity to NTN, as defined in TS 38.304 [20]. This field is only applicable to NTN-capable UEs. In an NTN cell, the network always includes cellBarredNTN and sets the cellBarred in MIB to barred.
+<span class="cite">— TS 38.331 v19.4.0 SIB1 field descriptions, cellBarredNTN · <a href="../../specs/5G/ts_138331v190400p.pdf#page=604">PDF p.604</a></span></blockquote>
+<p>세 인용을 합치면 표 하나가 됩니다.</p>
+<table>
+  <tr><th>셀이 방송하는 것</th><th>NTN을 모르는 단말</th><th>NTN 지원 단말 (NTN access)</th></tr>
+  <tr><td><b>NTN 셀</b>: MIB <code>cellBarred</code> = barred, SIB1 <code>cellBarredNTN</code> = notBarred</td><td>MIB를 보고 <b>barred</b>. 이 셀을 떠납니다</td><td>MIB의 <code>cellBarred</code>는 <b>무시</b>. <code>cellBarredNTN</code> = notBarred이므로 후보</td></tr>
+  <tr><td><b>NTN 셀</b>: MIB barred, SIB1 <code>cellBarredNTN</code> = barred</td><td>barred</td><td>barred</td></tr>
+  <tr><td><b>지상 셀</b>: <code>cellBarredNTN</code> 없음</td><td>MIB의 <code>cellBarred</code>대로</td><td>NTN access로는 barred로 취급 ("the UE shall treat this cell as if cell status is "barred"")</td></tr>
+</table>
+<pre class="asn">SIB1 ... cellAccessRelatedInfo 뒤의 확장 가운데:
+    cellBarredNTN-r17      ENUMERATED {barred, notBarred}     <span class="c">-- TS 38.331 PDF p.602</span></pre>
+<p>RRC 절차 쪽 문장은 TS 38.331 §5.2.2.4.2(<a href="../../specs/5G/ts_138331v190400p.pdf#page=66">PDF p.66</a>)에 있습니다: "if the access is for NTN: … if the cellBarredNTN in the acquired SIB1 is set to barred or the cellBarredNTN is not included in the acquired SIB1: consider the cell as barred in accordance with TS 38.304".</p>
+
+<h3>SIB19 없이는 NTN 셀을 쓸 수 없다</h3>
+<blockquote class="spec-quote">NOTE 1: The SIB19 is essential for NTN access. If UE is unable to acquire the SIB19 for NTN access, the action is up to UE implementation (e.g., cell re-selection to other cells).
+<span class="cite">— TS 38.331 v19.4.0 §5.2.2.5 Essential system information missing · <a href="../../specs/5G/ts_138331v190400p.pdf#page=82">PDF p.82</a></span></blockquote>
+<p>Idle 단말이 늘 유효하게 갖고 있어야 하는 SIB 목록에도 "SIB19 (if UE is accessing NR via NTN access)"가 들어 있습니다(TS 38.331 §5.2.2.1 General UE requirements, <a href="../../specs/5G/ts_138331v190400p.pdf#page=51">PDF p.51</a>). SIB19의 <code>ntn-Config</code>에 든 ephemeris와 common TA 값이 없으면 단말은 uplink 타이밍을 맞출 수 없기 때문입니다. 그 계산은 <a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a>가 다룹니다. 이 단원에서 SIB19는 <b>재선택에 쓰는 정보의 그릇</b>으로 다시 나옵니다(7.5절, 7.6절).</p>
+
+<table>
+  <tr><th>TR 38.821의 문장</th><th>TS의 결과</th></tr>
+  <tr><td>§7.3 "Satellite beams or satellites are not considered to be visible from UE perspective in NTN. This does not preclude differentiating at the PLMN level the type of network (e.g. NTN vs. terrestrial)."</td><td><span class="check diff">다르게 채택됨</span> 망 종류는 PLMN이 아니라 <b>SIB1의 cellBarredNTN 유무</b>로 구별합니다(TS 38.300 §16.14.3.1). 그리고 SIB19가 serving 위성의 ephemeris를 주므로, 단말은 위성의 위치를 압니다</td></tr>
+  <tr><td>§7.3.5 "Deployment of PLMNs with specific PLMN IDs for NTN cells and TN cells … is considered as a preferred option, however the configuration of common PLMN identities is not precluded."</td><td><span class="check new">규격에서 못 찾음</span> PLMN ID를 따로 쓰라는 요구는 이 단원에서 연 TS 문장에서 찾지 못했습니다. TS 23.501 §5.4.11.5는 "Network selection principles specified in clause 5.2.2 apply also for NR satellite access"라고만 합니다</td></tr>
+  <tr><td>§7.3.1.4 "For UEs with low transmission power camping on the cell with high altitude issue, if UE is able to identify GEO cell, it can be left for UE implementation"</td><td>TS 38.304의 cell selection 절에서 이 경우를 위한 규칙은 찾지 못했습니다(<span class="check new">TR에만 있음</span>)</td></tr>
+  <tr><td>§7.3.1.6 "Ephemeris information and UE location information can be used to help UEs perform measurement and cell selection/reselection … How to deliver and utilize the information can be defined in the WI phase."</td><td><span class="check ok">규격에 채택됨</span> 전달은 SIB19, 쓰는 법은 TS 38.304 §5.2.4.2(7.5절)</td></tr>
+</table>
+</div>
+
+<div class="block why" id="why-barred-ntn"><span class="tag">🤔 왜 이렇게 만들었을까 — MIB에서는 막고 SIB1에서 다시 여는 이유</span>
+<p class="q">Q. NTN 셀이면 "NTN 셀"이라고 표지 하나를 달면 될 텐데, 왜 MIB에는 barred라고 쓰고 SIB1의 다른 필드로 다시 열어 주는 돌아가는 방식을 썼을까?</p>
+<p><b>이미 팔린 단말을 고칠 수 없기 때문</b>입니다. NTN을 모르는 단말은 새 표지를 읽지 못합니다. 그런 단말이 위성 셀의 신호를 잡으면 지상 셀인 줄 알고 camp하려 합니다. 그런데 위성 셀에서는 타이밍을 ephemeris로 미리 보정해야 uplink가 닿습니다(단원 4). 옛 단말은 그것을 못 하므로 Random Access에 계속 실패하면서 전력을 쓰고 간섭을 냅니다.</p>
+<p>옛 단말이 <b>확실히 알아듣는 말</b>은 MIB의 <code>cellBarred</code>뿐입니다. 그래서 그 말로 옛 단말을 내보내고, NTN 단말에게는 "MIB의 그 필드는 무시하고 SIB1의 새 필드를 보라"고 정했습니다. 덤으로 새 필드의 <b>있고 없음</b>이 망 종류를 알리는 표지가 됩니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 240" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs><marker id="n07w4m" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5f6670"/></marker></defs>
+  <rect x="14" y="62" width="236" height="92" rx="10" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/>
+  <text x="132" y="84" text-anchor="middle" font-weight="700" fill="#b0457a">NTN 셀의 방송</text>
+  <text x="28" y="110" font-size="12">MIB: cellBarred = barred</text>
+  <text x="28" y="134" font-size="12">SIB1: cellBarredNTN = notBarred</text>
+  <line x1="250" y1="90" x2="296" y2="58" stroke="#5f6670" stroke-width="1.5" marker-end="url(#n07w4m)"/>
+  <line x1="250" y1="126" x2="296" y2="158" stroke="#5f6670" stroke-width="1.5" marker-end="url(#n07w4m)"/>
+  <rect x="300" y="30" width="150" height="48" rx="8" fill="#fff" stroke="#9aa3ad"/>
+  <text x="375" y="59" text-anchor="middle" font-weight="700">NTN을 모르는 단말</text>
+  <rect x="300" y="138" width="150" height="48" rx="8" fill="#fff" stroke="#9aa3ad"/>
+  <text x="375" y="167" text-anchor="middle" font-weight="700">NTN 지원 단말</text>
+  <line x1="450" y1="54" x2="486" y2="54" stroke="#5f6670" stroke-width="1.5" marker-end="url(#n07w4m)"/>
+  <line x1="450" y1="162" x2="486" y2="162" stroke="#5f6670" stroke-width="1.5" marker-end="url(#n07w4m)"/>
+  <g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="1;1;0.3;0.3;1" keyTimes="0;0.45;0.5;0.95;1"/>
+    <rect x="490" y="30" width="256" height="48" rx="8" fill="#fde8e4" stroke="#c0392b" stroke-width="1.5"/>
+    <text x="618" y="50" text-anchor="middle" font-size="12.5">MIB만 보고 "barred"</text>
+    <text x="618" y="68" text-anchor="middle" font-size="12.5" font-weight="700" fill="#c0392b">→ camp하지 않고 다른 셀로</text></g>
+  <g opacity="0.3"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.3;0.3;1;1;0.3" keyTimes="0;0.45;0.5;0.95;1"/>
+    <rect x="490" y="132" width="256" height="60" rx="8" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.5"/>
+    <text x="618" y="152" text-anchor="middle" font-size="12.5">MIB의 cellBarred는 무시</text>
+    <text x="618" y="169" text-anchor="middle" font-size="12.5">SIB1의 cellBarredNTN을 봄</text>
+    <text x="618" y="186" text-anchor="middle" font-size="12.5" font-weight="700" fill="#2e8b57">→ notBarred이므로 후보</text></g>
+  <text x="14" y="224" font-size="12" fill="#5f6670">지상 셀에는 cellBarredNTN이 없습니다. NTN 단말은 필드가 있는지만 보고도 망 종류를 압니다</text>
+</svg>
+<figcaption>움직이는 그림: 같은 방송을 두 단말이 다르게 읽습니다. 위아래 결과 상자가 번갈아 밝아집니다. TS 38.304 §5.3.1과 TS 38.331의 cellBarredNTN 설명을 그림으로 옮긴 것입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>MIB의 <code>cellBarred</code>를 barred로 두면 옛 단말은 그 셀을 300초 동안 후보에서 뺍니다(<a class="xlink to-idle" href="../idle/u07-reservation-access.html#s3">🌙 Idle 단원 7.3절</a>의 규칙). 위성 셀이 하늘 어디에나 보이는 곳에서 옛 단말에게는 어떤 일이 생길까요?</li>
+  <li>같은 수법(옛 필드로 막고 새 필드로 여는 것)을 쓴 다른 예가 이 절의 인용문 안에 더 있습니다. 무엇일까요? (힌트: ATG, VSAT)</li>
+</ul>
+<p class="basis"><b>근거</b>: "In an NTN cell, the network always includes cellBarredNTN and sets the cellBarred in MIB to barred"는 TS 38.331의 cellBarredNTN 설명, "This field is ignored by UEs supporting NTN for NTN access"는 TS 38.304 §5.3.1에 있습니다. "옛 단말을 내보내려고 그렇게 했다"는 이유는 spec에 적혀 있지 않습니다. <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 비행선 옆구리의 두 줄 간판</span>
+<p>비행선 우체국은 이용법이 지상 우체국과 다릅니다. 소리가 늦게 닿기 때문에 <b>항로표를 보고 미리 말을 시작해야</b> 합니다. 이 방법을 모르는 손님이 창구에 와서 소리치면 서로 헛수고입니다. 그래서 비행선 옆구리에 큰 글씨로 "<b>일반 손님 받지 않음</b>"이라고 씁니다. 그 밑에 작은 글씨로 "<b>비행선 회원은 어서 오세요</b>"라고 씁니다. 회원은 큰 글씨를 무시하고 작은 글씨만 봅니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 180" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <ellipse cx="250" cy="76" rx="200" ry="52" fill="#fbeef4" stroke="#b0457a" stroke-width="2"/>
+  <path d="M50,76 l-34,-26 v52 z" fill="#b0457a"/>
+  <rect x="215" y="128" width="70" height="20" rx="5" fill="#b0457a"/>
+  <rect x="120" y="44" width="260" height="30" fill="#fff" stroke="#c0392b" stroke-width="1.5"/>
+  <text x="250" y="65" text-anchor="middle" font-size="15" font-weight="700" fill="#c0392b">일반 손님 받지 않음</text>
+  <rect x="150" y="80" width="200" height="22" fill="#fff" stroke="#2e8b57"/>
+  <text x="250" y="96" text-anchor="middle" font-size="11.5" fill="#2e8b57">비행선 회원은 어서 오세요</text>
+  <text x="480" y="56" font-size="12.5">큰 글씨 = MIB의 cellBarred = barred</text>
+  <text x="480" y="80" font-size="12.5">작은 글씨 = SIB1의 cellBarredNTN</text>
+  <text x="480" y="104" font-size="12.5">회원 = NTN 지원 단말</text>
+  <text x="480" y="128" font-size="12.5">항로표 = SIB19의 ephemeris</text>
+  <text x="14" y="170" font-size="12" fill="#5f6670">작은 글씨가 아예 없는 건물은 지상 우체국입니다. 회원은 그것으로 구별합니다</text>
+</svg>
+<figcaption>큰 글씨는 누구나 읽고, 작은 글씨는 회원만 읽습니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>큰 글씨 "일반 손님 받지 않음"</td><td>MIB <code>cellBarred</code> = barred</td></tr>
+  <tr><td>작은 글씨 "회원은 어서 오세요"</td><td>SIB1 <code>cellBarredNTN</code> = notBarred</td></tr>
+  <tr><td>작은 글씨가 있는지로 비행선인지 앎</td><td>"implicitly by the existence of cellBarredNTN in SIB1"</td></tr>
+  <tr><td>항로표를 못 받으면 창구를 못 씀</td><td>"The SIB19 is essential for NTN access"</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 간판은 한눈에 다 보이지만, 단말은 MIB를 먼저 읽고 SIB1을 나중에 읽습니다. NTN 단말은 MIB가 barred여도 SIB1까지 읽어 봐야 합니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — barred는 모두에게 barred였다</span>
+<p>LTE에서 <code>cellBarred</code>는 SIB1에 있고, barred이면 어떤 단말도 그 셀에 camp하지 않습니다(<a class="xlink to-idle" href="../idle/u07-reservation-access.html#s2">🌙 Idle 단원 7.2절</a>, <a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-8">📡 무선 노트 2.8절</a>). NR에서는 이 필드가 MIB로 올라갔습니다. 그리고 NTN은 "어떤 단말에게는 barred가 아니다"라는 예외를 붙였습니다. TS 38.304 §5.3.1의 목록에는 같은 꼴의 필드가 여럿 있습니다: <code>cellBarredATG</code>, <code>cellBarredFixedVSAT</code>, <code>cellBarredMobileVSAT</code> 등입니다. 뒤의 둘은 "only applicable to VSAT UEs using NTN access"입니다.</p>
+<p>cell selection 자체, 곧 S criterion(<a class="xlink to-idle" href="../idle/u04-cell-selection.html#s4">🌙 Idle 단원 4.4절</a>)은 NTN에서도 같은 식입니다. TS 38.300이 "The same principles as described in 9.2.1 apply"라고 한 것이 이 뜻입니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · Release · 다른 단원</span>
+<ul>
+  <li><b>Release</b>: <code>cellBarredNTN-r17</code>, <code>SIB19-r17</code>의 접미사가 Rel-17입니다. TS 38.304의 변경 이력에는 "Introduction of NTN"(17.0.0), "Introduction of NR NTN enhancements in 38.304"(18.0.0), "Introduction of Rel-19 NR NTN"(19.0.0) 줄이 있습니다(<a href="../../specs/5G/ts_138304v190300p.pdf#page=65">PDF p.65</a>–66).</li>
+  <li><b>VSAT 단말</b>: <code>cellBarredFixedVSAT</code>, <code>cellBarredMobileVSAT</code>가 방송되지 않으면 해당 VSAT 단말은 그 셀을 barred로 봅니다(TS 38.304 §5.3.1, PDF p.46). 이 필드들의 Release는 <span class="check diff">확인하지 못함</span>.</li>
+  <li><b>redirection</b>: TS 38.300 §16.14.3.1은 "The UE may be provided with NTN payload assistance to assist in searching for NTN cells for the purpose of redirection from TN to NTN or from NTN to NTN. The UE may also be redirected by an NTN cell to an NR TN cell or an E-UTRAN TN cell."이라고 적습니다. 연결을 풀면서 다른 망으로 보내는 일이며, Connected 쪽 이야기는 <a class="xlink to-ntn" href="u08-connected-mobility.html">🛰️ 단원 8</a>에 있습니다.</li>
+  <li><b>IoT NTN으로</b>: 같은 절의 마지막 문장 "The network may provide assistance information (e.g., ephemeris information, carrier frequency), which a UE may use for cell selection from NR NTN to IoT NTN." 이 정보는 SIB28에 실립니다(TS 38.300 §7.3.1의 SIB 목록, <a href="../../specs/5G/ts_138300v190400p.pdf#page=77">PDF p.77</a>: "SIB28 contains assistance information for cell selection to IoT NTN neighbour cells"). IoT NTN은 <a class="xlink to-ntn" href="u10-iot-rf-releases.html">🛰️ 단원 10</a>.</li>
+  <li>지상 셀도 SIB19를 방송할 수 있습니다. TS 38.300의 SIB 목록에 "SIB19 in TN contains NTN-specific parameters for NTN neighbour cells"가 있습니다. 지상 셀에 있던 단말이 위성 셀을 찾을 때 쓰는 정보입니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 7.5 ============================ -->
+<h2 id="s5"><span class="num">7.5</span>재선택 측정을 언제 시작하나 — 시간(t-Service)과 거리</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TS 38.304 §5.2.4.2 Measurement rules for cell re-selection · TS 38.300 §16.14.3.3</span>
+<p>지상망의 규칙은 "serving 셀이 충분히 세면 이웃을 재지 않아도 된다"입니다. NTN은 이 규칙에 <b>거리 조건</b>과 <b>시간 조건</b>을 끼워 넣었습니다. 먼저 stage 2의 요약입니다.</p>
+<blockquote class="spec-quote">UE can perform time-based and location-based measurements on neighbour cells in RRC_IDLE/RRC_INACTIVE:<br>
+- The timing and location information associated to the serving cell is provided in SIB19;<br>
+- Timing information refers to the UTC time when the serving cell stops serving the current geographical area;<br>
+- Location information refers:<br>
+&nbsp;&nbsp;- In the (quasi-)Earth fixed cell scenario, to the reference location of the serving cell and a distance threshold to the reference location.<br>
+&nbsp;&nbsp;- In the Earth moving cell scenario, to the reference location of the serving cell at the epoch time and a distance threshold to the reference location.<br>
+The time-based measurement initiation may be applicable for the feeder link switchover case for cell re-selection.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.3.3 Measurements · <a href="../../specs/5G/ts_138300v190400p.pdf#page=241">PDF p.241</a></span></blockquote>
+
+<h3>거리 조건 — location-based measurement initiation</h3>
+<blockquote class="spec-quote">- If the serving cell fulfils Srxlev &gt; S<sub>IntraSearchP</sub> and Squal &gt; S<sub>IntraSearchQ</sub>:<br>
+&nbsp;&nbsp;- If distanceThresh and referenceLocation are broadcast in SIB19, and if UE supports location-based measurement initiation for NTN (quasi-)Earth-fixed cell and has obtained its location information:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;- If the distance between UE and the serving cell reference location referenceLocation is shorter than distanceThresh, the UE may not perform intra-frequency measurements;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;- Else, the UE shall perform intra-frequency measurements;<br>
+&nbsp;&nbsp;- else if distanceThresh and movingReferenceLocation are broadcast in SIB19, and if UE supports location-based measurement initiation for NTN Earth-moving cell and has obtained its location information:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;- if the distance between UE's location and the serving cell reference location determined based on movingReferenceLocation is shorter than distanceThresh, the UE may not perform intra-frequency measurements;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;- else, the UE shall perform intra-frequency measurements;<br>
+&nbsp;&nbsp;- Else, the UE may not perform intra-frequency measurements;<br>
+- Else, the UE shall perform intra-frequency measurements.
+<span class="cite">— TS 38.304 v19.3.0 §5.2.4.2 Measurement rules for cell re-selection · <a href="../../specs/5G/ts_138304v190300p.pdf#page=27">PDF p.27</a> (들여쓰기는 PDF의 모양을 따라 이 노트가 맞췄습니다)</span></blockquote>
+<p>조건문을 풀면 이렇습니다. 지상망의 규칙은 맨 바깥의 <code>if / else</code>뿐이었습니다. NTN이 끼워 넣은 것은 안쪽 세 갈래입니다.</p>
+<pre class="asn"><span class="k">if</span> serving 셀이 충분히 세다 (Srxlev &gt; S_IntraSearchP <span class="k">and</span> Squal &gt; S_IntraSearchQ):
+    <span class="k">if</span>   SIB19에 distanceThresh + referenceLocation 이 있고,
+         단말이 이 기능((quasi-)Earth-fixed용)을 지원하고, 자기 위치를 안다:
+            <span class="k">if</span>   거리(단말, referenceLocation) &lt; distanceThresh  → 재지 않아도 됨 (may not)
+            <span class="k">else</span>                                               → <b>재야 함 (shall)</b>   <span class="c">← 신호가 세도!</span>
+    <span class="k">else if</span> SIB19에 distanceThresh + movingReferenceLocation 이 있고,
+         단말이 이 기능(Earth-moving용)을 지원하고, 자기 위치를 안다:
+            <span class="k">if</span>   거리(단말, 지금의 기준 위치) &lt; distanceThresh   → 재지 않아도 됨
+            <span class="k">else</span>                                               → <b>재야 함</b>
+    <span class="k">else</span>                                                        → 재지 않아도 됨  <span class="c">(지상망과 같음)</span>
+<span class="k">else</span>                                                            → 재야 함          <span class="c">(지상망과 같음)</span></pre>
+<table>
+  <tr><th>눈여겨볼 곳</th><th>풀이</th></tr>
+  <tr><td>거리 조건은 <b>신호가 셀 때만</b> 작동합니다</td><td>신호가 약하면 바깥 <code>else</code>로 가서 어차피 잽니다. 거리 조건이 바꾸는 것은 "신호는 센데 기준 위치에서 <b>멀다</b>"인 경우 하나입니다. 지상 규칙이라면 안 재도 되지만, NTN 규칙은 <b>재라</b>고 합니다.</td></tr>
+  <tr><td>조건 셋이 모두 맞아야 합니다</td><td>ⓐ 망이 두 값을 방송함, ⓑ 단말이 기능을 지원함, ⓒ 단말이 자기 위치를 얻음. 하나라도 빠지면 지상망과 같은 규칙입니다.</td></tr>
+  <tr><td>(quasi-)Earth-fixed와 Earth-moving은 필드가 다릅니다</td><td>앞은 <code>referenceLocation</code>(땅에 고정된 점), 뒤는 <code>movingReferenceLocation</code>(어느 시각의 점). 뒤쪽은 시간이 지나면 점이 움직이므로 단말이 궤도로 따라가야 합니다(아래 NOTE 2).</td></tr>
+  <tr><td>inter-frequency도 같은 꼴입니다</td><td>같은 절의 다음 문단이 우선순위가 같거나 낮은 NR inter-frequency, 낮은 inter-RAT 주파수에 똑같은 세 갈래를 넣었습니다(문턱만 S<sub>nonIntraSearchP/Q</sub>). 우선순위가 <b>높은</b> 주파수는 늘 잽니다.</td></tr>
+</table>
+<blockquote class="spec-quote">NOTE 1: When evaluating the distance between UE and the serving cell reference location, it is up to UE implementation to obtain UE location information.<br>
+NOTE 2: In the Earth-moving cell, it is up to UE implementation to maintain a valid serving cell reference location, which is derived based on the serving satellite ephemeris, epochTime and movingReferenceLocation.
+<span class="cite">— TS 38.304 v19.3.0 §5.2.4.2 · <a href="../../specs/5G/ts_138304v190300p.pdf#page=28">PDF p.28</a></span></blockquote>
+
+<h3>시간 조건 — time-based measurement initiation</h3>
+<blockquote class="spec-quote">If the t-Service of the serving cell is present in SIB19, and if UE supports time-based measurement initiation, the UE shall perform intra-frequency, inter-frequency or inter-RAT measurements before the t-Service, regardless of the distance between UE and the serving cell reference location or whether the serving cell fulfils Srxlev &gt; S<sub>IntraSearchP</sub> and Squal &gt; S<sub>IntraSearchQ</sub>, or Srxlev &gt; S<sub>nonIntraSearchP</sub> and Squal &gt; S<sub>nonIntraSearchQ</sub>, The exact time to start measurement before t-Service is up to UE implementation. UE shall perform measurements of higher priority NR inter-frequency or inter-RAT frequencies according to TS 38.133 [8] regardless of the remaining service time of the serving cell (i.e. time remaining until t-Service).
+<span class="cite">— TS 38.304 v19.3.0 §5.2.4.2 · <a href="../../specs/5G/ts_138304v190300p.pdf#page=28">PDF p.28</a></span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① shall perform … measurements before the t-Service</td><td>셀이 끝나는 시각 <b>전에</b> 이웃 측정을 해야 합니다("shall").</td></tr>
+  <tr><td>② regardless of the distance … or whether the serving cell fulfils …</td><td>거리 조건도, 신호 세기 조건도 <b>모두 덮어씁니다</b>. 신호가 아무리 세고 셀 한가운데에 있어도 잽니다.</td></tr>
+  <tr><td>③ The exact time to start … is up to UE implementation</td><td><b>얼마나 미리</b> 시작할지는 정하지 않았습니다. 단말이 정합니다.</td></tr>
+  <tr><td>④ higher priority … regardless of the remaining service time</td><td>우선순위가 높은 주파수의 측정은 남은 시간과 상관없이 TS 38.133대로 합니다. t-Service가 멀었다고 쉬지 않습니다.</td></tr>
+</table>
+<p>이 절이 정하는 것은 <b>측정을 시작하는 때</b>뿐입니다. 어느 셀로 옮길지를 고르는 기준(우선순위, R criterion)은 바뀌지 않았습니다. TS 38.304에서 <code>t-Service</code>가 나오는 곳은 이 문단과 §5.2.4.7의 파라미터 설명 둘뿐이었습니다(텍스트 검색으로 확인).</p>
+
+<h3>필드와 단위 — SIB19</h3>
+<pre class="asn">SIB19-r17 ::= SEQUENCE {
+    ntn-Config-r17                 NTN-Config-r17                    OPTIONAL,   -- Need R
+    <span class="k">t-Service-r17</span>                  INTEGER (0..549755813887)         OPTIONAL,   -- Need R
+    <span class="k">referenceLocation-r17</span>          ReferenceLocation-r17             OPTIONAL,   -- Need R
+    <span class="k">distanceThresh-r17</span>             INTEGER(0..65525)                 OPTIONAL,   -- Need R
+    ntn-NeighCellConfigList-r17    NTN-NeighCellConfigList-r17       OPTIONAL,   -- Need R
+    lateNonCriticalExtension       OCTET STRING                      OPTIONAL,
+    ...,
+    [[ ntn-NeighCellConfigListExt-v1720  NTN-NeighCellConfigList-r17 OPTIONAL ]],
+    [[ <span class="k">movingReferenceLocation-r18</span> ReferenceLocation-r17             OPTIONAL,
+       ntn-CovEnh-r18              NTN-CovEnh-r18                    OPTIONAL,
+       satSwitchWithReSync-r18     SatSwitchWithReSync-r18           OPTIONAL ]],
+    [[ refLocList-r19              RefLocList-r19                    OPTIONAL ]]
+}
+ReferenceLocation-r17 ::= OCTET STRING   <span class="c">-- TS 37.355의 Ellipsoid-Point와 같은 값</span></pre>
+<p class="src">TS 38.331 v19.4.0 §6.3.1 SIB19 · <a href="../../specs/5G/ts_138331v190400p.pdf#page=708">PDF p.708</a>, ReferenceLocation은 <a href="../../specs/5G/ts_138331v190400p.pdf#page=1155">p.1155</a>. PDF에서 뽑은 글자의 열이 심하게 섞여 있어, 필드와 타입의 짝은 필드 설명과 이름으로 이 노트가 다시 맞췄습니다. 확장 묶음 안의 Need 표기는 옮기지 못했습니다(<span class="check diff">확인하지 못함</span>).</p>
+<blockquote class="spec-quote"><b>distanceThresh</b><br>Distance from the serving cell reference location and is used in location-based measurement initiation in RRC_IDLE and RRC_INACTIVE, as defined in TS 38.304 [20]. Each step represents 50m. This field is only present in an NTN cell.<br>…<br>
+<b>t-Service</b><br>Indicates the time information on when a cell provided via NTN is going to stop serving the area it is currently covering. This field applies for both service link switches in NTN quasi-Earth fixed cell and feeder link switches for both NTN quasi-Earth fixed and Earth-moving cell. The field indicates a time in multiples of 10 ms after 00:00:00 on Gregorian calendar date 1 January, 1900 (midnight between Sunday, December 31, 1899 and Monday, January 1, 1900). The exact stop time is between the time indicated by the value of this field minus 1 and the time indicated by the value of this field.
+<span class="cite">— TS 38.331 v19.4.0 SIB19 field descriptions · <a href="../../specs/5G/ts_138331v190400p.pdf#page=709">PDF p.709</a></span></blockquote>
+<table>
+  <tr><th>필드</th><th>단위와 범위</th><th>계산 예</th></tr>
+  <tr><td><code>t-Service</code></td><td>1900-01-01 00:00:00부터 센 <b>10 ms</b> 단위. 0 … 549,755,813,887 (2<sup>39</sup>−1)</td><td>최댓값 × 10 ms ≈ 5.50 × 10<sup>9</sup>초 ≈ 174년(이 노트의 계산). 2026-12-19 00:00:00이라면 46,373일 × 86,400초 × 100 = <b>400,662,720,000</b>(예시. 윤초를 어떻게 다루는지는 <span class="check diff">확인하지 못함</span>)</td></tr>
+  <tr><td><code>distanceThresh</code></td><td><b>50 m</b> 단위. 0 … 65,525</td><td>값 800 → 40 km. 최댓값 65,525 → 3,276.25 km(이 노트의 계산)</td></tr>
+  <tr><td><code>referenceLocation</code></td><td>Ellipsoid-Point(위도, 경도)</td><td>보통 셀의 가운데로 잡을 것입니다(이 노트의 해석. spec은 "reference location of the serving cell"이라고만 합니다)</td></tr>
+  <tr><td><code>movingReferenceLocation</code></td><td>같은 형식. 기준 시각은 serving 셀 <code>ntn-Config</code>의 <code>epochTime</code></td><td>이 값이 바뀌어도 SI 변경 알림을 내지 않습니다("should neither result in system information change notifications nor in a modification of valueTag in SIB1")</td></tr>
+</table>
+<p><b>계산 예 1</b>(예시, quasi-Earth-fixed): 지름 100 km 셀이 <code>distanceThresh</code> = 800(40 km)을 방송합니다. 기준 위치에서 30 km 떨어진 단말은 신호가 세면 이웃을 재지 않아도 됩니다. 45 km 떨어진 단말은 신호가 세도 intra-frequency 측정을 해야 합니다. 두 단말 모두 <code>t-Service</code>가 다가오면 잽니다.</p>
+<p><b>계산 예 2</b>(예시, Earth-moving): 기준 위치는 <code>epochTime</code>의 것입니다. 그 뒤 10초가 지났고 빔이 땅 위를 7.56 km/s로 간다면(TR Table 7.3.2.1.4-1의 값) 기준 위치는 약 75.6 km 옮겨 가 있습니다(이 노트의 계산). 단말은 ephemeris로 이 이동을 따라가며 거리를 다시 잽니다. 가만히 있는 단말도 시간이 지나면 문턱을 넘습니다.</p>
+<p><code>t-Service</code>의 설명에서 둘째 문장이 중요합니다. 이 필드는 ① quasi-Earth-fixed 셀의 <b>service link 전환</b>(위성이 바뀜)과 ② 두 종류 셀 모두의 <b>feeder link 전환</b>(지상 Gateway가 바뀜)에 씁니다. Earth-moving 셀이 단말 위를 지나가 버리는 보통의 경우에는 이 필드가 아니라 <b>거리 조건</b>이 일을 합니다. feeder link 전환은 <a class="xlink to-ntn" href="u09-network-procedures.html">🛰️ 단원 9</a>에서 다룹니다.</p>
+</div>
+
+<div class="block why" id="why-time-location"><span class="tag">🤔 왜 이렇게 만들었을까 — 신호가 약해지기를 기다리면 늦다</span>
+<p class="q">Q. 지상망에서는 "serving 셀이 약해지면 이웃을 잰다"만으로 잘 돌아갑니다. NTN에서는 왜 시각과 거리라는 낯선 재료를 더 넣었을까?</p>
+<p><b>위성 셀에서는 신호 세기가 "곧 끝난다"는 것을 미리 알려 주지 않기 때문</b>입니다. 까닭은 둘입니다.</p>
+<p>① <b>가운데와 가장자리가 비슷합니다</b>. TR 38.821 §7.3.2.1.3은 이렇게 적었습니다: "In terrestrial systems, a UE can determine it is near a cell edge due to a clear difference in RSRP as compared to cell center. Such an effect may not be as pronounced in non-terrestrial deployments". 지상 기지국은 수백 m 앞에 있어서 조금만 멀어져도 신호가 크게 떨어집니다. 위성은 600 km 위에 있어서 단말이 셀 안에서 수십 km를 옮겨도 위성까지의 거리는 거의 그대로입니다.</p>
+<p>② <b>quasi-Earth-fixed 셀은 약해지지 않고 끝납니다</b>. 위성이 빔을 다른 곳으로 돌리는 순간 셀이 사라집니다. 신호 세기 문턱을 넘는 때가 곧 끊기는 때입니다.</p>
+<p><b>이것이 없다면</b>: 단말은 serving 셀이 사라진 뒤에야 측정을 시작합니다. 그동안 paging을 놓칩니다. 반대로 문턱을 아주 높게 잡아 늘 측정하게 하면 배터리가 닳습니다. 그런데 위성은 궤도를 따라 움직이므로 <b>언제 끝날지, 어디가 가장자리인지를 망이 미리 압니다</b>. 그 답을 방송하는 편이 쌉니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 282" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <line x1="80" y1="40" x2="80" y2="220" stroke="#5f6670" stroke-width="1.5"/>
+  <line x1="80" y1="220" x2="724" y2="220" stroke="#5f6670" stroke-width="1.5"/>
+  <text x="14" y="34" font-size="12" fill="#5f6670">신호 세기</text>
+  <text x="690" y="238" font-size="12" fill="#5f6670">시간 →</text>
+  <rect x="470" y="60" width="90" height="160" fill="#fbeef4" opacity="0.7"/>
+  <text x="515" y="212" text-anchor="middle" font-size="11.5" fill="#b0457a">미리 측정</text>
+  <line x1="80" y1="170" x2="724" y2="170" stroke="#9aa3ad" stroke-dasharray="6 4"/>
+  <text x="90" y="188" font-size="11.5" fill="#5f6670">문턱 (SIntraSearchP 수준)</text>
+  <path d="M80,90 C300,95 400,160 720,208" fill="none" stroke="#2f6fb3" stroke-width="2.5"/>
+  <text x="90" y="136" font-size="12" fill="#2f6fb3">지상 셀: 멀어질수록 천천히 약해짐</text>
+  <circle cx="516" cy="170" r="5" fill="#2f6fb3"/>
+  <path d="M80,60 L560,60 L560,216" fill="none" stroke="#b0457a" stroke-width="2.5"/>
+  <text x="90" y="52" font-size="12" fill="#b0457a">NTN quasi-Earth-fixed 셀: 가장자리에서도 비슷하다가 한 번에 끊김</text>
+  <line x1="560" y1="30" x2="560" y2="220" stroke="#b0457a" stroke-dasharray="3 3"/>
+  <text x="566" y="38" font-size="12" font-weight="700" fill="#b0457a">t-Service</text>
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 0;640 0" keyTimes="0;1"/><line x1="80" y1="40" x2="80" y2="220" stroke="#c27a12" stroke-width="2"/><path d="M80,40 l-6,-9 h12 z" fill="#c27a12"/></g>
+  <text x="80" y="254" font-size="12">지상 셀은 문턱(●)을 넘은 뒤에도 한참 쓸 수 있습니다. NTN 셀은 문턱을 넘는 때가 곧 끊기는 때입니다.</text>
+  <text x="80" y="272" font-size="12">그래서 끝나는 시각을 미리 방송하고, 그 전에 측정을 시작하게 합니다. 곡선의 모양은 예시입니다.</text>
+</svg>
+<figcaption>움직이는 그림: 주황색 선이 "지금"입니다. 파란 곡선은 문턱을 미리 넘지만, 자주색 선은 t-Service에서 한 번에 떨어집니다. TR 38.821 §7.3.2.1.3의 설명과 t-Service의 정의를 바탕으로 이 노트가 그린 개념도이며 측정값이 아닙니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>"얼마나 미리 측정을 시작할지"를 spec이 정하지 않고 단말에 맡긴 까닭은 무엇일까요? 단말마다 무엇이 다를까요?</li>
+  <li>거리 조건을 쓰려면 Idle 단말이 GNSS를 켜야 합니다. 이웃 셀 측정을 아낀 전력과 GNSS에 쓴 전력 가운데 어느 쪽이 클까요? 단말이 거의 움직이지 않는다면 어떻게 달라질까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: 가운데와 가장자리의 RSRP 차이가 지상망만큼 뚜렷하지 않다는 것은 TR 38.821 §7.3.2.1.3(Connected mode 절)에 있습니다. 시간·거리 조건은 TS 38.304 §5.2.4.2에 있습니다. "끊긴 뒤에야 측정하게 된다", "답을 방송하는 편이 싸다"는 설명과 곡선의 모양은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 측정으로 알아내는 대신 달력과 지도를 받는다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>신호 세기에 담긴 "곧 끝난다"는 낌새. 위성 셀에서는 가운데와 가장자리가 비슷합니다(TR §7.3.2.1.3)</div>
+  <div class="spare"><b>남는 것</b>위성 궤도는 미리 정해져 있습니다. 망은 끝나는 시각과 빔의 가운데를 이미 압니다. 단말에는 GNSS가 있습니다(TS 38.300 §16.14.1)</div>
+  <div class="tech"><b>맞바꾼 방법</b>흔한 경우(셀 가운데, 끝나려면 멀었음)에는 측정을 쉬고, 드문 경우(가장자리, 끝나기 직전)에만 잽니다. 그 구별을 방송된 시각과 거리로 합니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-6">🧭 6.6절 Common Case 최적화</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>단말이 자기 위치와 정확한 시각을 알아야 합니다. SIB19에 필드가 늘었습니다. Earth-moving 셀에서는 단말이 기준 위치를 스스로 따라가야 합니다(NOTE 2)</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>끊긴 뒤에야 측정하는 일</span><div class="g"><i style="--from:70%;--to:8%"></i></div></div>
+  <div class="spare"><span>방송으로 받는 예고(시각, 거리)</span><div class="g"><i style="--from:3%;--to:55%"></i></div></div>
+  <div class="paid"><span>단말이 위치·시각을 구하는 일</span><div class="g"><i style="--from:5%;--to:50%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 길이는 예시입니다.</p>
+<p>지상망에서는 셀이 언제 못 쓰게 될지를 아무도 모릅니다. 단말이 어디로 걸어갈지 모르기 때문입니다. 그래서 재 보는 수밖에 없습니다. NTN에서는 셀이 바뀌는 까닭의 큰 몫이 위성의 움직임이고, 그것은 계산할 수 있습니다. 계산할 수 있는 것은 재지 않고 알려 주는 쪽을 골랐습니다.</p>
+<p class="basis"><b>근거</b>: "In this release, the UE supporting NTN is GNSS-capable"은 TS 38.300 §16.14.1, 규칙은 TS 38.304 §5.2.4.2입니다. 흔한 경우와 드문 경우로 나눈 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 운항 시간표와 깃대</span>
+<p>비행선 우체국은 마을에 두 가지를 알려 줍니다. 하나는 <b>운항 시간표</b>입니다. "이 비행선은 14시 30분에 이 마을을 떠납니다." 사람들은 탐조등이 아직 환해도 그 시각이 다가오면 다음 비행선을 찾아 하늘을 둘러봅니다. 또 하나는 <b>깃대</b>입니다. 탐조등 자리의 한가운데에 깃대를 세우고 "깃대에서 40 km 안쪽이면 걱정 마세요"라고 알려 줍니다. 깃대에서 멀리 사는 사람은 빛이 환해도 미리 하늘을 둘러봅니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 214" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="20" y="30" width="290" height="96" rx="8" fill="#fff" stroke="#b0457a" stroke-width="1.5"/>
+  <rect x="20" y="30" width="290" height="28" rx="8" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/>
+  <text x="165" y="49" text-anchor="middle" font-weight="700" fill="#b0457a">운항 시간표 (SIB19)</text>
+  <text x="34" y="82" font-size="12.5">이 비행선이 이 마을을 떠나는 시각</text>
+  <text x="34" y="108" font-size="15" font-weight="700" fill="#c0392b">14:30</text>
+  <text x="96" y="108" font-size="12" fill="#5f6670">= t-Service</text>
+  <text x="20" y="150" font-size="12">시각이 다가오면: 빛이 환해도 하늘을 둘러봄</text>
+  <circle cx="540" cy="100" r="78" fill="#fdf5e7" stroke="#c27a12" stroke-dasharray="6 4"/>
+  <line x1="540" y1="100" x2="540" y2="62" stroke="#5f6670" stroke-width="2"/><path d="M540,62 l18,7 l-18,7 z" fill="#b0457a"/>
+  <text x="548" y="118" font-size="11.5" fill="#5f6670">깃대</text>
+  <line x1="540" y1="100" x2="606" y2="141" stroke="#c27a12" stroke-width="1.5"/>
+  <text x="560" y="140" font-size="11" fill="#c27a12">40 km</text>
+  <circle cx="500" cy="124" r="7" fill="#2e8b57"/>
+  <circle cx="676" cy="86" r="7" fill="#c0392b"/>
+  <text x="374" y="196" font-size="12"><tspan fill="#2e8b57" font-weight="700">●</tspan> 깃대 가까이: 둘러보지 않아도 됨</text>
+  <text x="374" y="24" font-size="12"><tspan fill="#c0392b" font-weight="700">●</tspan> 깃대에서 멀리: 빛이 환해도 둘러봄</text>
+</svg>
+<figcaption>왼쪽은 시간 조건, 오른쪽은 거리 조건입니다. 점선 원의 반지름이 distanceThresh입니다. 14:30과 40 km는 예시입니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>"14:30에 떠납니다"</td><td><code>t-Service</code></td></tr>
+  <tr><td>깃대</td><td><code>referenceLocation</code> (Earth-moving 셀이면 <code>movingReferenceLocation</code>)</td></tr>
+  <tr><td>"40 km 안쪽이면 걱정 마세요"</td><td><code>distanceThresh</code></td></tr>
+  <tr><td>하늘을 둘러봄</td><td>이웃 셀 측정</td></tr>
+  <tr><td>내가 깃대에서 얼마나 떨어졌는지 앎</td><td>단말의 GNSS 위치</td></tr>
+  <tr><td>깃대가 비행선과 함께 움직이면, 항로표로 깃대가 지금 어디인지 셈함</td><td>NOTE 2: ephemeris, epochTime으로 기준 위치를 따라감</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 사람은 하늘을 둘러보는 데 힘이 거의 들지 않지만, 단말의 측정은 수신기를 켜는 일이라 배터리가 듭니다. 그래서 "둘러보지 않아도 됨"이 중요합니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — 재료는 신호 세기 하나였다</span>
+<p>LTE의 측정 규칙은 <a class="xlink to-idle" href="../idle/u05-reselection-priorities.html#s4">🌙 Idle 단원 5.4절</a>에서 읽었습니다. "Srxlev &gt; S<sub>IntraSearchP</sub>이고 Squal &gt; S<sub>IntraSearchQ</sub>이면 intra-frequency 측정을 하지 않아도 된다"가 뼈대입니다. 재료는 serving 셀의 신호 세기와 품질뿐입니다. NR도 같습니다(<a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-7">📡 무선 노트 2.7절</a>).</p>
+<p>NTN은 이 뼈대를 그대로 두고 <b>안쪽에 가지를 끼웠습니다</b>. 그래서 NTN을 모르는 조건(필드가 없거나, 단말이 지원하지 않거나, 위치를 모름)에서는 규칙이 지상망과 글자 그대로 같아집니다. 옛 규칙을 지우지 않고 넓힌 것입니다.</p>
+<p>지상망에도 "단말의 움직임"을 재선택에 반영하는 장치가 있었습니다. 셀을 바꾼 횟수로 속도를 어림하는 mobility state입니다(<a class="xlink to-idle" href="../idle/u05-reselection-priorities.html#s5">🌙 Idle 단원 5.5절</a>). TR 38.821 §7.3.1.5는 이것이 NTN에서 쓸모가 분명하지 않다고 적었습니다: "For LEO satellites, the UE's speed can be ignored compared to the speed of LEO satellites. Therefore, as use case of MSE is not clear in both GEO and LEO case, the MSE mechanism for NTN usage is left for implementation decision."</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · TR과 TS · Release</span>
+<ul>
+  <li><b>Release</b>: <code>t-Service-r17</code>, <code>referenceLocation-r17</code>, <code>distanceThresh-r17</code>은 Rel-17, <code>movingReferenceLocation-r18</code>은 Rel-18 접미사입니다. Earth-moving 셀의 거리 조건이 한 Release 뒤에 들어왔다는 뜻입니다.</li>
+  <li><b>TR과의 관계</b>: TR 38.821 §7.3.1.6은 "Ephemeris information and UE location information can be used to help UEs perform measurement and cell selection/reselection"까지만 적고 방법은 규격 단계로 넘겼습니다. <code>t-Service</code>, <code>distanceThresh</code> 같은 구체적인 장치는 TR의 Idle 절(§7.3.1)에는 없습니다.</li>
+  <li><b>MSE</b>: TS 38.304 §5.2.4.3 Mobility states of a UE에서 NTN을 따로 다루는 문장은 찾지 못했습니다(텍스트 검색). TR의 "left for implementation decision"과 어긋나지 않습니다.</li>
+  <li><b>Connected mode의 짝</b>: 같은 재료(시각, 거리)가 RRC_CONNECTED에서는 조건부 handover의 조건과 event D1/D2가 됩니다. <code>movingReferenceLocation</code>의 설명에도 "used in the evaluation of eventD2 and condEventD2 criteria"가 있습니다. <a class="xlink to-ntn" href="u08-connected-mobility.html">🛰️ 단원 8</a>에서 다룹니다.</li>
+  <li><b>단말 능력</b>: 규칙에 "if UE supports location-based measurement initiation …", "if UE supports time-based measurement initiation"이 있으므로 둘 다 선택 기능입니다. 능력 비트의 이름(TS 38.306)은 <span class="check diff">확인하지 못함</span>.</li>
+  <li><b>측정 주기</b>: "according to TS 38.133"이 가리키는 NTN 측정 요구사항은 <span class="check diff">확인하지 못함</span>(TS 38.133을 열지 않았습니다).</li>
+  <li><code>epochTime</code>, ephemeris의 형식과 유효 시간은 <a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a>.</li>
+</ul>
+</div>
+
+<!-- ============================ 7.6 ============================ -->
+<h2 id="s6"><span class="num">7.6</span>이웃 셀의 위성 정보와 SMTC</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TS 38.300 §16.14.3.3 · TS 38.331 SIB19, SIB2/SIB4의 smtc4list</span>
+<p>이웃 셀을 재려면 두 가지를 알아야 합니다. <b>어느 위성의 셀인지</b>(그래야 타이밍과 주파수를 맞춥니다)와 <b>그 셀의 SSB가 언제 오는지</b>입니다. 앞의 것은 SIB19의 이웃 목록, 뒤의 것은 SMTC(SSB를 찾아볼 시간 창)입니다.</p>
+<blockquote class="spec-quote">The network can configure:<br>
+- multiple SMTCs in parallel per carrier and for a given set of cells depending on UE capabilities;<br>
+- measurement gaps based on multiple SMTCs;<br>
+- assistance information (e.g., ephemeris, Common TA parameters, ) provided in SIB19 for UE to perform measurement on neighbour cells in RRC_IDLE/RRC_INACTIVE/RRC_CONNECTED;<br>
+- two different SMTC periodicities for SMTCs per frequency layer for UE in RRC_IDLE/RRC_INACTIVE/RRC_CONNECTED;<br>
+- up to 7 SMTCs for UE in RRC_IDLE/RRC_INACTIVE for the (quasi-)Earth fixed cells, including the SMTC of the serving cell, where the UE may down-select SMTCs associated with the closest reference locations.<br>
+…<br>
+A UE in RRC_IDLE/RRC_INACTIVE can adjust SMTCs based on its location and assistance information in SIB19.<br>
+…<br>
+For a UE in idle/inactive mode, it is up to UE implementation whether to perform NTN neighbour cell measurements on a cell indicated in SIB3/SIB4 but not included in SIB19.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.3.3 Measurements · <a href="../../specs/5G/ts_138300v190400p.pdf#page=240">PDF p.240</a>–<a href="../../specs/5G/ts_138300v190400p.pdf#page=241">241</a></span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이 (Idle/Inactive에 관한 것만)</th></tr>
+  <tr><td>① multiple SMTCs in parallel per carrier</td><td>지상망에서는 주파수 하나에 SMTC가 보통 하나입니다. NTN에서는 한 주파수에 SMTC를 <b>여러 개</b> 나란히 둘 수 있습니다. 위성마다 SSB가 닿는 때가 다르기 때문입니다.</td></tr>
+  <tr><td>② assistance information … in SIB19</td><td>이웃 셀 위성의 ephemeris와 common TA 값도 SIB19에 실을 수 있습니다.</td></tr>
+  <tr><td>③ up to 7 SMTCs … for the (quasi-)Earth fixed cells</td><td>Idle/Inactive 단말에게는 serving 셀 것까지 <b>최대 7개</b>. 단말은 자기와 가까운 기준 위치에 딸린 SMTC만 골라 쓸 수 있습니다("may down-select").</td></tr>
+  <tr><td>④ can adjust SMTCs based on its location and assistance information</td><td>방송된 SMTC를 그대로 쓰지 않고, 단말이 <b>자기 위치와 위성 위치로 창을 옮깁니다</b>.</td></tr>
+  <tr><td>⑤ indicated in SIB3/SIB4 but not included in SIB19</td><td>이웃 셀 목록(SIB3, SIB4)에는 있는데 SIB19에 위성 정보가 없는 셀은, 잴지 말지를 <b>단말이 정합니다</b>.</td></tr>
+</table>
+
+<h3>SIB19의 이웃 목록</h3>
+<pre class="asn">NTN-NeighCellConfigList-r17 ::= SEQUENCE (SIZE(1..maxCellNTN-r17)) OF NTN-NeighCellConfig-r17
+
+NTN-NeighCellConfig-r17 ::= SEQUENCE {
+    ntn-Config-r17       NTN-Config-r17        OPTIONAL,   <span class="c">-- 그 셀 위성의 ephemeris, common TA 등 (단원 4)</span>
+    carrierFreq-r17      ARFCN-ValueNR         OPTIONAL,
+    physCellId-r17       PhysCellId            OPTIONAL
+}
+maxCellNTN-r17   INTEGER ::= 4</pre>
+<p class="src">TS 38.331 v19.4.0 §6.3.1 SIB19 · <a href="../../specs/5G/ts_138331v190400p.pdf#page=708">PDF p.708</a>, maxCellNTN-r17은 <a href="../../specs/5G/ts_138331v190400p.pdf#page=1656">p.1656</a>. 줄 맞춤은 이 노트가 다시 했고 Need 표기는 옮기지 못했습니다.</p>
+<blockquote class="spec-quote"><b>ntn-NeighCellConfigList, ntn-NeighCellConfigListExt</b><br>Provides a list of NTN neighbour cells including their ntn-Config, carrier frequency and PhysCellId. This set includes all elements of ntn-NeighCellConfigList and all elements of ntn-NeighCellConfigListExt. If ntn-Config is absent for an entry in ntn-NeighCellConfigListExt, the ntn-Config provided in the entry at the same position in ntn-NeighCellConfigList applies. Network provides ntn-Config for the first entry of ntn-NeighCellConfigList. If the ntn-Config is absent for any other entry in ntn-NeighCellConfigList, the ntn-Config provided in the previous entry in ntn-NeighCellConfigList applies.
+<span class="cite">— TS 38.331 v19.4.0 SIB19 field descriptions · <a href="../../specs/5G/ts_138331v190400p.pdf#page=709">PDF p.709</a></span></blockquote>
+<table>
+  <tr><th>규칙</th><th>풀이</th></tr>
+  <tr><td>목록이 둘(<code>List</code>, <code>ListExt</code>)</td><td>각각 최대 4개이고 둘을 합친 것이 이웃 집합입니다. 그래서 최대 8개입니다(4 + 4, 이 노트의 계산). <code>ListExt</code>의 접미사는 <code>-v1720</code>입니다.</td></tr>
+  <tr><td><code>ntn-Config</code>를 생략할 수 있음</td><td>첫 항목에는 꼭 넣습니다. 그 뒤 항목에서 빠지면 <b>바로 앞 항목의 것</b>을 씁니다. 같은 위성의 다른 빔으로 만든 셀이라면 위성 정보가 같으므로 되풀이해 보내지 않아도 됩니다(뒤 문장은 이 노트의 해석).</td></tr>
+  <tr><td><code>ListExt</code>에서 빠지면</td><td><code>List</code>의 <b>같은 자리</b> 항목의 것을 씁니다.</td></tr>
+</table>
+
+<h3>SMTC — 지연 차이만큼 창을 옮긴다</h3>
+<blockquote class="spec-quote"><b>smtc4list, smtc5list</b><br>Measurement timing configuration list for NTN deployments. The offset of each SSB-MTC4 in smtc4list and SSB-MTC5 in smtc5list is based on the assumption that the gNB-UE propagation delay difference between the serving cell and neighbour cells equals to 0 ms, and UE can adjust the actual offset based on the actual propagation delay difference. For a UE that supports less SMTCs than what is included in smtc4list and smtc5list, it is up to the UE to select which SMTCs to consider, for which the UE may use location information in refLocMapList and refLocList in SIB19, if present. The network includes SMTC offsets in smtc5list only for (quasi-)Earth fixed cells. The total number of configurable SMTC offsets across smtc4list and smtc5list does not exceed 6.
+<span class="cite">— TS 38.331 v19.4.0 SIB2 field descriptions · <a href="../../specs/5G/ts_138331v190400p.pdf#page=675">PDF p.675</a> (SIB4에도 같은 이름의 필드가 있습니다)</span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① based on the assumption that the … propagation delay difference … equals to 0 ms</td><td>망은 "serving 셀과 이웃 셀의 전파 지연이 <b>같다고 치고</b>" offset을 방송합니다. 실제 지연 차이는 단말이 어디 있느냐에 따라 달라서 망이 한 값으로 정할 수 없기 때문입니다.</td></tr>
+  <tr><td>② UE can adjust the actual offset</td><td>단말이 실제 지연 차이만큼 offset을 고칩니다. 재료는 자기 위치와 SIB19의 위성 정보입니다.</td></tr>
+  <tr><td>③ does not exceed 6</td><td>옮긴 offset은 두 목록을 합쳐 6개까지입니다. 여기에 원래의 <code>smtc</code> 하나를 더하면 7이고, TS 38.300의 "up to 7 SMTCs … including the SMTC of the serving cell"과 맞습니다(6 + 1이라는 셈은 이 노트의 해석).</td></tr>
+  <tr><td>④ select which SMTCs to consider … may use location information</td><td>SMTC를 적게 지원하는 단말은 어느 것을 쓸지 고릅니다. 이때 SIB19의 <code>refLocList</code>(SMTC마다 딸린 기준 위치)를 써서 가까운 것을 고를 수 있습니다.</td></tr>
+</table>
+<pre class="asn">SSB-MTC4-r17 ::= SEQUENCE {
+    pci-List-r17     SEQUENCE (SIZE (1..maxNrofPCIsPerSMTC)) OF PhysCellId,
+    offset-r17       INTEGER (0..159)
+}
+SSB-MTC5-r19 ::= SEQUENCE {
+    pci-List-r19     SEQUENCE (SIZE (1..maxNrofPCIsPerSMTC)) OF PhysCellId,
+    periodicity-r19  ENUMERATED {sf10, sf20, sf40, sf80, sf160, spare3, spare2, spare1},
+    offset-r19       INTEGER (0..159)
+}</pre>
+<p class="src">TS 38.331 v19.4.0 §6.3.2 SSB-MTC · <a href="../../specs/5G/ts_138331v190400p.pdf#page=1278">PDF p.1278</a>. 각 필드의 OPTIONAL 표기는 뽑은 글자에서 읽지 못했습니다(<span class="check diff">확인하지 못함</span>). 위의 필드 설명에 "If an entry in smtc5list is present but the pci-List and/or offset fields are absent"가 있으므로 <code>SSB-MTC5</code>의 일부 필드는 생략할 수 있습니다.</p>
+<p><b>계산 예</b>(예시, service link만 봄): serving 위성이 바로 머리 위 600 km에 있으면 전파 지연은 600 ÷ 299,792 ≈ 2.0 ms입니다. 이웃 셀의 위성이 비스듬히 1,200 km 떨어져 있으면 4.0 ms입니다. 차이는 <b>2.0 ms</b>입니다(이 노트의 계산). 두 gNB가 SSB를 같은 때에 보냈다면 이웃 셀의 SSB는 2 ms 늦게 닿습니다. SMTC 창의 길이는 1~5 subframe(<code>duration</code>: sf1 … sf5)이므로, 창이 1 ms이면 SSB가 창 밖으로 나갑니다. 단말은 offset을 2 ms 늦춰 잡습니다. transparent payload에서는 feeder link의 지연 차이도 더해집니다(필드 설명이 "gNB-UE propagation delay"라고 한 까닭).</p>
+
+<table>
+  <tr><th>TR 38.821의 문장</th><th>TS의 결과</th></tr>
+  <tr><td>§7.3.1.7 "As LEO satellites are moving in predictable path, so their neighbour cell list is also predictable. The neighbour cell list can be provided via broadcast system information, as is currently done in NR."</td><td><span class="check ok">규격에 채택됨</span> 이웃 셀은 지금처럼 SIB3/SIB4로, 그 위성 정보는 SIB19의 <code>ntn-NeighCellConfigList</code>로 방송합니다</td></tr>
+  <tr><td>§7.3.1.4 "For too frequent SI update issue, no problematic case was identified. This issue can be solved by network implementation."</td><td>규격에 따로 정한 절차는 찾지 못했습니다. 다만 <code>movingReferenceLocation</code>처럼 자주 바뀌는 필드는 SI 변경 알림에서 빼 두었습니다(7.5절의 필드 설명)</td></tr>
+  <tr><td>SMTC를 지연 차이만큼 옮기는 일</td><td>TR의 Idle 절(§7.3.1)에는 없습니다. TR §7.3.2.1.7 "Impact of Propagation Delay Difference on Measurements"(Connected 절)가 같은 문제를 다룹니다. <a class="xlink to-ntn" href="u08-connected-mobility.html">🛰️ 단원 8</a></td></tr>
+</table>
+</div>
+
+<div class="block why" id="why-smtc"><span class="tag">🤔 왜 이렇게 만들었을까 — 창을 망이 정해 주지 않고 단말이 옮기는 이유</span>
+<p class="q">Q. 지상망에서는 망이 SMTC를 정해 주면 단말은 그 창만 열면 됩니다. NTN에서는 왜 "지연 차이를 0으로 치고 방송할 테니 나머지는 단말이 고쳐 쓰라"고 했을까?</p>
+<p><b>고칠 값이 단말마다 다르기 때문</b>입니다. 지상망에서 기지국까지의 거리는 길어야 수십 km이고, 지연은 0.1 ms 남짓입니다. 이웃 기지국과의 지연 차이는 SMTC 창 길이(1~5 ms)에 견주면 무시할 수 있습니다. 위성에서는 지연이 수 ms~수백 ms이고, 두 위성까지의 지연 <b>차이</b>도 ms 단위입니다. 그 차이는 단말이 두 위성 사이의 어디에 있느냐에 따라 달라집니다. 셀 하나가 수백 km이므로, 같은 셀 안의 두 단말도 값이 다릅니다.</p>
+<p><b>이것이 없다면</b>: 망이 방송하는 한 값은 셀 안의 어떤 단말에게는 맞고 어떤 단말에게는 틀립니다. 틀린 단말은 창을 열어도 SSB가 없어서 이웃 셀을 못 찾습니다. 창을 넉넉히 넓히면 찾기는 하지만 수신기를 오래 켜야 합니다. 단말은 자기 위치(GNSS)와 두 위성의 위치(SIB19)를 모두 아니까, 계산을 단말에 맡기는 것이 맞습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 272" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="56" font-weight="700" fill="#b0457a">serving 셀의 SSB</text>
+  <text x="14" y="73" font-size="11.5" fill="#5f6670">(단말에 닿는 때)</text>
+  <line x1="190" y1="62" x2="730" y2="62" stroke="#9aa3ad"/>
+  <rect x="226" y="40" width="8" height="22" fill="#b0457a"/><rect x="396" y="40" width="8" height="22" fill="#b0457a"/><rect x="566" y="40" width="8" height="22" fill="#b0457a"/>
+  <text x="14" y="116" font-weight="700" fill="#2f6fb3">이웃 셀의 SSB</text>
+  <text x="14" y="133" font-size="11.5" fill="#5f6670">(더 먼 위성, 늦게 닿음)</text>
+  <line x1="190" y1="122" x2="730" y2="122" stroke="#9aa3ad"/>
+  <rect x="260" y="100" width="8" height="22" fill="#c0392b"><animate attributeName="fill" dur="8s" repeatCount="indefinite" values="#c0392b;#c0392b;#2e8b57;#2e8b57" keyTimes="0;0.45;0.5;1"/></rect>
+  <rect x="430" y="100" width="8" height="22" fill="#c0392b"><animate attributeName="fill" dur="8s" repeatCount="indefinite" values="#c0392b;#c0392b;#2e8b57;#2e8b57" keyTimes="0;0.45;0.5;1"/></rect>
+  <rect x="600" y="100" width="8" height="22" fill="#c0392b"><animate attributeName="fill" dur="8s" repeatCount="indefinite" values="#c0392b;#c0392b;#2e8b57;#2e8b57" keyTimes="0;0.45;0.5;1"/></rect>
+  <line x1="230" y1="62" x2="230" y2="88" stroke="#b0457a" stroke-dasharray="3 3"/><line x1="264" y1="80" x2="264" y2="100" stroke="#2f6fb3" stroke-dasharray="3 3"/>
+  <line x1="230" y1="86" x2="264" y2="86" stroke="#5f6670"/><text x="272" y="90" font-size="11.5" fill="#5f6670">지연 차이</text>
+  <text x="14" y="176" font-weight="700" fill="#c27a12">단말의 SMTC 창</text>
+  <text x="14" y="193" font-size="11.5" fill="#5f6670">(이웃 셀을 찾는 시간)</text>
+  <line x1="190" y1="182" x2="730" y2="182" stroke="#9aa3ad"/>
+  <g><animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="0 0;0 0;34 0;34 0" keyTimes="0;0.25;0.5;1"/>
+    <rect x="218" y="156" width="24" height="26" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.5"/><rect x="388" y="156" width="24" height="26" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.5"/><rect x="558" y="156" width="24" height="26" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.5"/>
+  </g>
+  <g><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="1;1;0.22;0.22" keyTimes="0;0.45;0.5;1"/><text x="190" y="216" font-size="12.5">① 방송된 offset 그대로(지연 차이 0으로 가정): 창이 이웃 SSB를 <tspan font-weight="700" fill="#c0392b">놓침</tspan></text></g>
+  <g opacity="0.22"><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0.22;0.22;1;1" keyTimes="0;0.45;0.5;1"/><text x="190" y="238" font-size="12.5">② 단말이 지연 차이만큼 창을 늦춤: 이웃 SSB를 <tspan font-weight="700" fill="#2e8b57">잡음</tspan></text></g>
+  <text x="190" y="262" font-size="11.5" fill="#5f6670">지연 차이 = (이웃 셀 경로의 지연 − serving 셀 경로의 지연). 간격과 창 길이는 예시입니다</text>
+</svg>
+<figcaption>움직이는 그림: 시간 축 위의 SSB와 SMTC 창입니다. 창이 처음에는 serving 셀의 SSB 자리에 있다가 지연 차이만큼 오른쪽으로 옮겨 가고, 이웃 셀의 SSB(빨강)가 초록으로 바뀝니다. TS 38.331의 smtc4list 설명을 이 노트가 그림으로 옮긴 것입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>LEO 위성은 계속 움직이므로 지연 차이도 시간에 따라 바뀝니다. Idle 단말은 창을 얼마나 자주 다시 계산해야 할까요? ephemeris의 유효 시간과 어떤 관계일까요?</li>
+  <li>SIB3/SIB4에는 있는데 SIB19에 위성 정보가 없는 이웃 셀을 "단말 구현에 맡긴다"고 한 것은, 단말에게 어떤 선택지를 남긴 것일까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: "based on the assumption that the gNB-UE propagation delay difference … equals to 0 ms, and UE can adjust the actual offset"는 TS 38.331의 smtc4list 설명, "A UE in RRC_IDLE/RRC_INACTIVE can adjust SMTCs based on its location and assistance information in SIB19"는 TS 38.300 §16.14.3.3에 있습니다. "값이 단말마다 달라서 단말에 맡겼다"는 이유와 지상망의 지연 어림은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 먼 비행선의 종소리는 늦게 들린다</span>
+<p>비행선들은 <b>같은 시각에</b> 종을 칩니다. 마을 사람은 종소리로 다음 비행선을 찾습니다. 그런데 먼 비행선의 종소리는 늦게 닿습니다. 본부는 "매시 정각에 귀를 기울이세요"라고만 알려 줍니다. 마을마다 비행선까지의 거리가 달라서 본부가 마을마다 다른 시각을 알려 줄 수 없기 때문입니다. 사람들은 <b>항로표</b>를 보고 "저 비행선은 지금 저만큼 머니까 종소리가 6초 늦겠다"고 셈해서, 귀 기울이는 때를 스스로 늦춥니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 190" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <g transform="translate(250,40)"><ellipse rx="34" ry="13" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/><rect x="-9" y="13" width="18" height="7" rx="2" fill="#b0457a"/><path d="M-34,0 l-10,-8 v16 z" fill="#b0457a"/></g>
+  <text x="250" y="18" text-anchor="middle" font-size="12">가까운 비행선 🔔</text>
+  <g transform="translate(640,48) scale(0.7)"><ellipse rx="34" ry="13" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/><rect x="-9" y="13" width="18" height="7" rx="2" fill="#2f6fb3"/><path d="M-34,0 l-10,-8 v16 z" fill="#2f6fb3"/></g>
+  <text x="640" y="24" text-anchor="middle" font-size="12">먼 비행선 🔔</text>
+  <line x1="100" y1="150" x2="720" y2="150" stroke="#9aa3ad" stroke-width="2"/>
+  <path d="M290,150 l10,-9 l10,9 v10 h-20 z" fill="#5f6670"/>
+  <line x1="256" y1="62" x2="296" y2="136" stroke="#b0457a" stroke-dasharray="4 3"/>
+  <line x1="614" y1="60" x2="312" y2="138" stroke="#2f6fb3" stroke-dasharray="4 3"/>
+  <text x="170" y="104" text-anchor="middle" font-size="12" fill="#b0457a">2초 뒤에 들림</text>
+  <text x="500" y="118" text-anchor="middle" font-size="12" fill="#2f6fb3">6초 뒤에 들림</text>
+  <text x="380" y="180" text-anchor="middle" font-size="12" fill="#5f6670">본부의 안내는 "정각"뿐. 4초 늦춰 듣는 것은 마을 사람이 항로표로 셈합니다 (초 값은 예시)</text>
+</svg>
+<figcaption>두 비행선이 같은 때에 종을 쳐도 먼 쪽의 소리가 늦게 닿습니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>종소리</td><td>SSB</td></tr>
+  <tr><td>"정각에 귀를 기울이세요"</td><td>방송된 SMTC offset(지연 차이 0 가정)</td></tr>
+  <tr><td>귀 기울이는 때를 스스로 늦춤</td><td>"UE can adjust the actual offset based on the actual propagation delay difference"</td></tr>
+  <tr><td>다음 비행선들의 항로표</td><td>SIB19의 <code>ntn-NeighCellConfigList</code>(이웃 셀의 <code>ntn-Config</code>)</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 소리는 초 단위로 늦지만 전파는 ms 단위로 늦습니다. 그래도 SMTC 창이 ms 단위로 좁아서 문제가 됩니다. 비율이 비슷할 뿐 크기는 전혀 다릅니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — 이웃 셀은 "어디 있는지" 알려 줄 필요가 없었다</span>
+<p>LTE의 Idle 단말은 이웃 셀을 스스로 찾습니다. 망은 주파수와 문턱값, 그리고 필요하면 셀 목록을 SIB로 줍니다(<a class="xlink to-idle" href="../idle/u06-reselection-criteria.html#s5">🌙 Idle 단원 6.5절</a>). Idle 노트에서 읽은 LTE의 SIB에는 이웃 셀의 동기 신호를 "언제 찾아볼지" 알려 주는 시간 창이 없었습니다. NR은 SMTC라는 시간 창을 SIB2와 SIB4에 넣었습니다(TS 38.331의 <code>smtc</code>. SSB의 주기가 길 수 있어서라는 까닭은 이 노트의 해석이고, SMTC의 일반 동작은 이 사이트의 노트에서 아직 다루지 않았습니다).</p>
+<p>NTN이 더한 것은 둘입니다. ① 이웃 셀이 <b>어느 위성</b>에 있는지(<code>ntn-Config</code>), ② 창을 <b>단말이 옮긴다</b>는 약속과 옮길 창 여러 개(<code>smtc4list</code>, <code>smtc5list</code>)입니다. 지상망에서는 기지국이 어디 있는지 단말이 알 필요가 없었습니다. 신호만 잡으면 됐습니다. NTN에서는 위성의 위치를 알아야 타이밍과 주파수(Doppler)를 맞출 수 있습니다(<a class="xlink to-ntn" href="u03-channel.html">🛰️ 단원 3</a>, <a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a>).</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · Release</span>
+<ul>
+  <li><b>Release</b>: <code>ntn-NeighCellConfigList-r17</code>, <code>smtc4list-r17</code>은 Rel-17, <code>ntn-NeighCellConfigListExt-v1720</code>은 17.2.0, <code>smtc5list-r19</code>와 <code>refLocList-r19</code>는 Rel-19 접미사입니다. "up to 7 SMTCs"와 위치로 SMTC를 고르는 것은 Rel-19 필드에 기대고 있습니다.</li>
+  <li><code>refLocList-r19</code>: SIZE(1..7). 설명은 "a list of reference locations associated to SMTC configurations in smtc and/or smtc5list … in an NTN (quasi-)Earth fixed cell used for location-based SMTC selection"입니다(TS 38.331 SIB19 field descriptions, PDF p.709).</li>
+  <li>지상 셀이 방송하는 SIB19: <code>ntn-Config</code>의 설명에 "In a TN cell, this field is only present in ntn-NeighCellConfigList and ntn-NeighCellConfigListExt"가 있습니다. 지상 셀에서는 serving 위성 정보가 없고 이웃 위성 정보만 있습니다.</li>
+  <li>measurement gap, Connected mode의 SMTC 조정과 단말 보고("service link propagation delay difference")는 <a class="xlink to-ntn" href="u08-connected-mobility.html">🛰️ 단원 8</a>.</li>
+  <li>SMTC가 몇 개까지 되는지는 단말 능력에 달려 있습니다("depending on UE capabilities"). 능력 비트 이름(TS 38.306)은 <span class="check diff">확인하지 못함</span>.</li>
+</ul>
+</div>
+
+<!-- ============================ 7.7 ============================ -->
+<h2 id="s7"><span class="num">7.7</span>NTN과 TN 사이 — TN coverage 정보(SIB25)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TS 38.300 §16.14.3.1 · TS 38.304 §5.2.4.2 · TS 38.331 SIB25</span>
+<blockquote class="spec-quote">For the NTN-TN mobility, the network may broadcast cell information on NR TN and EUTRA TN coverage areas in SIB25. This is supported for Earth-Fixed, Quasi-Earth-fixed and Earth-Moving cells. The coverage information consists in a list of geographical TN areas, with associated frequency information also indicated. UE can skip TN measurement based on the broadcast TN coverage information.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.3.1 · <a href="../../specs/5G/ts_138300v190400p.pdf#page=239">PDF p.239</a></span></blockquote>
+<blockquote class="spec-quote">- For UE camping on NTN cell, if the UE supports skipping TN measurement, and the UE has obtained its location information, and if coverageAreaInfoList and tn-AreaIdList are broadcast in system information, the UE may not perform measurements of a TN frequency when UE is not in the coverage of that frequency provided via tn-AreaIdList, regardless of the frequency priority.
+<span class="cite">— TS 38.304 v19.3.0 §5.2.4.2 Measurement rules for cell re-selection · <a href="../../specs/5G/ts_138304v190300p.pdf#page=28">PDF p.28</a></span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① NR TN and EUTRA TN coverage areas in SIB25</td><td>NTN 셀이 "이 근처에 <b>지상망이 있는 곳</b>"의 목록을 방송합니다. NR 지상망과 LTE 지상망 둘 다입니다.</td></tr>
+  <tr><td>② supported for Earth-Fixed, Quasi-Earth-fixed and Earth-Moving cells</td><td>셀 종류와 상관없이 쓸 수 있습니다.</td></tr>
+  <tr><td>③ a list of geographical TN areas, with associated frequency information</td><td>정보는 두 조각입니다. <b>구역</b>(어디)과 <b>주파수</b>(그 구역에 어느 주파수의 지상망이 있나)입니다.</td></tr>
+  <tr><td>④ may not perform measurements of a TN frequency when UE is not in the coverage of that frequency</td><td>단말이 그 주파수의 지상망 구역 <b>밖</b>에 있으면 그 주파수를 재지 않아도 됩니다.</td></tr>
+  <tr><td>⑤ regardless of the frequency priority</td><td>그 주파수의 우선순위가 <b>높아도</b> 건너뛸 수 있습니다. 7.5절에서 본 "우선순위가 높은 주파수는 늘 잰다"는 규칙의 예외입니다.</td></tr>
+</table>
+<pre class="asn"><span class="k">if</span>  NTN 셀에 camp 중 <span class="k">and</span> 단말이 이 기능을 지원 <span class="k">and</span> 자기 위치를 앎
+    <span class="k">and</span> SIB25의 coverageAreaInfoList 와 SIB4/SIB5의 tn-AreaIdList 가 방송됨:
+        주파수 f 의 tn-AreaIdList 가 가리키는 구역들 가운데 어디에도 내가 없다
+            → f 를 재지 않아도 됨 (우선순위와 상관없이)
+<span class="k">else</span>  → 보통의 규칙 (우선순위가 높은 주파수는 늘 잼)</pre>
+
+<h3>두 조각이 실리는 곳</h3>
+<pre class="asn"><span class="c">-- 조각 1: 구역 (SIB25)</span>
+SIB25-r18 ::= SEQUENCE {
+    coverageAreaInfoList-r18    CoverageAreaInfoList-r18     OPTIONAL,   -- Need R
+    lateNonCriticalExtension    OCTET STRING                 OPTIONAL,
+    ...
+}
+CoverageAreaInfoList-r18 ::= SEQUENCE (SIZE (1..maxTN-AreaInfo-r18)) OF CoverageAreaInfo-r18
+CoverageAreaInfo-r18 ::= SEQUENCE {
+    tn-AreaId-r18               TN-AreaId-r18,
+    tn-ReferenceLocation-r18    ReferenceLocation-r17,
+    tn-DistanceRadius-r18       INTEGER(0..65535)
+}
+TN-AreaId-r18 ::= INTEGER (1..maxTN-AreaInfo-r18)
+maxTN-AreaInfo-r18   INTEGER ::= 32
+
+<span class="c">-- 조각 2: 주파수마다 구역 번호 (SIB4의 NR 주파수, SIB5의 E-UTRA 주파수)</span>
+InterFreqCarrierFreqInfo-v1800 ::= SEQUENCE { ...
+    tn-AreaIdList-r18   SEQUENCE (SIZE (1..maxTN-AreaInfo-r18)) OF TN-AreaId-r18   OPTIONAL   -- Need R
+}
+CarrierFreqEUTRA-v1800 ::= SEQUENCE { ...
+    tn-AreaIdList-r18   SEQUENCE (SIZE (1..maxTN-AreaInfo-r18)) OF TN-AreaId-r18
+}</pre>
+<p class="src">TS 38.331 v19.4.0 SIB25 · <a href="../../specs/5G/ts_138331v190400p.pdf#page=715">PDF p.715</a>, SIB4의 tn-AreaIdList는 <a href="../../specs/5G/ts_138331v190400p.pdf#page=681">p.681</a>, SIB5의 것은 <a href="../../specs/5G/ts_138331v190400p.pdf#page=687">p.687</a>, TN-AreaId는 <a href="../../specs/5G/ts_138331v190400p.pdf#page=1294">p.1294</a>. SIB25의 ASN.1은 뽑은 글자의 줄이 뒤섞여 있어 이 노트가 필드 이름과 타입을 다시 짝지었습니다. SIB5 쪽의 OPTIONAL 표기는 읽지 못했습니다(<span class="check diff">확인하지 못함</span>).</p>
+<blockquote class="spec-quote">SIB25 contains TN coverage information to assist neighbour cell measurements for the UEs in an NTN cell.<br>…<br>
+<b>tn-DistanceRadius</b><br>Distance from the TN coverage area reference location. It is used for skipping TN measurements in RRC_IDLE and RRC_INACTIVE, as defined in TS 38.304 [20]. Each step represents 1m.
+<span class="cite">— TS 38.331 v19.4.0 SIB25 · <a href="../../specs/5G/ts_138331v190400p.pdf#page=715">PDF p.715</a></span></blockquote>
+<table>
+  <tr><th>필드</th><th>뜻</th><th>범위</th></tr>
+  <tr><td><code>tn-AreaId</code></td><td>지상망 구역의 번호. SIB4/SIB5의 주파수 항목이 이 번호로 구역을 가리킵니다</td><td>1 … 32</td></tr>
+  <tr><td><code>tn-ReferenceLocation</code></td><td>구역의 가운데 점(Ellipsoid-Point)</td><td>—</td></tr>
+  <tr><td><code>tn-DistanceRadius</code></td><td>반지름. <b>1 m</b> 단위</td><td>0 … 65,535 → 최대 65.535 km(이 노트의 계산)</td></tr>
+</table>
+<p>지상망 구역은 <b>원</b>으로 나타냅니다(가운데 점 + 반지름). 한 셀이 방송할 수 있는 구역은 32개까지입니다.</p>
+<p><b>계산 예</b>(예시): SIB25에 구역 1(가운데 P<sub>1</sub>, 반지름 30,000 = 30 km)과 구역 2(가운데 P<sub>2</sub>, 반지름 15 km)가 있습니다. SIB4의 NR 주파수 f<sub>A</sub>에 <code>tn-AreaIdList</code> = {1, 2}가 붙어 있습니다. 단말이 P<sub>1</sub>에서 50 km, P<sub>2</sub>에서 80 km 떨어져 있으면 두 구역 모두 밖입니다. f<sub>A</sub>의 우선순위가 NTN 주파수보다 높아도 f<sub>A</sub>를 재지 않아도 됩니다. 단말이 P<sub>1</sub>에서 20 km인 곳으로 가면 구역 1 안이므로 보통의 규칙대로 f<sub>A</sub>를 잽니다.</p>
+<p>TR 38.821의 Idle 절(§7.3.1)에는 NTN과 TN 사이의 측정을 줄이는 방법이 없습니다. <span class="check new">TR 38.821에는 없고 TS에만 있음</span> 필드의 접미사 <code>-r18</code>로 보아 Rel-18에 들어온 기능입니다.</p>
+</div>
+
+<div class="block why" id="why-tn-skip"><span class="tag">🤔 왜 이렇게 만들었을까 — 지상망이 없는 곳에서 지상망을 찾지 않게</span>
+<p class="q">Q. 우선순위가 높은 주파수는 "늘 잰다"가 재선택의 기본입니다. 왜 NTN 셀에 있는 단말에게만 "우선순위가 높아도 건너뛰어도 된다"는 예외를 주었을까?</p>
+<p><b>위성 셀은 지상망이 아예 없는 넓은 땅과 바다를 덮기 때문</b>입니다. 사업자는 보통 지상망을 위성보다 먼저 쓰게 하고 싶을 것입니다(지상망이 용량이 크고 지연이 짧으므로). 그러려면 지상망 주파수의 우선순위를 높게 줍니다(이 노트의 해석). 그러면 규칙에 따라 NTN 셀의 단말은 지상망 주파수를 <b>끊임없이</b> 잽니다.</p>
+<p><b>이것이 없다면</b>: 바다 한가운데의 단말도, 사막의 단말도 있지도 않은 지상망을 찾아 수신기를 켭니다. 지상 셀에서는 "우선순위 높은 주파수가 근처에 있을 수 있다"가 그럴듯한 가정이지만, 지름 수백 km의 위성 셀에서는 대부분의 자리에서 틀린 가정입니다. 망은 지상망이 어디 있는지 압니다. 그 지도를 방송하면 단말은 자기 위치와 견주기만 하면 됩니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 262" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <ellipse cx="380" cy="140" rx="350" ry="88" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/>
+  <text x="380" y="72" text-anchor="middle" font-size="12" fill="#b0457a">NTN 셀 (수백 km)</text>
+  <circle cx="250" cy="130" r="60" fill="#eef4fb" stroke="#2f6fb3" stroke-dasharray="6 4"/>
+  <text x="250" y="98" text-anchor="middle" font-size="11.5" fill="#2f6fb3">TN 구역 1</text>
+  <circle cx="560" cy="120" r="50" fill="#eef4fb" stroke="#2f6fb3" stroke-dasharray="6 4"/>
+  <text x="560" y="96" text-anchor="middle" font-size="11.5" fill="#2f6fb3">TN 구역 2</text>
+  <line x1="80" y1="140" x2="700" y2="140" stroke="#9aa3ad" stroke-dasharray="2 4"/>
+  <g><animateTransform attributeName="transform" type="translate" dur="10s" repeatCount="indefinite" values="0 0;620 0" keyTimes="0;1"/><circle cx="80" cy="140" r="9" fill="#2e8b57"/><text x="80" y="143.5" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">UE</text></g>
+  <text x="14" y="28" font-size="12.5">TN 주파수 측정:</text>
+  <g><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="1;1;0.22;0.22;1;1;0.22;0.22;1;1" keyTimes="0;0.175;0.18;0.365;0.37;0.695;0.70;0.845;0.85;1"/><rect x="130" y="10" width="110" height="28" rx="6" fill="#edf7f1" stroke="#2e8b57" stroke-width="1.5"/><text x="185" y="29" text-anchor="middle" font-weight="700" fill="#2e8b57">건너뜀</text></g>
+  <g opacity="0.22"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0.22;0.22;1;1;0.22;0.22;1;1;0.22;0.22" keyTimes="0;0.175;0.18;0.365;0.37;0.695;0.70;0.845;0.85;1"/><rect x="250" y="10" width="110" height="28" rx="6" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/><text x="305" y="29" text-anchor="middle" font-weight="700" fill="#2f6fb3">측정함</text></g>
+  <text x="376" y="29" font-size="12" fill="#5f6670">(단말이 TN 구역 원 안에 있을 때만 측정)</text>
+  <text x="14" y="250" font-size="11.5" fill="#5f6670">원 = SIB25의 tn-ReferenceLocation + tn-DistanceRadius. 크기와 자리는 예시입니다 (실제 반지름은 최대 65.535 km)</text>
+</svg>
+<figcaption>움직이는 그림: 단말이 넓은 NTN 셀을 가로지릅니다. 파란 점선 원(지상망 구역) 안에 들어갈 때만 "측정함"이 켜지고, 밖에서는 "건너뜀"입니다. TS 38.304 §5.2.4.2의 TN 측정 건너뛰기 규칙을 이 노트가 그린 것입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>지상망 구역을 원 32개로만 나타낼 수 있습니다. 해안선을 따라 길게 뻗은 지상망은 어떻게 나타내야 할까요? 원이 실제 커버리지보다 크면, 작으면 각각 무슨 일이 생길까요?</li>
+  <li>Earth-moving 셀은 지나가는 땅이 계속 바뀝니다. 그 셀의 SIB25는 어떻게 되어야 할까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: "UE can skip TN measurement based on the broadcast TN coverage information"은 TS 38.300 §16.14.3.1, "regardless of the frequency priority"는 TS 38.304 §5.2.4.2에 있습니다. 우선순위가 높은 주파수를 늘 재야 한다는 것도 같은 절에 있습니다. "사업자가 지상망을 높은 우선순위로 둘 것이다", "바다의 단말이 헛되이 잰다"는 이유는 spec에 적혀 있지 않은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 헛측정 대신 지도 몇 줄</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>Idle 단말의 배터리. 없는 지상망을 찾느라 수신기를 켜는 시간</div>
+  <div class="spare"><b>남는 것</b>망이 가진 지상망 지도, 방송 한 번이면 모든 단말에 닿는 SIB, 단말의 GNSS 위치</div>
+  <div class="tech"><b>맞바꾼 방법</b>드물게 바뀌는 지도(구역 32개까지)는 망이 방송하고, "지금 잴지 말지"는 단말이 자기 위치로 판단합니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-12">🧭 6.12절 Data와 Control의 분리</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>SIB25라는 새 SIB와 SIB4/SIB5의 필드가 늘었습니다. 지도가 실제와 어긋나면 단말이 지상망을 늦게 찾습니다. 단말은 위치를 알아야 합니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>없는 지상망을 찾는 측정</span><div class="g"><i style="--from:80%;--to:10%"></i></div></div>
+  <div class="spare"><span>방송되는 지도의 크기</span><div class="g"><i style="--from:2%;--to:30%"></i></div></div>
+  <div class="paid"><span>지도가 틀렸을 때 놓치는 지상망</span><div class="g"><i style="--from:2%;--to:20%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 맞바꾸기 전 → 뒤. 길이는 예시입니다.</p>
+<p>규칙이 "may not"(재지 않아도 된다)인 점도 눈여겨볼 만합니다. 건너뛰기는 허락이지 의무가 아닙니다. 지도를 믿지 못하는 단말은 그냥 재면 됩니다.</p>
+<p class="basis"><b>근거</b>: 필드와 크기는 TS 38.331의 SIB25, 규칙은 TS 38.304 §5.2.4.2입니다. 무엇을 아끼고 무엇을 치렀는지의 풀이는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 지상 우체국이 있는 곳을 표시한 지도</span>
+<p>지상 우체국이 가까이 있으면 그쪽이 빠르고 쌉니다. 그래서 본부의 규칙은 "지상 우체국이 보이면 그쪽을 먼저 쓰라"입니다. 그런데 외딴 섬 사람이 이 규칙을 곧이곧대로 따르면 날마다 있지도 않은 지상 우체국을 찾아 섬을 한 바퀴 돕니다. 그래서 비행선이 <b>지도</b>를 뿌립니다. "지상 우체국은 이 동그라미 안에만 있습니다." 동그라미 밖 사람은 찾으러 다니지 않습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 186" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="40" y="20" width="420" height="140" rx="8" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.5"/>
+  <text x="54" y="42" font-weight="700" fill="#c27a12">비행선이 뿌린 지도 (SIB25)</text>
+  <circle cx="150" cy="104" r="44" fill="#eef4fb" stroke="#2f6fb3" stroke-dasharray="6 4"/>
+  <rect x="138" y="94" width="24" height="18" fill="#2f6fb3"/><path d="M134,94 l16,-12 l16,12 z" fill="#2f6fb3"/>
+  <text x="150" y="134" text-anchor="middle" font-size="11" fill="#2f6fb3">지상 우체국</text>
+  <circle cx="180" cy="88" r="7" fill="#2e8b57"/>
+  <circle cx="380" cy="100" r="7" fill="#c0392b"/>
+  <text x="380" y="126" text-anchor="middle" font-size="11" fill="#5f6670">외딴 섬</text>
+  <text x="484" y="58" font-size="12.5"><tspan fill="#2e8b57" font-weight="700">●</tspan> 동그라미 안:</text>
+  <text x="500" y="76" font-size="12.5">지상 우체국을 찾아봄</text>
+  <text x="484" y="108" font-size="12.5"><tspan fill="#c0392b" font-weight="700">●</tspan> 동그라미 밖:</text>
+  <text x="500" y="126" font-size="12.5">찾으러 다니지 않음</text>
+  <text x="40" y="178" font-size="12" fill="#5f6670">동그라미 밖에서는 찾지 않아도 됩니다. 찾아도 규칙을 어기는 것은 아닙니다 (may not)</text>
+</svg>
+<figcaption>동그라미 = 지상망 구역(가운데 점과 반지름). 규칙대로라면 원 안에 있는 사람만 지상 우체국을 찾습니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>지상 우체국</td><td>TN(지상망) 셀. NR과 E-UTRA 모두</td></tr>
+  <tr><td>"지상 우체국을 먼저 쓰라"</td><td>지상망 주파수에 높은 재선택 우선순위(사업자 설정, 이 노트의 가정)</td></tr>
+  <tr><td>지도의 동그라미</td><td><code>CoverageAreaInfo</code>: <code>tn-ReferenceLocation</code> + <code>tn-DistanceRadius</code></td></tr>
+  <tr><td>동그라미마다 붙은 번호</td><td><code>tn-AreaId</code>, 주파수 쪽에서는 <code>tn-AreaIdList</code></td></tr>
+  <tr><td>찾으러 다니지 않음</td><td>"may not perform measurements of a TN frequency"</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 사람은 한번 지도를 보면 자기가 섬에 산다는 것을 압니다. 단말은 움직일 수 있으므로 위치를 다시 확인해야 합니다. 얼마나 자주 확인할지는 spec이 정하지 않았습니다(TS 38.304 §5.2.4.2 NOTE 1의 "it is up to UE implementation to obtain UE location information"은 거리 조건에 붙은 말이지만 사정은 같습니다).</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — 높은 우선순위는 늘 찾았다</span>
+<p>LTE와 NR의 재선택에서 우선순위가 높은 주파수는 serving 셀이 아무리 좋아도 주기적으로 찾습니다(<a class="xlink to-idle" href="../idle/u05-reselection-priorities.html#s4">🌙 Idle 단원 5.4절</a>). 좋은 셀로 옮겨 가는 길을 늘 열어 두려는 것입니다. 찾는 주기는 길게 잡혀 있어서 배터리 부담이 크지 않습니다. 그리고 지상망에서는 겹쳐 깔린 주파수가 대개 근처에 있습니다. 높은 우선순위로 옮긴 뒤의 기준은 <a class="xlink to-idle" href="../idle/u06-reselection-criteria.html#s2">🌙 Idle 단원 6.2절</a>에서 읽었습니다.</p>
+<p>NTN은 "찾을 곳에 있을 때만 찾는다"를 더했습니다. 이것이 가능한 까닭은 단말이 <b>자기 위치를 안다</b>는 전제(GNSS)입니다. 지상망의 Idle 절차에는 단말의 위치를 재료로 쓰는 규칙이 없었습니다(TS 36.304 v10.9.0 기준, Idle 노트에서 읽은 범위).</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · Release</span>
+<ul>
+  <li><b>Release</b>: <code>SIB25-r18</code>, <code>tn-AreaIdList-r18</code>, <code>maxTN-AreaInfo-r18</code>은 Rel-18 접미사입니다.</li>
+  <li>TS 38.331 §5.2.2.4.27 "Actions upon reception of SIB25"(<a href="../../specs/5G/ts_138331v190400p.pdf#page=81">PDF p.81</a>)는 "No UE requirements related to the contents of SIB25 apply other than those specified elsewhere"라고만 적습니다. 단말의 동작은 TS 38.304 쪽에 있다는 뜻입니다.</li>
+  <li>TS 38.304 §5.2.4.7의 파라미터 설명(<a href="../../specs/5G/ts_138304v190300p.pdf#page=32">PDF p.32</a>, <a href="../../specs/5G/ts_138304v190300p.pdf#page=35">p.35</a>): <code>coverageAreaInfoList</code> "a list of TN coverage areas to assist skipping TN measurements for NTN UEs in RRC_IDLE and RRC_INACTIVE states", <code>tn-AreaIdList</code> "Each TN area identity in the list identifies a TN coverage area".</li>
+  <li>지상 셀에서 위성 셀로 가는 방향에는 이런 "건너뛰기" 규칙이 없습니다. 대신 지상 셀이 SIB19로 이웃 위성 정보를 줄 수 있습니다(7.4절의 관련 spec).</li>
+  <li>단말 능력("if the UE supports skipping TN measurement")의 비트 이름은 <span class="check diff">확인하지 못함</span>.</li>
+</ul>
+</div>
+
+<!-- ============================ 7.8 ============================ -->
+<h2 id="s8"><span class="num">7.8</span>Paging과 RRC_INACTIVE</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TR 38.821 §7.3.3 Paging issue · TS 38.300 §16.14.3.1, §16.14.5</span>
+<p>TR은 paging을 <b>용량</b>의 문제로 보았습니다. 빔 하나가 덮는 땅이 넓으면 그 안의 단말이 많고, 불러야 할 단말도 많습니다.</p>
+<blockquote class="spec-quote">In a non-multibeam scenario 4 out of 10 subframes per PF can be used for paging that is there can be at most 4 PO per PF. A paging message can only be sent in a PO. The paging message can at most include 32 paging records in the paging message where each paging record includes the UE identities of the UEs being paged. …<br>
+This implies that theoretically, an NR cell can page … UEs per second, or equivalently, more than 46 Million UEs per hour
+<span class="cite">— TR 38.821 v16.2.0 §7.3.3.1.1 Paging capacity of non-multibeam cell (연구 단계의 계산. "…" 자리의 식과 숫자는 텍스트에 들어 있지 않습니다)</span></blockquote>
+<p>TR의 식은 그림으로 들어 있어 읽지 못했습니다. 본문에 남은 숫자로 다시 계산하면 이렇습니다.</p>
+<table>
+  <tr><th>항목</th><th>값</th><th>출처</th></tr>
+  <tr><td>PF(Paging Frame) 수</td><td>1초에 100개 ("As each RF can be configured to be a PF … 100 PF per second")</td><td>TR §7.3.3.1.1</td></tr>
+  <tr><td>PF 하나의 PO(Paging Occasion) 수</td><td>최대 4</td><td>TR §7.3.3.1.1</td></tr>
+  <tr><td>paging 메시지 하나의 paging record 수</td><td>최대 32</td><td>TR §7.3.3.1.1</td></tr>
+  <tr><td>1초에 부를 수 있는 단말</td><td>100 × 4 × 32 = <b>12,800</b></td><td>이 노트의 계산</td></tr>
+  <tr><td>1시간에 부를 수 있는 단말</td><td>12,800 × 3,600 = <b>46,080,000</b></td><td>이 노트의 계산. TR의 "more than 46 Million UEs per hour"와 맞습니다</td></tr>
+</table>
+<p>세 숫자는 TS 38.331에서도 확인됩니다. <code>ns ENUMERATED {four, two, one}</code>(PF당 PO 수, <a href="../../specs/5G/ts_138331v190400p.pdf#page=876">PDF p.876</a>), 같은 IE의 <code>nAndPagingFrameOffset</code>에 <code>oneT</code>(모든 frame이 PF), <code>maxNrofPageRec INTEGER ::= 32</code>(<a href="../../specs/5G/ts_138331v190400p.pdf#page=1659">PDF p.1659</a>)입니다. PF와 PO의 뜻은 <a class="xlink to-idle" href="../idle/u09-broadcast-paging.html#s3">🌙 Idle 단원 9.3절</a>에 있습니다.</p>
+
+<p>이제 필요한 양입니다. TR Table 7.3.3.1-1은 반지름 250 km인 육각형 셀을 예로 듭니다("for the cell radius of r = 250km, the area is A = 163 000km2").</p>
+<table>
+  <tr><th>단말 밀도</th><th>착신 빈도 (단말 1대)</th><th>M (TA 안의 셀 수)</th><th>TR의 paging channel load</th><th>이 노트의 계산</th></tr>
+  <tr><td>400 UE/km²</td><td>1시간에 1번</td><td>1</td><td><b>141%</b></td><td>400 × 163,000 = 6,520만 대 → 6,520만 ÷ 4,608만 = 141%</td></tr>
+  <tr><td>400 UE/km²</td><td>24시간에 1번</td><td>1</td><td>5%</td><td>141% ÷ 24 = 5.9%</td></tr>
+  <tr><td>20 UE/km²</td><td>1시간에 1번</td><td>1</td><td>7%</td><td>326만 ÷ 4,608만 = 7.1%</td></tr>
+  <tr><td>20 UE/km²</td><td>24시간에 1번</td><td>1</td><td>0,25%</td><td>7.1% ÷ 24 = 0.29%</td></tr>
+</table>
+<p class="src">첫째와 셋째 줄은 TR의 값과 맞습니다. 둘째와 넷째 줄은 이 노트의 계산(5.9%, 0.29%)이 TR의 값(5%, 0,25%)보다 조금 큽니다. TR의 식을 읽지 못해 차이의 까닭은 <span class="check diff">확인하지 못함</span>. 육각형의 넓이는 (3√3 ÷ 2) × 250² ≈ 162,380 km²이고 TR은 163,000으로 적었습니다. 표의 첫 열 "4, 100, 32"는 위의 세 숫자입니다.</p>
+<p>표가 말하는 것은 이렇습니다. 단말이 빽빽하고(400 UE/km²) 착신이 잦으면(1시간에 1번) <b>셀 하나가 자기 안의 단말을 부르기에도 모자랍니다</b>(141%). TR Table 7.3.3.1-2는 거꾸로 "감당할 수 있는 단말 밀도"를 적었습니다. 1시간에 1번이면 약 280 UE/km², 24시간에 1번이면 약 6,780 UE/km²입니다(4,608만 ÷ 163,000 ≈ 283, 그 24배 ≈ 6,785: 이 노트의 계산과 맞습니다).</p>
+<p>여기에 TA가 곱해집니다. TR은 "If the tracking area is larger than one cell and the base station needs to blindly page all the UEs that it want to reach in all cells, then in the worst case …"라고 적었습니다. 단말이 TA 안의 어느 셀에 있는지 모르면 TA의 <b>모든 셀</b>에서 불러야 하므로, 각 셀은 TA 전체의 단말을 부르는 짐을 집니다(M배). 7.3절에서 본 "TAC를 여러 개 방송하는 셀은 paging을 더 낸다"도 같은 이치입니다.</p>
+
+<h3>규격이 정한 것</h3>
+<p>TR §7.3.3은 계산만 있고 "이렇게 하자"는 권고 문장이 없습니다. TS 쪽에서 paging에 관해 찾은 NTN 문장은 다음이 전부입니다.</p>
+<blockquote class="spec-quote">The Cell Identity, as defined in TS 38.413 [26] and TS 38.423 [50], used in following cases corresponds to a Mapped Cell ID, irrespective of the orbit of the NTN payload or the types of service links supported:<br>
+- The Cell Identity indicated by the gNB to the Core Network as part of the User Location Information;<br>
+- The Cell Identity used for Paging Optimization in NG interface;<br>…<br>
+The Cell Identities used in the RAN Paging Area during Xn RAN paging allow the identification of the correct target cells for RAN paging.<br>
+NOTE 1: The Cell Identity used for RAN Paging is assumed to typically represent a Uu Cell ID.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.5 NG-RAN signalling · <a href="../../specs/5G/ts_138300v190400p.pdf#page=242">PDF p.242</a></span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① Paging Optimization in NG interface … Mapped Cell ID</td><td>core가 "이 단말은 지난번에 이 셀 근처에 있었으니 거기부터 불러라"고 gNB에 알려 줄 때 쓰는 셀 ID는 <b>Mapped Cell ID</b>입니다. 땅에 고정된 값이므로(TS 38.300 §3.1 "it corresponds to a fixed geographical area") 위성이 지나가도 뜻이 변하지 않습니다.</td></tr>
+  <tr><td>② RAN Paging … typically represent a Uu Cell ID</td><td>RRC_INACTIVE 단말을 gNB끼리 부르는 RAN paging에서는 보통 <b>실제 무선 셀의 ID</b>(Uu Cell ID)를 씁니다. gNB는 지금 어느 빔이 어디를 비추는지 알기 때문입니다(뒤 문장은 이 노트의 해석).</td></tr>
+</table>
+<table>
+  <tr><th>물음</th><th>TS에서 찾은 것</th></tr>
+  <tr><td>NTN 셀의 paging 용량을 늘리는 장치(PO 수, paging record 수의 확장)가 있나</td><td><span class="check new">규격에서 못 찾음</span> TS 38.304 §7 Paging(<a href="../../specs/5G/ts_138304v190300p.pdf#page=50">PDF p.50</a>부터)에는 "NTN", "satellite"라는 낱말이 나오지 않습니다(텍스트 검색). PF와 PO의 식은 지상망과 같습니다</td></tr>
+  <tr><td>TR §7.3.1.1의 "큰 TA → paging 부하, 작은 TA → TAU 부하"</td><td>TS는 TA 크기를 정하지 않습니다. 사업자의 설계 몫입니다. 대신 TA를 땅에 고정하고(7.2절) TAC 여러 개를 허용해(7.3절) 설계의 손잡이를 주었습니다</td></tr>
+  <tr><td>RRC_INACTIVE의 이동성</td><td>TS 38.300 §16.14.3.1: "the same principles as described in 9.2.2 apply to mobility in RRC_INACTIVE for NTN unless hereunder specified". 그 아래에 적힌 것(TAC, SIB25, SIB19 등)은 Idle과 Inactive에 함께 적용됩니다</td></tr>
+  <tr><td>RNA(RAN-based Notification Area)에 NTN 전용 필드가 있나</td><td><span class="check new">규격에서 못 찾음</span> TS 38.331의 <code>RAN-NotificationAreaInfo</code>(<a href="../../specs/5G/ts_138331v190400p.pdf#page=571">PDF p.571</a>)는 <code>cellList</code> 또는 <code>ran-AreaConfigList</code>(TAC와 RAN area code) 두 갈래 그대로이고, 필드 설명에 NTN 문장이 없습니다</td></tr>
+  <tr><td>이 단원의 측정 규칙이 Inactive에도 적용되나</td><td>적용됩니다. <code>distanceThresh</code>, <code>referenceLocation</code>, <code>coverageAreaInfoList</code>의 설명이 모두 "in RRC_IDLE and RRC_INACTIVE"라고 적습니다</td></tr>
+</table>
+<p>RNA에 관해 한 가지 생각해 볼 것이 있습니다. TS 38.300 §9.2.2(<a href="../../specs/5G/ts_138300v190400p.pdf#page=88">PDF p.88</a>)에 따르면 RNA는 셀 목록이거나 RAN area(TAC + 선택적인 RAN area code) 목록입니다. NTN에서 TA는 땅에 고정되어 있으므로 TAC로 만든 RNA도 땅에 고정됩니다. Earth-moving 셀에서 셀 목록으로 만든 RNA가 어떻게 되는지는 이 단원에서 연 문장만으로는 알 수 없습니다(<span class="check diff">확인하지 못함</span>).</p>
+</div>
+
+<div class="block why" id="why-paging"><span class="tag">🤔 왜 이렇게 만들었을까 — 넓게 덮는 것이 paging에는 짐이 된다</span>
+<p class="q">Q. 빔 하나로 수백 km를 덮으면 기지국을 적게 세워도 되니 좋은 일입니다. 왜 TR은 이것을 "Paging issue"라고 따로 적었을까?</p>
+<p><b>셀의 paging 자리는 셀 크기와 상관없이 정해져 있기 때문</b>입니다. 한 셀이 1초에 부를 수 있는 단말은 12,800대입니다(위 표). 이 수는 셀이 지름 1 km든 500 km든 같습니다. 반면 불러야 할 단말의 수는 셀 넓이에 비례합니다. 지상 셀은 작아서 이 한계에 닿을 일이 드뭅니다. 반지름 250 km인 셀의 넓이는 16만 km²가 넘습니다. 단말이 km²당 400대만 있어도 6,500만 대입니다.</p>
+<p><b>이것을 따져 보지 않았다면</b>: TAU를 줄이려고 TA를 크게 잡는 지상망의 습관을 그대로 가져왔을 것입니다. 그러면 TA 안의 모든 셀이 TA 전체의 단말을 부르게 되고, 셀 하나의 용량을 M배로 빨리 넘깁니다. TR §7.3.1.1은 이 맞바꿈이 NTN에서 더 날카롭다고 보았습니다. 그래서 "TA를 어떻게 잡을 것인가"(7.2절, 7.3절)가 Idle 절의 첫 주제가 되었습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 252" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="14" y="24" font-size="12" fill="#5f6670">반지름 250 km 셀 하나, TA = 셀 1개 (M = 1). 필요한 paging ÷ 셀의 paging 용량</text>
+  <line x1="590" y1="36" x2="590" y2="200" stroke="#5f6670" stroke-dasharray="5 3"/>
+  <text x="590" y="216" text-anchor="middle" font-size="11.5" fill="#5f6670">100% = 12,800 UE/s</text>
+  <text x="14" y="62" font-size="12.5">400 UE/km², 1시간에 1번</text>
+  <rect x="240" y="48" width="494" height="20" fill="#c0392b"><animate attributeName="width" dur="8s" repeatCount="indefinite" values="494;494;0;494;494" keyTimes="0;0.2;0.25;0.75;1"/></rect>
+  <text x="246" y="86" font-size="12" font-weight="700" fill="#c0392b">141% — 넘침</text>
+  <text x="14" y="116" font-size="12.5">20 UE/km², 1시간에 1번</text>
+  <rect x="240" y="102" width="25" height="20" fill="#2e8b57"/>
+  <text x="272" y="117" font-size="12" fill="#2e8b57">7%</text>
+  <text x="14" y="150" font-size="12.5">400 UE/km², 24시간에 1번</text>
+  <rect x="240" y="136" width="18" height="20" fill="#2e8b57"/>
+  <text x="265" y="151" font-size="12" fill="#2e8b57">5%</text>
+  <text x="14" y="184" font-size="12.5">20 UE/km², 24시간에 1번</text>
+  <rect x="240" y="170" width="2" height="20" fill="#2e8b57"/>
+  <text x="249" y="185" font-size="12" fill="#2e8b57">0.25%</text>
+  <text x="14" y="240" font-size="11.5" fill="#5f6670">값은 TR 38.821 Table 7.3.3.1-1. TA가 셀 M개이고 위치를 모르면 필요한 양이 M배가 됩니다</text>
+</svg>
+<figcaption>움직이는 그림: 첫 막대가 다시 자라면서 100% 선(점선)을 넘습니다. 셀의 paging 용량은 그대로인데 셀이 넓어 단말이 많기 때문입니다. 막대 길이는 TR 표의 백분율에 비례합니다(350 px = 100%).</figcaption>
+</figure>
+<ul class="think">
+  <li>paging 용량을 늘리는 길은 무엇이 있을까요? 셀을 작게(빔을 좁게), TA를 작게, 단말의 위치를 더 잘 알기 가운데 위성에서 쉬운 것과 어려운 것은 무엇일까요?</li>
+  <li>core가 Mapped Cell ID로 "마지막으로 본 곳"부터 부르게 하면 M배의 짐이 얼마나 줄까요? 단말이 가만히 있을 때와 움직일 때를 나눠 생각해 봅시다.</li>
+</ul>
+<p class="basis"><b>근거</b>: PO 4개, paging record 32개, "more than 46 Million UEs per hour", 표의 백분율은 TR 38.821 §7.3.3.1에 있습니다. 12,800이라는 수와 "용량은 셀 크기와 무관하고 수요는 넓이에 비례한다"는 정리는 <b>이 노트의 계산과 공학적 해석</b>입니다. TS가 NTN용 paging 확장을 두지 않았다는 것은 TS 38.304 §7의 텍스트 검색 결과입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — "어디 있는지"를 얼마나 자세히 알아 둘 것인가</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>셀 하나의 paging 자리. 1초에 12,800대가 끝입니다(이 노트의 계산). 넓은 셀에서는 금방 찹니다</div>
+  <div class="spare"><b>남는 것</b>가만히 있는 단말이 많다는 사정, 그리고 땅에 고정된 이름표(TA, Mapped Cell ID)</div>
+  <div class="tech"><b>맞바꾼 방법</b>위치를 단계로 나눠 기억합니다. Registration Area → TA → Mapped Cell ID. 좁은 단계부터 부르면 넓은 단계의 paging을 아낍니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-7">🧭 6.7절 Hierarchy</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>단계를 잘게 나눌수록 단말이 위치를 더 자주 알려야 합니다(등록). 그리고 "땅의 이름표"와 "지금 그 땅을 비추는 빔"을 잇는 일이 gNB에 남습니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>한 번 부를 때 쓰는 셀의 수</span><div class="g"><i style="--from:85%;--to:25%"></i></div></div>
+  <div class="spare"><span>땅에 고정된 이름표의 쓰임</span><div class="g"><i style="--from:10%;--to:60%"></i></div></div>
+  <div class="paid"><span>단말이 위치를 알리는 횟수</span><div class="g"><i style="--from:10%;--to:35%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: TA 전체에 한꺼번에 부르기 → 좁은 곳부터 부르기. 길이는 예시입니다.</p>
+<p>TA 크기의 맞바꿈(TAU ↔ paging)은 지상망에도 있었고 <a class="xlink to-idle" href="../idle/u08-ta-registration-csg.html#s3">🌙 Idle 단원 8.3절</a>에서 다뤘습니다. NTN에서 새로운 것은 이름표를 <b>땅에</b> 붙여야 이 단계 나누기가 뜻을 가진다는 점입니다. 셀에 붙인 이름표는 셀과 함께 떠내려갑니다.</p>
+<p class="basis"><b>근거</b>: Mapped Cell ID가 NG의 Paging Optimization에 쓰인다는 것은 TS 38.300 §16.14.5에 있습니다. "좁은 곳부터 부른다"는 운용 방식과 단계 나누기라는 풀이는 <b>이 노트의 공학적 해석</b>입니다(NGAP의 절차는 TS 38.413에 있고 이 단원에서 열지 않았습니다).</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 확성기로 이름 부르기</span>
+<p>편지가 오면 비행선이 확성기로 받을 사람의 이름을 부릅니다. 확성기는 정해진 때에만 켤 수 있고(1초에 400번), 한 번 켤 때 이름을 32개까지만 부를 수 있습니다. 탐조등 자리가 작은 마을 하나라면 넉넉합니다. 탐조등 자리가 나라 하나만큼 넓으면 부를 이름이 밀립니다. 게다가 본부가 "이 사람은 1구역에 산다"는 것만 알면, 1구역 위를 지나는 <b>모든</b> 비행선이 그 이름을 불러야 합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 190" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <g transform="translate(170,44)"><ellipse rx="40" ry="15" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/><rect x="-10" y="15" width="20" height="8" rx="2" fill="#b0457a"/><path d="M-40,0 l-12,-9 v18 z" fill="#b0457a"/></g>
+  <path d="M214,44 l26,-12 v24 z" fill="#c27a12"/>
+  <rect x="250" y="20" width="196" height="50" rx="8" fill="#fff" stroke="#c27a12" stroke-width="1.5"/>
+  <text x="348" y="41" text-anchor="middle" font-size="12.5">한 번에 이름 32개까지</text>
+  <text x="348" y="60" text-anchor="middle" font-size="12.5">1초에 400번까지</text>
+  <polygon points="170,68 30,150 730,150" fill="#fdf5e7" stroke="#c27a12" opacity="0.6"/>
+  <line x1="20" y1="150" x2="740" y2="150" stroke="#9aa3ad" stroke-width="2"/>
+  <g fill="#5f6670">
+    <circle cx="70" cy="142" r="4"/><circle cx="110" cy="140" r="4"/><circle cx="150" cy="143" r="4"/><circle cx="190" cy="139" r="4"/><circle cx="230" cy="142" r="4"/><circle cx="270" cy="140" r="4"/><circle cx="310" cy="143" r="4"/><circle cx="350" cy="139" r="4"/><circle cx="390" cy="142" r="4"/><circle cx="430" cy="140" r="4"/><circle cx="470" cy="143" r="4"/><circle cx="510" cy="139" r="4"/><circle cx="550" cy="142" r="4"/><circle cx="590" cy="140" r="4"/><circle cx="630" cy="143" r="4"/><circle cx="670" cy="140" r="4"/>
+  </g>
+  <text x="500" y="100" font-size="12.5" fill="#c27a12">탐조등 자리가 넓을수록</text>
+  <text x="500" y="118" font-size="12.5" fill="#c27a12">부를 사람이 많아짐</text>
+  <text x="380" y="178" text-anchor="middle" font-size="12" fill="#5f6670">확성기의 빠르기는 그대로입니다. 400번 × 32개 = 1초에 12,800개</text>
+</svg>
+<figcaption>확성기(paging 채널)의 빠르기는 탐조등 자리의 넓이와 상관없이 같습니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>확성기를 켤 수 있는 때</td><td>Paging Occasion (1초에 100 PF × 4 PO)</td></tr>
+  <tr><td>한 번에 부르는 이름 32개</td><td>paging record 최대 32개</td></tr>
+  <tr><td>"1구역에 산다"만 앎</td><td>core가 TA(등록 구역)까지만 앎</td></tr>
+  <tr><td>"지난번에 이 마을에서 봤다"</td><td>Mapped Cell ID를 쓴 paging optimization</td></tr>
+  <tr><td>이름이 불리면 창구로 옴</td><td>Random Access로 연결 시작(<a class="xlink to-ntn" href="u05-rach-mac.html">🛰️ 단원 5</a>)</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 사람은 늘 귀가 열려 있지만 단말은 자기 차례(PO)에만 듣습니다. 그래서 "언제 부르느냐"도 미리 약속되어 있습니다. 그 약속(PF/PO 식)은 NTN에서도 지상망과 같습니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — paging의 틀은 그대로</span>
+<p>LTE의 paging은 <a class="xlink to-idle" href="../idle/u09-broadcast-paging.html#s3">🌙 Idle 단원 9.3절</a>(PF와 PO의 뜻), <a class="xlink to-idle" href="../idle/u09-broadcast-paging.html#s4">🌙 9.4절</a>(식), <a class="xlink to-radio" href="../radio/ch02-idle-mode.html#s2-9">📡 무선 노트 2.9절</a>에서 읽었습니다. 단말은 DRX 주기마다 자기 PO 하나만 듣고, 망은 단말이 등록된 TA의 셀들에 paging을 보냅니다. NR도 틀이 같습니다. TS 38.300 §9.2.5(<a href="../../specs/5G/ts_138300v190400p.pdf#page=122">PDF p.122</a>)는 "the UE in RRC_IDLE or RRC_INACTIVE is only required to monitor paging channels during one Paging Occasion (PO) per DRX cycle"이라고 적습니다. NR에서 더해진 것은 RRC_INACTIVE와 RAN paging입니다.</p>
+<p>NTN은 이 틀을 <b>바꾸지 않았습니다</b>. 바뀐 것은 틀 바깥입니다. "어느 셀에 보낼 것인가"를 정하는 이름표(TA, Mapped Cell ID)를 땅에 고정했습니다. paging 메시지는 내려가는 방송이라 긴 지연이 문제 되지 않습니다. 지연이 문제 되는 것은 paging을 받은 뒤의 Random Access부터입니다(이 노트의 해석).</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · TR의 다른 곳 · 다른 단원</span>
+<ul>
+  <li>TR 38.821 §8.2 "Registration Update and Paging Handling"은 같은 문제를 구조 쪽에서 다룹니다(단말이 위치를 알 때와 모를 때의 선택지). 망 쪽 절차와 Mapped Cell ID, User Location Information은 <a class="xlink to-ntn" href="u09-network-procedures.html">🛰️ 단원 9</a>.</li>
+  <li>TR §7.3.3.1.1의 마지막 문단은 paging 뒤의 접속 용량도 봐야 한다고 적었습니다: "The paging capacity should also be considered together with the cell's capacity to support UEs accessing the cell … PRACH capacity is calculated in Section X." ("Section X"는 TR 원문 그대로이며, 가리키는 절이 채워지지 않았습니다.) Random Access는 <a class="xlink to-ntn" href="u05-rach-mac.html">🛰️ 단원 5</a>.</li>
+  <li>TR Figure 7.3.3-2, 7.3.3-3(LEO와 GEO의 paging 용량 요구)은 그림이어서 보지 못했습니다(<span class="check diff">확인하지 못함</span>). 본문에 남은 조건은 "radius of 200 km and 500 km, the UE density is 620 UE/km2"입니다.</li>
+  <li>MBS broadcast: TS 38.304 §5.2.4.1 부근(PDF p.26)에는 NTN 셀에서 MBS broadcast의 ISA(Intended Service Area) 안팎에 따라 주파수 우선순위를 다루는 문장이 있습니다. 이 단원의 범위 밖이라 읽지 않았습니다.</li>
+  <li>IoT NTN(NB-IoT, eMTC)의 Idle 이동성과 paging은 TS 36.300, TS 36.304 쪽이며 <a class="xlink to-ntn" href="u10-iot-rf-releases.html">🛰️ 단원 10</a>에서 다룹니다.</li>
+</ul>
+</div>
+
+<!-- ============================ summary ============================ -->
+<h2 id="summary"><span class="num">✔</span>핵심 정리 · 셀프 퀴즈</h2>
+<div class="key"><b class="t">단원 7을 한 문단으로</b>
+NTN 셀은 셋으로 나뉩니다. 늘 제자리인 <b>Earth-fixed</b>, 한동안 제자리이다가 끝나는 <b>quasi-Earth-fixed</b>, 땅 위를 미끄러지는 <b>Earth-moving</b>입니다. 지름 50 km인 Earth-moving 셀은 가만히 있는 단말을 길어야 6.61초 덮습니다(TR 38.821). 그래서 ① <b>Tracking Area는 땅에 고정</b>하고 셀은 지나는 땅의 TAC를 방송합니다. 한 셀이 PLMN마다 TAC를 여러 개(<code>trackingAreaList</code>, 최대 12개) 방송할 수 있고, 단말은 그 가운데 <b>하나라도</b> 등록 구역에 있으면 등록을 다시 하지 않습니다. ② NTN 셀은 MIB의 <code>cellBarred</code>를 barred로 두고 SIB1의 <code>cellBarredNTN</code>으로 NTN 단말에게만 엽니다. ③ 재선택의 기준은 그대로이고 <b>측정을 시작하는 때</b>에 재료가 늘었습니다. 셀이 끝나는 시각 <code>t-Service</code> 전에는 무조건 재고, 신호가 세도 기준 위치에서 <code>distanceThresh</code>보다 멀면 잽니다. ④ 이웃 셀의 위성 정보는 SIB19로 주고, SMTC 창은 단말이 지연 차이만큼 옮깁니다. ⑤ 지상망 구역 지도(SIB25)를 받아 구역 밖에서는 지상망 주파수를 우선순위와 상관없이 건너뛸 수 있습니다. ⑥ Paging의 PF/PO 틀은 지상망과 같습니다. TR은 넓은 셀에서 paging 용량(1초에 12,800대)이 모자랄 수 있음을 계산했고, TS는 core가 쓰는 셀 이름표를 땅에 고정된 Mapped Cell ID로 정했습니다.
+</div>
+
+<details class="quiz"><summary>Q1. 위성 속도를 7.56 km/s로 볼 때, 지름 200 km인 Earth-moving 셀은 가만히 있는 단말을 길어야 몇 초 덮습니까? quasi-Earth-fixed 셀이라면 무엇이 그 시간을 정합니까?</summary>200 ÷ 7.56 ≈ 26.5초입니다(이 노트의 계산. 식과 7.56 km/s는 TR 38.821 §7.3.2.1.4, Table 7.3.2.1.4-1). 단말이 빔의 가운데 줄에 있을 때의 최댓값입니다. quasi-Earth-fixed 셀은 빔이 땅에 고정되어 있으므로 지름이 아니라 위성이 그 땅을 겨눌 수 있는 시간이 정하고, 끝나는 시각은 SIB19의 <code>t-Service</code>로 방송됩니다(7.1절, 7.5절).</details>
+<details class="quiz"><summary>Q2. 단말의 Registration Area가 {TAC 5}입니다. camp한 NTN 셀의 trackingAreaList가 {4, 5}에서 {5, 6}으로, 다시 {6, 7}로 바뀌었습니다. 등록을 다시 하는 때는 언제입니까?</summary>{6, 7}이 되었을 때입니다. 방송된 TAC 가운데 하나라도 Registration Area에 있으면 Mobility Registration Update가 필요 없고("as long as at least one supported TAC … is part of the UE Registration Area"), 하나도 없을 때 합니다(TS 23.501 §5.4.11.6). {4, 5}와 {5, 6}에는 5가 들어 있습니다(7.3절).</details>
+<details class="quiz"><summary>Q3. hard switch와 soft switch는 각각 무엇을 얻고 무엇을 치릅니까? TS는 어느 쪽을 골랐습니까?</summary>hard switch는 TAC 하나만 방송하다가 바꿉니다. 형식이 단순하지만 경계 근처에서 TAC가 오락가락합니다. soft switch는 새 TAC를 더하고 옛 TAC를 나중에 뺍니다. 경계의 TAU가 줄지만 TAC를 많이 방송할수록 그 셀의 paging 부하가 커집니다(TR 38.821 §7.3.1.3.1). TS는 둘 다 허용했습니다. TS 23.501 §5.4.11.7이 "a single TAC per PLMN and change that TAC value"와 "Alternatively … more than one TAC … add or remove TAC values"를 함께 적고, TS 38.331은 <code>trackingAreaList-r17</code>(최대 12개)을 두었습니다(7.3절).</details>
+<details class="quiz"><summary>Q4. NTN 셀의 MIB에는 cellBarred = barred가 실립니다. NTN 지원 단말은 어떻게 이 셀에 camp할 수 있습니까? 단말은 이 셀이 위성 셀인지 어떻게 압니까?</summary>NTN access에서는 MIB의 <code>cellBarred</code>를 무시하고("This field is ignored by UEs supporting NTN for NTN access") SIB1의 <code>cellBarredNTN</code>을 봅니다. notBarred이면 후보입니다(TS 38.304 §5.3.1). 망 종류는 SIB1에 <code>cellBarredNTN</code>이 있는지로 압니다("implicitly by the existence of cellBarredNTN in SIB1", TS 38.300 §16.14.3.1). 그리고 SIB19를 얻어야 합니다("The SIB19 is essential for NTN access", TS 38.331 §5.2.2.5) (7.4절).</details>
+<details class="quiz"><summary>Q5. quasi-Earth-fixed 셀이 distanceThresh = 600과 referenceLocation을 방송합니다. 기능을 지원하는 단말이 기준 위치에서 35 km 떨어져 있고 Srxlev와 Squal은 문턱보다 큽니다. intra-frequency 측정을 해야 합니까? t-Service가 곧 닥친다면?</summary><code>distanceThresh</code>는 50 m 단위이므로 600 → 30 km입니다. 단말의 거리 35 km는 이보다 깁니다. 신호가 문턱보다 세더라도 "Else, the UE shall perform intra-frequency measurements" 갈래에 해당하므로 측정해야 합니다. t-Service가 다가오면 거리와 신호 세기와 상관없이 t-Service 전에 측정해야 합니다("regardless of the distance … or whether the serving cell fulfils …"). 얼마나 미리 시작할지는 단말 구현입니다(TS 38.304 §5.2.4.2, 단위는 TS 38.331 SIB19 field descriptions) (7.5절).</details>
+<details class="quiz"><summary>Q6. NTN 셀에 camp한 단말이 SIB25의 어느 TN 구역에도 들어 있지 않습니다. 우선순위가 NTN 주파수보다 높은 지상망 주파수를 재야 합니까? 이 규칙이 작동하려면 무엇이 갖춰져야 합니까?</summary>재지 않아도 됩니다("may not perform measurements of a TN frequency when UE is not in the coverage of that frequency … regardless of the frequency priority", TS 38.304 §5.2.4.2). 조건은 넷입니다. NTN 셀에 camp 중일 것, 단말이 TN 측정 건너뛰기를 지원할 것, 단말이 자기 위치를 얻었을 것, <code>coverageAreaInfoList</code>(SIB25)와 <code>tn-AreaIdList</code>(SIB4/SIB5)가 방송될 것. 구역은 가운데 점과 반지름(1 m 단위, 최대 65.535 km)으로 된 원이고 32개까지입니다(7.7절).</details>
+<details class="quiz"><summary>Q7. 반지름 250 km 육각형 셀에 단말이 400 UE/km² 있고 단말마다 1시간에 1번 paging이 필요하면, TR 38.821의 계산으로 paging channel load는 얼마입니까? TS 38.304는 NTN을 위해 PF/PO 식을 바꿨습니까?</summary>141%입니다(TR 38.821 Table 7.3.3.1-1). 셀의 용량은 100 PF/s × 4 PO × 32 record = 12,800 UE/s = 4,608만 UE/h이고, 셀 안의 단말은 400 × 163,000 = 6,520만 대이므로 6,520만 ÷ 4,608만 ≈ 141%입니다(이 노트의 계산). TS 38.304 §7 Paging에는 NTN 전용 문장이 없고 식은 지상망과 같습니다(텍스트 검색으로 확인). TS 38.300 §16.14.5는 NG의 Paging Optimization에 쓰는 Cell Identity를 Mapped Cell ID로 정했습니다(7.8절).</details>
+
+<div class="pager"><a href="u06-harq-rlc-pdcp.html">← 단원 6 HARQ · RLC · PDCP</a><a href="u08-connected-mobility.html">단원 8 Connected 이동성 →</a></div>
+</main></div></body></html>

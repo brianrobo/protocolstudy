@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>단원 2 구조: 위성은 중계기인가 기지국인가 — NTN 학습 노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav class="toc">
+  <a class="home" href="index.html">← NTN 목차</a>
+  <ol>
+    <li><a href="#intro">2.0 이 단원에서 읽는 곳</a></li>
+    <li><a href="#s1">2.1 등장하는 것들 — payload, Gateway, 두 가지 link</a></li>
+    <li><a href="#s2">2.2 Transparent payload — 위성은 중계기</a></li>
+    <li><a href="#s3">2.3 Regenerative payload ① — 위성에 gNB를 통째로</a></li>
+    <li><a href="#s4">2.4 Regenerative payload ② — 위성에 gNB-DU만 (TR의 후보)</a></li>
+    <li><a href="#s5">2.5 SRI · ISL · NTN Gateway — 하늘의 전송망</a></li>
+    <li><a href="#s6">2.6 지상망과의 Multi connectivity</a></li>
+    <li><a href="#s7">2.7 NTN과 지상망 사이의 Service continuity</a></li>
+    <li><a href="#s8">2.8 다섯 후보와 규격의 선택 — Release별 정리</a></li>
+    <li><a href="#summary">핵심 정리 · 셀프 퀴즈</a></li>
+  </ol>
+</nav>
+<main>
+<header class="chapter-head">
+  <div class="kicker">UNIT 2 · TR 38.821 v16.2.0 §5, §8.3–§8.4, §9.3 · TS 38.300 v19.4.0 §3.1, §16.14.1, Annex B.4 · PDF p.24–27, 234–237, 296–297</div>
+  <h1>구조: 위성은 중계기인가 기지국인가</h1>
+  <p>단원 1에서 NTN이 무엇인지 보았습니다. 이 단원의 물음은 하나입니다. <b>기지국(gNB)은 어디에 있는가</b>입니다. 땅에 있고 위성은 신호를 되쏘기만 하면 <b>transparent payload</b>(중계기)입니다. 위성에 타고 있으면 <b>regenerative payload</b>(기지국)입니다. 연구 보고서 TR 38.821 §5는 후보를 여럿 그렸고, 규격 TS 38.300 §16.14.1은 그 가운데 일부만 적었습니다. 무엇이 후보였고 무엇이 규격이 되었는지를 나란히 읽습니다. 비유는 이 트랙 전체가 쓰는 <b>하늘을 도는 비행선 우체국</b>입니다(비행선 = 위성, 지상 본부 = NTN Gateway).</p>
+  <div class="legend">
+    <span class="l-spec">📜 ① spec 원문과 풀이</span>
+    <span class="l-why">🤔 왜 이렇게 만들었을까</span>
+    <span class="l-trade">⚖️ 무엇이 모자라서 무엇을 내줬나</span>
+    <span class="l-analogy">🏠 ② 일상 비유</span>
+    <span class="l-book">📖 ③ 지상망에서는 어땠나</span>
+    <span class="l-ref">📚 ④ 관련 spec · Release별 변화</span>
+  </div>
+</header>
+
+<h2 id="intro"><span class="num">2.0</span>이 단원에서 읽는 곳</h2>
+<div class="block spec" style="margin-top:0"><span class="tag">📜 이 단원에서 쓰는 spec</span>
+<table>
+  <tr><th>문서</th><th>읽는 곳</th><th>역할</th></tr>
+  <tr><td>TR 38.821 v16.2.0 (Rel-16 연구 보고서, PDF 없음)</td><td>§4.1, §4.2(Table 4.2-1, 4.2-2), §5 전체, §8.3, §8.4, §9.3</td><td><b>후보</b>: 어떤 구조를 견주었고 무엇이 문제였나</td></tr>
+  <tr><td><a href="../../specs/5G/ts_138300v190400p.pdf#page=234">TS 38.300</a> v19.4.0</td><td>§3.1 Definitions, §16.14.1 Overview, §16.14.3.2.1의 몇 문장, Annex B.4</td><td><b>결정</b>: 규격에 실제로 적힌 구조</td></tr>
+  <tr><td><a href="../../specs/5G/ts_138300v171700p.pdf#page=178">TS 38.300</a> v17.17.0 · <a href="../../specs/5G/ts_138300v181100p.pdf#page=210">TS 38.300</a> v18.11.0</td><td>§3.1의 NTN payload 정의, §16.14.1</td><td>Rel-17, Rel-18의 글과 견주기 (2.8절)</td></tr>
+  <tr><td><a href="../../specs/5G/ts_123501v190900p.pdf#page=139">TS 23.501</a> v19.9.0</td><td>§5.4.11.1, §5.4.11.2, §5.4.11.9</td><td>Core 쪽에서 본 transparent / regenerative</td></tr>
+  <tr><td><a href="../../specs/5G/ts_137340v190300p.pdf">TS 37.340</a> v19.3.0 · <a href="../../specs/5G/ts_138401v190300p.pdf#page=24">TS 38.401</a> v19.3.0</td><td>전체에서 NTN, satellite, non-terrestrial을 검색</td><td>Dual Connectivity와 CU/DU 분리가 NTN용으로 규격에 있는지 확인</td></tr>
+  <tr><td><a href="../../specs/5G/ts_122261v191500p.pdf#page=84">TS 22.261</a> v19.15.0</td><td>§6.46.3 Service continuity</td><td>TR §5.4가 인용한 요구사항의 지금 자리</td></tr>
+</table>
+<p class="src">TR 38.821은 <b>연구 단계의 후보</b>를 적은 문서입니다. TR에 있다고 규격이 된 것이 아닙니다. 그래서 이 단원은 TR의 문장마다 TS에서 찾았는지를 표시합니다. TR은 PDF가 없어 절 번호로만 인용합니다. TR과 TS의 그림은 이 PC에서 볼 수 없습니다. 이 단원의 그림은 본문 문장과 그림 안의 글자 배치로 다시 그린 것이고, 화살표의 정확한 모양은 <span class="check diff">확인하지 못함</span>입니다.</p>
+</div>
+
+<!-- ============================ 2.1 ============================ -->
+<h2 id="s1"><span class="num">2.1</span>등장하는 것들 — payload, Gateway, 두 가지 link</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TS 38.300 §3.1 Definitions, §16.14.1 첫 문단</span>
+<blockquote class="spec-quote">Non-terrestrial network: an NG-RAN consisting of gNBs, which provide non-terrestrial NR access to UEs by means of an NTN payload embarked on an airborne or space-borne NTN vehicle and an NTN Gateway.
+<span class="cite">— TS 38.300 v19.4.0 §3.1 Definitions · <a href="../../specs/5G/ts_138300v190400p.pdf#page=26">PDF p.26</a></span></blockquote>
+<blockquote class="spec-quote">NTN payload: a network node, embarked on board a satellite or high altitude platform station, providing connectivity functions, between the service link and the feeder link. The NTN payload may be a TNL node (transparent payload) or a gNB (regenerative payload).
+<span class="cite">— TS 38.300 v19.4.0 §3.1 Definitions · <a href="../../specs/5G/ts_138300v190400p.pdf#page=27">PDF p.27</a></span></blockquote>
+<blockquote class="spec-quote">NTN Gateway: an earth station located at the surface of the earth, providing connectivity to the NTN payload using the feeder link. An NTN Gateway is a TNL node.
+<span class="cite">— TS 38.300 v19.4.0 §3.1 Definitions · <a href="../../specs/5G/ts_138300v190400p.pdf#page=27">PDF p.27</a></span></blockquote>
+<blockquote class="spec-quote">Feeder link: wireless transport link between the NTN Gateway and the NTN payload.
+<span class="cite">— TS 38.300 v19.4.0 §3.1 Definitions · <a href="../../specs/5G/ts_138300v190400p.pdf#page=24">PDF p.24</a></span></blockquote>
+<blockquote class="spec-quote">Service link: wireless link between the NTN payload and UE.
+<span class="cite">— TS 38.300 v19.4.0 §3.1 Definitions · <a href="../../specs/5G/ts_138300v190400p.pdf#page=27">PDF p.27</a></span></blockquote>
+<table>
+  <tr><th>낱말</th><th>풀이</th></tr>
+  <tr><td>① NTN = "an NG-RAN consisting of gNBs"</td><td>NTN은 새로운 종류의 망이 아닙니다. <b>NG-RAN</b>(5G 무선 접속망)의 한 모양입니다. 기지국은 여전히 gNB이고, 그 gNB가 단말에 닿는 길에 NTN payload와 NTN Gateway가 끼어 있을 뿐입니다. Core(5GC)는 정의에 들어 있지 않습니다.</td></tr>
+  <tr><td>② NTN payload</td><td>위성 자체가 아니라 <b>위성에 실린 통신 장비</b>입니다. payload는 "실은 짐"이라는 뜻입니다. 탈것은 위성(satellite)일 수도 있고 높은 하늘의 비행체(high altitude platform station, HAPS)일 수도 있어서, 규격은 탈것과 짐을 나누어 부릅니다.</td></tr>
+  <tr><td>③ "may be a TNL node … or a gNB"</td><td>이 단원 전체의 갈림길입니다. payload가 <b>TNL node</b>(Transport Network Layer node, 내용을 풀지 않고 나르기만 하는 전송 장비)이면 transparent, <b>gNB</b>이면 regenerative입니다. 선택지는 이 둘뿐입니다. "gNB의 일부"라는 말은 없습니다(2.4절).</td></tr>
+  <tr><td>④ NTN Gateway = "a TNL node"</td><td>지상국도 전송 장비일 뿐입니다. gNB가 아닙니다. transparent일 때 gNB는 Gateway <b>뒤에</b> 따로 있습니다. 둘을 한곳에 둘 수는 있습니다(§16.14.2.1의 Figure 제목에 "for collocated gNB and NTN Gateway"라는 말이 나옵니다).</td></tr>
+  <tr><td>⑤ feeder link와 service link</td><td>위성을 기준으로 link가 둘입니다. <b>feeder link</b>는 Gateway와 payload 사이, <b>service link</b>는 payload와 단말 사이입니다. 정의의 낱말이 다릅니다. feeder link는 "wireless <b>transport</b> link", service link는 그냥 "wireless link"입니다. 단말이 쓰는 무선(NR Uu)은 service link 쪽에 있고, feeder link는 무엇인가를 실어 나르는 통로라는 뜻으로 읽을 수 있습니다(이 읽기는 이 노트의 해석).</td></tr>
+</table>
+<blockquote class="spec-quote">Figures 16.14.1-1 and 16.14.1-2 below illustrate examples of a Non-Terrestrial Network (NTN) providing non-terrestrial NR access to the UE by means of an NTN payload and an NTN Gateway, depicting a service link between the NTN payload and a UE, and a feeder link between the NTN Gateway and the NTN payload. In Figure 16.14.1-1, the payload is transparent; in Figure 16.14.1-2 the payload is regenerative and hosts a gNB.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.1 Overview · <a href="../../specs/5G/ts_138300v190400p.pdf#page=234">PDF p.234</a></span></blockquote>
+<p>§16.14.1은 그림 두 장으로 시작합니다. 한 장은 transparent, 한 장은 "regenerative and <b>hosts a gNB</b>"입니다. 두 그림은 2.2절과 2.3절에서 다시 그립니다.</p>
+<p><b>TR의 낱말과 견주기.</b> 연구 보고서는 같은 것을 조금 다르게 불렀습니다.</p>
+<table>
+  <tr><th>TR 38.821 v16.2.0 (연구 단계)</th><th>TS 38.300 v19.4.0 (규격)</th><th>표시</th></tr>
+  <tr><td>sat-gateway, NTN-gateway, NTN GW (§3.1, §4.1)</td><td>NTN Gateway</td><td><span class="check ok">규격에 채택됨</span> 이름만 하나로 정리</td></tr>
+  <tr><td>satellite (or UAS platform), bent pipe payload / regenerative payload (§3.1)</td><td>NTN payload (transparent / regenerative)</td><td><span class="check ok">규격에 채택됨</span> "bent pipe"는 TS 38.300 v19.4.0에 없습니다(검색으로 확인)</td></tr>
+  <tr><td>Satellite Radio Interface, SRI (§5.1.1, §5.2.1.1)</td><td>feeder link라고만 부름</td><td><span class="check diff">다르게 채택됨</span> TS 38.300 v19.4.0에 위성 뜻의 "SRI"는 없습니다(2.5절)</td></tr>
+  <tr><td>Inter-Satellite Links, ISL (§4.1, §5.2.1.1)</td><td>Inter-satellite link</td><td><span class="check ok">규격에 채택됨</span> §3.1 · <a href="../../specs/5G/ts_138300v190400p.pdf#page=25">PDF p.25</a></td></tr>
+</table>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 위성을 "위성"이라 부르지 않고 link를 둘로 나눈 이유</span>
+<p class="q">Q. 그냥 "위성 기지국"이라고 하면 될 텐데, 왜 payload, Gateway, feeder link, service link로 이름을 잘게 나눴을까?</p>
+<p><b>기지국이 어디에 있는지가 정해져 있지 않기 때문</b>입니다. 지상망에서는 안테나가 있는 곳이 곧 기지국입니다. NTN에서는 단말이 보는 안테나(위성)와 기지국의 머리(RRC, scheduler)가 수만 km 떨어져 있을 수 있습니다. 그래서 "어디에 무엇이 있는가"를 말하려면 자리마다 이름이 있어야 합니다.</p>
+<p>link를 둘로 나눈 것도 같은 이유입니다. 두 link는 성질이 다릅니다. service link는 수많은 단말이 나눠 쓰고, 단말마다 거리와 Doppler가 다릅니다. feeder link는 Gateway 한 곳과 위성 사이의 굵은 통로입니다. 단말의 timing advance를 셈할 때도 둘을 따로 다룹니다(<a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a>). <b>이것이 없다면</b>, 즉 "위성 구간"이라고 뭉뚱그렸다면 transparent와 regenerative에서 지연이 왜 두 배 차이 나는지(2.2절)조차 말할 수 없습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 282" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <text x="20" y="24" font-weight="700">transparent payload일 때의 자리 배치</text>
+  <line x1="20" y1="214" x2="740" y2="214" stroke="#9aa3ad" stroke-width="2"/>
+  <line x1="100" y1="192" x2="292" y2="64" stroke="#b0457a" stroke-width="2.5"/>
+  <line x1="308" y1="64" x2="516" y2="188" stroke="#2f6fb3" stroke-width="2.5"/>
+  <line x1="532" y1="200" x2="590" y2="200" stroke="#5f6670" stroke-width="2"/>
+  <line x1="650" y1="200" x2="690" y2="200" stroke="#c27a12" stroke-width="2"/>
+  <g transform="translate(300,56)"><rect x="-13" y="-9" width="26" height="18" rx="3" fill="#b0457a"/><rect x="-37" y="-5" width="22" height="10" fill="#2f6fb3"/><rect x="15" y="-5" width="22" height="10" fill="#2f6fb3"/></g>
+  <text x="352" y="50" font-weight="700" fill="#b0457a">NTN payload</text>
+  <text x="352" y="67" font-size="11.5" fill="#5f6670">위성은 탈것, payload는 거기 실린 통신 장비</text>
+  <rect x="94" y="192" width="12" height="20" rx="2" fill="#7a4bb5"/>
+  <text x="100" y="234" text-anchor="middle" font-weight="700" fill="#7a4bb5">UE</text>
+  <g transform="translate(524,200)"><path d="M-14,-10 Q0,6 14,-10 z" fill="#2f6fb3"/><rect x="-2" y="-4" width="4" height="12" fill="#5f6670"/><rect x="-10" y="8" width="20" height="4" fill="#5f6670"/></g>
+  <text x="524" y="234" text-anchor="middle" font-weight="700" fill="#2f6fb3">NTN Gateway</text>
+  <rect x="590" y="186" width="60" height="28" rx="4" fill="#edf7f1" stroke="#2e8b57"/><text x="620" y="205" text-anchor="middle" font-weight="700" fill="#2e8b57">gNB</text>
+  <rect x="690" y="186" width="54" height="28" rx="4" fill="#fdf5e7" stroke="#c27a12"/><text x="717" y="205" text-anchor="middle" font-weight="700" fill="#c27a12">5GC</text>
+  <text x="670" y="192" text-anchor="middle" font-size="11.5" fill="#c27a12">NG</text>
+  <text x="20" y="118" font-weight="700" fill="#b0457a">service link</text>
+  <text x="20" y="135" font-size="11.5" fill="#5f6670">wireless link</text>
+  <text x="20" y="152" font-size="11.5" fill="#5f6670">단말 여럿이 나눠 씀</text>
+  <text x="446" y="108" font-weight="700" fill="#2f6fb3">feeder link</text>
+  <text x="446" y="125" font-size="11.5" fill="#5f6670">wireless transport link</text>
+  <text x="446" y="142" font-size="11.5" fill="#5f6670">Gateway 한 곳과의 굵은 통로</text>
+  <line x1="250" y1="252" x2="652" y2="252" stroke="#2e8b57" stroke-width="2"/><line x1="250" y1="247" x2="250" y2="257" stroke="#2e8b57" stroke-width="2"/><line x1="652" y1="247" x2="652" y2="257" stroke="#2e8b57" stroke-width="2"/>
+  <text x="451" y="272" text-anchor="middle" font-size="12" fill="#2e8b57">NTN = NG-RAN의 한 모양 (NTN payload + NTN Gateway + gNB)</text>
+  <text x="717" y="234" text-anchor="middle" font-size="11.5" fill="#5f6670">그대로</text>
+  <circle cx="100" cy="190" r="6" fill="#c0392b"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="100;300;524;620;717;717" keyTimes="0;0.35;0.7;0.8;0.9;1"/><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="190;58;192;200;200;200" keyTimes="0;0.35;0.7;0.8;0.9;1"/></circle>
+</svg>
+<figcaption>움직이는 그림: 단말이 보낸 신호(빨간 점)가 service link로 올라가 feeder link로 내려온 뒤, 땅 위의 gNB를 거쳐 5GC로 갑니다. 거리와 크기는 실제 비율이 아닙니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>지상망에도 안테나와 기지국 본체가 떨어져 있는 구조가 있습니다(광케이블로 잇는 원격 안테나). 그때는 왜 이런 이름들이 단말 쪽 규격에 나오지 않았을까요? 거리가 수 km일 때와 수만 km일 때 무엇이 달라질까요?</li>
+  <li>NTN의 정의에 5GC가 들어 있지 않습니다. 그러면 Core는 위성 접속인지 몰라도 될까요? (2.3절의 RAT type, <a class="xlink to-ntn" href="u09-network-procedures.html">🛰️ 단원 9</a>)</li>
+</ul>
+<p class="basis"><b>근거</b>: 다섯 정의는 TS 38.300 v19.4.0 §3.1에 있습니다. "service link는 단말 여럿이 나눠 쓰고 feeder link는 굵은 통로", "이름을 나눈 까닭"은 규격에 적힌 이유가 아니라 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 하늘을 도는 비행선 우체국</span>
+<p>섬과 산골처럼 우체국을 지을 수 없는 마을이 있습니다. 그래서 우편 회사가 <b>비행선</b>을 띄웁니다. 비행선은 하늘을 돌며 탐조등으로 마을을 비추고, 그 불빛 안의 사람들과 깃발과 소리로 편지를 주고받습니다. 비행선은 다시 땅의 <b>지상 본부</b>와 이어져 있습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 250" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <line x1="20" y1="206" x2="740" y2="206" stroke="#9aa3ad" stroke-width="2"/>
+  <polygon points="300,84 60,206 250,206" fill="#fdf5e7" stroke="#c27a12" stroke-dasharray="4 4"/>
+  <g transform="translate(320,64)"><ellipse rx="56" ry="19" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/><rect x="-15" y="19" width="30" height="10" rx="2" fill="#b0457a"/><path d="M48,-5 L66,-16 L66,16 L48,5 z" fill="#b0457a"/></g>
+  <text x="320" y="20" text-anchor="middle" font-weight="700" fill="#b0457a">비행선 = 위성</text>
+  <text x="320" y="37" text-anchor="middle" font-size="11.5" fill="#b0457a">거기 실린 우편 장비 = NTN payload</text>
+  <path d="M90,206 v-22 l14,-12 l14,12 v22 z" fill="#f4effb" stroke="#7a4bb5"/><path d="M130,206 v-18 l12,-10 l12,10 v18 z" fill="#f4effb" stroke="#7a4bb5"/><path d="M168,206 v-24 l14,-12 l14,12 v24 z" fill="#f4effb" stroke="#7a4bb5"/>
+  <text x="143" y="226" text-anchor="middle" font-weight="700" fill="#7a4bb5">마을 사람 = UE</text>
+  <text x="143" y="243" text-anchor="middle" font-size="11.5" fill="#c27a12">탐조등이 비추는 자리 = beam / cell</text>
+  <rect x="560" y="160" width="80" height="46" fill="#eef4fb" stroke="#2f6fb3"/><rect x="590" y="182" width="20" height="24" fill="#2f6fb3"/><line x1="600" y1="160" x2="600" y2="140" stroke="#2f6fb3" stroke-width="2"/><polygon points="600,140 618,146 600,152" fill="#2f6fb3"/>
+  <text x="600" y="226" text-anchor="middle" font-weight="700" fill="#2f6fb3">지상 본부 = NTN Gateway</text>
+  <line x1="376" y1="74" x2="560" y2="166" stroke="#2f6fb3" stroke-width="2.5"/>
+  <text x="486" y="100" font-size="12" fill="#2f6fb3">본부와 비행선 사이</text>
+  <text x="486" y="117" font-size="12" font-weight="700" fill="#2f6fb3">= feeder link</text>
+  <text x="26" y="110" font-size="12" fill="#b0457a">비행선과 마을 사이</text>
+  <text x="26" y="127" font-size="12" font-weight="700" fill="#b0457a">= service link</text>
+</svg>
+<figcaption>비행선 우체국의 등장인물. 이 트랙의 열 단원이 같은 그림을 씁니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>비행선 / 비행선에 실린 우편 장비</td><td>satellite(또는 HAPS) / NTN payload</td></tr>
+  <tr><td>지상 본부</td><td>NTN Gateway</td></tr>
+  <tr><td>본부와 비행선 사이의 길</td><td>feeder link</td></tr>
+  <tr><td>비행선과 마을 사이의 길</td><td>service link</td></tr>
+  <tr><td>마을 사람</td><td>UE</td></tr>
+  <tr><td>창구 직원(편지를 뜯어 보고 답하는 사람)</td><td>gNB의 프로토콜(RRC, PDCP, RLC, MAC)</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 비행선은 가까워서 소리가 늦게 닿는 것이 눈에 띄지 않습니다. 실제 위성은 600 km에서 35,786 km 위에 있어서, 빛의 속도로도 한쪽 길에 몇 ms에서 백 수십 ms가 걸립니다(2.2절의 표). 그리고 창구 직원이 어디 있는지는 마을 사람 눈에 보이지만, 단말에게 gNB가 땅에 있는지 위성에 있는지를 알리는 절차는 TS 38.300 §16.14에서 찾지 못했습니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — 기지국은 안테나 옆에 있었다</span>
+<p>LTE의 구조는 단순했습니다. 단말과 eNB 사이가 Uu, eNB와 Core 사이가 S1, eNB끼리가 X2입니다(<a class="xlink to-radio" href="../radio/ch01-introduction.html#s1-5">📡 무선 노트 1.5절</a>). "기지국이 어디 있나"를 물을 일이 없었습니다. 안테나가 선 곳에 있었기 때문입니다.</p>
+<p>그 가정이 처음 흔들린 것이 <b>Relay Node</b>입니다. 유선이 닿지 않는 곳에 기지국을 세우려고 backhaul을 무선으로 바꿨고, 그 순간 "중간 장비가 어느 계층까지 하는가"를 정해야 했습니다(<a class="xlink to-radio" href="../radio/ch13-relay.html#s13-3">📡 무선 노트 13.3.1절</a>). NTN의 transparent와 regenerative는 같은 물음을 하늘에서 다시 묻는 것입니다. 달라진 점은 중간 장비가 <b>움직일 수 있고</b>, 거리가 수백 km에서 수만 km로 <b>멀다</b>는 것입니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 다른 단원</span>
+<ul>
+  <li>궤도(GSO, NGSO, LEO, MEO)와 탈것의 종류는 <a class="xlink to-ntn" href="u01-overview.html">🛰️ 단원 1</a>이 읽습니다. 이 단원은 "무엇이 어디에 있나"만 봅니다.</li>
+  <li>TS 38.300 §3.1은 Satellite를 "a space-borne vehicle orbiting the Earth embarking the NTN payload"로 정의합니다(<a href="../../specs/5G/ts_138300v190400p.pdf#page=27">PDF p.27</a>). payload와 탈것을 나눈 것이 정의에서도 보입니다.</li>
+  <li>TR 38.821 §3.1에는 "On board NTN gNB"(regenerative payload 안의 gNB)와 "On ground NTN gNB"(transparent payload를 쓰는 땅 위의 gNB)라는 낱말이 있습니다. TS 38.300 v19.4.0 §3.1에는 이 두 낱말의 정의가 없고, 본문은 "gNB on board the satellite"처럼 풀어 씁니다(§16.14.14).</li>
+  <li>LTE 쪽 IoT NTN도 같은 틀을 씁니다. TS 36.300 v19.2.0은 NTN payload가 "a TNL node (transparent payload) or an eNB (regenerative payload)"일 수 있다고 적습니다. 자세한 것은 <a class="xlink to-ntn" href="u10-iot-rf-releases.html">🛰️ 단원 10</a>.</li>
+</ul>
+</div>
+
+<!-- ============================ 2.2 ============================ -->
+<h2 id="s2"><span class="num">2.2</span>Transparent payload — 위성은 중계기</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TR 38.821 §5.1 (후보) → TS 38.300 §16.14.1 (결정)</span>
+<p><b>먼저 연구 단계의 글입니다.</b></p>
+<blockquote class="spec-quote">The satellite payload implements frequency conversion and a Radio Frequency amplifier in both up link and down link direction. It corresponds to an analogue RF repeater.<br>
+Hence the satellite repeats the NR-Uu radio interface from the feeder link (between the NTN gateway and the satellite) to the service link (between the satellite and the UE) and vice versa.<br>
+The Satellite Radio Interface (SRI) on the feeder link is the NR-Uu. In other words, the satellite does not terminate NR-Uu.<br>
+The NTN GW supports all necessary functions to forward the signal of NR-Uu interface.<br>
+Different transparent satellites may be connected to the same gNB on the ground.
+<span class="cite">— TR 38.821 v16.2.0 §5.1.1 Overview</span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① frequency conversion and a Radio Frequency amplifier … an analogue RF repeater</td><td>위성이 하는 일은 둘뿐입니다. <b>주파수를 옮기고, 키웁니다</b>. bit를 풀지 않습니다. 그래서 무엇이 실려 있는지 모릅니다.</td></tr>
+  <tr><td>② repeats the NR-Uu … from the feeder link to the service link</td><td>땅의 gNB가 만든 NR 신호가 feeder link로 올라가고, 위성이 그것을 service link로 그대로 내려보냅니다. 반대 방향도 같습니다.</td></tr>
+  <tr><td>③ the satellite does not terminate NR-Uu</td><td>"terminate"는 프로토콜의 상대가 된다는 뜻입니다. 위성은 Uu의 상대가 아닙니다. Uu의 상대는 <b>땅의 gNB</b>입니다. 단말의 RRC, PDCP, RLC, MAC, PHY가 모두 땅까지 갑니다.</td></tr>
+  <tr><td>④ Different transparent satellites may be connected to the same gNB</td><td>gNB 한 대가 위성 여러 기를 쓸 수 있습니다. 반대로 §5.1.1의 Note는 여러 gNB가 위성 하나를 쓸 수도 있다고 적습니다.</td></tr>
+</table>
+<p><b>프로토콜 stack.</b> TR의 Figure 5.1-3(user plane)과 5.1-4(control plane)에서 위성 자리에는 "RF processing &amp; Frequency Switching"이라는 글자가 있습니다. 아래는 control plane을 다시 그린 것입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 262" font-family="Malgun Gothic, sans-serif" font-size="13"><text x="65" y="22" text-anchor="middle" font-weight="700" fill="#7a4bb5">UE</text><text x="235" y="22" text-anchor="middle" font-weight="700" fill="#b0457a">위성 (NTN payload)</text><text x="395" y="22" text-anchor="middle" font-weight="700" fill="#2f6fb3">NTN Gateway</text><text x="552" y="22" text-anchor="middle" font-weight="700" fill="#2e8b57">gNB (지상)</text><text x="704" y="22" text-anchor="middle" font-weight="700" fill="#c27a12">AMF</text><rect x="20" y="50" width="90" height="20" rx="3" fill="#f4effb" stroke="#7a4bb5"/><text x="65" y="64" text-anchor="middle" font-size="11.5">NAS</text><rect x="20" y="72" width="90" height="20" rx="3" fill="#f4effb" stroke="#7a4bb5"/><text x="65" y="86" text-anchor="middle" font-size="11.5">RRC</text><rect x="20" y="94" width="90" height="20" rx="3" fill="#f4effb" stroke="#7a4bb5"/><text x="65" y="108" text-anchor="middle" font-size="11.5">PDCP</text><rect x="20" y="116" width="90" height="20" rx="3" fill="#f4effb" stroke="#7a4bb5"/><text x="65" y="130" text-anchor="middle" font-size="11.5">RLC</text><rect x="20" y="138" width="90" height="20" rx="3" fill="#f4effb" stroke="#7a4bb5"/><text x="65" y="152" text-anchor="middle" font-size="11.5">MAC</text><rect x="20" y="160" width="90" height="20" rx="3" fill="#f4effb" stroke="#7a4bb5"/><text x="65" y="174" text-anchor="middle" font-size="11.5">PHY</text><rect x="160" y="160" width="150" height="20" rx="3" fill="#fbeef4" stroke="#b0457a"/><text x="235" y="174" text-anchor="middle" font-size="11.5">RF 증폭 · 주파수 변환</text><rect x="350" y="160" width="90" height="20" rx="3" fill="#eef4fb" stroke="#2f6fb3"/><text x="395" y="174" text-anchor="middle" font-size="11.5">RF 전달</text><rect x="480" y="72" width="70" height="20" rx="3" fill="#edf7f1" stroke="#2e8b57"/><text x="515" y="86" text-anchor="middle" font-size="11.5">RRC</text><rect x="480" y="94" width="70" height="20" rx="3" fill="#edf7f1" stroke="#2e8b57"/><text x="515" y="108" text-anchor="middle" font-size="11.5">PDCP</text><rect x="480" y="116" width="70" height="20" rx="3" fill="#edf7f1" stroke="#2e8b57"/><text x="515" y="130" text-anchor="middle" font-size="11.5">RLC</text><rect x="480" y="138" width="70" height="20" rx="3" fill="#edf7f1" stroke="#2e8b57"/><text x="515" y="152" text-anchor="middle" font-size="11.5">MAC</text><rect x="480" y="160" width="70" height="20" rx="3" fill="#edf7f1" stroke="#2e8b57"/><text x="515" y="174" text-anchor="middle" font-size="11.5">PHY</text><rect x="554" y="72" width="70" height="20" rx="3" fill="#edf7f1" stroke="#2e8b57"/><text x="589" y="86" text-anchor="middle" font-size="11.5">NGAP</text><rect x="554" y="94" width="70" height="20" rx="3" fill="#edf7f1" stroke="#2e8b57"/><text x="589" y="108" text-anchor="middle" font-size="11.5">SCTP</text><rect x="554" y="116" width="70" height="20" rx="3" fill="#edf7f1" stroke="#2e8b57"/><text x="589" y="130" text-anchor="middle" font-size="11.5">IP</text><rect x="554" y="138" width="70" height="20" rx="3" fill="#edf7f1" stroke="#2e8b57"/><text x="589" y="152" text-anchor="middle" font-size="11.5">L2</text><rect x="554" y="160" width="70" height="20" rx="3" fill="#edf7f1" stroke="#2e8b57"/><text x="589" y="174" text-anchor="middle" font-size="11.5">L1</text><rect x="664" y="50" width="80" height="20" rx="3" fill="#fdf5e7" stroke="#c27a12"/><text x="704" y="64" text-anchor="middle" font-size="11.5">NAS</text><rect x="664" y="72" width="80" height="20" rx="3" fill="#fdf5e7" stroke="#c27a12"/><text x="704" y="86" text-anchor="middle" font-size="11.5">NGAP</text><rect x="664" y="94" width="80" height="20" rx="3" fill="#fdf5e7" stroke="#c27a12"/><text x="704" y="108" text-anchor="middle" font-size="11.5">SCTP</text><rect x="664" y="116" width="80" height="20" rx="3" fill="#fdf5e7" stroke="#c27a12"/><text x="704" y="130" text-anchor="middle" font-size="11.5">IP</text><rect x="664" y="138" width="80" height="20" rx="3" fill="#fdf5e7" stroke="#c27a12"/><text x="704" y="152" text-anchor="middle" font-size="11.5">L2</text><rect x="664" y="160" width="80" height="20" rx="3" fill="#fdf5e7" stroke="#c27a12"/><text x="704" y="174" text-anchor="middle" font-size="11.5">L1</text><line x1="112" y1="60" x2="662" y2="60" stroke="#7a4bb5" stroke-width="1.4" stroke-dasharray="5 4"/><text x="387" y="56" text-anchor="middle" font-size="11" fill="#7a4bb5">NAS: UE ↔ AMF</text><line x1="112" y1="82" x2="478" y2="82" stroke="#2e8b57" stroke-width="1.4" stroke-dasharray="5 4"/><text x="295" y="78" text-anchor="middle" font-size="11" fill="#2e8b57">RRC: UE ↔ 지상 gNB (위성과 Gateway는 열어 보지 않고 통과)</text><line x1="112" y1="104" x2="478" y2="104" stroke="#9aa3ad" stroke-width="1.4" stroke-dasharray="5 4"/><line x1="112" y1="126" x2="478" y2="126" stroke="#9aa3ad" stroke-width="1.4" stroke-dasharray="5 4"/><line x1="112" y1="148" x2="478" y2="148" stroke="#9aa3ad" stroke-width="1.4" stroke-dasharray="5 4"/><line x1="20" y1="200" x2="235" y2="200" stroke="#b0457a" stroke-width="2"/><line x1="20" y1="195" x2="20" y2="205" stroke="#b0457a" stroke-width="2"/><line x1="235" y1="195" x2="235" y2="205" stroke="#b0457a" stroke-width="2"/><text x="127.5" y="217" text-anchor="middle" font-size="11.5" fill="#b0457a">service link</text><line x1="235" y1="200" x2="395" y2="200" stroke="#2f6fb3" stroke-width="2"/><line x1="235" y1="195" x2="235" y2="205" stroke="#2f6fb3" stroke-width="2"/><line x1="395" y1="195" x2="395" y2="205" stroke="#2f6fb3" stroke-width="2"/><text x="315" y="217" text-anchor="middle" font-size="11.5" fill="#2f6fb3">feeder link</text><line x1="20" y1="232" x2="550" y2="232" stroke="#2e8b57" stroke-width="2"/><line x1="20" y1="227" x2="20" y2="237" stroke="#2e8b57" stroke-width="2"/><line x1="550" y1="227" x2="550" y2="237" stroke="#2e8b57" stroke-width="2"/><text x="285" y="249" text-anchor="middle" font-size="11.5" fill="#2e8b57">NR-Uu 하나가 UE에서 지상 gNB까지 이어집니다 (하늘을 두 번 건넘)</text><line x1="624" y1="200" x2="744" y2="200" stroke="#c27a12" stroke-width="2"/><line x1="624" y1="195" x2="624" y2="205" stroke="#c27a12" stroke-width="2"/><line x1="744" y1="195" x2="744" y2="205" stroke="#c27a12" stroke-width="2"/><text x="684" y="217" text-anchor="middle" font-size="11.5" fill="#c27a12">NG</text></svg>
+<figcaption>Transparent payload의 control plane. TR 38.821 Figure 5.1-4를 볼 수 없어 §5.1.2의 문장과 NR의 보통 계층 순서로 다시 그렸습니다. 상자 모양과 Gateway 안의 표기는 확인하지 못함. user plane은 RRC 자리에 SDAP, NGAP 자리에 GTP-U가 오는 것이 다릅니다.</figcaption>
+</figure>
+<blockquote class="spec-quote">There is no need to modify the NG-RAN architecture to support transparent satellite access.<br>
+NR-Uu timers may have to be extended to cope with the long delay of the feeder link and service link.<br>
+In the context of a LEO scenario with ISL, the delay to be considered shall encompass at least the feeder link (SRI) and one or several ISLs.<br>
+Both CP and UP protocol are terminated on the ground.
+<span class="cite">— TR 38.821 v16.2.0 §5.1.3 NG-RAN impacts</span></blockquote>
+<p>구조는 고칠 것이 없습니다. 고칠 것은 <b>시간</b>입니다. Uu가 하늘을 두 번 건너므로 timer를 늘려야 합니다. 같은 절은 user plane에 대해 "more buffering for the UP packets into the gNB"가 필요하다고 덧붙입니다.</p>
+
+<p><b>이제 규격입니다.</b></p>
+<blockquote class="spec-quote">The transparent NTN payload transparently forwards the radio protocol received from the UE (via the service link) to the NTN Gateway (via the feeder link) and vice-versa.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.1 Overview · <a href="../../specs/5G/ts_138300v190400p.pdf#page=236">PDF p.236</a></span></blockquote>
+<blockquote class="spec-quote">NOTE 2: In this release, the transparent NTN-payload may change the carrier frequency, before re-transmitting it on the service link, and vice versa (respectively on the feeder link).
+<span class="cite">— TS 38.300 v19.4.0 §16.14.1 Overview · <a href="../../specs/5G/ts_138300v190400p.pdf#page=236">PDF p.236</a></span></blockquote>
+<table>
+  <tr><th>TR의 후보 (§5.1)</th><th>TS 38.300 v19.4.0</th><th>표시</th></tr>
+  <tr><td>위성은 analogue RF repeater, NR-Uu를 끝내지 않음</td><td>"transparently forwards the radio protocol", payload는 TNL node (§3.1, §16.14.1)</td><td><span class="check ok">규격에 채택됨</span></td></tr>
+  <tr><td>frequency conversion</td><td>NOTE 2 "may change the carrier frequency"</td><td><span class="check ok">규격에 채택됨</span> "may"이므로 바꾸지 않아도 됩니다</td></tr>
+  <tr><td>gNB 하나에 위성 여럿, 위성 하나에 gNB 여럿</td><td>"An NTN gateway may serve multiple NTN payloads", "An NTN payload may be served by multiple NTN gateways"</td><td><span class="check diff">다르게 채택됨</span> 규격은 gNB가 아니라 <b>Gateway</b>와 payload의 관계로 적었습니다</td></tr>
+  <tr><td>NR-Uu timer를 늘려야 할 수 있음</td><td>§16.14.2 Timing and Synchronization이 따로 있음</td><td>무엇을 어떻게 늘렸는지는 <a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a>, <a class="xlink to-ntn" href="u05-rach-mac.html">🛰️ 단원 5</a>, <a class="xlink to-ntn" href="u06-harq-rlc-pdcp.html">🛰️ 단원 6</a>이 확인합니다</td></tr>
+</table>
+<p><b>숫자로 보기.</b> TR 38.821 Table 4.2-2는 구조별로 가장 긴 왕복 지연(Max Round Trip Delay, 전파 지연만)을 줍니다. 위성까지 가장 먼 거리는 올려다보는 각(elevation angle)이 10°일 때입니다.</p>
+<table>
+  <tr><th>궤도</th><th>단말에서 위성까지 가장 먼 거리 (TR)</th><th>transparent: service + feeder (TR)</th><th>regenerative: service만 (TR)</th></tr>
+  <tr><td>GEO 35,786 km</td><td>40,581 km</td><td>541.46 ms (Scenario A)</td><td>270.73 ms (Scenario B)</td></tr>
+  <tr><td>LEO 600 km</td><td>1,932 km</td><td>25.77 ms (Scenario C)</td><td>12.89 ms (Scenario D)</td></tr>
+  <tr><td>LEO 1,200 km</td><td>3,131 km</td><td>41.77 ms (Scenario C)</td><td>20.89 ms (Scenario D)</td></tr>
+</table>
+<p><b>이 노트의 계산</b>(빛의 속도 299,792.458 km/s): GEO에서 한쪽 길은 40,581 ÷ 299,792.458 = 135.36 ms입니다. regenerative는 이 길을 두 번(가고 오고) 지나 2 × 135.36 = 270.73 ms, transparent는 네 번(service를 오르고 feeder를 내리고, 다시 그 반대) 지나 541.46 ms입니다. LEO 600 km는 1,932 ÷ 299,792.458 = 6.44 ms이고 2배가 12.89 ms, 4배가 25.78 ms입니다. TR의 값과 0.01 ms 안에서 맞습니다. TR의 transparent 값은 Gateway도 올려다보는 각 10°에 있다고 놓은 것입니다(Table 4.2-2 "10° for service link and 10° for feeder link").</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 아무것도 풀지 않는 위성을 먼저 고른 이유</span>
+<p class="q">Q. 지연이 두 배가 되는 것을 알면서, 왜 위성을 "주파수만 바꾸는 거울"로 두는 방식이 첫 번째 구조가 되었을까?</p>
+<p><b>고칠 것이 가장 적기 때문</b>입니다. TR §5의 첫 문장이 연구의 방침을 말합니다. "The study has been carried out minimizing the need for new interfaces and protocols in the NG-RAN to support non-terrestrial networks." transparent에서는 gNB도, NG도, Xn도 땅에 그대로 있습니다. 새로 생기는 interface가 없습니다. 달라지는 것은 Uu의 지연과 Doppler이고, 그것은 단원 3에서 6까지가 다룹니다.</p>
+<p>위성 쪽에서 보아도 그렇습니다. 위성은 NR을 몰라도 됩니다. 받은 전파의 주파수를 옮겨 키워 내보낼 뿐이라, 땅의 gNB를 새 Release로 바꿔도 위성은 그대로 쓸 수 있습니다. <b>이것이 없다면</b>, 즉 처음부터 위성에 gNB를 올려야만 했다면 NG를 feeder link로 나르는 방법, 위성이 움직일 때 NG를 떼고 붙이는 절차(2.3절)까지 한꺼번에 정해야 했습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 262" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <line x1="20" y1="214" x2="740" y2="214" stroke="#9aa3ad" stroke-width="2"/>
+  <path d="M130,196 q9,-13 10,-5 t10,-5 t10,-5 t10,-5 t10,-5 t10,-5 t10,-5 t10,-5 t10,-5 t10,-5 t10,-5 t10,-5 t10,-5 t10,-5 t10,-5 t10,-5 t10,-5 t10,-5 t10,-5 t10,-5 t10,-5 t10,-5 t10,-5 t10,-5" fill="none" stroke="#2f6fb3" stroke-width="2"/>
+  <path d="M392,72 q5,-3 5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64 t5.5,2.64" fill="none" stroke="#b0457a" stroke-width="2"/>
+  <g transform="translate(380,62)"><rect x="-13" y="-9" width="26" height="18" rx="3" fill="#b0457a"/><rect x="-37" y="-5" width="22" height="10" fill="#2f6fb3"/><rect x="15" y="-5" width="22" height="10" fill="#2f6fb3"/></g>
+  <text x="380" y="22" text-anchor="middle" font-weight="700" fill="#b0457a">위성: 주파수를 옮기고 키우기만 함</text>
+  <text x="380" y="39" text-anchor="middle" font-size="11.5" fill="#5f6670">복조하지 않으므로 내용(1 0 1 1)을 모릅니다</text>
+  <g transform="translate(120,200)"><path d="M-14,-10 Q0,6 14,-10 z" fill="#2f6fb3"/><rect x="-2" y="-4" width="4" height="12" fill="#5f6670"/><rect x="-10" y="8" width="20" height="4" fill="#5f6670"/></g>
+  <rect x="34" y="186" width="56" height="28" rx="4" fill="#edf7f1" stroke="#2e8b57"/><text x="62" y="205" text-anchor="middle" font-weight="700" fill="#2e8b57">gNB</text>
+  <text x="80" y="234" text-anchor="middle" font-size="12" fill="#2f6fb3">gNB + NTN Gateway</text>
+  <rect x="634" y="192" width="12" height="20" rx="2" fill="#7a4bb5"/><text x="640" y="234" text-anchor="middle" font-weight="700" fill="#7a4bb5">UE</text>
+  <text x="60" y="120" font-size="12" fill="#2f6fb3">feeder link: 주파수 f1</text>
+  <text x="566" y="120" font-size="12" fill="#b0457a">service link: 주파수 f2</text>
+  <g>
+    <animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" values="140,170;380,96;380,96;620,160;620,160" keyTimes="0;0.4;0.5;0.9;1"/>
+    <rect x="-27" y="-11" width="54" height="22" rx="4" fill="#fff" stroke="#23272e" stroke-width="1.5"/>
+    <text x="0" y="5" text-anchor="middle" font-weight="700" font-size="12.5">1 0 1 1</text>
+  </g>
+  <text x="380" y="256" text-anchor="middle" font-size="12" fill="#5f6670">올라갈 때와 내려올 때 실린 내용은 같습니다. 바뀌는 것은 주파수(물결의 간격)와 세기입니다</text>
+</svg>
+<figcaption>움직이는 그림: gNB가 만든 신호 "1 0 1 1"이 feeder link로 올라가 위성에서 주파수만 바뀐 채 service link로 내려옵니다. f1, f2와 물결 간격은 예시입니다.</figcaption>
+</figure>
+<table>
+  <tr><th>만약 이랬다면</th><th>생기는 문제</th></tr>
+  <tr><td>위성이 신호를 풀었다가 다시 만든다(regenerative)</td><td>위성이 NR을 알아야 합니다. NG가 하늘에서 끝나 feeder link로 실어 날라야 하고, 위성이 움직이면 그 연결을 옮겨야 합니다(2.3절)</td></tr>
+  <tr><td>위성이 키우기만 한다(transparent)</td><td>Uu가 하늘을 두 번 건넙니다. 지연이 두 배이고, feeder link에서 생긴 열화가 link budget에 더해집니다</td></tr>
+</table>
+<ul class="think">
+  <li>transparent에서 단말은 위성까지가 아니라 <b>땅의 gNB까지</b>의 지연에 맞춰 보내야 합니다. feeder link의 지연은 단말이 잴 수 없는데, 누가 알려 줘야 할까요? (<a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a>의 Common TA)</li>
+  <li>NOTE 2는 "In this release"로 시작합니다. 주파수를 바꾸는 것 말고 transparent payload가 할 수 있는 일을 더 늘린다면 무엇이 있을까요? 어디까지 하면 더는 "transparent"라고 부를 수 없을까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: "minimizing the need for new interfaces and protocols"는 TR 38.821 §5 첫 문장, "There is no need to modify the NG-RAN architecture"는 §5.1.3에 있습니다. feeder link의 열화가 더해진다는 것은 TR §6.1.3.1의 link budget 설명("additional loss, for example degradation due to feeder links in case of non-regenerative systems")을 따른 것입니다. "위성이 NR을 몰라도 된다", "gNB만 바꾸면 된다"는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 위성을 가볍게 두고 지연을 두 배로 치렀다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>위성 위에 올릴 수 있는 장비, 그리고 쏘아 올린 뒤에 고칠 기회</div>
+  <div class="spare"><b>남는 것</b>땅 위의 gNB. 계산 능력도 넉넉하고 언제든 바꿀 수 있습니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>위성은 전파만 되쏘고 gNB는 통째로 땅에 둡니다. 단말은 하늘에서 오는 cell을 보지만 실제 상대는 땅에 있습니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-8">🧭 6.8절 Binding, Indirection, Virtualization</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>Uu의 왕복 지연이 두 배(GEO 270.73 → 541.46 ms). HARQ, RLC, RRC의 timer가 모두 이 지연을 견뎌야 합니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>위성이 해야 하는 일</span><div class="g"><i style="--from:85%;--to:15%"></i></div></div>
+  <div class="spare"><span>땅의 gNB가 하는 일</span><div class="g"><i style="--from:15%;--to:85%"></i></div></div>
+  <div class="paid"><span>Uu 왕복 지연 (GEO, 541.46 ms를 가득으로)</span><div class="g"><i style="--from:50%;--to:100%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: gNB를 위성에 둘 때 → 땅에 둘 때. 위 두 막대의 길이는 예시입니다. 셋째 막대는 TR 38.821 Table 4.2-2의 270.73 ms와 541.46 ms의 비입니다.</p>
+<p>맞바꾼 것은 "어디가 똑똑한가"입니다. 똑똑한 쪽을 고치기 쉬운 땅에 두었고, 그 값으로 모든 문답이 하늘을 한 번 더 건넙니다. LEO 600 km에서는 이 값이 12.89 ms가 25.77 ms로 되는 정도이지만, GEO에서는 0.5초가 넘습니다.</p>
+<p class="basis"><b>근거</b>: 지연 값은 TR 38.821 Table 4.2-2. "위성에 올릴 장비와 고칠 기회가 모자라다"는 TR과 TS에 적힌 이유가 아니라 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 확성기만 실은 비행선</span>
+<p>가장 단순한 비행선에는 사람이 타지 않습니다. <b>큰 확성기와 마이크</b>만 실려 있습니다. 창구 직원은 지상 본부에 앉아 있고, 직원의 목소리가 비행선의 확성기를 거쳐 마을에 들립니다. 마을 사람이 외치면 비행선의 마이크가 받아 본부로 넘깁니다. 비행선은 무슨 말이 오가는지 모릅니다. 다만 본부와 이야기할 때와 마을과 이야기할 때 <b>음높이를 바꿔</b> 두 소리가 섞이지 않게 합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 214" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <line x1="20" y1="170" x2="740" y2="170" stroke="#9aa3ad" stroke-width="2"/>
+  <g transform="translate(380,66)"><ellipse rx="56" ry="19" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/><rect x="-15" y="19" width="30" height="10" rx="2" fill="#b0457a"/><path d="M48,-5 L66,-16 L66,16 L48,5 z" fill="#b0457a"/></g>
+  <text x="380" y="20" text-anchor="middle" font-weight="700" fill="#b0457a">사람이 타지 않은 비행선 = transparent payload</text>
+  <text x="380" y="37" text-anchor="middle" font-size="11.5" fill="#b0457a">확성기와 마이크만 실었습니다</text>
+  <rect x="80" y="124" width="90" height="46" fill="#eef4fb" stroke="#2f6fb3"/>
+  <circle cx="125" cy="138" r="7" fill="#2e8b57"/><rect x="114" y="147" width="22" height="18" rx="4" fill="#2e8b57"/>
+  <text x="125" y="190" text-anchor="middle" font-weight="700" fill="#2f6fb3">지상 본부</text>
+  <text x="125" y="207" text-anchor="middle" font-size="11.5" fill="#2e8b57">창구 직원(gNB)은 여기</text>
+  <path d="M590,170 v-22 l14,-12 l14,12 v22 z" fill="#f4effb" stroke="#7a4bb5"/><path d="M630,170 v-18 l12,-10 l12,10 v18 z" fill="#f4effb" stroke="#7a4bb5"/>
+  <text x="622" y="190" text-anchor="middle" font-weight="700" fill="#7a4bb5">마을</text>
+  <line x1="172" y1="130" x2="326" y2="74" stroke="#2f6fb3" stroke-width="2.5"/>
+  <line x1="446" y1="74" x2="588" y2="140" stroke="#b0457a" stroke-width="2.5"/>
+  <text x="186" y="84" font-size="12" fill="#2f6fb3">낮은 음</text>
+  <text x="530" y="84" font-size="12" fill="#b0457a">높은 음</text>
+  <text x="380" y="122" text-anchor="middle" font-size="12" fill="#5f6670">물음은 본부 → 비행선 → 마을,</text>
+  <text x="380" y="139" text-anchor="middle" font-size="12" fill="#5f6670">대답은 마을 → 비행선 → 본부</text>
+  <text x="380" y="156" text-anchor="middle" font-size="12" font-weight="700" fill="#5f6670">하늘 길을 네 번</text>
+</svg>
+<figcaption>확성기 비행선. 직원과 마을 사람의 문답 한 번이 하늘 길을 네 번 지납니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>확성기와 마이크만 실은 비행선</td><td>transparent payload (RF 증폭 + 주파수 변환)</td></tr>
+  <tr><td>본부에 앉은 창구 직원</td><td>땅 위의 gNB</td></tr>
+  <tr><td>음높이를 바꿔 되쏘기</td><td>NOTE 2의 "may change the carrier frequency"</td></tr>
+  <tr><td>문답 한 번에 하늘 길 네 번</td><td>Uu 왕복 = service link 2번 + feeder link 2번</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 확성기가 잡음을 조금 키워도 사람 귀는 알아듣습니다. 무선에서는 feeder link에서 생긴 열화가 link budget의 손실 항목으로 계산에 들어갑니다(TR §6.1.3.1). 또 본부의 직원 한 명이 비행선 여러 척의 확성기를 쓸 수 있다는 점(gNB 하나에 위성 여럿)은 비유에서 잘 드러나지 않습니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — repeater는 밀려났다가 돌아왔다</span>
+<p>LTE가 Relay Node를 정할 때 "키우기만 하는" 장비는 <b>Layer 1 RN</b>(repeater)이라는 이름으로 후보에 있었습니다. 잡음까지 같이 키운다는 약점이 있었고, Release 10은 Layer 3 RN을 골랐습니다(<a class="xlink to-radio" href="../radio/ch13-relay.html#s13-3">📡 무선 노트 13.3.1절</a>의 표). 5G에서는 repeater가 <b>NCR</b>(Network-Controlled Repeater)로 돌아왔습니다. TS 38.300 §4.9.1은 NCR-node를 "an RF repeater that enables wireless amplifying-and-forwarding functionality in NG-RAN"이라고 적습니다(<a class="xlink to-radio" href="../radio/ch13-relay.html#gen">📡 무선 노트 13장 세대별 비교</a>).</p>
+<p>NTN은 순서가 반대였습니다. 지상에서는 밀려났던 "키우기만 하는 장비"가 하늘에서는 <b>첫 번째</b> 구조가 되었습니다(2.8절). 지상에서는 기지국을 하나 더 세우는 것이 어렵지 않지만, 하늘에서는 기지국을 올리는 일 자체가 큰 값이기 때문이라고 볼 수 있습니다(이 노트의 해석).</p>
+<table>
+  <tr><th></th><th>지상의 repeater (LTE Layer 1 RN, NR NCR)</th><th>NTN transparent payload</th></tr>
+  <tr><td>하는 일</td><td>RF를 키워 되쏨</td><td>RF를 키워 되쏨 + 주파수를 옮길 수 있음</td></tr>
+  <tr><td>기지국까지의 거리</td><td>지상 cell의 범위</td><td>GEO에서 한쪽 길 최대 40,581 km (TR Table 4.2-2)</td></tr>
+  <tr><td>장비의 움직임</td><td>서 있음</td><td>NGSO 위성은 움직임. cell도 따라 움직일 수 있음</td></tr>
+</table>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec — Annex B.4의 구현 예와 다른 단원</span>
+<ul>
+  <li><b>TS 38.300 Annex B.4</b>(informative, <a href="../../specs/5G/ts_138300v190400p.pdf#page=296">PDF p.296</a>–297)는 transparent payload의 구현 예를 줍니다. gNB를 "non-NTN infrastructure gNB functions"와 "NTN Service Link provisioning system"으로 나누어 볼 수 있다고 하고, 위성과 무선 자원을 다스리는 <b>NTN Control function</b>이 ephemeris 같은 제어 정보를 gNB에 준다고 적습니다. 그 전달 방법은 "out of 3GPP scope"입니다. v19.4.0에서도 이 부록의 예는 <b>transparent뿐</b>입니다. 부록에 regenerative라는 낱말은 없습니다(검색으로 확인).</li>
+  <li>같은 부록은 O&amp;M이 gNB에 주어야 하는 값(beam마다의 cell 식별자, 기준 위치, feeder link와 service link가 바뀌는 시간표 등)을 늘어놓습니다. 이 값들이 쓰이는 절차는 <a class="xlink to-ntn" href="u09-network-procedures.html">🛰️ 단원 9</a>.</li>
+  <li>TR 38.821 §5.1.3이 말한 "ISL이 있는 LEO"는 transparent 절 안에 있지만, 같은 TR의 §4.1과 §4.2는 ISL에 regenerative payload가 필요하다고 적습니다(2.5절).</li>
+</ul>
+</div>
+
+<!-- ============================ 2.3 ============================ -->
+<h2 id="s3"><span class="num">2.3</span>Regenerative payload ① — 위성에 gNB를 통째로</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TR 38.821 §5.2.1 (후보) → TS 38.300 §16.14.1 (결정)</span>
+<p><b>연구 단계의 글</b>부터 읽습니다. "gNB processed payload"라는 제목입니다.</p>
+<blockquote class="spec-quote">The NG-RAN logical architecture as described in TS 38.401 is used as baseline for NTN scenarios.<br>
+The satellite payload implements regeneration of the signals received from Earth.<br>
+● NR-Uu radio interface on the service link between the UE and the satellite<br>
+● Satellite Radio Interface (SRI) on the feeder link between the NTN gateway and the satellite.<br>
+SRI (Satellite Radio Interface) is a transport link between NTN GW and satellite.
+<span class="cite">— TR 38.821 v16.2.0 §5.2.1.1 Overview</span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① regeneration of the signals</td><td>위성이 받은 신호를 <b>풀었다가 다시 만듭니다</b>. TR §3.1은 regenerative payload의 처리를 "demodulation, decoding, re-encoding, re-modulation and/or filtering"이라고 적습니다. 풀려면 NR을 알아야 하므로, 위성에 gNB가 있다는 말과 같습니다.</td></tr>
+  <tr><td>② NR-Uu … on the service link</td><td>Uu는 <b>service link에서 끝납니다</b>. transparent에서는 Uu가 feeder link까지 이어졌습니다(2.2절). 이것이 가장 큰 차이입니다.</td></tr>
+  <tr><td>③ SRI on the feeder link … a transport link</td><td>feeder link에는 더는 Uu가 없습니다. 대신 <b>SRI</b>라는 전송 통로가 있고, 그 위로 gNB와 Core 사이의 NG가 지나갑니다. transparent에서 "SRI is the NR-Uu"였던 것과 뜻이 달라졌습니다.</td></tr>
+</table>
+<blockquote class="spec-quote">The NG-AP is transported over SCTP, between the 5GC and the on board gNB, as usual, but via the NTN Gateway.<br>
+The NAS protocol is also transported by the NG-AP protocol, between the 5GC and the on board gNB, via the NTN Gateway.
+<span class="cite">— TR 38.821 v16.2.0 §5.2.1.2 Detailed description of the architecture</span></blockquote>
+<p>"as usual, but via the NTN Gateway"가 요점입니다. NG는 지상망과 같은 NG입니다(control plane은 NGAP over SCTP, user plane은 GTP-U tunnel). 다만 그 packet이 땅의 선이 아니라 feeder link를 건넙니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 262" font-family="Malgun Gothic, sans-serif" font-size="13"><text x="65" y="22" text-anchor="middle" font-weight="700" fill="#7a4bb5">UE</text><text x="222" y="22" text-anchor="middle" font-weight="700" fill="#b0457a">위성 = gNB</text><text x="417" y="22" text-anchor="middle" font-weight="700" fill="#2f6fb3">NTN Gateway</text><text x="610" y="22" text-anchor="middle" font-weight="700" fill="#c27a12">AMF (지상)</text><rect x="20" y="50" width="90" height="20" rx="3" fill="#f4effb" stroke="#7a4bb5"/><text x="65" y="64" text-anchor="middle" font-size="11.5">NAS</text><rect x="20" y="72" width="90" height="20" rx="3" fill="#f4effb" stroke="#7a4bb5"/><text x="65" y="86" text-anchor="middle" font-size="11.5">RRC</text><rect x="20" y="94" width="90" height="20" rx="3" fill="#f4effb" stroke="#7a4bb5"/><text x="65" y="108" text-anchor="middle" font-size="11.5">PDCP</text><rect x="20" y="116" width="90" height="20" rx="3" fill="#f4effb" stroke="#7a4bb5"/><text x="65" y="130" text-anchor="middle" font-size="11.5">RLC</text><rect x="20" y="138" width="90" height="20" rx="3" fill="#f4effb" stroke="#7a4bb5"/><text x="65" y="152" text-anchor="middle" font-size="11.5">MAC</text><rect x="20" y="160" width="90" height="20" rx="3" fill="#f4effb" stroke="#7a4bb5"/><text x="65" y="174" text-anchor="middle" font-size="11.5">PHY</text><rect x="150" y="72" width="70" height="20" rx="3" fill="#fbeef4" stroke="#b0457a"/><text x="185" y="86" text-anchor="middle" font-size="11.5">RRC</text><rect x="150" y="94" width="70" height="20" rx="3" fill="#fbeef4" stroke="#b0457a"/><text x="185" y="108" text-anchor="middle" font-size="11.5">PDCP</text><rect x="150" y="116" width="70" height="20" rx="3" fill="#fbeef4" stroke="#b0457a"/><text x="185" y="130" text-anchor="middle" font-size="11.5">RLC</text><rect x="150" y="138" width="70" height="20" rx="3" fill="#fbeef4" stroke="#b0457a"/><text x="185" y="152" text-anchor="middle" font-size="11.5">MAC</text><rect x="150" y="160" width="70" height="20" rx="3" fill="#fbeef4" stroke="#b0457a"/><text x="185" y="174" text-anchor="middle" font-size="11.5">PHY</text><rect x="224" y="72" width="70" height="20" rx="3" fill="#fbeef4" stroke="#b0457a"/><text x="259" y="86" text-anchor="middle" font-size="11.5">NGAP</text><rect x="224" y="94" width="70" height="20" rx="3" fill="#fbeef4" stroke="#b0457a"/><text x="259" y="108" text-anchor="middle" font-size="11.5">SCTP</text><rect x="224" y="116" width="70" height="20" rx="3" fill="#fbeef4" stroke="#b0457a"/><text x="259" y="130" text-anchor="middle" font-size="11.5">IP</text><rect x="224" y="138" width="70" height="42" rx="3" fill="#fbeef4" stroke="#b0457a"/><text x="259" y="163" text-anchor="middle" font-size="11.5">SRI 계층</text><rect x="360" y="116" width="114" height="20" rx="3" fill="#eef4fb" stroke="#2f6fb3"/><text x="417" y="130" text-anchor="middle" font-size="11.5">IP</text><rect x="360" y="138" width="56" height="42" rx="3" fill="#eef4fb" stroke="#2f6fb3"/><text x="388" y="163" text-anchor="middle" font-size="11">SRI 계층</text><rect x="418" y="138" width="56" height="20" rx="3" fill="#eef4fb" stroke="#2f6fb3"/><text x="446" y="152" text-anchor="middle" font-size="11.5">L2</text><rect x="418" y="160" width="56" height="20" rx="3" fill="#eef4fb" stroke="#2f6fb3"/><text x="446" y="174" text-anchor="middle" font-size="11.5">L1</text><rect x="560" y="50" width="100" height="20" rx="3" fill="#fdf5e7" stroke="#c27a12"/><text x="610" y="64" text-anchor="middle" font-size="11.5">NAS</text><rect x="560" y="72" width="100" height="20" rx="3" fill="#fdf5e7" stroke="#c27a12"/><text x="610" y="86" text-anchor="middle" font-size="11.5">NGAP</text><rect x="560" y="94" width="100" height="20" rx="3" fill="#fdf5e7" stroke="#c27a12"/><text x="610" y="108" text-anchor="middle" font-size="11.5">SCTP</text><rect x="560" y="116" width="100" height="20" rx="3" fill="#fdf5e7" stroke="#c27a12"/><text x="610" y="130" text-anchor="middle" font-size="11.5">IP</text><rect x="560" y="138" width="100" height="20" rx="3" fill="#fdf5e7" stroke="#c27a12"/><text x="610" y="152" text-anchor="middle" font-size="11.5">L2</text><rect x="560" y="160" width="100" height="20" rx="3" fill="#fdf5e7" stroke="#c27a12"/><text x="610" y="174" text-anchor="middle" font-size="11.5">L1</text><line x1="112" y1="60" x2="558" y2="60" stroke="#7a4bb5" stroke-width="1.4" stroke-dasharray="5 4"/><text x="335" y="56" text-anchor="middle" font-size="11" fill="#7a4bb5">NAS: UE ↔ AMF</text><line x1="112" y1="82" x2="148" y2="82" stroke="#b0457a" stroke-width="1.4" stroke-dasharray="5 4"/><line x1="296" y1="82" x2="558" y2="82" stroke="#c27a12" stroke-width="1.4" stroke-dasharray="5 4"/><text x="427" y="78" text-anchor="middle" font-size="11" fill="#c27a12">NGAP: 위성의 gNB ↔ AMF</text><line x1="296" y1="104" x2="558" y2="104" stroke="#9aa3ad" stroke-width="1.4" stroke-dasharray="5 4"/><line x1="20" y1="200" x2="185" y2="200" stroke="#b0457a" stroke-width="2"/><line x1="20" y1="195" x2="20" y2="205" stroke="#b0457a" stroke-width="2"/><line x1="185" y1="195" x2="185" y2="205" stroke="#b0457a" stroke-width="2"/><text x="102.5" y="217" text-anchor="middle" font-size="11.5" fill="#b0457a">service link = NR-Uu</text><line x1="259" y1="200" x2="388" y2="200" stroke="#2f6fb3" stroke-width="2"/><line x1="259" y1="195" x2="259" y2="205" stroke="#2f6fb3" stroke-width="2"/><line x1="388" y1="195" x2="388" y2="205" stroke="#2f6fb3" stroke-width="2"/><text x="323.5" y="217" text-anchor="middle" font-size="11.5" fill="#2f6fb3">feeder link = SRI</text><line x1="259" y1="232" x2="660" y2="232" stroke="#c27a12" stroke-width="2"/><line x1="259" y1="227" x2="259" y2="237" stroke="#c27a12" stroke-width="2"/><line x1="660" y1="227" x2="660" y2="237" stroke="#c27a12" stroke-width="2"/><text x="459.5" y="249" text-anchor="middle" font-size="11.5" fill="#c27a12">NG가 SRI를 타고 하늘에서 땅으로 내려옵니다</text><text x="708" y="80" text-anchor="middle" font-size="11" fill="#5f6670">RRC, PDCP,</text><text x="708" y="97" text-anchor="middle" font-size="11" fill="#5f6670">HARQ가</text><text x="708" y="114" text-anchor="middle" font-size="11" fill="#5f6670">모두 위성</text><text x="708" y="131" text-anchor="middle" font-size="11" fill="#5f6670">에서 끝남</text></svg>
+<figcaption>gNB가 위성에 탄 경우의 control plane. TR 38.821 Figure 5.2.1-5를 볼 수 없어 §5.2.1.2의 문장으로 다시 그렸습니다. Gateway 안에 IP 층을 그린 것은 §8.4.1.3의 "the NTN GW acts as an IP router"를 따랐습니다. "SRI 계층"의 속 구조는 TR에 없습니다. 확인하지 못함.</figcaption>
+</figure>
+<blockquote class="spec-quote">NG Application Protocol timers may have to be extended to cope with the long delay of the feeder link.<br>
+NG can experience longer latency (up to several hundreds of ms in case of a GEO satellite) than in terrestrial networks, and this will affect both CP and UP; this can be addressed by implementation.
+<span class="cite">— TR 38.821 v16.2.0 §5.2.1.3 NG-RAN impacts</span></blockquote>
+<p>지연이 없어진 것이 아닙니다. <b>자리를 옮겼습니다</b>. Uu에서 덜어낸 feeder link의 지연이 NG로 갔습니다. TR은 이것을 구현으로 풀 수 있다고 보았습니다.</p>
+
+<p><b>규격의 글입니다.</b> 문장 둘과 그림 한 장이 전부입니다.</p>
+<blockquote class="spec-quote">The regenerative NTN payload terminates the Uu (via the service link), NG and Xn interfaces.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.1 Overview · <a href="../../specs/5G/ts_138300v190400p.pdf#page=236">PDF p.236</a></span></blockquote>
+<blockquote class="spec-quote">The following connectivity is supported by the NTN regenerative payload:<br>
+- A regenerative NTN payload may terminate one or more inter-satellite links toward other regenerative payloads.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.1 Overview · <a href="../../specs/5G/ts_138300v190400p.pdf#page=236">PDF p.236</a></span></blockquote>
+<figure class="illu">
+<svg viewBox="0 0 760 300" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="330" y="252" width="100" height="30" rx="4" fill="#fdf5e7" stroke="#c27a12"/><text x="380" y="272" text-anchor="middle" font-weight="700" fill="#c27a12">AMF/UPF</text>
+  <g transform="translate(170,244)"><path d="M-14,-10 Q0,6 14,-10 z" fill="#2f6fb3"/><rect x="-2" y="-4" width="4" height="12" fill="#5f6670"/><rect x="-10" y="8" width="20" height="4" fill="#5f6670"/></g>
+  <g transform="translate(590,244)"><path d="M-14,-10 Q0,6 14,-10 z" fill="#2f6fb3"/><rect x="-2" y="-4" width="4" height="12" fill="#5f6670"/><rect x="-10" y="8" width="20" height="4" fill="#5f6670"/></g>
+  <text x="170" y="278" text-anchor="middle" font-size="12" fill="#2f6fb3">NTN Gateway</text>
+  <text x="590" y="278" text-anchor="middle" font-size="12" fill="#2f6fb3">NTN Gateway</text>
+  <line x1="184" y1="254" x2="330" y2="266" stroke="#5f6670" stroke-width="1.5"/><line x1="576" y1="254" x2="430" y2="266" stroke="#5f6670" stroke-width="1.5"/>
+  <rect x="150" y="40" width="130" height="40" rx="6" fill="#fbeef4" stroke="#b0457a"/><text x="215" y="57" text-anchor="middle" font-weight="700" fill="#b0457a">gNB</text><text x="215" y="73" text-anchor="middle" font-size="11.5" fill="#b0457a">NTN payload</text>
+  <rect x="480" y="40" width="130" height="40" rx="6" fill="#fbeef4" stroke="#b0457a"/><text x="545" y="57" text-anchor="middle" font-weight="700" fill="#b0457a">gNB</text><text x="545" y="73" text-anchor="middle" font-size="11.5" fill="#b0457a">NTN payload</text>
+  <line x1="280" y1="60" x2="480" y2="60" stroke="#2e8b57" stroke-width="2.5"/>
+  <text x="380" y="50" text-anchor="middle" font-weight="700" fill="#2e8b57">Xn</text>
+  <text x="380" y="78" text-anchor="middle" font-size="12" fill="#2e8b57">Inter-satellite link</text>
+  <line x1="200" y1="80" x2="172" y2="232" stroke="#2f6fb3" stroke-width="2.5"/><line x1="560" y1="80" x2="588" y2="232" stroke="#2f6fb3" stroke-width="2.5"/>
+  <text x="196" y="170" font-size="12" fill="#2f6fb3">feeder link</text>
+  <text x="496" y="170" font-size="12" fill="#2f6fb3">feeder link</text>
+  <rect x="44" y="214" width="12" height="20" rx="2" fill="#7a4bb5"/><text x="50" y="252" text-anchor="middle" font-size="12" fill="#7a4bb5">UE</text>
+  <rect x="704" y="214" width="12" height="20" rx="2" fill="#7a4bb5"/><text x="710" y="252" text-anchor="middle" font-size="12" fill="#7a4bb5">UE</text>
+  <line x1="160" y1="80" x2="54" y2="212" stroke="#b0457a" stroke-width="2.5"/><line x1="600" y1="80" x2="706" y2="212" stroke="#b0457a" stroke-width="2.5"/>
+  <text x="20" y="132" font-size="12" fill="#b0457a">NR Uu</text><text x="20" y="149" font-size="12" fill="#b0457a">service link</text>
+  <text x="672" y="132" font-size="12" fill="#b0457a">NR Uu</text><text x="672" y="149" font-size="12" fill="#b0457a">service link</text>
+  <rect x="130" y="22" width="500" height="68" rx="10" fill="none" stroke="#9aa3ad" stroke-dasharray="5 4"/><text x="380" y="16" text-anchor="middle" font-size="12" fill="#5f6670">NG-RAN</text>
+</svg>
+<figcaption>TS 38.300 Figure 16.14.1-2 "Overall illustration of an NTN with regenerative payload hosting a gNB"를 그림 안의 글자(AMF/UPF, NTN Gateway 둘, feeder link 둘, gNB와 NTN payload 둘, Xn, Inter-satellite link, NR Uu, service link, NG-RAN)로 다시 그렸습니다. 선의 연결과 NG-RAN 테두리의 범위는 확인하지 못함.</figcaption>
+</figure>
+<table>
+  <tr><th>TR의 후보 (§5.2.1)</th><th>TS 38.300 v19.4.0</th><th>표시</th></tr>
+  <tr><td>위성에 gNB 전체, Uu는 service link에서 끝남</td><td>"payload is regenerative and hosts a gNB", "terminates the Uu (via the service link), NG and Xn"</td><td><span class="check ok">규격에 채택됨</span> §16.14.1, §3.1 "or a gNB (regenerative payload)"</td></tr>
+  <tr><td>NG를 SRI로 나름</td><td>payload가 NG를 "terminates"한다고만 적음. NG가 feeder link의 어떤 protocol을 타는지는 적지 않음</td><td><span class="check diff">다르게 채택됨</span> 전송 계층은 규격이 정하지 않았습니다(2.5절)</td></tr>
+  <tr><td>ISL로 위성끼리 이음</td><td>"may terminate one or more inter-satellite links", 그림에서 ISL 위에 Xn</td><td><span class="check ok">규격에 채택됨</span></td></tr>
+  <tr><td>한 위성에 gNB 여럿이면 같은 SRI가 NG instance를 모두 나름</td><td>§16.14에서 찾지 못함</td><td><span class="check new">TR에만 있음</span></td></tr>
+  <tr><td>NG timer를 늘려야 할 수 있음, 구현으로 해결</td><td>§16.14에서 NG timer에 관한 문장은 찾지 못함</td><td><span class="check new">규격에서 못 찾음</span> TS 38.413은 이 단원에서 열지 않았습니다. 확인하지 못함</td></tr>
+</table>
+<p><b>Core는 둘을 어떻게 보나.</b></p>
+<blockquote class="spec-quote">This clause describes the specific aspects for NR satellite access, including transparent satellite payloads and regenerative satellite payloads, as defined in TS 38.300 [27]. The description for satellite access in this specification is applicable to both transparent satellite payload and regenerative satellite payload, unless otherwise stated.
+<span class="cite">— TS 23.501 v19.9.0 §5.4.11.1 General · <a href="../../specs/5G/ts_123501v190900p.pdf#page=139">PDF p.139</a></span></blockquote>
+<p>Core 규격은 두 payload를 <b>같은 글로</b> 다룹니다. RAT type도 나누지 않습니다. §5.4.11.2의 NOTE는 "The transparent satellite payload and regenerative satellite payload share the same set of RAT type values"라고 적고, 둘을 가려야 하면 사업자 설정으로 한다고 덧붙입니다(<a href="../../specs/5G/ts_123501v190900p.pdf#page=139">PDF p.139</a>). regenerative에만 해당하는 절은 §5.4.11.9 "N2 interface and connection management for regenerative satellite payload"입니다. gNB가 위성과 함께 움직여 AMF의 서비스 지역을 벗어날 때 NG를 떼는 이야기이고, <a class="xlink to-ntn" href="u09-network-procedures.html">🛰️ 단원 9</a>가 읽습니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 무겁고 고치기 어려운데도 gNB를 위성에 올리는 이유</span>
+<p class="q">Q. transparent로도 통신은 됩니다. 왜 굳이 기지국을 통째로 우주에 올리는 구조를 규격에 넣었을까?</p>
+<p>TR에서 읽을 수 있는 이유는 둘입니다.</p>
+<p><b>첫째, 대화의 고리가 짧아집니다.</b> 단말과 gNB는 끊임없이 문답합니다. HARQ의 ACK/NACK, RLC의 status report, random access의 응답, RRC의 재설정이 모두 그렇습니다. transparent에서는 이 문답이 하늘 길을 네 번 지납니다. gNB가 위성에 있으면 두 번입니다. TR Table 4.2-2의 숫자로 GEO는 541.46 ms가 270.73 ms로, LEO 600 km는 25.77 ms가 12.89 ms로 줄어듭니다.</p>
+<p><b>둘째, 위성끼리 이을 수 있습니다.</b> TR §4.1은 ISL에 대해 "This will require regenerative payloads on board the satellites"라고 적습니다. 위성이 packet을 이웃 위성으로 넘기려면 packet을 읽을 수 있어야 하기 때문입니다. ISL이 있으면 Gateway가 보이지 않는 바다 위에서도 서비스를 이어 갈 수 있습니다(2.5절).</p>
+<p><b>이것이 없다면</b> GEO에서는 문답 한 번이 늘 0.5초를 넘고, LEO에서는 위성마다 그 아래 어딘가에 Gateway가 보여야만 합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 330" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <defs><marker id="n02m3a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5f6670"/></marker></defs>
+  <text x="250" y="20" text-anchor="middle" font-weight="700" fill="#2f6fb3">transparent (GEO)</text>
+  <text x="590" y="20" text-anchor="middle" font-weight="700" fill="#b0457a">regenerative, gNB 탑재 (GEO)</text>
+  <text x="100" y="44" text-anchor="middle" font-size="12" fill="#7a4bb5">UE</text><text x="250" y="44" text-anchor="middle" font-size="12" fill="#b0457a">위성</text><text x="400" y="44" text-anchor="middle" font-size="12" fill="#2e8b57">땅의 gNB</text>
+  <text x="510" y="44" text-anchor="middle" font-size="12" fill="#7a4bb5">UE</text><text x="670" y="44" text-anchor="middle" font-size="12" fill="#b0457a">위성의 gNB</text>
+  <g stroke="#9aa3ad" stroke-width="1.5"><line x1="100" y1="52" x2="100" y2="292"/><line x1="250" y1="52" x2="250" y2="292"/><line x1="400" y1="52" x2="400" y2="292"/><line x1="510" y1="52" x2="510" y2="292"/><line x1="670" y1="52" x2="670" y2="292"/></g>
+  <g font-size="11" fill="#5f6670" text-anchor="end"><text x="88" y="64">0 ms</text><text x="88" y="119">135.36</text><text x="88" y="174">270.73</text><text x="88" y="229">406.09</text><text x="88" y="284">541.46</text></g>
+  <g stroke="#d9d6cf" stroke-dasharray="3 4"><line x1="100" y1="115" x2="700" y2="115"/><line x1="100" y1="170" x2="700" y2="170"/><line x1="100" y1="225" x2="700" y2="225"/><line x1="100" y1="280" x2="700" y2="280"/></g>
+  <g stroke="#2f6fb3" stroke-width="2" fill="none" marker-end="url(#n02m3a)"><line x1="100" y1="60" x2="248" y2="114"/><line x1="250" y1="115" x2="398" y2="169"/><line x1="400" y1="170" x2="252" y2="224"/><line x1="250" y1="225" x2="102" y2="279"/></g>
+  <g stroke="#b0457a" stroke-width="2" fill="none" marker-end="url(#n02m3a)"><line x1="510" y1="60" x2="668" y2="114"/><line x1="670" y1="115" x2="512" y2="169"/></g>
+  <text x="170" y="76" font-size="11.5" fill="#2f6fb3">질문 (service)</text>
+  <text x="330" y="132" font-size="11.5" fill="#2f6fb3">(feeder)</text>
+  <text x="330" y="212" font-size="11.5" fill="#2f6fb3">대답 (feeder)</text>
+  <text x="170" y="268" font-size="11.5" fill="#2f6fb3">(service)</text>
+  <text x="585" y="76" font-size="11.5" fill="#b0457a">질문</text>
+  <text x="585" y="158" font-size="11.5" fill="#b0457a">대답</text>
+  <text x="518" y="188" font-size="12" font-weight="700" fill="#b0457a">270.73 ms에 대답 도착</text>
+  <text x="250" y="312" text-anchor="middle" font-size="12" font-weight="700" fill="#2f6fb3">541.46 ms에 대답 도착</text>
+  <circle cx="100" cy="60" r="6" fill="#2f6fb3"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="100;250;400;250;100;100" keyTimes="0;0.2;0.4;0.6;0.8;1"/><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="60;115;170;225;280;280" keyTimes="0;0.2;0.4;0.6;0.8;1"/></circle>
+  <circle cx="510" cy="60" r="6" fill="#b0457a"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="510;670;510;510" keyTimes="0;0.2;0.4;1"/><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="60;115;170;170" keyTimes="0;0.2;0.4;1"/></circle>
+  <text x="590" y="312" text-anchor="middle" font-size="11.5" fill="#5f6670">세로축은 시간. 장비의 처리 시간은 0으로 놓았습니다</text>
+</svg>
+<figcaption>움직이는 그림: 단말의 질문 하나에 대답이 돌아오기까지. 왼쪽은 하늘 길을 네 번, 오른쪽은 두 번 지납니다. 541.46 ms와 270.73 ms는 TR 38.821 Table 4.2-2의 값(GEO, 올려다보는 각 10°)이고, 가운데 눈금은 그것을 넷으로 나눈 이 노트의 계산입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>gNB가 위성에 있으면 Uu의 지연은 반이 됩니다. 그런데 사용자가 느끼는 <b>끝에서 끝까지</b>의 지연(단말에서 서버까지)도 반이 될까요? data는 어차피 땅으로 내려와야 합니다.</li>
+  <li>LEO 위성의 gNB는 몇 분마다 다른 나라, 다른 AMF의 지역 위를 지납니다. 지상의 gNB는 평생 한 AMF pool에 붙어 있습니다. 움직이는 gNB에게 NG는 어떤 연결이어야 할까요? (TS 38.300 §16.14.14, <a class="xlink to-ntn" href="u09-network-procedures.html">🛰️ 단원 9</a>)</li>
+</ul>
+<p class="basis"><b>근거</b>: 지연 값은 TR 38.821 Table 4.2-2, "This will require regenerative payloads"는 §4.1, "Regenerative payload is mandatory in the case of inter-satellite links"는 §4.2에 있습니다. "문답의 고리가 짧아지는 것이 이유"라는 정리는 TR의 숫자를 바탕으로 한 <b>이 노트의 공학적 해석</b>입니다. 3GPP가 regenerative를 Release 19에 넣기로 한 까닭을 적은 문장은 읽은 규격에서 찾지 못했습니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 문답을 위성에서 끝내고, 움직이는 NG를 떠안았다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>시간. 문답 한 번이 하늘 길을 네 번 지납니다. 그리고 위성마다 Gateway가 보여야 한다는 자리의 제약</div>
+  <div class="spare"><b>남는 것</b>위성 위에 올릴 수 있게 된 처리 능력 (이 노트의 가정)</div>
+  <div class="tech"><b>맞바꾼 방법</b>자주 하는 문답(HARQ, RLC, RRC)을 단말에 가까운 위성에서 끝냅니다. 땅까지 가는 것은 사용자 data와 NG 신호뿐입니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-6">🧭 6.6절 Locality와 Common Case 최적화</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>NG가 하늘에서 끝납니다. feeder link의 지연이 NG로 옮겨 가고, 위성이 움직이면 NG를 떼고 다시 맺어야 합니다(§16.14.14 NG Removal)</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>Uu 왕복 지연 (GEO, 541.46 ms를 가득으로)</span><div class="g"><i style="--from:100%;--to:50%"></i></div></div>
+  <div class="spare"><span>위성이 하는 일</span><div class="g"><i style="--from:15%;--to:85%"></i></div></div>
+  <div class="paid"><span>NG가 겪는 지연과 끊김</span><div class="g"><i style="--from:5%;--to:65%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: transparent → regenerative(gNB 탑재). 첫 막대는 TR 38.821 Table 4.2-2의 541.46 ms와 270.73 ms의 비입니다. 나머지 두 막대의 길이는 예시입니다.</p>
+<p>2.2절의 맞바꿈을 거꾸로 돌린 것입니다. transparent가 "위성을 가볍게, 지연은 길게"였다면 regenerative는 "지연은 짧게, 위성은 무겁게"입니다. 값은 NG 쪽에 나타납니다. TR §5.2.1.3은 NG timer를 늘려야 할 수 있다고 했고, TS 38.300 §16.14.14는 위성의 gNB가 ephemeris를 보고 NG Removal을 시작할 수 있다고 적습니다.</p>
+<p class="basis"><b>근거</b>: 지연 값은 TR 38.821 Table 4.2-2, NG timer는 §5.2.1.3, NG Removal은 TS 38.300 v19.4.0 §16.14.14(<a href="../../specs/5G/ts_138300v190400p.pdf#page=245">PDF p.245</a>). "위성에 올릴 수 있는 처리 능력이 남는다"는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 창구 직원이 탄 비행선</span>
+<p>이번 비행선에는 <b>창구 직원이 직접 탑니다</b>. 마을 사람이 깃발로 "방금 그 편지 다시 보내 주세요"라고 하면 직원이 그 자리에서 답합니다. 본부까지 물어보고 올 필요가 없습니다. 직원은 모은 편지를 자루에 담아 지상 본부로 내려보내고, 본부는 자루를 뜯지 않고 본사(Core)로 넘깁니다. 본부는 이제 <b>자루를 옮기는 하역장</b>일 뿐입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 222" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <line x1="20" y1="170" x2="740" y2="170" stroke="#9aa3ad" stroke-width="2"/>
+  <g transform="translate(300,56)"><ellipse rx="56" ry="21" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/><rect x="-18" y="21" width="36" height="12" rx="2" fill="#b0457a"/><path d="M48,-5 L66,-16 L66,16 L48,5 z" fill="#b0457a"/><circle cx="0" cy="-5" r="7" fill="#2e8b57"/><rect x="-10" y="3" width="20" height="13" rx="4" fill="#2e8b57"/></g>
+  <text x="300" y="20" text-anchor="middle" font-weight="700" fill="#b0457a">창구 직원(gNB)이 탄 비행선 = regenerative payload</text>
+  <path d="M70,170 v-22 l14,-12 l14,12 v22 z" fill="#f4effb" stroke="#7a4bb5"/><path d="M110,170 v-18 l12,-10 l12,10 v18 z" fill="#f4effb" stroke="#7a4bb5"/>
+  <text x="102" y="192" text-anchor="middle" font-weight="700" fill="#7a4bb5">마을</text>
+  <line x1="130" y1="140" x2="248" y2="68" stroke="#b0457a" stroke-width="2.5"/>
+  <text x="60" y="92" font-size="12" fill="#b0457a">문답은 여기서 끝</text>
+  <text x="60" y="109" font-size="12" fill="#b0457a">(하늘 길 두 번)</text>
+  <rect x="470" y="130" width="70" height="40" fill="#eef4fb" stroke="#2f6fb3"/>
+  <text x="505" y="192" text-anchor="middle" font-weight="700" fill="#2f6fb3">지상 본부</text>
+  <text x="505" y="208" text-anchor="middle" font-size="11.5" fill="#2f6fb3">자루를 옮기기만 함</text>
+  <line x1="354" y1="66" x2="470" y2="136" stroke="#2f6fb3" stroke-width="2.5"/>
+  <rect x="402" y="84" width="20" height="18" rx="5" fill="#c27a12"/>
+  <text x="432" y="88" font-size="12" fill="#c27a12">편지 자루 = NG의 packet</text>
+  <rect x="640" y="120" width="80" height="50" fill="#fdf5e7" stroke="#c27a12"/>
+  <text x="680" y="192" text-anchor="middle" font-weight="700" fill="#c27a12">본사 = 5GC</text>
+  <line x1="540" y1="150" x2="640" y2="150" stroke="#c27a12" stroke-width="2"/>
+</svg>
+<figcaption>직원이 탄 비행선. 마을과의 문답은 비행선에서 끝나고, 본부와는 자루만 오갑니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>비행선에 탄 창구 직원</td><td>regenerative payload가 싣고 있는 gNB</td></tr>
+  <tr><td>비행선과 마을의 문답이 그 자리에서 끝남</td><td>payload가 Uu를 terminate</td></tr>
+  <tr><td>본부로 내려보내는 편지 자루</td><td>feeder link로 나르는 NG의 packet</td></tr>
+  <tr><td>자루를 옮기기만 하는 지상 본부</td><td>NTN Gateway = TNL node</td></tr>
+  <tr><td>본사</td><td>5GC (AMF/UPF)</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 직원은 내릴 수도 있고 교대할 수도 있습니다. 위성의 gNB는 쏘아 올린 뒤 장비를 바꿀 수 없습니다. 그리고 비행선의 직원은 한 본사 소속이지만, LEO 위성의 gNB는 궤도를 돌며 서로 다른 AMF의 지역 위를 지나므로 "소속"이 바뀔 수 있습니다(§16.14.14).</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — LTE의 Relay Node가 같은 모양이다</span>
+<p>"기지국을 통째로 무선 backhaul 뒤에 둔다"는 것은 LTE Release 10의 <b>Relay Node</b>와 같은 생각입니다. RN은 eNB 기능 전체를 갖고, 단말을 위한 S1과 X2가 RN에서 끝납니다. 그 S1AP, X2AP, GTP-U packet은 IP packet이 되어 RN과 Donor eNB 사이의 무선(Un)을 건넙니다(<a class="xlink to-radio" href="../radio/ch13-relay.html#s13-2">📡 무선 노트 13.2절</a>).</p>
+<table>
+  <tr><th></th><th>LTE Relay Node</th><th>NTN regenerative (gNB 탑재)</th></tr>
+  <tr><td>무선 backhaul 뒤에 있는 것</td><td>eNB 전체</td><td>gNB 전체</td></tr>
+  <tr><td>backhaul로 건너는 interface</td><td>S1, X2</td><td>NG (Xn은 ISL로)</td></tr>
+  <tr><td>backhaul 무선의 protocol</td><td><b>LTE의 Uu protocol</b>(Un). RN은 DeNB에 단말처럼 붙음</td><td>SRI. TR은 "transport link"라고만 하고, TS 38.300은 protocol을 정하지 않음</td></tr>
+  <tr><td>가운데 장비</td><td>DeNB = S1/X2 <b>proxy</b>. 메시지를 열어 보고 대신 전달</td><td>NTN Gateway = <b>TNL node</b>. 열어 보지 않음</td></tr>
+  <tr><td>움직임</td><td>움직이지 않음</td><td>NGSO 위성은 움직임. NG를 떼고 다시 맺음</td></tr>
+</table>
+<p>가장 큰 차이는 가운데 장비입니다. LTE의 DeNB는 RN을 대신해 MME와 말하는 대리인이었습니다. NTN Gateway는 전송 장비일 뿐이라 AMF는 위성의 gNB와 <b>직접</b> NG를 맺습니다. 그래서 gNB가 움직이면 그 영향이 Core까지 드러납니다.</p>
+<p>5G 지상망의 <b>WAB</b>(Wireless Access Backhaul)도 gNB를 통째로 싣는 구조입니다(<a class="xlink to-radio" href="../radio/ch13-relay.html#gen">📡 무선 노트 13장 세대별 비교</a>). TS 38.401 §6.1.7은 WAB의 backhaul에 대해 "In out-of-band scenarios, the backhaul can use a terrestrial or a non-terrestrial radio link"라고 적습니다(<a href="../../specs/5G/ts_138401v190300p.pdf#page=24">PDF p.24</a>). 땅의 움직이는 gNB가 위성을 backhaul로 쓰는 경우입니다. 위성에 gNB가 타는 regenerative와는 방향이 반대입니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec — regenerative라서 생기는 절차들</span>
+<ul>
+  <li><b>NG Removal</b>: TS 38.300 §16.14.14(<a href="../../specs/5G/ts_138300v190400p.pdf#page=245">PDF p.245</a>) "the gNB on board the satellite may request the removal of the NG interface by initiating the NG Removal procedure toward the AMF based on e.g. ephemeris information". TS 23.501 §5.4.11.9(<a href="../../specs/5G/ts_123501v190900p.pdf#page=141">PDF p.141</a>)도 같은 절차를 가리킵니다. 내용은 <a class="xlink to-ntn" href="u09-network-procedures.html">🛰️ 단원 9</a>.</li>
+  <li><b>Feeder link switch over</b>: §16.14.4.2는 "for regenerative payload it is assumed that the UE's serving AMF is not changed due to feeder link switch over"라고 가정합니다(<a href="../../specs/5G/ts_138300v190400p.pdf#page=241">PDF p.241</a>). 역시 단원 9.</li>
+  <li><b>Timing</b>: gNB가 위성에 있으면 timing의 기준점이 어디인지가 달라집니다. TR 38.821 §7.2.1.1.1.2는 common TA가 regenerative에서는 service link 쪽 거리만으로, bent-pipe에서는 feeder link 거리까지 더해 정해진다고 설명합니다. 규격이 어떻게 정했는지는 <a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a>.</li>
+  <li><b>위성에 Core 기능까지?</b> TR 38.821 §5.2.1.1의 NOTE는 "The satellite may embark additional traffic routing functions that are out of RAN scope"라고 적습니다. TS 23.501 v19.9.0에는 §5.4.14.2 "Setup of UE-Satellite-UE communication with IMS user plane components on-board satellites"라는 절이 있습니다. 그 내용은 이 단원에서 읽지 않았습니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 2.4 ============================ -->
+<h2 id="s4"><span class="num">2.4</span>Regenerative payload ② — 위성에 gNB-DU만 (TR의 후보)</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TR 38.821 §5.2.2, §8.4.2 (후보) → 규격에서 찾지 못함</span>
+<p>NR의 gNB는 둘로 쪼갤 수 있습니다. <b>gNB-CU</b>(Central Unit)는 RRC, SDAP, PDCP를, <b>gNB-DU</b>(Distributed Unit)는 RLC, MAC, PHY를 맡고, 둘 사이의 interface가 <b>F1</b>입니다(TR 38.821 §8.4.2가 TS 38.401을 인용해 이렇게 정리합니다). TR은 DU만 위성에 올리는 구조도 그렸습니다.</p>
+<blockquote class="spec-quote">The NG-RAN logical architecture with CU/DU split as described in TS 38.401 is used as baseline for NTN scenarios.<br>
+The satellite payload implements regeneration of the signals received from Earth.<br>
+● NR-Uu radio interface on the service link between the satellite and the UE<br>
+● Satellite Radio Interface (SRI) on the feeder link between the NTN gateway and the satellite. The SRI transports the F1 protocol.
+<span class="cite">— TR 38.821 v16.2.0 §5.2.2.1 Overview</span></blockquote>
+<blockquote class="spec-quote">DU on board different satellites may be connected to the same CU on ground.<br>
+If the satellite hosts more than one DU, the same SRI will transport all the corresponding F1 interface instances.
+<span class="cite">— TR 38.821 v16.2.0 §5.2.2.1 Overview</span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① The SRI transports the F1 protocol</td><td>feeder link에 실리는 것이 2.3절에서는 NG였고 여기서는 <b>F1</b>입니다. gNB의 허리를 자른 자리가 feeder link가 됩니다.</td></tr>
+  <tr><td>② DU on board different satellites … the same CU on ground</td><td>땅의 CU 하나가 여러 위성의 DU를 다스립니다. 위성이 바뀌어도 CU가 같으면 RRC와 PDCP의 상대는 그대로입니다.</td></tr>
+</table>
+<blockquote class="spec-quote">RRC and other Layer3 processing are terminated in the gNB-CU on ground, and are subject to stricter timing constraints.<br>
+The use of this architecture option for LEO (Low Earth Orbit) systems or even for GEO (Geostationary Earth Orbit) may impact current F1 implementation (e.g. timer extensions). Such impact for LEO will be much less significant than for GEO.
+<span class="cite">— TR 38.821 v16.2.0 §5.2.2.3 NG-RAN impacts</span></blockquote>
+<blockquote class="spec-quote">However, the fact that RRC is terminated in the CU poses an additional criticality: if the CU is on the ground, the roundtrip time for a single RRC message between the UE and the CU corresponds to twice the Earth-satellite link (the RRC message travels through Uu over the NR air interface and then, transported over F1, through the SRI).
+<span class="cite">— TR 38.821 v16.2.0 §8.4.2 Transporting F1 over the SRI</span></blockquote>
+<p>이 구조에서는 <b>고리가 둘로 갈립니다</b>. MAC의 HARQ와 RLC의 ARQ는 단말과 위성 사이에서 끝나므로 하늘을 한 번만 건넙니다. RRC와 PDCP는 땅의 CU까지 가야 하므로 service link를 지난 뒤 F1에 실려 feeder link를 한 번 더 건넙니다. 세 구조를 나란히 놓으면 이렇습니다.</p>
+<table>
+  <tr><th></th><th>transparent (2.2절)</th><th>gNB-DU 탑재 (이 절)</th><th>gNB 탑재 (2.3절)</th></tr>
+  <tr><td>PHY · MAC · RLC의 상대</td><td>땅의 gNB</td><td><b>위성</b></td><td><b>위성</b></td></tr>
+  <tr><td>PDCP · RRC의 상대</td><td>땅의 gNB</td><td>땅의 CU</td><td><b>위성</b></td></tr>
+  <tr><td>feeder link에 실리는 것</td><td>NR-Uu의 전파 그대로</td><td>F1</td><td>NG</td></tr>
+  <tr><td>HARQ 문답의 왕복 (GEO 최대)</td><td>541.46 ms</td><td>270.73 ms</td><td>270.73 ms</td></tr>
+  <tr><td>RRC 문답의 왕복 (GEO 최대)</td><td>541.46 ms</td><td>541.46 ms</td><td>270.73 ms</td></tr>
+  <tr><td>TS 38.300 v19.4.0</td><td>있음</td><td>찾지 못함</td><td>있음</td></tr>
+</table>
+<p class="src">지연 칸에서 transparent와 gNB 탑재의 값은 TR 38.821 Table 4.2-2의 Scenario A, B입니다. gNB-DU 탑재의 두 값은 TR에 표로 있지 않습니다. §8.4.2의 "twice the Earth-satellite link"를 같은 거리(40,581 km, Gateway도 올려다보는 각 10°)에 적용한 <b>이 노트의 계산</b>입니다.</p>
+
+<p><b>규격에는 있는가.</b></p>
+<table>
+  <tr><th>TR의 후보</th><th>TS에서 찾은 것</th><th>표시</th></tr>
+  <tr><td>위성에 gNB-DU, 땅에 gNB-CU, SRI로 F1 (§5.2.2)</td><td>TS 38.300 v19.4.0 §3.1은 NTN payload를 "a TNL node (transparent payload) or a gNB (regenerative payload)"라고만 정의합니다. §16.14 전체에 gNB-DU, gNB-CU, F1이라는 낱말이 없습니다(검색으로 확인). TS 38.401 v19.3.0에서 NTN, satellite, non-terrestrial을 검색하면 WAB의 backhaul을 말하는 문장만 나옵니다.</td><td><span class="check new">TR에만 있음 / 규격에서 못 찾음</span></td></tr>
+  <tr><td>RAN3의 결론: "No specific issues have been identified to support the split regenerative payload case (gNB-DU on board) ; some protocol adaptation may be needed in a potential normative phase." (§9.3)</td><td>그 "protocol adaptation"에 해당하는 글을 TS 38.300, TS 38.401에서 찾지 못했습니다. F1AP 규격(TS 38.473)은 이 단원에서 열지 않았습니다.</td><td><span class="check diff">확인하지 못함</span></td></tr>
+</table>
+<p>규격이 "금지한다"고 적은 것은 아닙니다. Stage 2 규격이 NTN의 구조로 그린 것이 transparent와 gNB 탑재 둘뿐이라는 뜻입니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 기지국을 반만 올리는 중간안을 따져 본 이유</span>
+<p class="q">Q. 통째로 올리거나 아예 안 올리면 될 텐데, 왜 gNB를 잘라 아래쪽 반(DU)만 올리는 구조까지 연구했을까?</p>
+<p><b>급한 일과 덜 급한 일을 나누면 위성을 덜 무겁게 하고도 급한 고리를 짧게 만들 수 있기 때문</b>입니다. HARQ는 slot 단위로 도는 가장 급한 문답입니다. RRC 메시지는 그보다 훨씬 드뭅니다. DU만 올리면 급한 HARQ와 RLC는 위성에서 끝나고, 드문 RRC와 PDCP는 땅에 남습니다. 게다가 CU와 DU를 나누는 F1은 NR에 이미 있던 interface여서 새로 만들 것이 적습니다. TR §5의 방침("minimizing the need for new interfaces and protocols")에 맞습니다.</p>
+<p>TR은 약점도 적었습니다. §8.4.2는 RRC의 왕복이 다시 길어져 이 구조가 "at a disadvantage with respect to all others in terms of RRC latency"일 수 있다고 하고, 단말과 CU 사이에 땅-위성 경로가 둘이라 끊길 확률도 두 link의 것이 합쳐진다고 합니다. <b>이것이 없다면</b>, 즉 이 중간안을 따져 보지 않았다면 "통째로 올리는 값"이 정말 치를 만한지 견줄 기준이 없었을 것입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 322" font-family="Malgun Gothic, sans-serif" font-size="13"><text x="56" y="22" text-anchor="middle" font-weight="700" fill="#7a4bb5">UE</text><text x="198" y="22" text-anchor="middle" font-weight="700" fill="#b0457a">위성 = gNB-DU</text><text x="356" y="22" text-anchor="middle" font-weight="700" fill="#2f6fb3">NTN Gateway</text><text x="522" y="22" text-anchor="middle" font-weight="700" fill="#2e8b57">gNB-CU (지상)</text><text x="704" y="22" text-anchor="middle" font-weight="700" fill="#c27a12">AMF</text><rect x="16" y="50" width="80" height="20" rx="3" fill="#f4effb" stroke="#7a4bb5"/><text x="56" y="64" text-anchor="middle" font-size="11.5">NAS</text><rect x="16" y="72" width="80" height="20" rx="3" fill="#f4effb" stroke="#7a4bb5"/><text x="56" y="86" text-anchor="middle" font-size="11.5">RRC</text><rect x="16" y="94" width="80" height="20" rx="3" fill="#f4effb" stroke="#7a4bb5"/><text x="56" y="108" text-anchor="middle" font-size="11.5">PDCP</text><rect x="16" y="116" width="80" height="20" rx="3" fill="#f4effb" stroke="#7a4bb5"/><text x="56" y="130" text-anchor="middle" font-size="11.5">RLC</text><rect x="16" y="138" width="80" height="20" rx="3" fill="#f4effb" stroke="#7a4bb5"/><text x="56" y="152" text-anchor="middle" font-size="11.5">MAC</text><rect x="16" y="160" width="80" height="20" rx="3" fill="#f4effb" stroke="#7a4bb5"/><text x="56" y="174" text-anchor="middle" font-size="11.5">PHY</text><rect x="126" y="116" width="70" height="20" rx="3" fill="#fbeef4" stroke="#b0457a"/><text x="161" y="130" text-anchor="middle" font-size="11.5">RLC</text><rect x="126" y="138" width="70" height="20" rx="3" fill="#fbeef4" stroke="#b0457a"/><text x="161" y="152" text-anchor="middle" font-size="11.5">MAC</text><rect x="126" y="160" width="70" height="20" rx="3" fill="#fbeef4" stroke="#b0457a"/><text x="161" y="174" text-anchor="middle" font-size="11.5">PHY</text><rect x="200" y="116" width="70" height="20" rx="3" fill="#fbeef4" stroke="#b0457a"/><text x="235" y="130" text-anchor="middle" font-size="11.5">F1AP</text><rect x="200" y="138" width="70" height="20" rx="3" fill="#fbeef4" stroke="#b0457a"/><text x="235" y="152" text-anchor="middle" font-size="11.5">SCTP</text><rect x="200" y="160" width="70" height="20" rx="3" fill="#fbeef4" stroke="#b0457a"/><text x="235" y="174" text-anchor="middle" font-size="11.5">IP</text><rect x="200" y="182" width="70" height="42" rx="3" fill="#fbeef4" stroke="#b0457a"/><text x="235" y="207" text-anchor="middle" font-size="11.5">SRI 계층</text><rect x="304" y="160" width="104" height="20" rx="3" fill="#eef4fb" stroke="#2f6fb3"/><text x="356" y="174" text-anchor="middle" font-size="11.5">IP</text><rect x="304" y="182" width="51" height="42" rx="3" fill="#eef4fb" stroke="#2f6fb3"/><text x="329.5" y="207" text-anchor="middle" font-size="10.5">SRI 계층</text><rect x="357" y="182" width="51" height="20" rx="3" fill="#eef4fb" stroke="#2f6fb3"/><text x="382.5" y="196" text-anchor="middle" font-size="11.5">L2</text><rect x="357" y="204" width="51" height="20" rx="3" fill="#eef4fb" stroke="#2f6fb3"/><text x="382.5" y="218" text-anchor="middle" font-size="11.5">L1</text><rect x="440" y="72" width="80" height="20" rx="3" fill="#edf7f1" stroke="#2e8b57"/><text x="480" y="86" text-anchor="middle" font-size="11.5">RRC</text><rect x="440" y="94" width="80" height="20" rx="3" fill="#edf7f1" stroke="#2e8b57"/><text x="480" y="108" text-anchor="middle" font-size="11.5">PDCP</text><rect x="440" y="116" width="80" height="20" rx="3" fill="#edf7f1" stroke="#2e8b57"/><text x="480" y="130" text-anchor="middle" font-size="11.5">F1AP</text><rect x="440" y="138" width="80" height="20" rx="3" fill="#edf7f1" stroke="#2e8b57"/><text x="480" y="152" text-anchor="middle" font-size="11.5">SCTP</text><rect x="440" y="160" width="80" height="20" rx="3" fill="#edf7f1" stroke="#2e8b57"/><text x="480" y="174" text-anchor="middle" font-size="11.5">IP</text><rect x="440" y="182" width="80" height="20" rx="3" fill="#edf7f1" stroke="#2e8b57"/><text x="480" y="196" text-anchor="middle" font-size="11.5">L2</text><rect x="440" y="204" width="80" height="20" rx="3" fill="#edf7f1" stroke="#2e8b57"/><text x="480" y="218" text-anchor="middle" font-size="11.5">L1</text><rect x="524" y="116" width="80" height="20" rx="3" fill="#edf7f1" stroke="#2e8b57"/><text x="564" y="130" text-anchor="middle" font-size="11.5">NGAP</text><rect x="524" y="138" width="80" height="20" rx="3" fill="#edf7f1" stroke="#2e8b57"/><text x="564" y="152" text-anchor="middle" font-size="11.5">SCTP</text><rect x="524" y="160" width="80" height="20" rx="3" fill="#edf7f1" stroke="#2e8b57"/><text x="564" y="174" text-anchor="middle" font-size="11.5">IP</text><rect x="524" y="182" width="80" height="20" rx="3" fill="#edf7f1" stroke="#2e8b57"/><text x="564" y="196" text-anchor="middle" font-size="11.5">L2</text><rect x="524" y="204" width="80" height="20" rx="3" fill="#edf7f1" stroke="#2e8b57"/><text x="564" y="218" text-anchor="middle" font-size="11.5">L1</text><rect x="664" y="50" width="80" height="20" rx="3" fill="#fdf5e7" stroke="#c27a12"/><text x="704" y="64" text-anchor="middle" font-size="11.5">NAS</text><rect x="664" y="116" width="80" height="20" rx="3" fill="#fdf5e7" stroke="#c27a12"/><text x="704" y="130" text-anchor="middle" font-size="11.5">NGAP</text><rect x="664" y="138" width="80" height="20" rx="3" fill="#fdf5e7" stroke="#c27a12"/><text x="704" y="152" text-anchor="middle" font-size="11.5">SCTP</text><rect x="664" y="160" width="80" height="20" rx="3" fill="#fdf5e7" stroke="#c27a12"/><text x="704" y="174" text-anchor="middle" font-size="11.5">IP</text><rect x="664" y="182" width="80" height="20" rx="3" fill="#fdf5e7" stroke="#c27a12"/><text x="704" y="196" text-anchor="middle" font-size="11.5">L2</text><rect x="664" y="204" width="80" height="20" rx="3" fill="#fdf5e7" stroke="#c27a12"/><text x="704" y="218" text-anchor="middle" font-size="11.5">L1</text><line x1="98" y1="60" x2="662" y2="60" stroke="#7a4bb5" stroke-width="1.4" stroke-dasharray="5 4"/><text x="380" y="56" text-anchor="middle" font-size="11" fill="#7a4bb5">NAS: UE ↔ AMF</text><line x1="98" y1="82" x2="438" y2="82" stroke="#2e8b57" stroke-width="1.4" stroke-dasharray="5 4"/><text x="268" y="78" text-anchor="middle" font-size="11" fill="#2e8b57">RRC: UE ↔ 지상 CU (긴 고리)</text><line x1="98" y1="104" x2="438" y2="104" stroke="#9aa3ad" stroke-width="1.4" stroke-dasharray="5 4"/><line x1="98" y1="148" x2="124" y2="148" stroke="#b0457a" stroke-width="1.4" stroke-dasharray="5 4"/><line x1="272" y1="126" x2="438" y2="126" stroke="#2f6fb3" stroke-width="1.4" stroke-dasharray="5 4"/><text x="355" y="122" text-anchor="middle" font-size="11" fill="#2f6fb3">F1AP: DU ↔ CU</text><circle cx="98" cy="82" r="5.5" fill="#2e8b57"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="98;438;98;98" keyTimes="0;0.45;0.9;1"/></circle><circle cx="98" cy="148" r="5.5" fill="#b0457a"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="98;124;98;124;98;124;98;124;98;124;98;124;98;124;98;124;98;98" keyTimes="0;0.056;0.112;0.168;0.225;0.281;0.337;0.393;0.45;0.506;0.562;0.618;0.675;0.731;0.787;0.843;0.9;1"/></circle><line x1="16" y1="246" x2="161" y2="246" stroke="#b0457a" stroke-width="2"/><line x1="16" y1="241" x2="16" y2="251" stroke="#b0457a" stroke-width="2"/><line x1="161" y1="241" x2="161" y2="251" stroke="#b0457a" stroke-width="2"/><text x="88.5" y="263" text-anchor="middle" font-size="11.5" fill="#b0457a">service link</text><line x1="235" y1="246" x2="330" y2="246" stroke="#2f6fb3" stroke-width="2"/><line x1="235" y1="241" x2="235" y2="251" stroke="#2f6fb3" stroke-width="2"/><line x1="330" y1="241" x2="330" y2="251" stroke="#2f6fb3" stroke-width="2"/><text x="282.5" y="263" text-anchor="middle" font-size="11.5" fill="#2f6fb3">feeder link = SRI</text><text x="16" y="292" font-size="12" fill="#b0457a">● 자주 고리(MAC의 HARQ, RLC의 ARQ): UE ↔ 위성. 하늘을 한 번만 건넙니다.</text><text x="16" y="311" font-size="12" fill="#2e8b57">● 초록 고리(RRC, PDCP): UE ↔ 위성 ↔ 지상 CU. F1에 실려 SRI를 한 번 더 건넙니다.</text></svg>
+<figcaption>움직이는 그림: gNB-DU를 실은 위성의 control plane. 자주 점은 MAC 층에서 단말과 위성 사이를 여러 번 오가고, 그동안 초록 점은 RRC 층에서 땅의 CU까지 한 번 다녀옵니다. 점의 빠르기는 예시입니다. TR 38.821 Figure 5.2.2-4를 볼 수 없어 §5.2.2.2의 문장으로 다시 그렸습니다. 확인하지 못함.</figcaption>
+</figure>
+<ul class="think">
+  <li>CU가 땅에 있으면 위성이 바뀌어도(다른 DU로 옮겨도) PDCP와 보안 key의 상대가 그대로일 수 있습니다. LEO처럼 위성이 몇 분마다 바뀌는 환경에서 이것은 얼마나 큰 이점일까요? 그 이점은 RRC 지연이 두 배가 되는 값을 넘을까요?</li>
+  <li>random access의 Msg3과 Msg4에는 RRC 메시지가 실립니다. DU만 위성에 있을 때 contention resolution은 HARQ 고리의 빠르기를 따를까요, RRC 고리의 빠르기를 따를까요? (<a class="xlink to-ntn" href="u05-rach-mac.html">🛰️ 단원 5</a>)</li>
+</ul>
+<p class="basis"><b>근거</b>: CU와 DU가 맡는 계층, RRC 왕복이 "twice the Earth-satellite link"라는 것, RRC latency와 outage의 약점은 TR 38.821 §8.4.2에 있습니다. "급한 일과 덜 급한 일을 나눈다", "위성을 덜 무겁게 한다"는 <b>이 노트의 공학적 해석</b>입니다. 이 구조가 TS 38.300에 실리지 않은 까닭은 읽은 문서에 없습니다. 확인하지 못함.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 급한 고리만 위로 올리고 RRC는 먼 길을 돌게 했다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>HARQ와 RLC가 기다릴 수 있는 시간. 그리고 위성에 올릴 수 있는 기능의 양</div>
+  <div class="spare"><b>남는 것</b>NR에 이미 있는 CU/DU 분리와 F1. RRC 메시지는 HARQ보다 드뭅니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>gNB를 두 층으로 나눕니다. 아래층(DU)은 위성마다, 위층(CU)은 땅에 하나. CU 하나가 여러 DU를 다스립니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-7">🧭 6.7절 Hierarchy</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>RRC 왕복이 transparent와 같아집니다. F1이 feeder link에 매달려, feeder link가 끊기면 CU가 단말을 잃었다고 볼 수 있습니다(TR §8.4.2)</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>HARQ 왕복 (GEO, 541.46 ms를 가득으로)</span><div class="g"><i style="--from:100%;--to:50%"></i></div></div>
+  <div class="spare"><span>위성에 올리는 기능 (gNB 전체를 가득으로)</span><div class="g"><i style="--from:10%;--to:55%"></i></div></div>
+  <div class="paid"><span>RRC 왕복 (GEO, 541.46 ms를 가득으로)</span><div class="g"><i style="--from:100%;--to:100%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: transparent → gNB-DU 탑재. 첫째와 셋째 막대는 위 표의 값(이 노트의 계산)입니다. 셋째 막대는 움직이지 않습니다. RRC 왕복은 줄지 않기 때문입니다. 둘째 막대의 길이는 예시입니다.</p>
+<p class="basis"><b>근거</b>: TR 38.821 §5.2.2.3, §8.4.2. "CU가 단말을 잃었다고 본다"는 §8.4.2의 <i>the time it takes for a CU to declare a UE &quot;lost&quot; and start removing the context (typically less than a minute)</i>를 가리킵니다. 맞바꿈이라는 정리는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 접수 직원만 태운 비행선</span>
+<p>비행선에 <b>접수 직원</b>만 태웁니다. 접수 직원은 편지 봉투가 찢어졌는지 보고 "다시 보내 주세요"라고 바로 말할 수 있습니다(HARQ, RLC). 그러나 "주소를 바꾸겠습니다", "새 통장을 만들겠습니다" 같은 결재가 필요한 일(RRC)은 본부의 <b>과장</b>에게 올려야 합니다. 그 서류는 비행선에서 본부로 내려갔다가 답이 다시 올라옵니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 208" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <line x1="20" y1="166" x2="740" y2="166" stroke="#9aa3ad" stroke-width="2"/>
+  <g transform="translate(330,54)"><ellipse rx="56" ry="21" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/><rect x="-18" y="21" width="36" height="12" rx="2" fill="#b0457a"/><path d="M48,-5 L66,-16 L66,16 L48,5 z" fill="#b0457a"/><circle cx="0" cy="-5" r="7" fill="#b0457a"/><rect x="-10" y="3" width="20" height="13" rx="4" fill="#b0457a"/></g>
+  <text x="330" y="18" text-anchor="middle" font-weight="700" fill="#b0457a">접수 직원(gNB-DU)만 탄 비행선</text>
+  <path d="M70,166 v-22 l14,-12 l14,12 v22 z" fill="#f4effb" stroke="#7a4bb5"/><path d="M110,166 v-18 l12,-10 l12,10 v18 z" fill="#f4effb" stroke="#7a4bb5"/>
+  <text x="102" y="188" text-anchor="middle" font-weight="700" fill="#7a4bb5">마을</text>
+  <path d="M134,128 Q200,60 272,60" fill="none" stroke="#b0457a" stroke-width="2.5"/>
+  <text x="26" y="58" font-size="12" fill="#b0457a">"다시 보내 주세요"</text>
+  <text x="26" y="75" font-size="12" fill="#b0457a">접수 직원이 바로 답함</text>
+  <rect x="580" y="120" width="100" height="46" fill="#eef4fb" stroke="#2f6fb3"/>
+  <circle cx="630" cy="134" r="7" fill="#2e8b57"/><rect x="620" y="142" width="20" height="16" rx="4" fill="#2e8b57"/>
+  <text x="630" y="188" text-anchor="middle" font-weight="700" fill="#2e8b57">본부의 과장 = gNB-CU</text>
+  <path d="M388,62 Q500,70 580,130" fill="none" stroke="#2e8b57" stroke-width="2.5" stroke-dasharray="7 5"/>
+  <text x="476" y="38" font-size="12" fill="#2e8b57">결재 서류(RRC)는</text>
+  <text x="476" y="55" font-size="12" fill="#2e8b57">본부까지 내려갔다 옴 = F1</text>
+</svg>
+<figcaption>접수 직원만 탄 비행선. 급한 답은 비행선에서, 결재는 본부에서.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>접수 직원 (찢어진 봉투를 다시 달라고 함)</td><td>gNB-DU: RLC, MAC, PHY</td></tr>
+  <tr><td>본부의 과장 (결재)</td><td>gNB-CU: RRC, SDAP, PDCP</td></tr>
+  <tr><td>접수 직원과 과장 사이의 서류 통로</td><td>F1 (SRI에 실림)</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 접수 직원과 과장은 서로 다른 사람이지만 gNB-CU와 gNB-DU는 합쳐서 <b>하나의 gNB</b>입니다. 단말과 Core에게는 둘로 나뉜 것이 보이지 않습니다. 그리고 이 비행선은 연구 보고서에만 있는 설계입니다. TS 38.300 v19.4.0에는 없습니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — LTE는 버렸고, 5G의 IAB는 골랐다</span>
+<p>"중간 장비에 RRC를 두지 않는다"는 안은 LTE에서 <b>Layer 2 RN</b>이었습니다. 성능은 좋다고 평가됐지만, RRC 없는 장비를 Donor가 무선 너머에서 일일이 맞춰 줘야 해서 뽑히지 않았습니다(<a class="xlink to-radio" href="../radio/ch13-relay.html#s13-3">📡 무선 노트 13.3.1절</a>).</p>
+<p>5G의 <b>IAB</b>는 바로 그 모양을 골랐습니다. IAB-node에는 gNB-DU만 있고, RRC와 PDCP는 IAB-donor의 CU에 남습니다. F1이 무선 backhaul을 건넙니다(<a class="xlink to-radio" href="../radio/ch13-relay.html#gen">📡 무선 노트 13장 세대별 비교</a>). NTN의 gNB-DU 탑재안은 IAB와 같은 자리에서 gNB를 자른 것입니다.</p>
+<table>
+  <tr><th></th><th>NR IAB (지상, 규격에 있음)</th><th>NTN gNB-DU 탑재 (TR의 후보)</th></tr>
+  <tr><td>무선 backhaul 뒤에 있는 것</td><td>gNB-DU + IAB-MT</td><td>gNB-DU</td></tr>
+  <tr><td>F1이 건너는 곳</td><td>NR backhaul link (BAP가 hop 사이 routing)</td><td>SRI (TR은 IP trunk라고 설명, §8.4.1.3)</td></tr>
+  <tr><td>F1 한쪽 길의 지연</td><td>지상 무선 hop</td><td>TR §8.4.1.1: 6 ms(LEO 600 km, 10°)에서 약 136 ms(GEO, 10°)</td></tr>
+</table>
+<p>TR은 IAB를 그대로 위성에 쓰는 안(§5.2.3 "gNB processed payload based on relay-like architectures")도 제목만 두었습니다. 본문은 "is for further study" 한 문장이고, §9.3은 IAB 표준화가 진행 중이어서 연구하지 않았다고 적습니다.</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · TR의 다른 절</span>
+<ul>
+  <li>TR 38.821 §5.2.2.2는 RRC가 지나는 길을 이렇게 적습니다. "The RRC PDUs are transported over PDCP over the F1-C protocols stack between the gNB-CU and the on board gNB-DU, via the NTN Gateway. The F1-C PDUs are transported over SCTP over IP."</li>
+  <li>TR §8.3.6.2는 위성이 한 CU의 범위를 벗어날 때 모든 단말을 한꺼번에 옮겨야 하는 문제를 다루고, 한 위성에 논리적 DU를 둘 두는 방법을 예로 듭니다. Table 8.3-1은 이 구조에서의 handover를 TS 38.401의 inter-gNB-DU mobility 절차에 대응시킵니다. 이동성은 <a class="xlink to-ntn" href="u08-connected-mobility.html">🛰️ 단원 8</a>.</li>
+  <li>TR §8.4.2는 F1을 여러 땅-위성 link로 나르는 방법(SCTP multi-homing 등)을 outage 대책으로 들면서, Gateway를 멀리 떨어뜨릴수록 끊김은 덜 겹치지만 CU까지의 거리가 늘어 지연이 커진다고 적습니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 2.5 ============================ -->
+<h2 id="s5"><span class="num">2.5</span>SRI · ISL · NTN Gateway — 하늘의 전송망</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TR 38.821 §5.2.1.1, §8.4 (후보) → TS 38.300 §3.1, §16.14.1 (결정)</span>
+<p>2.2절에서 2.4절까지는 "프로토콜이 어디서 끝나는가"였습니다. 이 절은 그 프로토콜을 <b>실어 나르는 통로</b>입니다. 통로는 셋입니다. 땅과 위성 사이의 SRI, 위성과 위성 사이의 ISL, 그리고 그 끝의 NTN Gateway입니다.</p>
+<blockquote class="spec-quote">The satellite payload also provides Inter-Satellite Links (ISL) between satellites<br>
+ISL (Inter-Satellite Links) is a transport link between satellites. ISL may be a radio interface or an optical interface that may be 3GPP or non 3GPP defined but this is out of the study item scope.<br>
+The NTN GW is a Transport Network Layer node, and supports all necessary transport protocols.
+<span class="cite">— TR 38.821 v16.2.0 §5.2.1.1 Overview</span></blockquote>
+<blockquote class="spec-quote">In the transparent case, a NTN GW connects directly to one or several satellites via SRI. In the regenerative case, a NTN GW can directly connect to one or several satellites via SRI, or indirectly connect to one or several satellites via ISL. Hence the NG protocol is transported over SRI, and may also be transported over ISL.
+<span class="cite">— TR 38.821 v16.2.0 §8.4 Transport aspects</span></blockquote>
+<table>
+  <tr><th>통로</th><th>TR의 설명</th><th>풀이</th></tr>
+  <tr><td><b>SRI</b> (Satellite Radio Interface)</td><td>feeder link 위의 interface. transparent에서는 "is the NR-Uu"(§5.1.1), regenerative에서는 "a transport link"(§5.2.1.1)</td><td>같은 이름이 구조에 따라 다른 것을 가리킵니다. transparent에서는 Uu의 전파 자체이고, regenerative에서는 NG나 F1을 싣는 전송 통로입니다. §8.4.1.3은 뒤의 경우를 "IP trunk connections"라고 부릅니다.</td></tr>
+  <tr><td><b>ISL</b> (Inter-Satellite Link)</td><td>위성 사이의 transport link. 전파일 수도 빛일 수도 있고, 3GPP가 정한 것일 수도 아닐 수도 있음. 연구 범위 밖</td><td>3GPP는 ISL의 <b>속</b>을 정하지 않습니다. 그 위로 무엇이 지나가는지만 봅니다.</td></tr>
+  <tr><td><b>NTN GW</b></td><td>transparent: "supports all necessary functions to forward the signal of NR-Uu interface". regenerative: "a Transport Network Layer node … e.g. the NTN GW acts as an IP router" (§8.4.1.3)</td><td>transparent에서는 전파를 넘겨주는 지상국, regenerative에서는 IP router입니다. 어느 쪽이든 gNB가 아닙니다.</td></tr>
+</table>
+<p>TR §8.4는 ISL이 나를 수 있는 것을 넷 듭니다. ① Xn의 신호(이웃 위성의 gNB끼리, 특히 단말의 이동성을 위해), ② traffic 기능이 위성에 있을 때의 data packet, ③ NG의 신호, ④ F1의 신호입니다.</p>
+<p><b>통로의 성질.</b> TR §8.4.1은 숫자를 줍니다.</p>
+<table>
+  <tr><th>통로</th><th>한쪽 길의 전파 지연 (TR)</th><th>끊김 (TR)</th></tr>
+  <tr><td>SRI (§8.4.1.1)</td><td>6 ms(LEO 600 km, 올려다보는 각 10°)에서 약 136 ms(GEO, 10°)</td><td>mm-wave에서는 비 같은 대기 감쇠, LEO에서는 위성이 지평선 아래로 내려감. feeder link는 보통 site diversity를 써서 99.999%까지의 가용성으로 설계한다고 적음</td></tr>
+  <tr><td>ISL (§8.4.1.2)</td><td>"constellation specific. Values around 10ms may be considered as typical"</td><td>LEO constellation의 ISL은 보통 99.999%의 가용 확률</td></tr>
+</table>
+<p><b>이 노트의 계산</b>: 2.2절의 거리로 다시 세면 1,932 km ÷ 299,792.458 km/s = 6.44 ms, 40,581 km ÷ 299,792.458 km/s = 135.36 ms입니다. TR의 "6 ms"와 "~136 ms"는 이 값을 어림한 것으로 보입니다. ISL을 두 번 건너 Gateway로 내려오는 LEO 600 km의 길을 예로 들면, 한쪽 길이 service link 최대 6.44 ms + ISL 10 ms × 2 + feeder link 최대 6.44 ms = 약 32.9 ms입니다. hop 수 2는 예시이고 ISL 10 ms는 TR이 "typical"이라고 한 값입니다.</p>
+
+<p><b>규격의 글.</b></p>
+<blockquote class="spec-quote">Inter-satellite link: wireless transport link between two regenerative NTN payloads.
+<span class="cite">— TS 38.300 v19.4.0 §3.1 Definitions · <a href="../../specs/5G/ts_138300v190400p.pdf#page=25">PDF p.25</a></span></blockquote>
+<blockquote class="spec-quote">The following connectivity is supported by the NTN payload:<br>
+- An NTN gateway may serve multiple NTN payloads;<br>
+- An NTN payload may be served by multiple NTN gateways.
+<span class="cite">— TS 38.300 v19.4.0 §16.14.1 Overview · <a href="../../specs/5G/ts_138300v190400p.pdf#page=236">PDF p.236</a></span></blockquote>
+<table>
+  <tr><th>TR의 후보</th><th>TS 38.300 v19.4.0</th><th>표시</th></tr>
+  <tr><td>SRI라는 이름의 interface</td><td>"feeder link: wireless transport link"라고만 정의. 위성 뜻의 SRI라는 낱말이 없음(문서 전체에서 "SRI"는 PUSCH의 SRI field 한 곳뿐)</td><td><span class="check diff">다르게 채택됨</span> 이름을 붙이지 않고 전송 통로로만 둠</td></tr>
+  <tr><td>ISL은 regenerative에서만 (§4.1, §4.2)</td><td>정의가 "between two <b>regenerative</b> NTN payloads"</td><td><span class="check ok">규격에 채택됨</span></td></tr>
+  <tr><td>ISL은 전파 또는 빛</td><td>"<b>wireless</b> transport link"</td><td>낱말이 다릅니다. 빛을 쓰는 link가 "wireless"에 드는지는 규격에 풀이가 없습니다. 확인하지 못함</td></tr>
+  <tr><td>ISL로 Xn을 나름</td><td>Figure 16.14.1-2에서 Inter-satellite link 자리에 "Xn" 글자가 있음. payload가 Xn을 terminate</td><td><span class="check ok">규격에 채택됨</span></td></tr>
+  <tr><td>ISL로 NG, F1, data packet도 나름</td><td>§16.14에서 찾지 못함</td><td><span class="check new">TR에만 있음 / 규격에서 못 찾음</span></td></tr>
+  <tr><td>NTN GW는 TNL node</td><td>§3.1 "An NTN Gateway is a TNL node"</td><td><span class="check ok">규격에 채택됨</span> "IP router"라는 말은 TR에만 있습니다</td></tr>
+  <tr><td>regenerative의 LEO 위성은 한 번에 Gateway 하나(feeder link switch over 때만 둘, §8.4.1.1)</td><td>"An NTN payload may be served by multiple NTN gateways". §16.14.4.2는 soft switch over에서 "is able to connect to more than one NTN Gateway during a given period"</td><td>규격은 payload 종류를 가리지 않고 적었습니다. 자세한 것은 <a class="xlink to-ntn" href="u09-network-procedures.html">🛰️ 단원 9</a></td></tr>
+</table>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 위성끼리 잇는 link가 왜 필요하고, 왜 regenerative에만 있나</span>
+<p class="q">Q. 위성마다 바로 아래의 Gateway로 내려보내면 될 텐데, 왜 위성에서 위성으로 넘기는 link를 구조에 넣었을까? 그리고 왜 transparent 위성끼리는 잇지 않을까?</p>
+<p><b>Gateway를 어디에나 지을 수는 없기 때문</b>입니다. LEO 위성이 바다 한가운데를 지날 때 그 위성에서 보이는 땅에 Gateway가 없을 수 있습니다. 그때 packet을 이웃 위성으로 넘기고, Gateway가 보이는 위성에서 내려보내면 서비스가 이어집니다. TR §5.2.1.1은 Figure 5.2.1-2를 두고 "UE served by a gNB on board a satellite could access the 5GCN via ISL"이라고 설명합니다.</p>
+<p>regenerative에만 있는 이유는 TR이 한 문장으로 적었습니다. "Regenerative payload is mandatory in the case of inter-satellite links"(§4.2). packet을 어느 이웃에게 넘길지 고르려면 packet의 주소를 읽어야 하는데, transparent 위성은 전파를 풀지 않으므로 읽을 것이 없습니다(이 풀이는 이 노트의 해석). <b>이것이 없다면</b> 위성이 지나는 모든 곳 아래에 Gateway가 있어야 하고, 위성의 gNB끼리 Xn으로 handover를 준비할 길도 땅을 거쳐야 합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 300" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="20" y="236" width="440" height="16" fill="#eef4fb"/><rect x="460" y="236" width="280" height="16" fill="#edf7f1"/>
+  <text x="240" y="270" text-anchor="middle" font-size="12" fill="#2f6fb3">바다: Gateway를 지을 수 없음</text>
+  <text x="560" y="270" text-anchor="middle" font-size="12" fill="#2e8b57">땅</text>
+  <g transform="translate(140,60)"><rect x="-13" y="-9" width="26" height="18" rx="3" fill="#b0457a"/><rect x="-37" y="-5" width="22" height="10" fill="#2f6fb3"/><rect x="15" y="-5" width="22" height="10" fill="#2f6fb3"/></g>
+  <g transform="translate(380,60)"><rect x="-13" y="-9" width="26" height="18" rx="3" fill="#b0457a"/><rect x="-37" y="-5" width="22" height="10" fill="#2f6fb3"/><rect x="15" y="-5" width="22" height="10" fill="#2f6fb3"/></g>
+  <g transform="translate(620,60)"><rect x="-13" y="-9" width="26" height="18" rx="3" fill="#b0457a"/><rect x="-37" y="-5" width="22" height="10" fill="#2f6fb3"/><rect x="15" y="-5" width="22" height="10" fill="#2f6fb3"/></g>
+  <text x="140" y="36" text-anchor="middle" font-size="12" fill="#b0457a">위성 1 (gNB)</text><text x="380" y="36" text-anchor="middle" font-size="12" fill="#b0457a">위성 2 (gNB)</text><text x="620" y="36" text-anchor="middle" font-size="12" fill="#b0457a">위성 3 (gNB)</text>
+  <line x1="180" y1="60" x2="340" y2="60" stroke="#2e8b57" stroke-width="2.5"/><line x1="420" y1="60" x2="580" y2="60" stroke="#2e8b57" stroke-width="2.5"/>
+  <text x="260" y="52" text-anchor="middle" font-size="11.5" fill="#2e8b57">ISL 약 10 ms</text><text x="500" y="52" text-anchor="middle" font-size="11.5" fill="#2e8b57">ISL 약 10 ms</text>
+  <path d="M60,236 l8,-14 h24 l8,14 z" fill="#7a4bb5"/><line x1="80" y1="222" x2="80" y2="206" stroke="#7a4bb5" stroke-width="2"/>
+  <text x="80" y="290" text-anchor="middle" font-size="12" fill="#7a4bb5">배 위의 UE</text>
+  <line x1="82" y1="206" x2="134" y2="72" stroke="#b0457a" stroke-width="2.5"/>
+  <text x="16" y="120" font-size="11.5" fill="#b0457a">service link</text>
+  <text x="16" y="136" font-size="11.5" fill="#b0457a">최대 6.44 ms</text>
+  <line x1="146" y1="72" x2="200" y2="232" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <text x="214" y="204" font-size="11.5" fill="#c0392b">위성 1 아래에는</text>
+  <text x="214" y="220" font-size="11.5" fill="#c0392b">Gateway가 없음</text>
+  <g transform="translate(600,222)"><path d="M-14,-10 Q0,6 14,-10 z" fill="#2f6fb3"/><rect x="-2" y="-4" width="4" height="12" fill="#5f6670"/><rect x="-10" y="8" width="20" height="4" fill="#5f6670"/></g>
+  <line x1="618" y1="72" x2="602" y2="210" stroke="#2f6fb3" stroke-width="2.5"/>
+  <text x="500" y="150" font-size="11.5" fill="#2f6fb3">feeder link</text>
+  <text x="500" y="166" font-size="11.5" fill="#2f6fb3">최대 6.44 ms</text>
+  <text x="600" y="290" text-anchor="middle" font-size="12" fill="#2f6fb3">NTN Gateway</text>
+  <rect x="676" y="208" width="54" height="26" rx="4" fill="#fdf5e7" stroke="#c27a12"/><text x="703" y="226" text-anchor="middle" font-weight="700" fill="#c27a12">5GC</text>
+  <line x1="616" y1="222" x2="676" y2="222" stroke="#c27a12" stroke-width="2"/>
+  <circle cx="82" cy="204" r="6" fill="#c0392b"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="82;140;380;620;600;703;703" keyTimes="0;0.16;0.4;0.64;0.8;0.9;1"/><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="204;62;60;62;212;222;222" keyTimes="0;0.16;0.4;0.64;0.8;0.9;1"/></circle>
+</svg>
+<figcaption>움직이는 그림: 바다 위 단말의 packet(빨간 점)이 위성 1에서 ISL을 두 번 건너 Gateway가 보이는 위성 3에서 내려갑니다. 6.44 ms는 LEO 600 km에서 가장 먼 거리 1,932 km의 값(이 노트의 계산), ISL 10 ms는 TR 38.821 §8.4.1.2의 "typical" 값입니다. hop 수와 배치는 예시입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>ISL을 여러 번 건너면 지연이 hop마다 쌓이고, 위성들이 움직이니 길도 계속 바뀝니다. NG의 SCTP 연결은 길이 바뀌는 것을 알아야 할까요, 몰라야 할까요? TR은 Gateway를 "IP router"라고 했습니다. 이 말이 답의 실마리가 됩니까?</li>
+  <li>TR §8.4.3.4는 위성의 gNB와 지상 gNB 사이의 Xn을 SRI로 나르면, 위성이 지평선에 뜨고 질 때마다 Xn setup과 해제가 몰려 신호가 급증한다고 걱정합니다. 위성끼리의 Xn(ISL)에는 왜 같은 걱정이 덜할까요?</li>
+</ul>
+<p class="basis"><b>근거</b>: "could access the 5GCN via ISL"은 TR 38.821 §5.2.1.1, "Regenerative payload is mandatory in the case of inter-satellite links"는 §4.2, ISL이 나르는 네 가지는 §8.4, 지연 값은 §8.4.1.1과 §8.4.1.2에 있습니다. "바다 위", "주소를 읽어야 넘길 수 있다"는 설명은 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 통로 하나에 여러 interface를 싣고, 하늘에서 이어 달린다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>Gateway를 세울 수 있는 자리, 그리고 위성 하나가 가질 수 있는 feeder link의 수</div>
+  <div class="spare"><b>남는 것</b>이미 하늘에 떠 있는 이웃 위성들</div>
+  <div class="tech"><b>맞바꾼 방법</b>SRI 하나에 그 위성의 NG(또는 F1) instance를 <b>모두</b> 싣고, 모자라면 ISL로 이웃의 통로를 빌려 씁니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-4">🧭 6.4절 Multiplexing</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>hop마다 지연이 쌓입니다(ISL 하나에 약 10 ms). 한 통로가 끊기면 거기 실린 interface가 한꺼번에 끊깁니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>필요한 Gateway의 수</span><div class="g"><i style="--from:90%;--to:30%"></i></div></div>
+  <div class="spare"><span>이웃 위성이 대신 나르는 traffic</span><div class="g"><i style="--from:0%;--to:60%"></i></div></div>
+  <div class="paid"><span>땅까지의 지연 (hop 수만큼)</span><div class="g"><i style="--from:20%;--to:70%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: ISL이 없을 때 → 있을 때. 길이는 예시입니다.</p>
+<p>TR §5.2.1.1은 "If the satellite hosts more than one gNB, the same SRI will transport all the corresponding NG interface instances"라고 적습니다. 통로는 하나이고 그 위의 논리 연결은 여럿입니다. ISL은 이 통로를 위성 너머로 늘린 것입니다.</p>
+<p class="basis"><b>근거</b>: 인용문은 TR 38.821 §5.2.1.1, ISL의 지연은 §8.4.1.2. "Gateway 자리가 모자라다", "한꺼번에 끊긴다"는 <b>이 노트의 공학적 해석</b>입니다. TR §8.4.3.4가 SRI의 outage 때 그 gNB의 Xn이 모두 다시 맺어져야 한다고 적은 것이 뒤의 해석과 닿아 있습니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 비행선에서 비행선으로 자루 넘기기</span>
+<p>바다 위를 도는 비행선 아래에는 지상 본부가 없습니다. 그래서 직원은 편지 자루를 <b>옆 비행선에 던져 넘깁니다</b>. 그 비행선이 다시 옆으로 넘기고, 본부가 내려다보이는 비행선이 자루를 내려보냅니다. 자루를 넘겨받으려면 꼬리표의 행선지를 읽을 사람이 타고 있어야 합니다. 확성기만 실은 비행선은 자루를 받을 수 없습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 190" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="20" y="150" width="480" height="12" fill="#eef4fb"/><rect x="500" y="150" width="240" height="12" fill="#edf7f1"/>
+  <g transform="translate(130,60)"><ellipse rx="52" ry="18" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/><rect x="-14" y="18" width="28" height="9" rx="2" fill="#b0457a"/><circle cx="0" cy="-4" r="6" fill="#2e8b57"/><rect x="-8" y="3" width="16" height="10" rx="3" fill="#2e8b57"/></g>
+  <g transform="translate(370,60)"><ellipse rx="52" ry="18" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/><rect x="-14" y="18" width="28" height="9" rx="2" fill="#b0457a"/><circle cx="0" cy="-4" r="6" fill="#2e8b57"/><rect x="-8" y="3" width="16" height="10" rx="3" fill="#2e8b57"/></g>
+  <g transform="translate(610,60)"><ellipse rx="52" ry="18" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/><rect x="-14" y="18" width="28" height="9" rx="2" fill="#b0457a"/><circle cx="0" cy="-4" r="6" fill="#2e8b57"/><rect x="-8" y="3" width="16" height="10" rx="3" fill="#2e8b57"/></g>
+  <path d="M184,54 Q250,14 316,54" fill="none" stroke="#2e8b57" stroke-width="2" stroke-dasharray="6 4"/>
+  <path d="M424,54 Q490,14 556,54" fill="none" stroke="#2e8b57" stroke-width="2" stroke-dasharray="6 4"/>
+  <rect x="240" y="20" width="20" height="18" rx="5" fill="#c27a12"/><rect x="480" y="20" width="20" height="18" rx="5" fill="#c27a12"/>
+  <text x="250" y="14" text-anchor="middle" font-size="12" fill="#2e8b57">자루 넘기기 = ISL</text>
+  <rect x="580" y="116" width="60" height="34" fill="#eef4fb" stroke="#2f6fb3"/>
+  <line x1="610" y1="88" x2="610" y2="116" stroke="#2f6fb3" stroke-width="2.5"/>
+  <text x="610" y="180" text-anchor="middle" font-weight="700" fill="#2f6fb3">지상 본부</text>
+  <text x="250" y="180" text-anchor="middle" font-size="12" fill="#2f6fb3">바다 (본부 없음)</text>
+</svg>
+<figcaption>자루는 본부가 보이는 비행선까지 옆으로 건너갑니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>옆 비행선으로 자루 넘기기</td><td>ISL</td></tr>
+  <tr><td>꼬리표를 읽는 직원이 타고 있어야 함</td><td>ISL은 regenerative payload 사이에만 있음</td></tr>
+  <tr><td>본부로 내려보내는 길</td><td>feeder link (TR의 이름으로는 SRI)</td></tr>
+  <tr><td>자루를 뜯지 않고 본사로 넘기는 본부</td><td>NTN Gateway = TNL node</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 자루는 한 번에 하나씩 넘기지만 ISL은 Xn, NG 같은 여러 interface의 packet을 함께 싣는 굵은 통로입니다. 그리고 비행선들 사이의 거리는 일정해 보이지만, 궤도면이 다른 위성 사이의 거리는 계속 바뀝니다(TR §5.3.3이 "a Xn interface crossing multiple satellite located on different orbital plane"의 지연이 변한다고 적습니다).</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — backhaul은 규격 밖의 "선"이었다</span>
+<p>지상망에서 기지국과 Core 사이(S1, NG)는 광케이블이나 microwave로 잇습니다. 3GPP의 무선 규격은 그 위의 프로토콜(S1AP, NGAP, GTP-U)만 정하고, 아래의 전송망은 운영자의 몫으로 둡니다. NTN의 SRI와 ISL을 "transport link"로만 부르고 속을 정하지 않은 것은 이 관례를 하늘로 가져간 것입니다.</p>
+<p>무선 backhaul을 <b>여러 번 건너는</b> 구조는 5G의 IAB에서 처음 규격이 되었습니다. LTE의 Relay Node는 한 hop뿐이었고, IAB는 BAP라는 계층으로 hop 사이의 길을 고릅니다(<a class="xlink to-radio" href="../radio/ch13-relay.html#gen">📡 무선 노트 13장 세대별 비교</a>의 표). ISL로 이어진 위성들도 여러 hop의 무선 backhaul이지만, 3GPP는 그 길 고르기를 정하지 않았습니다. TR이 Gateway를 IP router라고 부른 것으로 보아 IP 계층의 일로 둔 것으로 읽힙니다(이 노트의 해석).</p>
+<table>
+  <tr><th></th><th>LTE RN</th><th>NR IAB</th><th>NTN (gNB 탑재 + ISL)</th></tr>
+  <tr><td>무선 backhaul의 hop</td><td>하나</td><td>하나 또는 여럿</td><td>feeder link 하나, 또는 ISL 여럿 + feeder link</td></tr>
+  <tr><td>hop 사이의 길 고르기</td><td>필요 없음</td><td>BAP (3GPP가 정함)</td><td>TS 38.300에 없음</td></tr>
+  <tr><td>backhaul 무선의 규격</td><td>LTE Un (3GPP)</td><td>NR backhaul link (3GPP)</td><td>TR: "3GPP or non 3GPP defined … out of the study item scope"</td></tr>
+</table>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 다른 단원</span>
+<ul>
+  <li><b>Feeder link switch over</b>: 위성이 움직여 Gateway를 바꾸는 일입니다. TS 38.300 §16.14.4(<a href="../../specs/5G/ts_138300v190400p.pdf#page=241">PDF p.241</a>)에 hard와 soft 두 가지가 있습니다. TR 38.821 §8.7은 구조별(transparent, split gNB, full gNB)로 절차를 그렸습니다. <a class="xlink to-ntn" href="u09-network-procedures.html">🛰️ 단원 9</a>.</li>
+  <li><b>ISL과 Xn</b>: TR §8.4.3.2는 위성 사이의 Xn이 "beneficial"하다고 하면서 두 위성의 gNB가 같은 AMF pool에 붙어 있다는 가정을 답니다. TS 38.300 v19.4.0 §16.14.3.2.1은 "UE may support mobility between gNBs operating with NTN payloads, transparent and/or regenerative, in different orbits"라고 적습니다(<a href="../../specs/5G/ts_138300v190400p.pdf#page=239">PDF p.239</a>). handover 절차는 <a class="xlink to-ntn" href="u08-connected-mobility.html">🛰️ 단원 8</a>.</li>
+  <li><b>Core 쪽의 ISL</b>: TS 23.501 v19.9.0 §5.43.3.1에는 서로 다른 위성에 실린 UPF 사이의 inter-satellite link를 말하는 NOTE가 있습니다. RAN의 ISL과는 다른 층의 이야기이고, 이 단원에서는 읽지 않았습니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 2.6 ============================ -->
+<h2 id="s6"><span class="num">2.6</span>지상망과의 Multi connectivity</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TR 38.821 §5.3 (후보) → 규격에서 찾지 못함</span>
+<blockquote class="spec-quote">This clause discusses multi connectivity [5], either for transparent or regenerative NTN-based NG-RAN, and in combination or not with terrestrial-based NG-RAN (NR or EUTRA). The focus is on dual connectivity with simultaneous use of two radio access.
+<span class="cite">— TR 38.821 v16.2.0 §5.3.1 Overview</span></blockquote>
+<blockquote class="spec-quote">Hence a UE may be connected and served simultaneously by at least:<br>
+● One NTN-based NG-RAN and one terrestrial-based access (NR or EUTRA)<br>
+● One NTN-based NG-RAN and another NTN-based NG-RAN
+<span class="cite">— TR 38.821 v16.2.0 §5.3.1 Overview</span></blockquote>
+<p><b>Dual Connectivity</b>(DC)는 단말이 두 기지국에 동시에 붙어 data를 주고받는 것입니다. 한쪽이 master node(MN), 다른 쪽이 secondary node(SN)이고, 둘은 Xn으로 이어집니다. TR이 든 쓸모는 둘입니다. 지상망의 cell 가장자리에서 모자란 속도를 위성으로 보태는 것, 그리고 기차처럼 지상망이 고르지 않은 길에서 신뢰도를 높이는 것입니다(§5.3.1).</p>
+<p>§5.3.2는 조합을 구조별로 따졌습니다.</p>
+<table>
+  <tr><th>조합</th><th>TR의 그림</th><th>TR의 판단</th></tr>
+  <tr><td>① transparent NTN + 지상 NG-RAN</td><td>Figure 5.3.2-1</td><td>두 gNB가 모두 땅에 있음. NTN Gateway가 지상망의 PLMN 지역 안에 있다고 가정. 어느 쪽 gNB든 master가 될 수 있음</td></tr>
+  <tr><td>② transparent NTN + transparent NTN (GEO, LEO, 또는 섞어서)</td><td>Figure 5.3.2-3</td><td>지상망이 없는 곳을 위한 것. "The LEO … can be used to support the delay sensitive traffic while the GEO … would provide additional bandwidth"</td></tr>
+  <tr><td>③ regenerative (gNB-DU 탑재) + 지상 NG-RAN</td><td>Figure 5.3.2-4</td><td>CU가 땅에 있으므로 지상 gNB 쪽 interface는 모두 땅에서 끝남. gNB-DU 탑재 둘끼리도 가능</td></tr>
+  <tr><td>④ regenerative (gNB 탑재) + regenerative (gNB 탑재)</td><td>Figure 5.3.2-5</td><td>ISL로 Xn을 이음. coverage가 겹치고 ISL 위의 Xn이 살아 있어야 함(§5.3.3)</td></tr>
+  <tr><td>⑤ regenerative (gNB 탑재) + 지상 NG-RAN</td><td>없음</td><td>"is not addressed because the transport of Xn protocol over the Feeder link … is For Further Study"</td></tr>
+</table>
+<p>①과 ⑤의 차이가 이 절의 요점입니다. <b>gNB가 땅에 있으면</b> 지상 gNB와의 Xn은 보통의 땅 위 연결입니다. <b>gNB가 위성에 있으면</b> Xn이 feeder link를 건너야 하고, TR은 그것을 풀지 않은 숙제로 남겼습니다.</p>
+<blockquote class="spec-quote">Concerning UP, the leg running over Xn is unaffected by the presence of the NTN, while the leg running over F1 (transported over the SRI) will need to adapt to the much longer roundtrip times of the SRI. Overall, UP buffering in the node hosting PDCP will need to compensate for the difference between the two interfaces. Therefore, there will be an impact on the terrestrial NG-RAN node involved in DC if such NG-RAN node hosts the PDCP.
+<span class="cite">— TR 38.821 v16.2.0 §5.3.3 NG-RAN impacts (gNB-CU가 땅에, gNB-DU가 위성에 있는 경우)</span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① the leg running over Xn is unaffected</td><td>DC에서 data가 지나는 두 길을 leg라고 부릅니다. 땅 위의 leg는 NTN이 끼어도 그대로입니다.</td></tr>
+  <tr><td>② UP buffering in the node hosting PDCP will need to compensate for the difference</td><td>두 leg로 나눠 보낸 packet은 PDCP에서 다시 순서를 맞춥니다. 한 leg가 수백 ms 늦으면 빠른 leg로 먼저 온 packet이 그만큼 <b>기다려야</b> 합니다. 그 buffer가 PDCP가 있는 node에 필요합니다.</td></tr>
+  <tr><td>③ an impact on the terrestrial NG-RAN node … if such NG-RAN node hosts the PDCP</td><td>PDCP가 지상 gNB에 있으면 <b>지상 gNB도 고쳐야</b> 합니다. NTN을 모르던 장비가 영향을 받는다는 뜻입니다.</td></tr>
+</table>
+<p><b>숫자로 보기 (이 노트의 계산).</b> 2.2절의 표에서 GEO transparent의 왕복이 541.46 ms이므로 한쪽 길은 최대 270.73 ms입니다. 지상 leg의 지연을 몇 ms로 보면, 두 leg의 차이는 약 270 ms입니다. LEO 600 km transparent는 한쪽 길이 최대 12.89 ms여서 차이가 십여 ms입니다. GEO와 LEO를 묶는 조합 ②에서는 270.73 − 12.89 = 약 258 ms입니다. 받는 쪽 PDCP는 이만큼을 기다릴 수 있어야 합니다. 참고로 NR의 PDCP reordering timer인 <code>t-Reordering</code>은 ms0부터 ms3000까지의 값을 가질 수 있습니다(TS 38.331 v19.4.0 PDCP-Config · <a href="../../specs/5G/ts_138331v190400p.pdf#page=1044">PDF p.1044</a>). 숫자의 범위로는 들어갑니다. NTN에서 PDCP를 어떻게 다루는지는 <a class="xlink to-ntn" href="u06-harq-rlc-pdcp.html">🛰️ 단원 6</a>이 읽습니다.</p>
+
+<p><b>규격에는 있는가.</b></p>
+<table>
+  <tr><th>TR의 후보</th><th>TS에서 찾은 것</th><th>표시</th></tr>
+  <tr><td>NTN과 지상망, 또는 NTN끼리의 dual connectivity (§5.3)</td><td>TS 38.300 v19.4.0 §16.14에 dual connectivity를 말하는 문장이 없습니다. MR-DC의 Stage 2인 TS 37.340 v19.3.0 전체에서 NTN, non-terrestrial, satellite를 검색하면 <b>한 건도</b> 나오지 않습니다.</td><td><span class="check new">TR에만 있음 / 규격에서 못 찾음</span></td></tr>
+  <tr><td>NTN과 지상망을 동시에 쓰는 것</td><td>"During mobility between NTN and TN, a UE is not required to connect to both NTN and TN at the same time." (§16.14.3.2.1 · <a href="../../specs/5G/ts_138300v190400p.pdf#page=239">PDF p.239</a>)</td><td>규격이 NTN과 TN 사이에 정한 것은 <b>이동성</b>입니다(2.7절). 동시에 붙을 것을 요구하지 않습니다</td></tr>
+  <tr><td>master node를 NTN 쪽 gNB와 지상 gNB 가운데 고를 수 있어야 함 (§5.3.3)</td><td>찾지 못함</td><td><span class="check new">TR에만 있음</span></td></tr>
+</table>
+<p class="src">단말 능력(TS 38.306)과 RRC(TS 38.331)에서 NTN과 DC의 조합을 막거나 여는 field가 있는지는 이 단원에서 확인하지 못했습니다. carrier aggregation도 보지 않았습니다. 위 표는 "Stage 2 규격인 TS 38.300 §16.14와 TS 37.340에 글이 없다"는 것까지만 말합니다.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 두 길을 함께 쓰면 좋은데 왜 어려운가</span>
+<p class="q">Q. 지상망이 약한 곳에서 위성을 함께 쓰면 속도도 신뢰도도 오를 텐데, 왜 TR은 조심스러웠고 규격에는 글이 없을까?</p>
+<p><b>두 길의 빠르기가 너무 다르기 때문</b>입니다. Dual Connectivity는 원래 지연이 비슷한 두 지상 기지국을 묶으려고 만든 것입니다. 한 leg가 몇 ms이고 다른 leg가 270 ms이면, 받는 쪽은 빠른 길로 온 packet을 들고 느린 길의 packet을 기다려야 합니다. 기다리는 동안 buffer가 차고, 기다린 만큼 전체가 느려집니다. TR §5.3.3은 기존 절차가 고쳐져야 할 점으로 셋을 듭니다. 지연이 긴 접속, backhaul의 지연이 변하는 접속, 그리고 "Differentiated delay between both radio access technology involved"입니다.</p>
+<p>둘째 어려움은 Xn입니다. DC는 두 node 사이의 Xn이 늘 살아 있어야 합니다. gNB가 위성에 있으면 그 Xn이 feeder link를 건너야 하고, TR §5.3.3은 "This may be a challenge"라고 적었습니다. <b>이것이 없다면</b>, 즉 DC 없이 지내면 단말은 한 번에 한쪽만 씁니다. 지상망이 있으면 지상망을, 없으면 위성을 쓰고, 그 사이는 handover나 재선택으로 건넙니다. 규격이 적은 것은 이쪽입니다(2.7절).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 270" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <rect x="20" y="96" width="110" height="60" rx="6" fill="#edf7f1" stroke="#2e8b57"/><text x="75" y="120" text-anchor="middle" font-weight="700" fill="#2e8b57">보내는 PDCP</text><text x="75" y="140" text-anchor="middle" font-size="11.5" fill="#5f6670">1, 2, 3 순서로</text>
+  <rect x="560" y="76" width="180" height="100" rx="6" fill="#f4effb" stroke="#7a4bb5"/><text x="650" y="96" text-anchor="middle" font-weight="700" fill="#7a4bb5">받는 PDCP (순서 맞추기)</text>
+  <line x1="130" y1="110" x2="560" y2="60" stroke="#2e8b57" stroke-width="2"/><line x1="130" y1="142" x2="560" y2="200" stroke="#b0457a" stroke-width="2"/>
+  <text x="330" y="52" text-anchor="middle" font-size="12" fill="#2e8b57">지상 leg: 몇 ms</text>
+  <text x="330" y="208" text-anchor="middle" font-size="12" fill="#b0457a">위성 leg (GEO transparent): 한쪽 길 최대 270.73 ms</text>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18" keyTimes="0;0.1;0.12;0.97;1"/><rect x="574" y="108" width="46" height="26" rx="4" fill="#edf7f1" stroke="#2e8b57"/><text x="597" y="126" text-anchor="middle" font-weight="700" fill="#2e8b57">1</text><text x="597" y="150" text-anchor="middle" font-size="11" fill="#2e8b57">전달</text></g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18" keyTimes="0;0.83;0.85;0.97;1"/><rect x="628" y="108" width="46" height="26" rx="4" fill="#fbeef4" stroke="#b0457a"/><text x="651" y="126" text-anchor="middle" font-weight="700" fill="#b0457a">2</text><text x="651" y="150" text-anchor="middle" font-size="11" fill="#b0457a">전달</text></g>
+  <g opacity="0.18"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18" keyTimes="0;0.2;0.22;0.97;1"/><rect x="682" y="108" width="46" height="26" rx="4" fill="#fde8e4" stroke="#c0392b"><animate attributeName="fill" dur="9s" repeatCount="indefinite" values="#fde8e4;#fde8e4;#edf7f1;#edf7f1" keyTimes="0;0.83;0.85;1"/></rect><text x="705" y="126" text-anchor="middle" font-weight="700" fill="#c0392b">3</text></g>
+  <text x="705" y="150" text-anchor="middle" font-size="11" fill="#c0392b" opacity="0.18">대기<animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18;0.18" keyTimes="0;0.2;0.22;0.83;0.85;1"/></text>
+  <circle cx="130" cy="110" r="11" fill="#2e8b57"><animate attributeName="cx" dur="9s" repeatCount="indefinite" values="130;560;560" keyTimes="0;0.1;1"/><animate attributeName="cy" dur="9s" repeatCount="indefinite" values="110;60;60" keyTimes="0;0.1;1"/><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="1;1;0;0" keyTimes="0;0.1;0.12;1"/></circle>
+  <circle cx="130" cy="110" r="11" fill="#2e8b57" opacity="0"><animate attributeName="cx" dur="9s" repeatCount="indefinite" values="130;130;560;560" keyTimes="0;0.1;0.2;1"/><animate attributeName="cy" dur="9s" repeatCount="indefinite" values="110;110;60;60" keyTimes="0;0.1;0.2;1"/><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.09;0.1;0.2;0.22;1"/></circle>
+  <circle cx="130" cy="142" r="11" fill="#b0457a"><animate attributeName="cx" dur="9s" repeatCount="indefinite" values="130;130;560;560" keyTimes="0;0.03;0.83;1"/><animate attributeName="cy" dur="9s" repeatCount="indefinite" values="142;142;200;200" keyTimes="0;0.03;0.83;1"/><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="1;1;0;0" keyTimes="0;0.83;0.85;1"/></circle>
+  <text x="380" y="240" text-anchor="middle" font-size="12" fill="#5f6670">1과 3은 지상 leg로 금방 옵니다. 3은 위성 leg로 오는 2가 닿을 때까지 buffer에서 기다립니다</text>
+  <text x="380" y="259" text-anchor="middle" font-size="12" fill="#5f6670">기다리는 시간은 두 leg의 지연 차이만큼입니다</text>
+</svg>
+<figcaption>움직이는 그림: packet 1과 3은 초록 길(지상), 2는 자주 길(위성)로 갑니다. 3이 먼저 와서 "대기"로 서 있다가 2가 닿은 뒤에 함께 전달됩니다. 270.73 ms는 TR 38.821 Table 4.2-2의 541.46 ms를 반으로 나눈 이 노트의 계산이고, 점의 빠르기는 예시입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>지연이 긴 leg에는 지연에 둔감한 traffic만, 짧은 leg에는 민감한 traffic만 싣는다면(TR의 조합 ②가 든 방법) 순서 맞추기 문제는 사라질까요? 그때 "두 길을 묶는다"는 말은 무슨 뜻이 됩니까?</li>
+  <li>PDCP가 지상 gNB에 있으면 지상 gNB를 고쳐야 한다고 TR은 적었습니다. 그렇다면 PDCP를 어느 쪽에 두는 것이 고칠 곳이 적을까요? master node를 고를 수 있어야 한다는 TR의 요구와 어떻게 이어집니까?</li>
+</ul>
+<p class="basis"><b>근거</b>: 조합 다섯 가지와 "For Further Study"는 TR 38.821 §5.3.2, buffer와 세 가지 adaptation, "This may be a challenge"는 §5.3.3에 있습니다. "DC는 지연이 비슷한 두 지상 기지국을 묶으려고 만든 것"이라는 말과 규격에 글이 없는 까닭에 대한 짐작은 <b>이 노트의 공학적 해석</b>입니다. 까닭을 적은 문서는 찾지 못했습니다.</p>
+</div>
+
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 두 길을 묶어 속도를 얻고, 느린 쪽을 기다리는 buffer를 치른다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b>한 접속만으로 낼 수 있는 속도와 신뢰도. 지상망의 cell 가장자리, 고르지 않은 철길 (TR §5.3.1)</div>
+  <div class="spare"><b>남는 것</b>같은 자리에서 동시에 보이는 또 하나의 접속(위성)</div>
+  <div class="tech"><b>맞바꾼 방법</b>한 흐름을 두 leg에 나눠 싣고 PDCP에서 다시 합칩니다 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-4">🧭 6.4절 Multiplexing</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>지연 차이만큼의 PDCP buffer와 기다림. 늘 살아 있어야 하는 Xn. PDCP를 가진 지상 gNB까지 고쳐야 함 (TR §5.3.3)</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>단말이 쓸 수 있는 대역폭</span><div class="g"><i style="--from:35%;--to:80%"></i></div></div>
+  <div class="spare"><span>위성 leg가 나르는 몫</span><div class="g"><i style="--from:0%;--to:45%"></i></div></div>
+  <div class="paid"><span>PDCP가 순서를 맞추려고 기다리는 시간</span><div class="g"><i style="--from:5%;--to:85%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 지상망 하나만 쓸 때 → 위성 leg를 보탤 때. 길이는 예시입니다.</p>
+<p class="basis"><b>근거</b>: TR 38.821 §5.3.1, §5.3.3. 이 맞바꿈은 TR이 따져 본 것이고, TS 38.300 v19.4.0과 TS 37.340 v19.3.0에서는 찾지 못했습니다. 정리는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 읍내 지점과 비행선에 편지를 나눠 맡기기</span>
+<p>마을에서 조금 걸으면 읍내의 <b>작은 지점</b>(지상망)이 있습니다. 지점은 빠르지만 하루에 받을 수 있는 양이 적습니다. 그래서 번호를 매긴 편지 묶음을 반은 지점에, 반은 비행선에 맡깁니다. 받는 사람은 번호대로 읽어야 하므로, 지점으로 온 3번을 들고 비행선으로 오는 2번을 기다립니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 190" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <line x1="20" y1="150" x2="740" y2="150" stroke="#9aa3ad" stroke-width="2"/>
+  <path d="M60,150 v-22 l14,-12 l14,12 v22 z" fill="#f4effb" stroke="#7a4bb5"/>
+  <text x="74" y="172" text-anchor="middle" font-weight="700" fill="#7a4bb5">마을</text>
+  <rect x="230" y="118" width="60" height="32" fill="#edf7f1" stroke="#2e8b57"/>
+  <text x="260" y="172" text-anchor="middle" font-weight="700" fill="#2e8b57">읍내 지점 = 지상 gNB</text>
+  <line x1="92" y1="140" x2="230" y2="136" stroke="#2e8b57" stroke-width="2.5"/>
+  <rect x="140" y="124" width="20" height="16" rx="3" fill="#fff" stroke="#2e8b57"/><text x="150" y="137" text-anchor="middle" font-size="11" font-weight="700" fill="#2e8b57">1</text>
+  <rect x="166" y="124" width="20" height="16" rx="3" fill="#fff" stroke="#2e8b57"/><text x="176" y="137" text-anchor="middle" font-size="11" font-weight="700" fill="#2e8b57">3</text>
+  <g transform="translate(330,46)"><ellipse rx="52" ry="18" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/><rect x="-14" y="18" width="28" height="9" rx="2" fill="#b0457a"/><path d="M44,-5 L60,-15 L60,15 L44,5 z" fill="#b0457a"/></g>
+  <path d="M82,114 Q170,40 278,44" fill="none" stroke="#b0457a" stroke-width="2.5"/>
+  <rect x="150" y="50" width="20" height="16" rx="3" fill="#fff" stroke="#b0457a"/><text x="160" y="63" text-anchor="middle" font-size="11" font-weight="700" fill="#b0457a">2</text>
+  <text x="60" y="40" font-size="12" fill="#b0457a">먼 길로 가는 2번</text>
+  <rect x="560" y="100" width="170" height="50" rx="6" fill="#f4effb" stroke="#7a4bb5"/>
+  <text x="645" y="121" text-anchor="middle" font-weight="700" fill="#7a4bb5">받는 사람</text>
+  <text x="645" y="140" text-anchor="middle" font-size="11.5" fill="#c0392b">3번을 들고 2번을 기다림</text>
+  <line x1="290" y1="134" x2="560" y2="128" stroke="#2e8b57" stroke-width="2"/>
+  <path d="M384,50 Q520,50 600,100" fill="none" stroke="#b0457a" stroke-width="2"/>
+  <text x="645" y="172" text-anchor="middle" font-size="12" fill="#7a4bb5">= PDCP의 순서 맞추기</text>
+</svg>
+<figcaption>번호 매긴 편지를 두 길로 나눠 보내면, 받는 쪽은 느린 길의 편지를 기다려야 합니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>읍내 지점과 비행선에 나눠 맡김</td><td>dual connectivity의 두 leg</td></tr>
+  <tr><td>편지에 매긴 번호</td><td>PDCP sequence number</td></tr>
+  <tr><td>3번을 들고 2번을 기다림</td><td>PDCP reordering과 그 buffer</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 편지는 하루 이틀 늦어도 되지만 packet을 기다리는 시간은 위쪽 프로토콜(TCP 등)의 동작을 바꿉니다. 그리고 이 나눠 맡기기는 연구 보고서가 따져 본 설계입니다. 읽은 규격에는 NTN용으로 적힌 것이 없습니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — 묶는 자리가 MAC에서 PDCP로 올라갔다</span>
+<p>LTE Release 10의 <b>Carrier Aggregation</b>은 한 eNB 안의 여러 carrier를 MAC에서 묶었습니다. 모든 carrier가 한 기지국에 있으니 지연 차이를 걱정할 일이 없었습니다. 두 기지국에 걸쳐 묶는 <b>Dual Connectivity</b>는 그 뒤에 나왔습니다(<a class="xlink to-radio" href="../radio/ch12-ca.html#gen">📡 무선 노트 12장 세대별 비교</a>의 "두 기지국에 걸친 묶음" 줄). 두 기지국 사이의 backhaul 지연이 다르므로 묶는 자리가 PDCP로 올라갔고, PDCP에 split bearer와 reordering timer가 더해졌습니다(<a class="xlink to-radio" href="../radio/ch04-pdcp.html#gen">📡 무선 노트 4장 세대별 비교</a>).</p>
+<p>NTN은 이 흐름의 끝에 있습니다. 묶는 두 길의 지연 차이가 지상 DC에서는 backhaul의 몇 ms에서 수십 ms였다면, GEO를 끼우면 수백 ms가 됩니다. 기계 장치는 같은데 숫자가 한 자릿수 넘게 달라집니다(이 견줌은 이 노트의 해석).</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · TR의 다른 절</span>
+<ul>
+  <li>TR 38.821 §8.4.3.2는 위성끼리의 Xn에 대해 "Purely from an architecture point of view, NR-NR DC is not precluded … although further analysis would be needed"라고 적습니다. §8.4.3.3은 땅에 있는 NTN gNB와 지상 gNB 사이의 Xn으로 이동성과 NR-NR DC를 받칠 수 있다고 하면서 "However the benefits of these features was not evaluated"로 맺습니다.</li>
+  <li>TR §5.4.3은 NTN과 TN 사이의 dual connectivity 연구를 "a secondary priority"로 두었습니다(2.7절).</li>
+  <li>TR §5.3.2의 Figure 5.3.2-2는 MR-DC의 MCG, SCG, split bearer 구조 그림입니다. TR이 가리키는 [5]는 multi connectivity의 Stage 2 규격입니다. 이 사이트에는 TS 37.340 v19.3.0을 받아 두었습니다(<a href="../../specs/5G/ts_137340v190300p.pdf">PDF</a>).</li>
+</ul>
+</div>
+
+<!-- ============================ 2.7 ============================ -->
+<h2 id="s7"><span class="num">2.7</span>NTN과 지상망 사이의 Service continuity</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TR 38.821 §5.4 (후보) → TS 38.300 §16.14.3.2.1 (결정)</span>
+<p>Service continuity는 단말이 접속을 바꿔도 <b>쓰던 서비스가 끊기지 않는 것</b>입니다. TR §5.4는 요구사항 규격의 한 문장에서 출발합니다.</p>
+<blockquote class="spec-quote">The 5G system shall support service continuity between 5G terrestrial access network and 5G satellite access networks owned by the same operator or owned by 2 different operators having an agreement.
+<span class="cite">— TR 38.821 v16.2.0 §5.4 (TS 22.261 "Clause 6.2.3 Service continuity requirements"에서 옮겼다고 적음)</span></blockquote>
+<blockquote class="spec-quote">A 5G system with satellite access shall support service continuity between 5G terrestrial access network and 5G satellite access networks owned by the same operator or owned by different operators having an agreement.
+<span class="cite">— TS 22.261 v19.15.0 §6.46.3 Service continuity · <a href="../../specs/5G/ts_122261v191500p.pdf#page=84">PDF p.84</a></span></blockquote>
+<p>같은 요구사항이 지금의 TS 22.261에서는 <b>§6.46.3</b>에 있습니다. TR이 적은 절 번호(6.2.3)와 다르고, "2 different operators"가 "different operators"로 되어 있습니다. 뜻은 같습니다. 같은 사업자의 지상망과 위성망 사이, 또는 계약을 맺은 다른 사업자 사이에서 서비스가 이어져야 합니다.</p>
+<blockquote class="spec-quote">The focus of the NTN-TN service continuity and mobility studies should be on mechanisms to minimize specification impact for cases where UE's connectivity changes from the NTN to TN ('hand-in') and where UE's connectivity changes from the TN to NTN ('hand-out'). Coverage mechanisms, including inter-frequency and intra-frequency service continuity and mobility mechanisms are to be considered as baseline solutions. The NR Release 15-16 service continuity and mobility mechanisms shall be considered also for the NTN-TN service continuity and mobility studies.
+<span class="cite">— TR 38.821 v16.2.0 §5.4.1 Scope</span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① 'hand-in'과 'hand-out'</td><td>지상망(TN)을 기준으로 한 이름입니다. NTN에서 TN으로 <b>들어오면</b> hand-in, TN에서 NTN으로 <b>나가면</b> hand-out입니다.</td></tr>
+  <tr><td>② minimize specification impact</td><td>새 절차를 만들지 않는 것이 목표입니다. §5의 첫 문장과 같은 방침입니다.</td></tr>
+  <tr><td>③ inter-frequency and intra-frequency … as baseline</td><td>NTN과 TN이 다른 주파수를 쓸 수도, 같은 주파수를 쓸 수도 있습니다(§5.4 "in two different frequency bands … or in same frequency band"). 두 경우의 보통 이동성 절차가 바탕입니다.</td></tr>
+  <tr><td>④ NR Release 15-16 … mechanisms</td><td>지상 NR의 handover와 cell reselection을 그대로 가져다 씁니다.</td></tr>
+</table>
+<p>TR은 연구의 틀도 정했습니다. 기준 상황은 "농촌의 지상망 가장자리에 LEO 위성 하나가 움직이는 cell로 겹쳐 있는 것"이고(§5.4.2), 단말은 두 종류입니다(Table 5.4-1). 손에 드는 단말은 TN과 NTN에 같은 무지향 안테나를 쓰고, 차나 배, 기차, 비행기에 단 relay 단말은 두 접속에 다른 안테나를 쓸 수 있습니다. §5.4.3은 단말 전력 절약과 <b>NTN-TN dual connectivity를 "a secondary priority"</b>로 미뤘습니다.</p>
+<p><b>구조에 따라 handover가 지나는 길이 다릅니다.</b> TR §8.3은 이렇게 적습니다.</p>
+<blockquote class="spec-quote">An inter-access hand-over (between cellular and satellite access) is considered by utilizing an inter gNB procedure via the 5GCN (e.g. for Satellite with on board processed payload) or via the Xn (e.g. for satellite with transparent payload).
+<span class="cite">— TR 38.821 v16.2.0 §8.3 Connected mode mobility</span></blockquote>
+<table>
+  <tr><th>NTN 쪽 gNB의 자리</th><th>지상 gNB와의 handover 준비</th><th>까닭 (TR)</th></tr>
+  <tr><td>땅 (transparent)</td><td>Xn으로 직접</td><td>두 gNB가 모두 땅에 있어 Xn을 놓기 쉬움</td></tr>
+  <tr><td>위성 (gNB 탑재)</td><td>5GC를 거쳐</td><td>Xn을 feeder link로 나르는 것이 숙제(§8.4.3.4). NG는 이미 feeder link를 타고 있으므로 Core를 거치는 길은 열려 있음(§8.3.5.2)</td></tr>
+</table>
+
+<p><b>규격의 글입니다.</b></p>
+<blockquote class="spec-quote">During mobility between NTN and TN, a UE is not required to connect to both NTN and TN at the same time.<br><br>
+NOTE: NTN TN handover refers to mobility in both directions, i.e. from NTN to TN (hand-in) and from TN to NTN (hand-out).<br><br>
+DAPS handover is not supported for NTN in this release of the specification.<br><br>
+UE may support mobility between gNBs operating with NTN payloads, transparent and/or regenerative, in different orbits (e.g., GSO, NGSO at different altitudes).
+<span class="cite">— TS 38.300 v19.4.0 §16.14.3.2.1 Handover · <a href="../../specs/5G/ts_138300v190400p.pdf#page=239">PDF p.239</a></span></blockquote>
+<table>
+  <tr><th>TR의 후보 (§5.4, §8.3)</th><th>TS 38.300 v19.4.0</th><th>표시</th></tr>
+  <tr><td>NTN과 TN 사이의 이동성, hand-in과 hand-out</td><td>NOTE가 같은 두 낱말을 같은 뜻으로 씀</td><td><span class="check ok">규격에 채택됨</span> §16.14.3.2.1</td></tr>
+  <tr><td>지상 NR의 절차를 바탕으로</td><td>같은 절 첫 문장 "The same principle as described in 9.2.3.2 applies unless hereunder specified"</td><td><span class="check ok">규격에 채택됨</span></td></tr>
+  <tr><td>Xn 경유와 5GC 경유</td><td>§16.14.5가 "the NG and Xn handover messages"의 Cell Identity를 말함. 두 길이 모두 전제되어 있음. 구조별로 어느 길을 쓰라는 문장은 찾지 못함</td><td><span class="check diff">다르게 채택됨</span> 길의 선택은 규격이 정하지 않음</td></tr>
+  <tr><td>NTN-TN dual connectivity는 secondary priority</td><td>"a UE is not required to connect to both NTN and TN at the same time"</td><td>DC는 2.6절에서 본 대로 규격에서 찾지 못했습니다</td></tr>
+  <tr><td>transparent와 regenerative 사이, 다른 궤도 사이의 이동성</td><td>"transparent and/or regenerative, in different orbits"</td><td><span class="check ok">규격에 채택됨</span> "UE may support"이므로 단말의 선택 사항</td></tr>
+</table>
+<p>DAPS handover(옛 cell과 새 cell에 잠깐 동시에 붙어 끊김을 없애는 handover)를 NTN에서 받치지 않는다는 문장은 TS에만 있습니다. TR 38.821에는 DAPS라는 낱말이 없습니다(검색으로 확인).</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — 동시에 붙기보다 갈아타기를 먼저 정한 이유</span>
+<p class="q">Q. 위성과 지상망에 동시에 붙어 있으면 끊길 일이 없을 텐데, 왜 규격은 "한 번에 하나, 필요하면 갈아탄다"로 정했을까?</p>
+<p><b>요구사항이 "이어져야 한다"였지 "함께 써야 한다"가 아니었기 때문</b>입니다. TS 22.261의 문장은 service continuity입니다. 이것을 채우는 가장 값싼 길은 이미 있는 handover와 cell reselection을 NTN과 TN 사이에도 쓰는 것입니다. TR §5.4.1은 "minimize specification impact"를 목표로 걸었고, §5.4.3은 dual connectivity를 뒤로 미뤘습니다.</p>
+<p>단말 쪽 사정도 있습니다. 동시에 붙으려면 단말이 두 접속의 무선을 한꺼번에 돌려야 합니다. 규격은 그것을 요구하지 않는다고 못박았습니다("is not required to connect to both … at the same time"). <b>이것이 없다면</b>, 즉 갈아타는 절차조차 없다면 지상망을 벗어난 단말은 연결을 잃고, 위성 cell을 처음부터 찾아 다시 붙어야 합니다. 통화와 data session이 그 사이에 끊깁니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 336" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <ellipse cx="560" cy="226" rx="190" ry="16" fill="#fbeef4" stroke="#b0457a" stroke-dasharray="5 4"/>
+  <ellipse cx="110" cy="226" rx="70" ry="12" fill="#edf7f1" stroke="#2e8b57"/><ellipse cx="240" cy="226" rx="70" ry="12" fill="#edf7f1" stroke="#2e8b57"/>
+  <text x="100" y="258" text-anchor="middle" font-size="12" fill="#2e8b57">지상망(TN)의 cell</text>
+  <text x="560" y="258" text-anchor="middle" font-size="12" fill="#b0457a">위성(NTN)의 cell</text>
+  <line x1="175" y1="222" x2="175" y2="150" stroke="#2e8b57" stroke-width="3"/><polygon points="165,150 185,150 175,134" fill="#2e8b57"/>
+  <text x="175" y="126" text-anchor="middle" font-size="12" font-weight="700" fill="#2e8b57">지상 gNB</text>
+  <g transform="translate(560,50)"><rect x="-13" y="-9" width="26" height="18" rx="3" fill="#b0457a"/><rect x="-37" y="-5" width="22" height="10" fill="#2f6fb3"/><rect x="15" y="-5" width="22" height="10" fill="#2f6fb3"/></g>
+  <text x="560" y="26" text-anchor="middle" font-size="12" font-weight="700" fill="#b0457a">위성</text>
+  <line x1="120" y1="216" x2="175" y2="150" stroke="#2e8b57" stroke-width="2.5"><animate attributeName="x1" dur="9s" repeatCount="indefinite" values="120;330;520;520" keyTimes="0;0.45;0.9;1"/><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="1;1;0.18;0.18" keyTimes="0;0.45;0.5;1"/></line>
+  <line x1="120" y1="216" x2="556" y2="62" stroke="#b0457a" stroke-width="2.5" opacity="0.18"><animate attributeName="x1" dur="9s" repeatCount="indefinite" values="120;330;520;520" keyTimes="0;0.45;0.9;1"/><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1" keyTimes="0;0.45;0.5;1"/></line>
+  <g><animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0,0;210,0;400,0;400,0" keyTimes="0;0.45;0.9;1"/><rect x="108" y="212" width="24" height="12" rx="3" fill="#7a4bb5"/><circle cx="113" cy="226" r="3.5" fill="#23272e"/><circle cx="127" cy="226" r="3.5" fill="#23272e"/></g>
+  <text x="345" y="266" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b" opacity="0.18">hand-out (TN → NTN)<animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.18;0.18;1;1;0.18;0.18" keyTimes="0;0.4;0.45;0.6;0.65;1"/></text>
+  <rect x="330" y="282" width="100" height="30" rx="4" fill="#fdf5e7" stroke="#c27a12"/><text x="380" y="302" text-anchor="middle" font-weight="700" fill="#c27a12">5GC</text>
+  <path d="M175,222 Q175,297 330,297" fill="none" stroke="#c27a12" stroke-width="1.5"/>
+  <g transform="translate(700,214)"><path d="M-14,-10 Q0,6 14,-10 z" fill="#2f6fb3"/><rect x="-2" y="-4" width="4" height="12" fill="#5f6670"/><rect x="-10" y="8" width="20" height="4" fill="#5f6670"/></g>
+  <line x1="572" y1="60" x2="698" y2="202" stroke="#2f6fb3" stroke-width="2"/>
+  <path d="M430,297 Q700,297 700,228" fill="none" stroke="#c27a12" stroke-width="1.5"/>
+  <text x="444" y="322" font-size="11.5" fill="#c27a12">gNB가 위성에 있으면: 5GC 경유 (NG가 feeder link를 탐)</text>
+  <path d="M190,170 Q430,120 690,196" fill="none" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="320" y="108" text-anchor="middle" font-size="11.5" fill="#2e8b57">gNB가 땅에 있으면: Xn으로 직접</text>
+  <text x="716" y="260" text-anchor="middle" font-size="11" fill="#2f6fb3">Gateway</text>
+</svg>
+<figcaption>움직이는 그림: 차에 탄 단말이 지상망 cell을 벗어나 위성 cell로 들어갑니다. 경계에서 지상 gNB와의 선(초록)이 흐려지고 위성과의 선(자주)이 켜집니다. 한 번에 한쪽에만 붙어 있습니다. 아래와 가운데의 가는 선은 handover 준비가 지나는 두 길입니다(TR 38.821 §8.3). cell의 크기와 자리는 예시입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>지상망의 신호는 가까워서 세고, 위성의 신호는 멀어서 약합니다. "더 센 cell로 간다"는 보통의 규칙만 쓰면 hand-in과 hand-out 가운데 어느 쪽이 제때 일어나지 않을까요? (<a class="xlink to-ntn" href="u08-connected-mobility.html">🛰️ 단원 8</a>의 시간·위치 조건)</li>
+  <li>TR은 계약을 맺은 <b>다른 사업자</b> 사이의 연속성도 요구사항으로 옮겼습니다. 두 사업자의 gNB 사이에 Xn이 없다면 2.7절의 두 길 가운데 어느 것이 남습니까?</li>
+</ul>
+<p class="basis"><b>근거</b>: 요구사항은 TS 22.261 v19.15.0 §6.46.3, 연구의 목표와 우선순위는 TR 38.821 §5.4.1과 §5.4.3, "not required to connect to both"는 TS 38.300 v19.4.0 §16.14.3.2.1에 있습니다. "가장 값싼 길이라서", "단말이 두 무선을 한꺼번에 돌려야 해서"는 <b>이 노트의 공학적 해석</b>입니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 읍내 지점 구역을 벗어나면 비행선 창구로</span>
+<p>읍내에 사는 동안에는 걸어서 갈 수 있는 지점을 씁니다. 차를 몰고 읍내를 벗어나면 지점이 닿지 않습니다. 그때 쓰던 통장과 진행 중이던 일을 <b>그대로 들고</b> 비행선 창구로 옮깁니다. 지점과 비행선 회사가 미리 서류를 넘겨 두므로 처음부터 다시 가입하지 않습니다. 한 번에 한 창구만 씁니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 180" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <line x1="20" y1="140" x2="740" y2="140" stroke="#9aa3ad" stroke-width="2"/>
+  <rect x="90" y="104" width="64" height="36" fill="#edf7f1" stroke="#2e8b57"/>
+  <text x="122" y="162" text-anchor="middle" font-weight="700" fill="#2e8b57">읍내 지점 = 지상망</text>
+  <path d="M30,140 Q122,80 300,140" fill="none" stroke="#2e8b57" stroke-dasharray="5 4"/>
+  <g transform="translate(540,44)"><ellipse rx="52" ry="18" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/><rect x="-14" y="18" width="28" height="9" rx="2" fill="#b0457a"/><path d="M44,-5 L60,-15 L60,15 L44,5 z" fill="#b0457a"/></g>
+  <polygon points="540,72 360,140 720,140" fill="#fdf5e7" stroke="#c27a12" stroke-dasharray="4 4" opacity="0.7"/>
+  <text x="540" y="162" text-anchor="middle" font-weight="700" fill="#b0457a">비행선의 탐조등 자리 = NTN cell</text>
+  <rect x="236" y="124" width="26" height="12" rx="3" fill="#7a4bb5"/><circle cx="242" cy="139" r="3.5" fill="#23272e"/><circle cx="256" cy="139" r="3.5" fill="#23272e"/>
+  <line x1="270" y1="130" x2="380" y2="130" stroke="#7a4bb5" stroke-width="2"/><polygon points="380,130 370,125 370,135" fill="#7a4bb5"/>
+  <text x="326" y="116" text-anchor="middle" font-size="12" fill="#c0392b">나감 = hand-out</text>
+  <path d="M154,110 Q340,20 488,40" fill="none" stroke="#5f6670" stroke-width="1.5" stroke-dasharray="3 4"/>
+  <text x="230" y="28" text-anchor="middle" font-size="12" fill="#5f6670">서류를 미리 넘김 = handover 준비</text>
+</svg>
+<figcaption>지점 구역을 벗어나는 차. 통장은 그대로, 창구만 바뀝니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>읍내를 벗어나 비행선 창구로 옮김 / 돌아와 지점으로 옮김</td><td>hand-out (TN → NTN) / hand-in (NTN → TN)</td></tr>
+  <tr><td>통장과 하던 일을 그대로 들고 감</td><td>service continuity</td></tr>
+  <tr><td>지점과 비행선 회사가 서류를 미리 넘김</td><td>handover 준비 (Xn으로 직접, 또는 5GC를 거쳐)</td></tr>
+  <tr><td>한 번에 한 창구만</td><td>"not required to connect to both NTN and TN at the same time"</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 읍내의 경계는 움직이지 않지만 LEO 위성의 cell은 땅 위를 미끄러질 수 있습니다(TS 38.300 §16.14.1의 Earth-moving). 단말이 가만히 있어도 위성 쪽 경계가 지나갑니다. 그 이야기는 <a class="xlink to-ntn" href="u08-connected-mobility.html">🛰️ 단원 8</a>.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — X2 handover와 S1 handover의 갈림이 그대로 온다</span>
+<p>LTE의 handover는 망 쪽 경로에 따라 둘로 나뉩니다. eNB끼리 X2로 준비하는 <b>X2 handover</b>와, X2가 없거나 MME가 바뀔 때 MME를 거치는 <b>S1 handover</b>입니다(<a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-8">📡 무선 노트 3.8절</a>). NR에서는 이름만 Xn과 NG로 바뀝니다.</p>
+<p>TR 38.821 §8.3의 두 길이 바로 이 갈림입니다. gNB가 땅에 있는 transparent에서는 지상 gNB와 Xn을 놓을 수 있어 X2 handover에 해당하는 길이 열립니다. gNB가 위성에 있으면 Xn을 feeder link로 날라야 해서, S1 handover에 해당하는 "Core 경유"가 기본이 됩니다. 지상망에서는 "이웃 기지국과 선이 있느냐"가 운영자의 설정 문제였지만, NTN에서는 <b>구조가</b> 그것을 정합니다.</p>
+<p>다른 접속 기술로 옮겨도 서비스가 이어지게 하는 일은 LTE에서 Inter-RAT mobility였습니다(<a class="xlink to-radio" href="../radio/ch03-rrc.html#s3-11">📡 무선 노트 3.11절</a>). NTN과 TN은 둘 다 NR이어서 RAT를 바꾸는 것이 아닙니다. 같은 NR 안의 handover입니다. 다만 Core는 둘을 가립니다. TS 23.501 §5.4.11.2는 위성 접속에 "NR(LEO)", "NR(MEO)", "NR(GEO)", "NR(OTHERSAT)"라는 RAT type 값을 씁니다(<a href="../../specs/5G/ts_123501v190900p.pdf#page=139">PDF p.139</a>).</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 관련 spec · 다른 단원</span>
+<ul>
+  <li><b>Idle에서의 NTN-TN 이동</b>: TS 38.300 §16.14.3.1(<a href="../../specs/5G/ts_138300v190400p.pdf#page=239">PDF p.239</a>)은 망이 TN의 coverage 정보를 SIB25로 방송할 수 있고 "UE can skip TN measurement based on the broadcast TN coverage information"이라고 적습니다. 같은 절에 TN과 NTN 사이의 redirection도 있습니다. <a class="xlink to-ntn" href="u07-idle-mobility.html">🛰️ 단원 7</a>.</li>
+  <li><b>Connected에서의 handover 조건</b>(Conditional Handover의 시간·위치 조건, satellite switch): <a class="xlink to-ntn" href="u08-connected-mobility.html">🛰️ 단원 8</a>.</li>
+  <li><b>구조별 handover 절차의 대응</b>: TR 38.821 Table 8.3-1은 위성 안, 위성 사이, 접속 사이(inter-access)의 handover를 transparent, gNB 탑재, gNB-DU 탑재별로 NG-RAN 절차에 대응시킵니다. Table 8.3-2는 다섯 구조별로 Xn mobility와 5GC 경유 mobility가 되는지를 정리합니다. 구조 3(gNB 탑재)의 Xn mobility 칸은 "Depends on Xn over SRI"입니다.</li>
+  <li>TS 22.261 §6.46.3의 둘째 항목은 relay UE를 통한 간접 연결과의 연속성입니다. 이 단원의 범위 밖입니다.</li>
+</ul>
+</div>
+
+<!-- ============================ 2.8 ============================ -->
+<h2 id="s8"><span class="num">2.8</span>다섯 후보와 규격의 선택 — Release별 정리</h2>
+
+<div class="block spec"><span class="tag">📜 원문과 풀이 — TR 38.821 §8.3.1, §9.3 (후보와 권고) → TS 38.300 v17.17.0, v18.11.0, v19.4.0 (결정)</span>
+<p>TR은 §5에서 그린 구조에 번호를 붙여 뒤에서 씁니다.</p>
+<blockquote class="spec-quote">1) Transparent based non-terrestrial access network (Sec. 5.1);<br>
+2) Regenerative satellite and split gNB (Sec. 5.2.2);<br>
+3) Regenerative satellite and on-board gNB(s) (Sec. 5.2.1);<br>
+4) Regenerative satellite with Inter-Satellite Links (ISLs), gNB processed payload (Sec. 5.2.1);<br>
+5) gNB processed payload, Relay-like architecture (Sec. 5.2.3).
+<span class="cite">— TR 38.821 v16.2.0 §8.3.1 Architecture Classification</span></blockquote>
+<p>그리고 RAN3의 결론입니다.</p>
+<blockquote class="spec-quote">There are no showstoppers to support any identified architecture options in clause 8:<br>
+● Transparent satellite based NG-RAN architecture<br>
+● Regenerative satellite based NG-RAN architectures<br>
+The Regenerative satellite based NG-RAN architectures with gNB processed payload based on relay-like architecture was not studied due to the pending work on IAB support (WI IAB_NR).<br>
+For a potential normative phase, it is proposed to focus on the following<br>
+● GEO based satellite access with transparent payloads<br>
+● LEO based satellite access with transparent or regenerative payloads
+<span class="cite">— TR 38.821 v16.2.0 §9.3 Recommendations from RAN3</span></blockquote>
+<table>
+  <tr><th>문장</th><th>풀이</th></tr>
+  <tr><td>① no showstoppers</td><td>따져 본 구조 가운데 <b>안 되는 것은 없다</b>는 결론입니다. 다만 구조 5(IAB를 닮은 것)는 따져 보지 않았습니다.</td></tr>
+  <tr><td>② it is proposed to focus on</td><td>규격을 만들 때 먼저 할 것을 둘로 좁혔습니다. GEO는 transparent, LEO는 transparent 또는 regenerative입니다. GEO의 regenerative(Table 4.2-1의 Scenario B)는 권고에 들지 않았습니다.</td></tr>
+</table>
+
+<p><b>규격은 어떻게 되었나.</b> TS 38.300 §3.1의 NTN payload 정의를 세 Release에서 읽었습니다.</p>
+<blockquote class="spec-quote">NTN payload: a network node, embarked on board a satellite or high altitude platform station, providing connectivity functions, between the service link and the feeder link. In the current version of this specification, the NTN payload is a TNL node.
+<span class="cite">— TS 38.300 v17.17.0 §3.1 Definitions · <a href="../../specs/5G/ts_138300v171700p.pdf#page=20">PDF p.20</a> (v18.11.0 §3.1도 같은 글 · <a href="../../specs/5G/ts_138300v181100p.pdf#page=24">PDF p.24</a>)</span></blockquote>
+<blockquote class="spec-quote">NTN payload: a network node, embarked on board a satellite or high altitude platform station, providing connectivity functions, between the service link and the feeder link. The NTN payload may be a TNL node (transparent payload) or a gNB (regenerative payload).
+<span class="cite">— TS 38.300 v19.4.0 §3.1 Definitions · <a href="../../specs/5G/ts_138300v190400p.pdf#page=27">PDF p.27</a></span></blockquote>
+<table>
+  <tr><th>견준 곳</th><th>v17.17.0 (Rel-17)</th><th>v18.11.0 (Rel-18)</th><th>v19.4.0 (Rel-19)</th></tr>
+  <tr><td>§3.1 NTN payload</td><td>"the NTN payload is a TNL node"</td><td>같음</td><td>"a TNL node (transparent payload) or a gNB (regenerative payload)"</td></tr>
+  <tr><td>§3.1 Inter-satellite link</td><td>없음</td><td>없음</td><td>"wireless transport link between two regenerative NTN payloads"</td></tr>
+  <tr><td>§16.14.1의 그림</td><td>Figure 16.14.1-1 "Overall illustration of an NTN" 하나</td><td>같음</td><td>Figure 16.14.1-1 "… with transparent payload", Figure 16.14.1-2 "… with regenerative payload hosting a gNB"</td></tr>
+  <tr><td>§16.14.1의 forward 문장</td><td>"The NTN payload transparently forwards the radio protocol …" (<a href="../../specs/5G/ts_138300v171700p.pdf#page=178">PDF p.178</a>)</td><td>같음 (<a href="../../specs/5G/ts_138300v181100p.pdf#page=211">PDF p.211</a>)</td><td>"The <b>transparent</b> NTN payload transparently forwards …" + "The regenerative NTN payload terminates the Uu …, NG and Xn interfaces"</td></tr>
+  <tr><td>"regenerative"라는 낱말</td><td>문서에 없음(검색)</td><td>문서에 없음(검색)</td><td>§3.1, §16.14.1, §16.14.3.2.1, §16.14.4.2, §16.14.14에 있음</td></tr>
+</table>
+<p>따라서 <b>Rel-17과 Rel-18의 NR NTN은 transparent payload뿐</b>이었고, <b>regenerative payload(gNB 탑재)는 Rel-19의 글에서 들어왔습니다</b>. 이것은 세 버전의 본문을 직접 견준 결과입니다.</p>
+<p>다섯 후보를 지금의 규격에 대어 보면 이렇습니다.</p>
+<table>
+  <tr><th>TR의 구조</th><th>TS 38.300 v19.4.0</th><th>표시</th></tr>
+  <tr><td>1) Transparent</td><td>§16.14.1, Figure 16.14.1-1. Rel-17의 글부터 있음</td><td><span class="check ok">규격에 채택됨</span></td></tr>
+  <tr><td>2) Regenerative, split gNB (위성에 gNB-DU)</td><td>정의가 "a TNL node … or a gNB"뿐. §16.14에 gNB-DU, F1 없음</td><td><span class="check new">TR에만 있음 / 규격에서 못 찾음</span></td></tr>
+  <tr><td>3) Regenerative, 위성에 gNB</td><td>§16.14.1, Figure 16.14.1-2. v19에 있고 v17.17.0, v18.11.0에는 없음</td><td><span class="check ok">규격에 채택됨</span> (Rel-19)</td></tr>
+  <tr><td>4) 3) + ISL</td><td>§3.1 Inter-satellite link, §16.14.1 "may terminate one or more inter-satellite links"</td><td><span class="check ok">규격에 채택됨</span> (Rel-19)</td></tr>
+  <tr><td>5) Relay-like (IAB)</td><td>§16.14에 IAB라는 낱말 없음(검색)</td><td><span class="check new">TR에만 있음 / 규격에서 못 찾음</span> TR에서도 "for further study"</td></tr>
+  <tr><td>Multi connectivity (§5.3)</td><td>TS 38.300 §16.14, TS 37.340 v19.3.0에 없음</td><td><span class="check new">TR에만 있음 / 규격에서 못 찾음</span></td></tr>
+  <tr><td>NTN-TN service continuity (§5.4)</td><td>§16.14.3.1, §16.14.3.2.1</td><td><span class="check ok">규격에 채택됨</span> 이동성으로</td></tr>
+</table>
+<p class="src">TR의 권고는 regenerative를 LEO에만 들었습니다. TS 38.300 v19.4.0의 정의와 §16.14.1의 문장은 regenerative payload의 궤도를 가리지 않습니다. §16.14.14가 "e.g. the satellite movement in a LEO constellation"을 예로 들 뿐입니다. GEO의 regenerative가 규격에서 막혀 있는지 열려 있는지를 가르는 문장은 찾지 못했습니다. 확인하지 못함.</p>
+</div>
+
+<div class="block why"><span class="tag">🤔 왜 이렇게 만들었을까 — "걸림돌 없음"이라던 후보들이 한꺼번에 규격이 되지 않은 이유</span>
+<p class="q">Q. TR은 따져 본 구조에 모두 "no showstoppers"라고 했습니다. 그런데 왜 규격에는 transparent가 먼저 실리고, gNB 탑재는 두 Release 뒤에야 들어왔을까?</p>
+<p>까닭을 적은 문장은 읽은 규격에 없습니다. 다만 <b>규격의 글이 얼마나 늘었는지</b>를 보면 짐작할 수 있습니다. transparent는 구조를 고칠 것이 없습니다(TR §5.1.3). 고칠 것은 Uu의 timing과 이동성이었고, Rel-17의 §16.14가 그 일을 했습니다. gNB를 위성에 올리면 그 위에 일이 더 생깁니다. v19.4.0에서 regenerative라는 낱말이 나오는 곳을 세어 보면 무엇이 더해졌는지 보입니다.</p>
+<table>
+  <tr><th>v19.4.0에서 regenerative가 나오는 곳</th><th>더해진 것</th></tr>
+  <tr><td>§3.1, §16.14.1</td><td>정의, 그림, ISL, "terminates the Uu, NG and Xn"</td></tr>
+  <tr><td>§16.14.3.2.1</td><td>transparent와 regenerative 사이의 이동성</td></tr>
+  <tr><td>§16.14.4.2</td><td>feeder link switch over에서 AMF가 바뀌지 않는다는 가정</td></tr>
+  <tr><td>§16.14.14</td><td>움직이는 gNB가 NG를 떼는 NG Removal</td></tr>
+</table>
+<p><b>이것이 없다면</b>, 즉 처음부터 다섯 구조를 모두 규격에 넣으려 했다면 Uu를 고치는 일과 NG, Xn, F1을 하늘로 올리는 일을 한꺼번에 끝내야 했습니다. 가장 덜 고치는 구조로 먼저 서비스를 열고, 구조는 나중에 넓힌 것으로 볼 수 있습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 290" font-family="Malgun Gothic, sans-serif" font-size="13">
+  <line x1="40" y1="60" x2="720" y2="60" stroke="#9aa3ad" stroke-width="2"/>
+  <g font-size="12" text-anchor="middle">
+    <circle cx="110" cy="60" r="7" fill="#9aa3ad"/><text x="110" y="34" font-weight="700">TR 38.821 v16.2.0</text><text x="110" y="50" font-size="11" fill="#5f6670">Rel-16 연구</text>
+    <circle cx="300" cy="60" r="7" fill="#2f6fb3"/><text x="300" y="34" font-weight="700">TS 38.300 v17.17.0</text><text x="300" y="50" font-size="11" fill="#5f6670">Rel-17</text>
+    <circle cx="470" cy="60" r="7" fill="#2f6fb3"/><text x="470" y="34" font-weight="700">TS 38.300 v18.11.0</text><text x="470" y="50" font-size="11" fill="#5f6670">Rel-18</text>
+    <circle cx="650" cy="60" r="7" fill="#b0457a"/><text x="650" y="34" font-weight="700">TS 38.300 v19.4.0</text><text x="650" y="50" font-size="11" fill="#5f6670">Rel-19</text>
+  </g>
+  <g font-size="11.5" text-anchor="middle">
+    <rect x="30" y="84" width="160" height="150" rx="8" fill="#fff" stroke="#9aa3ad"/>
+    <text x="110" y="104" fill="#5f6670">후보 다섯</text>
+    <rect x="44" y="112" width="132" height="20" rx="4" fill="#eef4fb" stroke="#2f6fb3"/><text x="110" y="126">1 transparent</text>
+    <rect x="44" y="136" width="132" height="20" rx="4" fill="#fdf5e7" stroke="#c27a12"/><text x="110" y="150">2 gNB-DU 탑재</text>
+    <rect x="44" y="160" width="132" height="20" rx="4" fill="#fbeef4" stroke="#b0457a"/><text x="110" y="174">3 gNB 탑재</text>
+    <rect x="44" y="184" width="132" height="20" rx="4" fill="#fbeef4" stroke="#b0457a"/><text x="110" y="198">4 gNB 탑재 + ISL</text>
+    <rect x="44" y="208" width="132" height="20" rx="4" fill="#f1f1f1" stroke="#9aa3ad"/><text x="110" y="222">5 relay-like (FFS)</text>
+    <rect x="220" y="84" width="160" height="150" rx="8" fill="#fff" stroke="#2f6fb3"/>
+    <text x="300" y="104" fill="#2f6fb3">"is a TNL node"</text>
+    <rect x="234" y="112" width="132" height="20" rx="4" fill="#eef4fb" stroke="#2f6fb3"/><text x="300" y="126">1 transparent</text>
+    <rect x="390" y="84" width="160" height="150" rx="8" fill="#fff" stroke="#2f6fb3"/>
+    <text x="470" y="104" fill="#2f6fb3">"is a TNL node"</text>
+    <rect x="404" y="112" width="132" height="20" rx="4" fill="#eef4fb" stroke="#2f6fb3"/><text x="470" y="126">1 transparent</text>
+    <rect x="570" y="84" width="160" height="150" rx="8" fill="#fff" stroke="#b0457a"/>
+    <text x="650" y="104" fill="#b0457a">"a TNL node … or a gNB"</text>
+    <rect x="584" y="112" width="132" height="20" rx="4" fill="#eef4fb" stroke="#2f6fb3"/><text x="650" y="126">1 transparent</text>
+    <rect x="584" y="160" width="132" height="20" rx="4" fill="#fbeef4" stroke="#b0457a"/><text x="650" y="174">3 gNB 탑재</text>
+    <rect x="584" y="184" width="132" height="20" rx="4" fill="#fbeef4" stroke="#b0457a"/><text x="650" y="198">4 gNB 탑재 + ISL</text>
+  </g>
+  <rect x="26" y="80" width="168" height="158" rx="10" fill="none" stroke="#c0392b" stroke-width="3"><animate attributeName="x" dur="8s" repeatCount="indefinite" values="26;26;216;216;386;386;566;566" keyTimes="0;0.2;0.25;0.45;0.5;0.7;0.75;1"/></rect>
+  <text x="380" y="262" text-anchor="middle" font-size="12" fill="#5f6670">따옴표 안은 각 버전 §3.1 "NTN payload" 정의의 낱말입니다. 2와 5는 v19.4.0에서도 찾지 못했습니다</text>
+  <text x="380" y="281" text-anchor="middle" font-size="12" fill="#5f6670">가로 간격은 시간에 비례하지 않습니다</text>
+</svg>
+<figcaption>움직이는 그림: 빨간 테두리가 TR의 다섯 후보에서 Rel-17, Rel-18, Rel-19의 규격으로 옮겨 갑니다. 상자 안은 그 문서에 실린 구조입니다. 읽은 세 버전의 본문을 견준 것입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>gNB-DU 탑재(구조 2)는 TR이 "No specific issues"라고 했는데도 v19.4.0에 없습니다. 2.4절의 표에서 이 구조가 gNB 탑재에 견주어 얻는 것과 잃는 것을 다시 보면, 규격을 만드는 쪽에서는 어느 것을 먼저 하고 싶었을까요?</li>
+  <li>Annex B.4의 구현 예는 v19.4.0에서도 transparent뿐입니다. regenerative의 구현 예를 그린다면 NTN Control function과 gNB의 관계는 어떻게 달라질까요? ephemeris를 받는 gNB가 바로 그 위성에 타고 있습니다.</li>
+</ul>
+<p class="basis"><b>근거</b>: "no showstoppers"와 권고는 TR 38.821 §9.3, 세 버전의 정의와 regenerative가 나오는 절은 TS 38.300 v17.17.0, v18.11.0, v19.4.0의 본문에서 직접 확인했습니다. TS 23.501 v19.9.0의 change history 표에도 "Support of Regenerative Payload with NG-RAN Node Onboard Satellite"라는 제목이 19.2.0 칸에 있습니다(<a href="../../specs/5G/ts_123501v190900p.pdf#page=793">PDF p.793</a>, 표의 줄이 섞여 CR 번호와의 대응은 확인하지 못함). "덜 고치는 구조부터"라는 설명은 <b>이 노트의 공학적 해석</b>입니다. 3GPP가 그렇게 정한 까닭을 적은 문서는 읽지 않았습니다.</p>
+</div>
+
+<div class="block analogy"><span class="tag">🏠 일상 비유 — 다섯 장의 도안 가운데 먼저 띄운 비행선</span>
+<p>우편 회사의 설계실은 비행선 도안을 다섯 장 그렸습니다. 확성기만 실은 것, 접수 직원만 태운 것, 창구 직원을 태운 것, 창구 직원을 태우고 옆 비행선과 자루를 주고받는 것, 그리고 이미 있는 이동 지점 차량을 그대로 올리는 것입니다. 검토 결과는 "못 만들 것은 없다"였습니다. 회사는 먼저 <b>확성기 비행선</b>으로 문을 열었습니다. 본부의 직원과 규정을 그대로 쓸 수 있었기 때문입니다. 두 번의 개정 뒤에 <b>창구 직원이 탄 비행선</b>과 자루 넘기기가 규정집에 들어갔습니다. 접수 직원만 태운 도안은 아직 규정집에 없습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 150" font-family="Malgun Gothic, sans-serif" font-size="12">
+  <g text-anchor="middle">
+    <g transform="translate(86,50)"><ellipse rx="50" ry="17" fill="#eef4fb" stroke="#2f6fb3" stroke-width="1.5"/><rect x="-13" y="17" width="26" height="8" rx="2" fill="#2f6fb3"/></g>
+    <text x="86" y="54">확성기</text><text x="86" y="100" font-weight="700" fill="#2e8b57">✔ 규정집 (첫 판부터)</text><text x="86" y="118" fill="#5f6670">1 transparent</text>
+    <g transform="translate(233,50)"><ellipse rx="50" ry="17" fill="#fdf5e7" stroke="#c27a12" stroke-width="1.5"/><rect x="-13" y="17" width="26" height="8" rx="2" fill="#c27a12"/></g>
+    <text x="233" y="54">접수 직원</text><text x="233" y="100" font-weight="700" fill="#c0392b">도안만</text><text x="233" y="118" fill="#5f6670">2 gNB-DU 탑재</text>
+    <g transform="translate(380,50)"><ellipse rx="50" ry="17" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/><rect x="-13" y="17" width="26" height="8" rx="2" fill="#b0457a"/></g>
+    <text x="380" y="54">창구 직원</text><text x="380" y="100" font-weight="700" fill="#2e8b57">✔ 규정집 (셋째 판)</text><text x="380" y="118" fill="#5f6670">3 gNB 탑재</text>
+    <g transform="translate(527,50)"><ellipse rx="50" ry="17" fill="#fbeef4" stroke="#b0457a" stroke-width="1.5"/><rect x="-13" y="17" width="26" height="8" rx="2" fill="#b0457a"/></g>
+    <text x="527" y="54">직원 + 자루</text><text x="527" y="100" font-weight="700" fill="#2e8b57">✔ 규정집 (셋째 판)</text><text x="527" y="118" fill="#5f6670">4 gNB 탑재 + ISL</text>
+    <g transform="translate(674,50)"><ellipse rx="50" ry="17" fill="#f1f1f1" stroke="#9aa3ad" stroke-width="1.5"/><rect x="-13" y="17" width="26" height="8" rx="2" fill="#9aa3ad"/></g>
+    <text x="674" y="54">이동 지점</text><text x="674" y="100" font-weight="700" fill="#c0392b">도안만 (검토 안 함)</text><text x="674" y="118" fill="#5f6670">5 relay-like</text>
+  </g>
+  <text x="380" y="142" text-anchor="middle" fill="#5f6670">첫 판 = TS 38.300의 Rel-17, 셋째 판 = Rel-19</text>
+</svg>
+<figcaption>다섯 장의 도안과 규정집에 실린 것. 2.8절 표의 비유판입니다.</figcaption>
+</figure>
+<table>
+  <tr><th>비유</th><th>실제</th></tr>
+  <tr><td>설계실의 도안 다섯 장</td><td>TR 38.821 §8.3.1의 architecture option 1–5</td></tr>
+  <tr><td>"못 만들 것은 없다"</td><td>§9.3 "no showstoppers"</td></tr>
+  <tr><td>규정집</td><td>TS 38.300 §16.14</td></tr>
+</table>
+<p><b>비유가 깨지는 곳</b>: 규정집에 없다고 그 비행선을 만들 수 없는 것은 아닙니다. 3GPP 규격은 interface와 절차를 정할 뿐이고, gNB 안을 CU와 DU로 나누는 것은 지상망에서도 구현의 선택입니다. 규격이 NTN용으로 따로 글을 쓰지 않았다는 것까지가 확인한 사실입니다.</p>
+</div>
+
+<div class="block book"><span class="tag">📖 지상망(LTE/NR)에서는 어땠나 — LTE의 Relay도 한 가지만 먼저 넣었다</span>
+<p>같은 일이 LTE의 Relay Node에서 있었습니다. 후보는 Layer 1, Layer 2, Layer 3의 셋이었고 Release 10은 Layer 3 하나만, 그것도 움직이지 않고 한 hop만 건너는 것으로 넣었습니다. 무엇을 넣지 않았는지는 <a class="xlink to-radio" href="../radio/ch13-relay.html#s13-6">📡 무선 노트 13.6절</a>에 있습니다. 빠진 것들은 5G에서 IAB(DU만 싣는 것, 여러 hop), NCR(repeater), WAB(gNB를 통째로, 움직임)로 하나씩 돌아왔습니다(<a class="xlink to-radio" href="../radio/ch13-relay.html#gen">📡 무선 노트 13장 세대별 비교</a>).</p>
+<table>
+  <tr><th>물음</th><th>LTE Relay (Rel-10)</th><th>NR NTN (Rel-17 → Rel-19)</th></tr>
+  <tr><td>먼저 넣은 것</td><td>Layer 3 RN: 기지국을 <b>통째로</b></td><td>transparent: 기지국을 <b>전혀</b> 올리지 않음</td></tr>
+  <tr><td>먼저 넣은 까닭 (노트의 해석)</td><td>Uu 프로토콜을 그대로 써서 고칠 것이 적음</td><td>NG-RAN 구조를 고칠 것이 없음 (TR §5.1.3)</td></tr>
+  <tr><td>나중에 더한 것</td><td>5G에서 IAB, NCR, WAB</td><td>Rel-19에서 gNB 탑재와 ISL</td></tr>
+</table>
+<p>두 경우 모두 "고칠 것이 가장 적은 것"이 먼저였습니다. 그런데 그 답이 반대입니다. 지상에서는 기지국을 통째로 옮기는 것이, 하늘에서는 기지국을 땅에 그대로 두는 것이 가장 덜 고치는 길이었습니다.</p>
+<p>이런 순서 정하기는 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-13">🧭 네트워크 공학 6.13절 Extensibility</a>의 관점으로도 읽을 수 있습니다. 정의의 한 문장("In the current version of this specification, the NTN payload is a TNL node")이 나중에 넓힐 자리를 미리 표시해 둔 셈입니다(이 노트의 해석).</p>
+</div>
+
+<div class="block ref"><span class="tag">📚 Release별 변화 — 읽은 문서에서 확인한 것만</span>
+<table>
+  <tr><th>문서</th><th>구조에 관해 적힌 것</th></tr>
+  <tr><td>TR 38.811 v15.4.0 (Rel-15 연구) §4.7</td><td>구조 option 넷(A1–A4). Table 4.7-1은 bent pipe 위성을 "Remote Radio Head"에, 그때의 NTN Gateway를 gNB에 대응시킵니다. gNB가 위성에 있는 A2에서는 위성이 "gNB or Relay Node functions", Gateway가 "Router interfacing to Core network"입니다. A3, A4는 단말 대신 Relay Node를 서비스하는 경우입니다.</td></tr>
+  <tr><td>TR 38.821 v16.2.0 (Rel-16 연구) §5, §8.3.1, §9.3</td><td>구조 option 다섯. "no showstoppers". GEO는 transparent, LEO는 transparent 또는 regenerative에 집중하자고 권고</td></tr>
+  <tr><td>TS 38.300 v17.17.0 (Rel-17) §3.1, §16.14.1</td><td>"the NTN payload is a TNL node". transparent만. change history 표에 "Support of Non-Terrestrial Networks"가 17.0.0 칸에 있음(v19.4.0 <a href="../../specs/5G/ts_138300v190400p.pdf#page=310">PDF p.310</a>)</td></tr>
+  <tr><td>TS 38.300 v18.11.0 (Rel-18) §3.1, §16.14.1</td><td>구조의 글은 Rel-17과 같음</td></tr>
+  <tr><td>TS 38.300 v19.4.0 (Rel-19) §3.1, §16.14.1, §16.14.14</td><td>"a TNL node (transparent payload) or a gNB (regenerative payload)". ISL 정의, Figure 16.14.1-2, NG Removal. change history 표에 "Introduction of NR NTN phase 3"가 19.0.0 칸에 있음(<a href="../../specs/5G/ts_138300v190400p.pdf#page=314">PDF p.314</a>). 이 CR이 regenerative를 넣은 것인지는 CR을 열지 않아 확인하지 못함</td></tr>
+  <tr><td>TS 23.501 v19.9.0 §5.4.11.1, §5.4.11.9</td><td>transparent와 regenerative를 같은 글로 다룸. regenerative용 N2 관리 절이 따로 있음</td></tr>
+  <tr><td>TS 36.300 v19.2.0 §4.12 (IoT NTN)</td><td>regenerative payload가 eNB를 실음. <a class="xlink to-ntn" href="u10-iot-rf-releases.html">🛰️ 단원 10</a></td></tr>
+</table>
+<p>TR 38.811의 표는 2.1절의 생각해 볼 질문과 이어집니다. Rel-15 연구는 transparent 위성을 지상망의 <b>원격 안테나(Remote Radio Head)</b>와 같은 자리에 놓고 보았습니다.</p>
+<ul>
+  <li>다음 단원부터는 이 구조 위에서 Uu가 겪는 일을 읽습니다. 지연과 Doppler의 크기는 <a class="xlink to-ntn" href="u03-channel.html">🛰️ 단원 3</a>, 그것을 맞추는 timing은 <a class="xlink to-ntn" href="u04-timing.html">🛰️ 단원 4</a>입니다.</li>
+  <li>구조가 망 쪽 절차에 주는 영향(feeder link switch over, NG Removal, AMF 선택)은 <a class="xlink to-ntn" href="u09-network-procedures.html">🛰️ 단원 9</a>입니다.</li>
+</ul>
+</div>
+
+<!-- ============================ summary ============================ -->
+<h2 id="summary"><span class="num">✔</span>핵심 정리 · 셀프 퀴즈</h2>
+<div class="key"><b class="t">단원 2를 한 문단으로</b>
+NTN은 새 망이 아니라 <b>NG-RAN의 한 모양</b>이고, 물음은 gNB가 어디에 있느냐입니다. <b>Transparent payload</b>에서 위성은 주파수를 옮기고 키우기만 하는 TNL node이고, gNB는 땅에 있습니다. Uu가 service link와 feeder link를 모두 건너므로 왕복 지연이 GEO에서 최대 541.46 ms입니다. <b>Regenerative payload</b>에서 위성은 gNB를 싣고 Uu, NG, Xn을 끝냅니다. Uu는 service link에서 끝나 왕복이 270.73 ms로 줄고, 대신 NG가 feeder link를 건넙니다. 위성끼리는 <b>ISL</b>로 이을 수 있고 ISL은 regenerative payload 사이에만 있습니다. NTN Gateway는 어느 경우든 gNB가 아니라 TNL node입니다. TR 38.821은 이 밖에 gNB-DU만 싣는 구조, IAB를 닮은 구조, 지상망과의 dual connectivity를 후보로 따졌지만, TS 38.300 v19.4.0과 TS 37.340 v19.3.0에서는 찾지 못했습니다. 지상망과의 관계로 규격이 정한 것은 <b>이동성을 통한 service continuity</b>(hand-in, hand-out)이고, 단말은 NTN과 TN에 동시에 붙을 것을 요구받지 않습니다. TS 38.300의 정의는 Rel-17과 Rel-18에서 "the NTN payload is a TNL node"였고 <b>Rel-19에서 "a TNL node or a gNB"</b>가 되었습니다.
+</div>
+
+<details class="quiz"><summary>Q1. Transparent payload에서 단말의 RRC와 HARQ의 상대는 어디에 있습니까? 위성은 무엇을 합니까?</summary>상대는 땅의 gNB입니다. 위성은 "frequency conversion and a Radio Frequency amplifier", 곧 주파수를 옮기고 키우는 일만 하고 NR-Uu를 끝내지 않습니다("the satellite does not terminate NR-Uu", TR 38.821 §5.1.1). TS 38.300 §16.14.1은 "transparently forwards the radio protocol"이라고 적고, NOTE 2에서 carrier frequency를 바꿀 수 있다고 합니다(2.2절).</details>
+<details class="quiz"><summary>Q2. TS 38.300 v19.4.0의 정의에서 NTN payload는 무엇일 수 있습니까? "gNB-DU"는 그 가운데 있습니까?</summary>"a TNL node (transparent payload) or a gNB (regenerative payload)" 둘입니다(§3.1). gNB-DU는 없습니다. 위성에 gNB-DU만 올리고 F1을 SRI로 나르는 구조는 TR 38.821 §5.2.2에 후보로 있지만, TS 38.300 §16.14와 TS 38.401 v19.3.0에서는 찾지 못했습니다(2.1절, 2.4절).</details>
+<details class="quiz"><summary>Q3. Regenerative NTN payload가 terminate하는 interface 셋은 무엇입니까? 그 가운데 feeder link를 건너는 것은 무엇입니까?</summary>Uu, NG, Xn입니다("terminates the Uu (via the service link), NG and Xn interfaces", TS 38.300 §16.14.1). Uu는 service link에서 끝납니다. NG는 Core가 땅에 있으므로 feeder link를 건넙니다(TR 38.821 §5.2.1.2 "as usual, but via the NTN Gateway"). Xn은 Figure 16.14.1-2에서 inter-satellite link 위에 그려져 있습니다(2.3절).</details>
+<details class="quiz"><summary>Q4. LEO 600 km에서 올려다보는 각 10°일 때 단말과 위성 사이가 1,932 km입니다. transparent와 regenerative(gNB 탑재)의 Uu 최대 왕복 전파 지연은 각각 얼마입니까? gNB-DU만 위성에 있으면 RRC 문답은 어느 쪽 값을 따릅니까?</summary>한쪽 길은 1,932 ÷ 299,792.458 = 6.44 ms입니다. regenerative는 두 번 지나 12.89 ms, transparent는 네 번 지나 25.77 ms입니다(TR 38.821 Table 4.2-2의 Scenario D, C. Gateway도 10°라고 놓은 값). gNB-DU만 위성에 있으면 HARQ는 12.89 ms 쪽이지만, RRC는 땅의 CU까지 가므로 transparent 쪽 값을 따릅니다. TR §8.4.2가 "twice the Earth-satellite link"라고 적었습니다(2.2절, 2.4절).</details>
+<details class="quiz"><summary>Q5. Inter-satellite link는 어떤 payload 사이에 있습니까? TR은 그 까닭을 어떻게 적었습니까?</summary>regenerative payload 사이에만 있습니다. TS 38.300 §3.1의 정의가 "wireless transport link between two regenerative NTN payloads"입니다. TR 38.821 §4.2는 "Regenerative payload is mandatory in the case of inter-satellite links"라고 적습니다. TR §8.4는 ISL이 Xn, NG, F1의 신호와 data packet을 나를 수 있다고 했고, TS의 그림은 ISL 위에 Xn을 그립니다(2.5절).</details>
+<details class="quiz"><summary>Q6. TR 38.821 §5.3이 따진 dual connectivity 조합 가운데 "다루지 않는다"고 한 것은 무엇이고 까닭은 무엇입니까? 규격에는 NTN의 dual connectivity가 있습니까?</summary>gNB를 실은 regenerative NTN과 지상 NG-RAN의 조합입니다. 까닭은 "the transport of Xn protocol over the Feeder link … is For Further Study"입니다(§5.3.2). 규격에서는 찾지 못했습니다. TS 37.340 v19.3.0에는 NTN, satellite라는 낱말이 없고, TS 38.300 §16.14.3.2.1은 "a UE is not required to connect to both NTN and TN at the same time"이라고 적습니다(2.6절).</details>
+<details class="quiz"><summary>Q7. TS 38.300 §3.1의 NTN payload 정의는 Rel-17, Rel-18, Rel-19에서 어떻게 다릅니까? hand-in과 hand-out은 각각 어느 방향입니까?</summary>v17.17.0과 v18.11.0은 "In the current version of this specification, the NTN payload is a TNL node", v19.4.0은 "The NTN payload may be a TNL node (transparent payload) or a gNB (regenerative payload)"입니다. regenerative payload는 Rel-19의 글에서 들어왔습니다(2.8절). hand-in은 NTN에서 TN으로, hand-out은 TN에서 NTN으로 가는 것입니다(TS 38.300 §16.14.3.2.1의 NOTE, TR 38.821 §5.4.1. 2.7절).</details>
+
+<div class="pager"><a href="u01-overview.html">← 단원 1 NTN이란 무엇인가</a><a href="u03-channel.html">단원 3 위성 채널: 긴 지연과 큰 도플러 →</a></div>
+</main></div></body></html>
