@@ -293,8 +293,8 @@ a.xlink.to-security { color: #0f7f86; }  a.xlink.to-idle { color: #7a4bb5; }  a.
 /* 폰: 긴 상호 링크는 줄을 바꿈 */
 @media (max-width: 600px) { a.xlink { white-space: normal; } }
 
-/* 🤔 왜 · ⚖️ 맞바꿈 블록 접기 (theme.js foldBlocks). 기본은 제목 한 줄 */
-[data-fold] .block.why:not(.fold-ready) > :not(.tag), [data-fold] .block.trade:not(.fold-ready) > :not(.tag), [data-fold] .block.idea:not(.fold-ready) > :not(.tag) { display: none; }
+/* 🤔 왜 · ⚖️ 맞바꿈 · 📚 관련 자료 · 🎬 강의 블록 접기 (theme.js foldBlocks). 기본은 제목 한 줄 */
+[data-fold] .block.why:not(.fold-ready) > :not(.tag), [data-fold] .block.trade:not(.fold-ready) > :not(.tag), [data-fold] .block.idea:not(.fold-ready) > :not(.tag), [data-fold] .block.ref:not(.fold-ready) > :not(.tag), [data-fold] .block.video:not(.fold-ready) > :not(.tag) { display: none; }
 .fold-ready > .tag { cursor: pointer; }
 .fold-ready > .tag::before { content: '▼'; display: inline-block; width: 1.3em; font-size: .85em; }
 .fold-ready.folded > .tag::before { content: '▶'; }

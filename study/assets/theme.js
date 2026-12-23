@@ -83,11 +83,11 @@
     ol.addEventListener("click", function (e) { if (e.target.tagName === "A") nav.classList.remove("open"); });
   }
 
-  /* 🤔 왜 · ⚖️ 맞바꿈 · 💡 특허 도메인 블록: 처음에는 제목 한 줄로 접어 두고, 제목을 누르면 펼침.
+  /* 🤔 왜 · ⚖️ 맞바꿈 · 📚 관련 자료 · 🎬 강의 · 💡 특허 도메인 블록(본문과 🏠 비유가 아닌 것): 처음에는 제목 한 줄로 접어 두고, 제목을 누르면 펼침.
      HTML은 그대로 두고 여기서만 접으므로 새 페이지에도 자동으로 적용됩니다.
      hidden="until-found": 접힌 글도 Ctrl+F로 찾으면 브라우저(Chrome 등)가 알아서 펼칩니다. */
   function foldBlocks() {
-    var SEL = '.block.why, .block.trade, .block.idea', refresh = [];
+    var SEL = '.block.why, .block.trade, .block.ref, .block.video, .block.idea', refresh = [];
     var blocks = [].slice.call(document.querySelectorAll(SEL));
 
     function set(b, open) {
@@ -123,7 +123,7 @@
     });
     blocks = blocks.filter(function (b) { return b.querySelector('.fold-body'); });
 
-    /* 한 묶음을 한꺼번에 펼치고 접는 버튼: 🤔⚖️는 범례 끝, 💡는 특허 절 머리 */
+    /* 한 묶음을 한꺼번에 펼치고 접는 버튼: 🤔⚖️📚🎬는 범례 끝, 💡는 특허 절 머리 */
     function allButton(place, icon, group) {
       if (!place || !group.length) return;
       var btn = document.createElement('button');
@@ -134,7 +134,9 @@
       place.appendChild(btn); refresh.push(label); label();
     }
     function isIdea(b) { return b.classList.contains('idea'); }
-    allButton(document.querySelector('.legend'), '🤔⚖️', blocks.filter(function (b) { return !isIdea(b); }));
+    var rest = blocks.filter(function (b) { return !isIdea(b); });
+    function hasKind(k) { return rest.some(function (b) { return b.classList.contains(k); }); }
+    allButton(document.querySelector('.legend'), [['why', '🤔'], ['trade', '⚖️'], ['ref', '📚'], ['video', '🎬']].filter(function (p) { return hasKind(p[0]); }).map(function (p) { return p[1]; }).join(''), rest);
     var patent = document.getElementById('patent'), bar = null;
     if (patent) { bar = document.createElement('p'); patent.parentNode.insertBefore(bar, patent.nextSibling); }
     allButton(bar, '💡', blocks.filter(isIdea));
