@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ch.1 The Benefit of Asking the Right Questions — Critical Thinking 학습 노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav class="toc">
+  <a class="home" href="index.html">← Critical Thinking 목차</a>
+  <ol>
+    <li><a href="#s1-1">1.1 의견은 넘치고, 전문가도 서로 다르다</a></li>
+    <li><a href="#s1-2">1.2 Sponge와 Panning for Gold</a></li>
+    <li><a href="#s1-3">1.3 글 한 편에 던진 여덟 질문</a></li>
+    <li><a href="#s1-4">1.4 "정답"이라는 신화</a></li>
+    <li><a href="#s1-5">1.5 Thinking and Feeling</a></li>
+    <li><a href="#s1-6">1.6 "Who Cares?"</a></li>
+    <li><a href="#s1-7">1.7 Weak-Sense와 Strong-Sense</a></li>
+    <li><a href="#s1-8">1.8 새 답을 입어 보기, 연습</a></li>
+    <li><a href="#s1-9">1.9 열한 가지 질문</a></li>
+    <li><a href="#summary">핵심 정리 · 셀프 퀴즈</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="chapter-head">
+  <div class="kicker">CHAPTER 1 · 책 p.1–13</div>
+  <h1>The Benefit of Asking the Right Questions — 받아들이기 전에 묻는다</h1>
+  <p>책의 첫 장은 질문을 하나도 가르치지 않습니다. 대신 <b>왜 물어야 하는지</b>와 <b>어떤 마음으로 물어야 하는지</b>를 정합니다. 의견은 넘치고 전문가끼리도 갈립니다. 그대로 받아들이면(sponge) 마지막에 들은 말을 믿게 됩니다. 물으며 읽으면(panning for gold) 내가 고릅니다. 다만 정답은 드물고, 감정은 먼저 나서며, 시간은 모자랍니다. 그리고 가장 어려운 것은 같은 질문을 <b>내 믿음에도</b> 던지는 일입니다. 이 장의 비유는 트랙 전체와 같은 <b>중고차 매장</b>입니다. 시작하기 전에 <a href="index.html#start">목차 맨 위의 짧은 영상</a>을 먼저 보기를 권합니다.</p>
+  <div class="legend">
+    <span class="l-book">📖 책 내용</span>
+    <span class="l-why">🤔 왜 그럴까, 정말 그럴까</span>
+    <span class="l-trade">⚖️ 무엇이 모자라서 무엇을 내줬나</span>
+    <span class="l-analogy">🚗 일상 비유</span>
+    <span class="l-ref">📚 엔지니어의 일에서는</span>
+  </div>
+</header>
+
+<div class="block spec" style="margin-top:0"><span class="tag">📜 이 장에서 쓰는 자료</span>
+<table>
+  <tr><th>자료</th><th>내용</th><th>역할</th></tr>
+  <tr><td><a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=15">Browne · Keeley, <i>Asking the Right Questions</i> 8판 1장</a></td><td>The Benefit of Asking the Right Questions, p.1–13 (PDF 15–27쪽)</td><td>이 장의 <b>교재</b>입니다. "p.N"은 책 쪽이고 링크는 PDF의 N+14쪽으로 갑니다.</td></tr>
+  <tr><td><a href="../neteng/ch06-system-design.html">🧭 네트워크 공학 6장 System Design</a></td><td>자원과 제약, bottleneck, soft state</td><td>⚖️ 블록이 기대는 곳입니다.</td></tr>
+  <tr><td>이 사이트의 다른 노트</td><td>책의 설명을 spec 원문과 맞춰 본 절들</td><td>📚 블록에서 "실제로 물어본 예"로 가리킵니다.</td></tr>
+</table>
+<p class="src">책의 절은 열넷이고 이 노트는 아홉 절로 묶었습니다(1.1은 책의 처음 두 절, 1.3은 예와 그 뒤의 한 절, 1.8은 뒤쪽 네 절). 책의 예문(총기 규제에 대한 글)은 옮겨 싣지 않고 요지만 적었습니다. 영어 원문 인용은 책의 Attention 상자와 짧은 문장 몇 개뿐입니다. 🤔, ⚖️, 🚗, 📚 블록은 책에 없는 이 노트의 풀이이고, 블록마다 근거 줄에서 책에 있는 것과 아닌 것을 나눠 적었습니다.</p>
+</div>
+
+<!-- ============================ 1.1 ============================ -->
+<h2 id="s1-1"><span class="num">1.1</span>의견은 넘치고, 전문가도 서로 다르다</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=15">p.1–3</a></span>
+<p><b>Introduction, Critical Thinking to the Rescue.</b> 책은 영화 평으로 시작합니다. 평론가의 글을 수십 편 모아 놓고 보면 한 가지가 분명해집니다. <b>사람의 판단은 서로 같지 않습니다.</b> 모두가 싫어한 영화에도 좋게 쓴 평이 하나는 있고, 가장 사랑받은 영화에도 형편없다고 쓴 평이 있습니다. 책은 이것이 삶의 많은 부분에 들어맞는 비유라고 합니다. 의사, 입법자, 건축가, 배관공, 형사도 같은 상황을 두고 서로 다르게 말합니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=15">p.1</a>).</p>
+<p>그러면 의견을 받아 쓰는 우리는 어떻게 해야 할까요. 책이 내놓는 길은 둘입니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=16">p.2</a>).</p>
+<ul>
+  <li><b>만나는 대로 받아들이기.</b> 이렇게 하면 남의 의견이 저절로 내 의견이 됩니다.</li>
+  <li><b>물어보기.</b> 내가 듣고 읽은 것이 얼마나 값진지를 스스로 정하려고 질문을 던집니다. 책은 이 길을 고른 사람을 위해 썼다고 밝힙니다.</li>
+</ul>
+<p>책이 말하는 <b>critical thinking</b>은 세 가지를 함께 가리킵니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=16">p.2</a>).</p>
+<table>
+  <tr><th>차원</th><th>뜻</th><th>한 낱말로</th></tr>
+  <tr><td>awareness</td><td>서로 이어진 critical question 한 벌을 <b>알고 있다</b></td><td>앎</td></tr>
+  <tr><td>ability</td><td>알맞은 때에 그 질문을 <b>묻고 답할 수 있다</b></td><td>솜씨</td></tr>
+  <tr><td>desire</td><td>그 질문을 <b>적극적으로 쓰고 싶어 한다</b></td><td>마음</td></tr>
+</table>
+<blockquote class="spec-quote">Critical thinking consists of an awareness of a set of interrelated critical questions, plus the ability and willingness to ask and answer them at appropriate times.
+<span class="cite">— Browne · Keeley, <i>Asking the Right Questions</i> 8판 · <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=17">p.3</a></span></blockquote>
+<p>책은 이 기술을 "해야 할 일의 목록"으로 적을 수도 있었지만 <b>질문의 묶음</b>으로 적었다고 합니다. 질문이 호기심과 지적 모험이라는 critical thinking의 정신에 더 맞기 때문입니다. 책은 꼼꼼히 생각하는 일을 "끝나지 않는 과제"라고 부릅니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=16">p.2</a>).</p>
+<p>질문은 <b>상대를 존중하는 일</b>이기도 합니다. 질문은 "나는 궁금하다, 더 알고 싶다, 도와 달라"는 말이기 때문입니다. 그래서 critical thinking은 남을 꺾으려는 데서가 아니라 <b>내 생각을 더 낫게 하고 싶은 마음</b>에서 출발합니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=16">p.2</a>). 이 질문들은 글을 평가할 때, 강의를 들을 때, 내 주장을 세울 때, 글을 쓸 때, 토론에 낄 때 쓰입니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=17">p.3</a>).</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 그럴까, 정말 그럴까 — 전문가를 믿으면 되지 않나</span>
+<p class="q">Q. 나는 영화 평론가도 의사도 아닙니다. 그 분야를 오래 공부한 사람의 말을 따르는 것이 내 짧은 판단보다 낫지 않을까? 왜 굳이 내가 따져야 할까?</p>
+<p>전문가를 따르려 해도 <b>어느 전문가를 따를지</b>는 내가 정해야 하기 때문입니다. 책의 첫 쪽이 보여 주는 것이 이것입니다. 전문가가 한목소리라면 따르면 됩니다. 그런데 같은 영화, 같은 환자, 같은 법안을 두고 전문가끼리 갈립니다. 그 순간 "전문가를 따른다"는 말은 답이 되지 못합니다. 고르는 일이 남고, 그 일은 읽는 사람의 몫입니다.</p>
+<p>고르지 않는 것도 고르는 것입니다. 책은 만나는 대로 받아들이면 남의 의견이 <b>저절로</b> 내 의견이 된다고 적습니다. 이때 내 생각을 정하는 것은 논리가 아니라 내가 누구의 글을 먼저 만났느냐입니다.</p>
+<p>그렇다고 책이 전문가를 버리라고 하는 것은 아닙니다. 전문가의 말을 <b>증거의 하나</b>로 놓고 얼마나 믿을 만한지를 묻자는 것입니다. 그 질문은 8장(권위에 기대는 말은 얼마나 좋은 증거인가)에서 따로 다룹니다.</p>
+<p>책이 규칙 대신 질문을 고른 것도 되물어 볼 만합니다. 규칙("통계는 의심하라")은 결론을 미리 정해 줍니다. 질문("이 숫자는 어떻게 얻었나")은 답을 열어 둡니다. 답이 "잘 얻었다"일 수도 있습니다. 그래서 질문은 처음 보는 주제에도 쓸 수 있습니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 236" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">같은 영화, 여섯 평론가</text>
+<g><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0.25;1;1" keyTimes="0;0.08;1"/><circle cx="110" cy="78" r="26" fill="#2e8b57"/><text x="110" y="82" text-anchor="middle" font-weight="700" font-size="12" fill="#fff">추천</text></g>
+<g><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0.25;1;1" keyTimes="0;0.18;1"/><circle cx="218" cy="78" r="26" fill="#c0392b"/><text x="218" y="82" text-anchor="middle" font-weight="700" font-size="12" fill="#fff">비추</text></g>
+<g><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0.25;1;1" keyTimes="0;0.28;1"/><circle cx="326" cy="78" r="26" fill="#2e8b57"/><text x="326" y="82" text-anchor="middle" font-weight="700" font-size="12" fill="#fff">추천</text></g>
+<g><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0.25;1;1" keyTimes="0;0.38;1"/><circle cx="434" cy="78" r="26" fill="#2e8b57"/><text x="434" y="82" text-anchor="middle" font-weight="700" font-size="12" fill="#fff">추천</text></g>
+<g><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0.25;1;1" keyTimes="0;0.48;1"/><circle cx="542" cy="78" r="26" fill="#c0392b"/><text x="542" y="82" text-anchor="middle" font-weight="700" font-size="12" fill="#fff">비추</text></g>
+<g><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0.25;1;1" keyTimes="0;0.58;1"/><circle cx="650" cy="78" r="26" fill="#2e8b57"/><text x="650" y="82" text-anchor="middle" font-weight="700" font-size="12" fill="#fff">추천</text></g>
+<line x1="380" y1="114" x2="380" y2="146" stroke="#2f6fb3" stroke-width="2"/><polygon points="380,146 383.9,137.9 376.1,137.9" fill="#2f6fb3"/>
+<rect x="220" y="148" width="320" height="48" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="380" y="168" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">어느 의견을 내 것으로 할까</text><text x="380" y="185" text-anchor="middle" font-size="12" fill="#23272e">그대로 받기 · 물어서 고르기</text>
+<text x="380" y="222" text-anchor="middle" font-size="11.5" fill="#5f6670">전문가의 판단도 서로 같지 않습니다 (p.1). 고르는 일은 읽는 사람에게 남습니다 (p.2)</text>
+</svg>
+<figcaption>움직이는 그림: 평이 하나씩 나타나고, 추천과 비추가 섞여 있습니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>내가 요즘 굳게 믿는 것 하나를 떠올려 보세요. 그 믿음은 여러 의견을 견줘서 고른 것입니까, 처음 만난 의견입니까?</li>
+  <li>전문가 둘의 말이 갈릴 때 나는 보통 무엇으로 한쪽을 고릅니까? 말투, 직함, 내가 바라는 결론 가운데 어느 것입니까?</li>
+</ul>
+<p class="basis"><b>근거</b>: 영화 평의 예와 직업 목록은 <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=15">p.1</a>, 두 가지 길과 세 차원은 <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=16">p.2</a>에 있습니다. 8장에서 권위를 다룬다는 것은 책의 차례(8장 제목)에서 읽었습니다. "어느 전문가를 따를지는 내가 정해야 한다"는 정리와 규칙과 질문을 견준 설명은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🚗 일상 비유 — 같은 차를 두고 갈리는 후기</span>
+<p>이 노트의 비유는 처음부터 끝까지 <b>중고차 매장</b>입니다. 판매자의 말이 글쓴이의 주장이고, 손님인 내가 읽는 사람입니다. 차를 사려고 후기를 찾아보면 같은 차를 두고 "이 값에 이런 차 없다"는 글과 "절대 사지 마세요"라는 글이 함께 나옵니다. 후기를 더 읽는다고 풀리지 않습니다. 결국 <b>보닛을 열고 내가 물어봐야</b> 합니다. 책이 가르치려는 것이 그 질문들입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 176" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="290" y="28" width="180" height="56" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="380" y="52" text-anchor="middle" font-weight="700" font-size="12" fill="#5f6670">같은 중고차</text><text x="380" y="69" text-anchor="middle" font-size="12" fill="#23272e">2015년식 · 8만 km</text>
+<rect x="40" y="32" width="200" height="48" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="140" y="52" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">후기 A</text><text x="140" y="69" text-anchor="middle" font-size="11.5" fill="#23272e">"이 값에 이런 차 없다"</text>
+<rect x="520" y="32" width="200" height="48" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="620" y="52" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">후기 B</text><text x="620" y="69" text-anchor="middle" font-size="11.5" fill="#23272e">"절대 사지 마세요"</text>
+<line x1="242" y1="56" x2="286" y2="56" stroke="#2e8b57" stroke-width="2"/><polygon points="286,56 277.9,52.1 277.9,59.9" fill="#2e8b57"/>
+<line x1="518" y1="56" x2="474" y2="56" stroke="#c0392b" stroke-width="2"/><polygon points="474,56 482.1,59.9 482.1,52.1" fill="#c0392b"/>
+<line x1="380" y1="88" x2="380" y2="116" stroke="#2f6fb3" stroke-width="2"/><polygon points="380,116 383.9,107.9 376.1,107.9" fill="#2f6fb3"/>
+<rect x="240" y="118" width="280" height="40" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="380" y="142.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">나: 보닛을 열고 직접 묻는다</text>
+</svg>
+<figcaption>후기는 갈리고, 정하는 일은 손님에게 남습니다.</figcaption>
+</figure>
+</div>
+<div class="block ref"><span class="tag">📚 엔지니어의 일에서는</span>
+<ul>
+  <li><b>책끼리도 다릅니다.</b> 이 사이트의 LTE 노트는 책의 설명을 3GPP spec 원문과 맞춰 보고 어긋나는 곳을 표시합니다. 책 한 권만 읽었다면 그대로 믿었을 대목입니다. 예: <a class="xlink to-radio" href="../radio/ch16-mtc.html#s16-1">📡 무선 16.1절</a> (overload 동작의 가짓수), <a class="xlink to-radio" href="../radio/ch08-volte.html#s8-3-1">📡 무선 8.3.1절</a> (redirection에 싣는 system information의 수).</li>
+  <li>기술 문서를 읽을 때의 두 길도 같습니다. 회의 자료의 결론을 그대로 옮겨 적는 것, 그리고 "이 결론은 무엇에 근거했나"를 묻는 것입니다.</li>
+  <li>세 차원을 일에 옮기면 이렇습니다. 점검 질문을 <b>아는 것</b>, 검토 자리에서 실제로 <b>묻는 것</b>, 바쁠 때에도 <b>묻고 싶어 하는 것</b>. 셋째가 가장 먼저 무너집니다.</li>
+</ul>
+<p class="src">이 블록은 책에 없습니다. 책의 질문을 기술 문서, 측정, 설계 검토에 옮겨 본 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+
+<!-- ============================ 1.2 ============================ -->
+<h2 id="s1-2"><span class="num">1.2</span>Sponge와 Panning for Gold — 두 가지 읽기</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=17">p.3–5</a></span>
+<p><b>The Sponge and Panning for Gold: Alternative Thinking Styles.</b> 책은 생각하는 방식 둘을 비유로 나눕니다.</p>
+<p><b>Sponge(스펀지).</b> 스펀지가 물을 빨아들이듯 <b>받아들이는</b> 방식입니다. 책은 장점 둘을 먼저 인정합니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=17">p.3</a>).</p>
+<ul>
+  <li>세상에 대해 많이 받아들일수록 복잡한 것을 이해할 수 있습니다. 얻은 지식은 뒤의 더 어려운 생각의 <b>바탕</b>이 됩니다.</li>
+  <li>비교적 <b>수동적</b>이어서 빠르고 쉽습니다. 드는 수고는 주로 집중과 기억입니다.</li>
+</ul>
+<p>그러나 큰 약점이 하나 있습니다. <b>무엇을 믿고 무엇을 버릴지 정할 방법이 없습니다.</b> 늘 스펀지로만 읽는 사람은 <b>마지막에 읽은 것</b>을 믿게 됩니다. 책은 이것을 "우연히 만난 사람의 꼭두각시"가 되는 일이라고 부르고, 이때 결정은 곰곰이 내린 판단이 아니라 <b>누구를 만났느냐의 우연</b>이 된다고 적습니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=17">p.3</a>).</p>
+<p><b>Panning for gold(사금 채취).</b> 강바닥의 흙을 접시에 담아 흔들어 금과 자갈을 가르는 일입니다. 읽으면서 <b>묻는</b> 방식이고, 글쓴이는 자리에 없어도 그에게 <b>말대꾸를 하며</b> 읽는 것입니다. 책은 이 일이 어렵고 때로 지루하지만 얻는 것이 크다고 합니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=18">p.4</a>).</p>
+<table>
+  <tr><th></th><th>Sponge</th><th>Panning for gold</th></tr>
+  <tr><td>무게를 두는 곳</td><td>지식을 <b>얻기</b></td><td>얻는 동안 지식과 <b>주고받기</b></td></tr>
+  <tr><td>읽으면서 하는 일</td><td>꼼꼼히 읽고 외움. 밑줄, 요약 노트. 빠뜨린 것이 없는지 확인</td><td>"왜 이렇게 주장하나"를 자주 물음. 여백에 추론의 문제를 적음</td></tr>
+  <tr><td>목표</td><td>글쓴이가 말한 것을 찾고 이해하기</td><td>글을 평가하고 <b>내 결론</b>을 세우기</td></tr>
+  <tr><td>추론을</td><td>외우지만 평가하지 않음</td><td>평가함</td></tr>
+</table>
+<p>둘은 <b>서로를 채웁니다</b>. 접시에 든 것이 있어야 가를 수 있고, 주장을 평가하려면 믿을 만한 지식이 있어야 합니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=18">p.4</a>). 책은 스스로 점검할 질문 넷을 줍니다(Exhibit 1.1, <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=18">p.4</a>).</p>
+<ul>
+  <li>누군가 내게 무엇을 믿게 하려는 <b>까닭</b>을 물었나?</li>
+  <li>들은 말의 문제가 될 만한 곳을 생각하며 <b>적었나</b>?</li>
+  <li>들은 말을 <b>평가</b>했나?</li>
+  <li>그 주제에 대해 <b>내 결론</b>을 세웠나?</li>
+</ul>
+</div>
+<div class="block why"><span class="tag">🤔 왜 그럴까, 정말 그럴까 — 스펀지는 정말 나쁜가</span>
+<p class="q">Q. 학교에서 배운 방식은 거의 스펀지였습니다. 밑줄 긋고 요약하고 외웠습니다. 그 방식으로 많은 것을 배웠는데, 책은 왜 그것으로는 모자란다고 할까?</p>
+<p>책은 스펀지를 버리라고 하지 않습니다. 장점 둘을 먼저 적고, 두 방식이 서로를 채운다고 분명히 말합니다. 책이 문제 삼는 것은 <b>스펀지뿐일 때</b>입니다. 그때 빠지는 것은 지식이 아니라 <b>가리는 장치</b>입니다. 들어오는 것마다 같은 무게로 쌓이면, 서로 어긋나는 두 주장이 들어왔을 때 어느 쪽을 남길지 정할 수 없습니다. 남는 것은 나중에 들어온 쪽입니다.</p>
+<p>정보가 귀하던 때에는 스펀지만으로도 견딜 만했습니다. 들어오는 것이 적고 대개 걸러진 것이었기 때문입니다. 지금은 들어오는 양이 많고 질이 고르지 않습니다. 책의 첫 쪽이 "의견은 값싸다"고 적은 것과 이어집니다. 값싼 것이 넘칠 때 모자라는 것은 <b>가리는 힘</b>입니다(이 문단은 이 노트의 풀이).</p>
+<p>책에 되물어 볼 것도 있습니다. 사금 채취에는 접시에 담을 것이 먼저 있어야 한다고 책 스스로 말합니다. 그러면 처음 배우는 분야에서는 어디까지 스펀지로 읽고 언제부터 물어야 할까요? 책은 이 경계를 정해 주지 않습니다. 다만 뒤에서 "이 질문들은 주제를 잘 몰라도 물을 수 있다"고 답의 절반을 줍니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=21">p.7</a>, 1.3절).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 268" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">같은 글, 두 가지 읽기</text>
+<circle cx="560" cy="18" r="6" fill="#c27a12"/>
+<text x="572" y="22" font-size="11.5" fill="#23272e">믿을 만한 것</text>
+<circle cx="664" cy="18" r="6" fill="#9aa3ad"/>
+<text x="676" y="22" font-size="11.5" fill="#23272e">아닌 것</text>
+<text x="20" y="78" font-weight="700" font-size="12.5" fill="#c27a12">Sponge</text>
+<rect x="580" y="48" width="150" height="52" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="655" y="70" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">머릿속</text><text x="655" y="87" text-anchor="middle" font-size="12" fill="#23272e">전부 들어옴</text>
+<circle cx="120" cy="74" r="6" fill="#c27a12"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="120;120;604;604" keyTimes="0;0;0.4;1"/></circle>
+<circle cx="120" cy="74" r="6" fill="#9aa3ad"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="120;120;604;604" keyTimes="0;0.1;0.5;1"/></circle>
+<circle cx="120" cy="74" r="6" fill="#c27a12"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="120;120;604;604" keyTimes="0;0.2;0.6;1"/></circle>
+<circle cx="120" cy="74" r="6" fill="#9aa3ad"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="120;120;604;604" keyTimes="0;0.3;0.7;1"/></circle>
+<circle cx="120" cy="74" r="6" fill="#c27a12"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="120;120;604;604" keyTimes="0;0.4;0.8;1"/></circle>
+<circle cx="120" cy="74" r="6" fill="#9aa3ad"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="120;120;604;604" keyTimes="0;0.5;0.9;1"/></circle>
+<text x="20" y="172" font-weight="700" font-size="12.5" fill="#2f6fb3">Panning</text>
+<text x="20" y="188" font-weight="700" font-size="12.5" fill="#2f6fb3">for gold</text>
+<rect x="318" y="138" width="84" height="64" rx="8" fill="#eef4fb" stroke="#2f6fb3" stroke-dasharray="5 4"/><text x="360" y="174.5" text-anchor="middle" font-weight="700" font-size="12.5" fill="#2f6fb3">질문</text>
+<rect x="580" y="144" width="150" height="52" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="655" y="166" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">머릿속</text><text x="655" y="183" text-anchor="middle" font-size="12" fill="#23272e">가려서 들어옴</text>
+<circle cx="120" cy="170" r="6" fill="#c27a12"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="120;120;604;604" keyTimes="0;0;0.4;1"/></circle>
+<circle cx="120" cy="170" r="6" fill="#c27a12"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="120;120;604;604" keyTimes="0;0.2;0.6;1"/></circle>
+<circle cx="120" cy="170" r="6" fill="#c27a12"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="120;120;604;604" keyTimes="0;0.4;0.8;1"/></circle>
+<circle cx="120" cy="170" r="6" fill="#9aa3ad"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="120;120;310;310;310" keyTimes="0;0.1;0.26;0.4;1"/><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="170;170;170;226;226" keyTimes="0;0.1;0.26;0.4;1"/></circle>
+<circle cx="120" cy="170" r="6" fill="#9aa3ad"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="120;120;310;310;310" keyTimes="0;0.3;0.46;0.6;1"/><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="170;170;170;226;226" keyTimes="0;0.3;0.46;0.6;1"/></circle>
+<circle cx="120" cy="170" r="6" fill="#9aa3ad"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="120;120;310;310;310" keyTimes="0;0.5;0.66;0.8;1"/><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="170;170;170;226;226" keyTimes="0;0.5;0.66;0.8;1"/></circle>
+<text x="196" y="232" font-size="11.5" fill="#5f6670">걸러진 것</text>
+<text x="380" y="256" text-anchor="middle" font-size="11.5" fill="#5f6670">스펀지에는 가리는 장치가 없습니다. 무엇이든 같은 무게로 들어옵니다 (p.3)</text>
+</svg>
+<figcaption>움직이는 그림: 위에서는 모든 점이 머릿속으로 들어가고, 아래에서는 회색 점이 질문 앞에서 떨어집니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>지난주에 읽은 글 하나를 떠올려 보세요. Exhibit 1.1의 네 질문 가운데 몇 개에 "그렇다"고 답할 수 있습니까?</li>
+  <li>내가 스펀지로만 읽어도 되는 글은 어떤 글입니까? 그렇게 정한 기준은 무엇입니까?</li>
+</ul>
+<p class="basis"><b>근거</b>: 스펀지의 장점과 약점은 <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=17">p.3</a>, 사금 채취와 두 방식이 서로를 채운다는 말, Exhibit 1.1은 <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=18">p.4</a>, 사금 채취로 읽는 사람의 모습은 <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=19">p.5</a>에 있습니다. "정보가 귀하던 때에는"으로 시작하는 문단과 경계에 대한 되물음은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 수고를 내주고 가리는 힘을 얻는다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>무엇을 믿을지 가리는 판단</b>. 스펀지에는 이것을 할 방법이 없습니다</div>
+  <div class="spare"><b>남는 것</b>흘러드는 정보와 의견. 책의 말로 "의견은 값싸다"</div>
+  <div class="tech"><b>맞바꾼 방법</b>들어오는 길목에 질문을 세워, 받아들이기 전에 가립니다. <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-2">🧭 6.2절 자원과 제약</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b><b>시간과 정신의 수고</b>. 책도 이 일이 "어렵고 때로 지루하다"고 적습니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>가리는 판단</span><div class="g"><i style="--from:12%;--to:78%"></i></div></div>
+  <div class="spare"><span>흘러드는 의견</span><div class="g"><i style="--from:92%;--to:92%"></i></div></div>
+  <div class="paid"><span>읽는 데 드는 수고</span><div class="g"><i style="--from:22%;--to:68%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 스펀지로 읽기 → 물으며 읽기. 길이는 예시입니다.</p>
+<p>네트워크 공학 6.2절의 눈으로 보면 넉넉한 것(읽을거리)은 그대로 두고, 모자란 것(판단)을 얻으려고 다른 자원(시간과 수고)을 치른 것입니다. 치른 값이 새 bottleneck이 되므로 모든 글에 이 값을 치를 수는 없습니다. 어디에 치를지는 1.6절의 "Who cares?"가 정합니다.</p>
+<p class="basis"><b>근거</b>: 스펀지의 약점은 <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=17">p.3</a>, "의견은 값싸다"는 <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=15">p.1</a>, 사금 채취가 어렵고 지루하다는 말은 <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=18">p.4</a>에 있습니다. 자원의 맞바꿈으로 읽은 것은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🚗 일상 비유 — 받아 적는 손님, 묻는 손님</span>
+<p>매장에 손님 둘이 왔습니다. 첫 손님은 판매자의 말을 수첩에 <b>받아 적습니다</b>. "무사고, 한 사람이 탔고, 연비 좋음." 꼼꼼히 적었고 빠뜨린 것도 없습니다. 그런데 옆 매장에 가면 그곳 판매자의 말을 또 받아 적고, 마지막에 들른 매장의 차를 삽니다. 둘째 손님은 적으면서 <b>묻습니다</b>. "무사고의 기준이 무엇인가요? 정비 기록부를 볼 수 있나요?" 첫 손님의 수첩이 쓸모없는 것은 아닙니다. 적어 둔 것이 있어야 물을 것도 생깁니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 176" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="40" y="28" width="310" height="60" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="195" y="54" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c27a12">받아 적는 손님</text><text x="195" y="71" text-anchor="middle" font-size="11.5" fill="#23272e">"무사고, 한 사람이 탔고, 연비 좋음"</text>
+<rect x="410" y="28" width="310" height="60" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="565" y="54" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">묻는 손님</text><text x="565" y="71" text-anchor="middle" font-size="11.5" fill="#23272e">"무사고의 기준은? 기록부는?"</text>
+<line x1="195" y1="92" x2="195" y2="122" stroke="#c27a12" stroke-width="2"/><polygon points="195,122 198.9,113.9 191.1,113.9" fill="#c27a12"/>
+<line x1="565" y1="92" x2="565" y2="122" stroke="#2f6fb3" stroke-width="2"/><polygon points="565,122 568.9,113.9 561.1,113.9" fill="#2f6fb3"/>
+<text x="195" y="144" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">마지막에 들은 말을 믿는다</text>
+<text x="565" y="144" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">물어본 뒤에 내가 정한다</text>
+<text x="380" y="168" text-anchor="middle" font-size="11.5" fill="#5f6670">수첩(스펀지)이 있어야 물을 것(사금 채취)도 생깁니다</text>
+</svg>
+<figcaption>두 손님은 같은 말을 듣지만 정하는 방식이 다릅니다.</figcaption>
+</figure>
+</div>
+<div class="block ref"><span class="tag">📚 엔지니어의 일에서는</span>
+<ul>
+  <li><b>이 사이트의 노트가 두 방식을 한 절 안에 함께 씁니다.</b> 📖 책 내용 블록은 스펀지입니다(책이 말한 것을 이해하기). 📜 spec 확인 블록은 사금 채취입니다(그 말이 원문과 맞는지 묻고 "일치 / 책에 빠진 디테일 / 책과 다름"으로 가리기). 예: <a class="xlink to-security" href="../security/ch07-aka.html#s7-2">🔐 보안 7.2절</a>.</li>
+  <li>연구 보고서와 규격을 가려 읽는 것도 같은 일입니다. 보고서에 적힌 후보가 모두 규격이 된 것은 아닙니다. <a class="xlink to-ntn" href="../ntn/index.html">🛰️ NTN 노트</a>의 단원마다 있는 "후보 → 결과" 표가 그렇게 가린 것입니다.</li>
+  <li>Exhibit 1.1을 문서 검토에 옮기면: 이 문서가 내게 승인받으려는 것은 무엇이고 왜인가, 걸리는 곳을 적었는가, 평가했는가, 내 결론이 있는가.</li>
+</ul>
+<p class="src">이 블록은 책에 없습니다. 책의 질문을 기술 문서, 측정, 설계 검토에 옮겨 본 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+
+<!-- ============================ 1.3 ============================ -->
+<h2 id="s1-3"><span class="num">1.3</span>사금 채취의 실제 — 글 한 편에 던진 여덟 질문</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=19">p.5–7</a></span>
+<p><b>An Example of the Panning-for-Gold Approach.</b> 책은 총기 규제를 더 늘릴 필요가 없다는 글 한 편을 싣습니다. 요지는 이렇습니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=19">p.5</a>). 규제를 늘리자는 주장은 대부분 "신화"다. 살인자 대부분은 평범한 시민이 아니라 오랜 범죄 경력자다. 총을 가진 사람은 평균적으로 더 많이 배웠고, 유명한 사람들도 총을 가졌다. 권총은 범죄에 쓰이는 횟수보다 범죄를 막는 데 쓰이는 횟수가 더 많다. 지금 있는 법만 제대로 집행하면 된다.</p>
+<p>스펀지로 읽으면 "규제를 늘릴 필요가 없는 까닭"을 외우게 됩니다. 지식은 얻었습니다. 그러나 그 까닭에 <b>얼마나 설득되어야 하는지</b>는 물어보기 전에는 알 수 없습니다. 책이 이 글에 던진 질문은 여덟 가지입니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=20">p.6</a>).</p>
+<table>
+  <tr><th>#</th><th>책이 던진 질문 (요지)</th><th>무엇을 묻는가</th></tr>
+  <tr><td>1</td><td>"overwhelming majority", "typical murderer"는 무슨 뜻인가? 나머지 소수는 여전히 많은 수가 아닌가?</td><td>말의 뜻</td></tr>
+  <tr><td>2</td><td>"gun owners"는 누구인가? 규제하려는 바로 그 총을 사는 사람들인가?</td><td>말의 뜻</td></tr>
+  <tr><td>3</td><td>인용한 연구는 얼마나 믿을 만한가? 표본은 충분히 크고, 무작위이고, 다양했나?</td><td>증거의 질</td></tr>
+  <tr><td>4</td><td>581,000, 645,000처럼 크고 정밀해 보이는 숫자로 속이는 것은 아닌가? 숫자의 근거는?</td><td>통계</td></tr>
+  <tr><td>5</td><td>규제의 이점 가운데 말하지 않은 것은? 반대 결과를 낸 중요한 연구를 뺐나?</td><td>빠진 정보</td></tr>
+  <tr><td>6</td><td>유명한 사람이 총을 가졌다고 해서 총을 갖는 것이 바람직한가? 그들이 이 문제의 전문가인가?</td><td>권위</td></tr>
+  <tr><td>7</td><td>총이 없었다면 죽지 않았을 사람은 해마다 몇인가?</td><td>빠진 정보</td></tr>
+  <tr><td>8</td><td>지금 있는 법의 집행을 어떻게 높일지는 왜 설명하지 않았나?</td><td>빠진 정보</td></tr>
+</table>
+<p class="src"><b>이 노트의 풀이</b>: 오른쪽 칸의 분류는 책에 없습니다. 책의 뒤 장 제목(4장 ambiguity, 8·9장 evidence, 11장 statistics, 12장 omitted information)에 맞춰 이 노트가 붙였습니다. 각 장을 읽을 때 다시 확인합니다.</p>
+<p>책은 사금 채취의 가장 중요한 특징을 <b>interactive involvement</b>, 곧 글쓴이와 읽는 사람 사이의 <b>대화</b>라고 적습니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=20">p.6</a>).</p>
+<p><b>Panning for Gold: Asking Critical Questions.</b> 남의 말이 늘 분명하고, 중요한 생각마다 이름표가 붙어 있고, 추론에 잘못이 없고, 아는 사람들끼리 답이 같다면 수동적으로 읽어도 됩니다. 실제는 반대입니다. 추론은 흔히 <b>드러나 있지 않고</b>, 중요한 요소가 <b>빠져 있고</b>, 있는 요소도 <b>흐릿합니다</b>. 그리고 그 모자람은 스스로 튀어나오지 않습니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=21">p.7</a>).</p>
+<p>질문의 큰 장점이 하나 더 있습니다. <b>그 주제를 잘 몰라도 물을 수 있다</b>는 것입니다. 보육 전문가가 아니어도 어린이집이 충분한지에 대한 주장에 critical question을 던질 수 있습니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=21">p.7</a>).</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 그럴까, 정말 그럴까 — 잘 모르는 주제에 물을 자격이 있나</span>
+<p class="q">Q. 나는 범죄 통계를 공부한 적이 없습니다. 그런 내가 이 글에 여덟 가지나 따져 묻는 것이 주제넘은 일은 아닐까? 모르는 사람은 듣고 있어야 하지 않을까?</p>
+<p>여덟 질문을 다시 보면 범죄학 지식이 필요한 질문이 하나도 없습니다. "그 말은 무슨 뜻인가", "그 숫자는 어디서 왔나", "말하지 않은 것은 무엇인가". 이 질문들은 주제가 아니라 <b>주장의 짜임</b>을 묻습니다. 주장은 주제가 무엇이든 같은 부품으로 되어 있습니다. 결론이 있고, 그것을 받치는 이유가 있고, 이유 속에 낱말과 숫자와 인용이 있습니다. 부품을 아는 사람은 처음 보는 기계에도 "이 부품은 어디에 물려 있나"를 물을 수 있습니다.</p>
+<p>답은 내가 못 해도 됩니다. 질문은 <b>무엇을 확인해야 하는지</b>를 알려 줍니다. "표본이 충분했나"에 내가 답할 수 없다면, 그것이 지금 내가 이 글을 믿기 전에 모르는 것입니다. 모르는 채로 믿는 것과 무엇을 모르는지 아는 채로 미뤄 두는 것은 다릅니다.</p>
+<p>되물어 볼 것도 있습니다. 여덟 질문은 모두 글의 약점을 찾습니다. 이 글의 주장 가운데 <b>맞는 것</b>이 있을 가능성은 어떻게 다룰까요? 책은 1.7절에서 같은 질문을 내 믿음에도 던지라고 하고, 1.8절에서 기준을 통과한 생각에는 동의하는 것이 맞다고 답합니다. 질문은 깎아내리는 도구가 아니라 <b>가리는</b> 도구입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 300" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">여덟 질문은 주제가 아니라 주장의 부품을 묻습니다</text>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.3;1;1" keyTimes="0;0.06;1"/><rect x="30" y="40" width="340" height="46" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="200" y="59" text-anchor="middle" font-weight="700" font-size="11.5" fill="#7a4bb5">① 말의 뜻 · 4장</text><text x="200" y="76" text-anchor="middle" font-size="11.5" fill="#23272e">"overwhelming majority"는 얼마인가</text></g>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.3;1;1" keyTimes="0;0.15;1"/><rect x="390" y="40" width="340" height="46" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="560" y="59" text-anchor="middle" font-weight="700" font-size="11.5" fill="#7a4bb5">② 말의 뜻 · 4장</text><text x="560" y="76" text-anchor="middle" font-size="11.5" fill="#23272e">"gun owners"는 누구인가</text></g>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.3;1;1" keyTimes="0;0.24;1"/><rect x="30" y="98" width="340" height="46" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="200" y="117" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2f6fb3">③ 증거 · 9장</text><text x="200" y="134" text-anchor="middle" font-size="11.5" fill="#23272e">인용한 연구의 표본은 충분한가</text></g>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.3;1;1" keyTimes="0;0.33;1"/><rect x="390" y="98" width="340" height="46" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="560" y="117" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c27a12">④ 통계 · 11장</text><text x="560" y="134" text-anchor="middle" font-size="11.5" fill="#23272e">581,000과 645,000의 근거는</text></g>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.3;1;1" keyTimes="0;0.42;1"/><rect x="30" y="156" width="340" height="46" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="200" y="175" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">⑤ 빠진 정보 · 12장</text><text x="200" y="192" text-anchor="middle" font-size="11.5" fill="#23272e">말하지 않은 이점과 반대 연구는</text></g>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.3;1;1" keyTimes="0;0.51;1"/><rect x="390" y="156" width="340" height="46" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="560" y="175" text-anchor="middle" font-weight="700" font-size="11.5" fill="#2e8b57">⑥ 권위 · 8장</text><text x="560" y="192" text-anchor="middle" font-size="11.5" fill="#23272e">유명인이 가졌다고 좋은 것인가</text></g>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.3;1;1" keyTimes="0;0.6;1"/><rect x="30" y="214" width="340" height="46" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="200" y="233" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">⑦ 빠진 정보 · 12장</text><text x="200" y="250" text-anchor="middle" font-size="11.5" fill="#23272e">총이 없었다면 살았을 사람은</text></g>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.3;1;1" keyTimes="0;0.69;1"/><rect x="390" y="214" width="340" height="46" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="560" y="233" text-anchor="middle" font-weight="700" font-size="11.5" fill="#c0392b">⑧ 빠진 정보 · 12장</text><text x="560" y="250" text-anchor="middle" font-size="11.5" fill="#23272e">집행을 높일 방법은 왜 없나</text></g>
+<text x="380" y="288" text-anchor="middle" font-size="11" fill="#5f6670">오른쪽의 장 번호는 책의 차례에 맞춰 이 노트가 붙인 것입니다</text>
+</svg>
+<figcaption>움직이는 그림: 질문이 하나씩 밝아집니다. 색이 같은 것은 같은 종류의 질문입니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>여덟 질문 가운데 내가 평소에 가장 덜 묻는 종류는 어느 것입니까?</li>
+  <li>이 글과 결론이 반대인 글(규제를 늘려야 한다)을 읽는다면 같은 여덟 질문을 던질 수 있습니까? 어느 질문이 그대로 쓰입니까?</li>
+</ul>
+<p class="basis"><b>근거</b>: 글의 요지는 <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=19">p.5</a>, 여덟 질문과 interactive involvement는 <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=20">p.6</a>, 추론이 드러나 있지 않다는 말과 주제를 몰라도 물을 수 있다는 말은 <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=21">p.7</a>에 있습니다. 질문이 주장의 짜임을 묻는다는 설명, 장 번호의 대응, 되물음은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 주제 지식 대신 어디에나 쓰는 질문 한 벌</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>주제마다의 전문 지식</b>. 만나는 주제를 모두 공부할 수는 없습니다</div>
+  <div class="spare"><b>남는 것</b>주장의 짜임은 주제가 달라도 같다는 사실</div>
+  <div class="tech"><b>맞바꾼 방법</b>주제에 매이지 않는 질문 한 벌을 익혀 어느 글에나 다시 씁니다.</div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b>질문만으로는 <b>답을 얻지 못합니다</b>. 무엇을 확인할지를 알게 될 뿐이고, 확인은 따로 해야 합니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>주제마다 필요한 지식</span><div class="g"><i style="--from:85%;--to:30%"></i></div></div>
+  <div class="spare"><span>다시 쓰는 질문</span><div class="g"><i style="--from:15%;--to:80%"></i></div></div>
+  <div class="paid"><span>남는 확인 거리</span><div class="g"><i style="--from:10%;--to:45%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 주제를 공부한 뒤에 묻기 → 질문을 먼저 들고 가기. 길이는 예시입니다.</p>
+<p>이 맞바꿈에는 네트워크 공학 6장에서 꼭 맞는 기법을 찾지 못해 링크하지 않았습니다. 굳이 견주면 주제마다 다른 속을 같은 겉으로 다루는 일(interface)에 가깝습니다.</p>
+<p class="basis"><b>근거</b>: 주제를 잘 몰라도 물을 수 있다는 말은 <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=21">p.7</a>에 있습니다. 나머지는 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🚗 일상 비유 — 광고지 한 장에 묻는 말</span>
+<p>매장 유리에 광고지가 붙어 있습니다. "무사고 차량. 손님 대부분이 만족. 지난해 645대 판매." 받아 적는 손님은 세 줄을 외웁니다. 묻는 손님은 줄마다 하나씩 묻습니다. 차를 잘 몰라도 물을 수 있는 말들입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 200" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="40" y="26" width="270" height="150" rx="6" fill="#fffdf2" stroke="#c27a12" stroke-width="1.5"/>
+<text x="175" y="50" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">광고지</text>
+<text x="175" y="84" text-anchor="middle" font-weight="700" font-size="13" fill="#23272e">무사고 차량</text>
+<text x="175" y="120" text-anchor="middle" font-weight="700" font-size="13" fill="#23272e">손님 대부분이 만족</text>
+<text x="175" y="156" text-anchor="middle" font-weight="700" font-size="13" fill="#23272e">지난해 645대 판매</text>
+<line x1="318" y1="80" x2="396" y2="80" stroke="#7a4bb5" stroke-width="2"/><polygon points="396,80 387.9,76.1 387.9,83.9" fill="#7a4bb5"/><rect x="400" y="64" width="320" height="32" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="560" y="84.5" text-anchor="middle" font-weight="700" font-size="12" fill="#7a4bb5">"무사고"의 기준은 무엇인가</text>
+<line x1="318" y1="116" x2="396" y2="116" stroke="#7a4bb5" stroke-width="2"/><polygon points="396,116 387.9,112.1 387.9,119.9" fill="#7a4bb5"/><rect x="400" y="100" width="320" height="32" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="560" y="120.5" text-anchor="middle" font-weight="700" font-size="12" fill="#7a4bb5">"대부분"은 몇 명 중 몇 명인가</text>
+<line x1="318" y1="152" x2="396" y2="152" stroke="#c27a12" stroke-width="2"/><polygon points="396,152 387.9,148.1 387.9,155.9" fill="#c27a12"/><rect x="400" y="136" width="320" height="32" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="560" y="156.5" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">그 숫자는 누가 어떻게 셌나</text>
+</svg>
+<figcaption>광고지의 세 줄마다 질문이 하나씩 붙습니다.</figcaption>
+</figure>
+</div>
+<div class="block ref"><span class="tag">📚 엔지니어의 일에서는</span>
+<ul>
+  <li>같은 질문을 성능 보고서 한 장에 옮기면 이렇습니다. "대부분의 경우 개선"에서 <b>대부분</b>은 몇 %인가. 측정한 조건과 표본 수는. 그 숫자의 출처와 재는 방법은. 나빠진 경우는 왜 표에 없나. 비교한 기준선은 무엇인가.</li>
+  <li>spec을 읽을 때 낱말 하나의 뜻을 묻는 일이 여기에 듭니다. shall, should, may는 뜻이 정해진 말입니다. <a class="xlink to-security" href="../security/ch02-background.html#s2-5">🔐 보안 2.5절</a>.</li>
+  <li>처음 맡은 분야의 검토 자리에서도 이 질문들은 쓸 수 있습니다. 답을 모르는 질문이 "확인할 것 목록"이 됩니다.</li>
+</ul>
+<p class="src">이 블록은 책에 없습니다. 책의 질문을 기술 문서, 측정, 설계 검토에 옮겨 본 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+
+<!-- ============================ 1.4 ============================ -->
+<h2 id="s1-4"><span class="num">1.4</span>"정답"이라는 신화</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=21">p.7–8</a></span>
+<p><b>The Myth of the "Right Answer".</b> 분명한 답을 찾을 수 있는지는 <b>질문의 종류</b>에 달려 있습니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=21">p.7</a>).</p>
+<table>
+  <tr><th></th><th>물리 세계에 대한 질문</th><th>사람의 행동에 대한 질문</th></tr>
+  <tr><td>예</td><td>달까지의 거리, 발굴한 뼈의 나이</td><td>낙태율, 실업, 아동 학대의 원인</td></tr>
+  <tr><td>왜 그런가</td><td>물리 세계는 어떤 면에서 더 한결같고 내다볼 수 있음</td><td>원인이 너무 얽혀 있어 대개 "똑똑한 짐작"을 넘기 어려움</td></tr>
+  <tr><td>하나 더</td><td>널리 합의가 이루어짐. "정답"에 자주 이름</td><td>우리가 그 답에 <b>마음을 쓰기</b> 때문에, 믿고 싶은 것과 맞는 설명을 반기고 맞지 않는 주장에는 버팀</td></tr>
+</table>
+<p>그래서 사람의 행동에 대한 질문에서 얻을 수 있는 가장 좋은 답은 <b>확률적(probabilistic)</b>입니다. 운동이 정신 건강에 미치는 효과에 대한 증거를 빠짐없이 안다 해도 확실해지지 않습니다. 그래도 우리는 어느 쪽으로든 <b>정하고 움직여야</b> 합니다. 다만 내 결정이 확실성이 아니라 확률에 서 있다는 것을 인정하면, 나를 설득하려는 사람의 추론에 훨씬 더 열리게 됩니다. 책의 말로 "어쨌든 우리 믿음 가운데 어떤 것은 틀렸을 수 있기 때문"입니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=22">p.8</a>).</p>
+<p>가장 꼼꼼히 봐야 할 쟁점은 대개 <b>"합리적인 사람들"끼리 갈리는</b> 쟁점입니다. 쟁점에는 입장이 하나가 아니고, 여러 입장이 저마다 좋은 이유를 가질 수 있습니다. "이것이 분명히 옳은 입장"이라고 말할 수 있는 사회 쟁점은 드뭅니다. 그런 확실성이 가능했다면 합리적인 사람들이 다투고 있지 않을 것입니다. 책은 이런 <b>사회 쟁점</b>을 다룬다고 밝힙니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=22">p.8</a>).</p>
+<p>"정답"에는 닿지 못해도, 문제의 성격과 가진 정보 안에서 <b>가장 합리적인 내 답</b>을 세우는 기술은 익힐 수 있습니다. 결정은 대개 불확실한 가운데 내려야 하고, 중요한 사실을 다 알아낼 시간이나 능력이 없을 때가 많습니다. 책의 예: 사랑하는 사람이 가슴이 찌르듯 아프다며 응급실에 데려다 달라고 할 때 "올바른 질문"을 다 던지고 있는 것은 어리석습니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=22">p.8</a>).</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 그럴까, 정말 그럴까 — 정답이 없다면 따져서 무엇하나</span>
+<p class="q">Q. 어차피 정답이 없고 사람마다 생각이 다르다면, 애써 따질 것 없이 "각자 생각이 다른 것"으로 두면 되지 않을까?</p>
+<p>책은 "정답이 없다"에서 "아무 답이나 같다"로 건너가지 않습니다. 건너가는 곳은 <b>"더 나은 답은 있다"</b>입니다. 1.8절에서 책은 어떤 답은 다른 답보다 더 정확하고, 알맞고, 쓸모 있고, 도덕적이라고 분명히 적습니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=25">p.11</a>). 확실하지 않다는 것과 가릴 수 없다는 것은 다른 말입니다. 내일 비가 올지는 확실하지 않지만 "70%"와 "10%"는 다른 예보이고, 한쪽이 더 잘 맞습니다.</p>
+<p>확률로 믿는다는 것은 <b>세기를 가진 믿음</b>을 갖는다는 뜻입니다. 근거가 하나 더 오면 조금 올리고, 반대 근거가 오면 조금 내립니다. "틀림없다"와 "절대 아니다"의 두 칸만 가진 사람은 반대 근거가 오면 버티거나 통째로 뒤집는 수밖에 없습니다. 칸이 많은 사람은 <b>조금씩 고칠</b> 수 있습니다. 책이 "확률 위에 서 있음을 인정하면 남의 추론에 더 열린다"고 한 까닭이 이것이라고 이 노트는 읽습니다.</p>
+<p>되물어 볼 것: 물리와 사람을 둘로 가른 책의 선은 얼마나 굳을까요? 책도 달까지의 거리가 "절대적으로 확실하지는 않을 수 있다"고 물러서 적습니다. 엔지니어의 일에서는 측정값에도 오차가 있고, 설계의 좋고 나쁨은 사람이 정한 목표에 달려 있습니다. 둘 사이는 선이 아니라 <b>기울기</b>에 가깝습니다(이 문단은 이 노트의 풀이).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 226" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">증거가 올 때마다 조금씩 고치는 믿음</text>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.25;0.25;1;1" keyTimes="0;0.15;0.25;1"/><rect x="100" y="40" width="160" height="30" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="180" y="59.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">① 근거 하나</text></g>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.25;0.25;1;1" keyTimes="0;0.38;0.48;1"/><rect x="300" y="40" width="160" height="30" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="380" y="59.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">② 근거 하나 더</text></g>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.25;0.25;1;1" keyTimes="0;0.62;0.72;1"/><rect x="500" y="40" width="160" height="30" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="580" y="59.5" text-anchor="middle" font-weight="700" font-size="12" fill="#c0392b">③ 반대 근거</text></g>
+<rect x="100" y="96" width="560" height="20" rx="10" fill="#f4f6f9" stroke="#9aa3ad"/>
+<rect x="100" y="96" width="280" height="20" rx="10" fill="#2f6fb3"><animate attributeName="width" dur="9s" repeatCount="indefinite" values="280;280;364;364;448;448;336;336" keyTimes="0;0.15;0.25;0.38;0.48;0.62;0.72;1"/></rect>
+<text x="100" y="136" font-size="11.5" fill="#5f6670">0%</text>
+<text x="380" y="136" text-anchor="middle" font-size="11.5" fill="#5f6670">50%</text>
+<text x="660" y="136" text-anchor="end" font-size="11.5" fill="#5f6670">100%</text>
+<text x="100" y="164" font-size="11.5" fill="#5f6670">"절대 아니다"</text>
+<text x="660" y="164" text-anchor="end" font-size="11.5" fill="#5f6670">"틀림없다"</text>
+<text x="380" y="164" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">막대는 양 끝에 닿지 않습니다</text>
+<text x="380" y="208" text-anchor="middle" font-size="11.5" fill="#5f6670">확실하지 않아도 정하고 움직입니다. 다만 고칠 수 있게 둡니다 (p.8). 길이는 예시입니다</text>
+</svg>
+<figcaption>움직이는 그림: 근거가 올 때마다 막대가 늘고, 반대 근거가 오면 줄어듭니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>내가 "틀림없다"고 여기는 것 하나를 골라 보세요. 어떤 증거가 나오면 그 믿음을 낮추겠습니까? 떠오르지 않는다면 그것은 무엇을 뜻합니까?</li>
+  <li>응급실의 예처럼 묻지 않고 바로 움직여야 하는 때와 물어야 하는 때를 나는 무엇으로 가릅니까?</li>
+</ul>
+<p class="basis"><b>근거</b>: 두 종류의 질문은 <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=21">p.7</a>, 확률적인 답, 합리적인 사람들이 갈리는 쟁점, 응급실의 예는 <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=22">p.8</a>, "더 나은 답"은 <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=25">p.11</a>에 있습니다. 날씨 예보의 비유, 세기를 가진 믿음이라는 설명, 물리와 사람 사이가 기울기라는 되물음은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 확실성을 기다리지 않고, 고칠 수 있는 믿음으로 움직인다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>확실성</b>. 중요한 사실을 다 알아낼 시간도 능력도 모자랍니다</div>
+  <div class="spare"><b>남는 것</b>뒤에 고칠 기회. 새 증거는 계속 옵니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>지금 가진 정보로 가장 그럴듯한 답을 정하고, 새 증거가 오면 고칩니다. 믿음을 굳히지 않고 계속 다시 확인합니다. <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-10">🧭 6.10절 Soft State</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b><b>틀린 채로 움직일 위험</b>, 그리고 믿음을 계속 다시 봐야 하는 수고</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>확실해질 때까지 기다리는 시간</span><div class="g"><i style="--from:90%;--to:20%"></i></div></div>
+  <div class="spare"><span>고칠 기회를 쓰는 정도</span><div class="g"><i style="--from:10%;--to:75%"></i></div></div>
+  <div class="paid"><span>틀린 채 움직일 위험</span><div class="g"><i style="--from:5%;--to:35%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 확실해지면 정하기 → 정하고 고치기. 길이는 예시입니다.</p>
+<p>네트워크 공학 6.10절의 soft state와 닮았습니다. soft state는 한 번 정한 상태를 영원히 믿지 않고, 주기적으로 다시 확인되지 않으면 버립니다. 확률로 가진 믿음도 그렇게 다룹니다.</p>
+<p class="basis"><b>근거</b>: 불확실한 가운데 정해야 한다는 말과 시간, 능력이 모자란다는 말은 <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=22">p.8</a>에 있습니다. soft state에 견준 것은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🚗 일상 비유 — 계기판으로 재는 것, 사람마다 갈리는 것</span>
+<p>중고차에도 두 종류의 물음이 있습니다. "몇 년식인가, 몇 km를 달렸나, 타이어 홈이 몇 mm 남았나"는 <b>재면 나옵니다</b>. 누가 재도 거의 같습니다. "우리 집에 맞는 차인가"는 재서 나오지 않습니다. 식구 수, 다니는 길, 쓸 수 있는 돈에 따라 갈리고, 사고 나서도 확실히는 모릅니다. 그래도 출퇴근은 다음 주부터 해야 하니 <b>오늘 정해야</b> 합니다. 가장 그럴듯한 차를 고르고, 타 보면서 생각을 고칩니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 176" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="40" y="28" width="320" height="58" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="200" y="53" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">계기판으로 재는 것</text><text x="200" y="70" text-anchor="middle" font-size="12" fill="#23272e">연식 · 주행 거리 · 타이어 홈 깊이</text>
+<rect x="400" y="28" width="320" height="58" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="560" y="53" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">사람마다 갈리는 것</text><text x="560" y="70" text-anchor="middle" font-size="12" fill="#23272e">"우리 집에 맞는 차인가"</text>
+<text x="200" y="110" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">누가 재도 거의 같은 답</text>
+<text x="560" y="110" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">가장 그럴듯한 답을 고름</text>
+<rect x="230" y="128" width="300" height="36" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="380" y="150.5" text-anchor="middle" font-weight="700" font-size="12" fill="#5f6670">그래도 차는 오늘 정해야 한다</text>
+</svg>
+<figcaption>왼쪽은 재는 물음, 오른쪽은 고르는 물음입니다.</figcaption>
+</figure>
+</div>
+<div class="block ref"><span class="tag">📚 엔지니어의 일에서는</span>
+<ul>
+  <li><b>재는 물음과 고르는 물음을 섞지 않습니다.</b> "지연이 몇 ms인가"는 재는 물음이고, "이 설계가 좋은가"는 고르는 물음입니다. 뒤의 것은 무엇을 내주고 무엇을 얻을지에 달려 있어 정답이 하나가 아닙니다. <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-2">🧭 6.2절 자원과 제약</a>.</li>
+  <li>예측은 확률로 적고 나중에 채점합니다. 2012년의 책이 내다본 것을 지금의 spec으로 채점한 표가 있습니다. 맞은 것, 틀린 것, 아직 모르는 것이 섞여 있습니다. <a class="xlink to-security" href="../security/ch16-future.html#map">🔐 보안 16장 준공 검사표</a>.</li>
+  <li>"확인하지 못함"이라고 적는 것도 확률로 믿는 일입니다. 이 사이트의 노트는 원문에서 찾지 못한 것을 추측으로 "일치"라고 쓰지 않습니다.</li>
+</ul>
+<p class="src">이 블록은 책에 없습니다. 책의 질문을 기술 문서, 측정, 설계 검토에 옮겨 본 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+
+<!-- ============================ 1.5 ============================ -->
+<h2 id="s1-5"><span class="num">1.5</span>Thinking and Feeling — 마음은 선반에</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=22">p.8–9</a></span>
+<p><b>Thinking and Feeling.</b> 어떤 결론을 처음 만날 때 나는 <b>빈손이 아닙니다</b>. 이미 어떤 것에 마음을 쓰고, 어떤 이익을 편들고, 어떤 종류의 주장은 낮춰 보도록 배웠습니다. 그래서 critical thinking은 언제나 <b>이미 가진 의견 한가운데에서</b> 시작됩니다. 그 의견은 내 것이고, 나는 그것을 지키고 싶어 합니다. 책은 우리가 결정마다 경험, 꿈, 가치, 받은 훈련, 문화의 버릇이라는 <b>짐(baggage)</b>을 들고 온다고 적습니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=22">p.8</a>).</p>
+<p>자라려면 이 감정을 알아차리고, <b>할 수 있는 만큼, 잠시 선반에 올려 두어야</b> 합니다. 그래야 내 믿음을 흔드는 주장을 꼼꼼히 들을 수 있습니다. 이 열림이 중요한 까닭을 책은 이렇게 답니다. 내 입장 가운데 많은 것이 그리 합리적이지 않습니다. <b>남에게서 받은 의견</b>이고, 오랜 세월 거기에 정이 든 것입니다. 그래서 내 결론과 반대되는 결론을 들으면 <b>나 자신이 공격받는다고</b> 느끼기 쉽습니다. 감정이 깊이 들어가 있을 때의 위험은, 다른 입장의 좋은 이유를 살피지 못하는 것입니다. 들었다면 생각을 바꾸기에 충분했을 이유입니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=23">p.9</a>).</p>
+<blockquote class="spec-quote">Emotional involvement should not be the primary basis for accepting or rejecting a position. Ideally, emotional involvement should be most intense after reasoning has occurred.
+<span class="cite">— Browne · Keeley, <i>Asking the Right Questions</i> 8판 · <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=23">p.9</a></span></blockquote>
+<p>책은 잘 배우는 사람을 <b>생각을 바꿀 뜻이 있는 사람</b>이라고 합니다. 생각을 바꾸려면 처음 만났을 때 이상하거나 위험해 보이는 생각에도 할 수 있는 만큼 열려 있어야 합니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=23">p.9</a>).</p>
+<p>그렇다고 critical thinker가 <b>기계</b>는 아닙니다. 그들은 많은 쟁점에 깊이 마음을 씁니다. critical thinking에 드는 힘든 정신노동을 기꺼이 하는 것이 그 마음의 깊이를 보여 줍니다. 다만 그 열정은 "지금의 내 믿음은 고쳐질 수 있다"는 앎으로 눌려 있습니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=23">p.9</a>).</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 그럴까, 정말 그럴까 — 감정을 빼라는 말인가</span>
+<p class="q">Q. 사람은 감정 없이 생각할 수 없습니다. 감정을 "선반에 올려 두라"는 말은 될 수 없는 것을 하라는 요구가 아닐까?</p>
+<p>책의 말을 꼼꼼히 보면 요구가 그보다 작습니다. "할 수 있는 만큼", "잠시"입니다. 그리고 감정을 없애라고 하지 않고 <b>자리를 옮기라</b>고 합니다. 감정이 가장 세야 할 때는 추론을 들은 <b>뒤</b>라는 것입니다. 책이 막으려는 것은 감정이 아니라 감정이 문지기를 서는 일입니다.</p>
+<p>순서가 왜 중요할까요. 감정이 먼저 결론을 정하면 그 뒤의 생각은 결론을 받칠 이유를 모으는 일이 됩니다. 반대쪽의 이유는 들리기 전에 걸러집니다. 책의 말로는 감정이 나를 상대의 추론에서 "끊어 냅니다". 이유를 먼저 듣고 따진 뒤에 마음을 쓰면, 같은 감정이 이번에는 <b>따져 본 결론</b>을 위해 일합니다.</p>
+<p>책이 이 절에서 스스로 약점을 내보인 곳이 있습니다. 내 입장 가운데 많은 것이 남에게서 받은 것이라는 문장입니다. 이 책의 가르침도 내게는 남에게서 받는 의견입니다. 그러니 이 책도 선반에 감정을 올려 두고 읽어야 맞습니다. 좋아 보인다고 받아들이지 말고, 이유를 보고 받아들이는 것입니다(이 문단은 이 노트의 풀이).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 236" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">같은 감정, 다른 자리</text>
+<text x="20" y="62" font-weight="700" font-size="12.5" fill="#c0392b">감정이 먼저</text>
+<rect x="150" y="38" width="160" height="40" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="230" y="62.5" text-anchor="middle" font-weight="700" font-size="12" fill="#c0392b">마음에 안 든다</text>
+<line x1="314" y1="58" x2="346" y2="58" stroke="#c0392b" stroke-width="2"/><polygon points="346,58 337.9,54.1 337.9,61.9" fill="#c0392b"/>
+<rect x="350" y="38" width="160" height="40" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="430" y="62.5" text-anchor="middle" font-weight="700" font-size="12" fill="#c0392b">결론: 틀렸다</text>
+<line x1="514" y1="58" x2="546" y2="58" stroke="#5f6670" stroke-width="2" stroke-dasharray="5 4"/><polygon points="546,58 537.9,54.1 537.9,61.9" fill="#5f6670"/>
+<rect x="550" y="38" width="180" height="40" rx="8" fill="#f4f6f9" stroke="#5f6670" stroke-dasharray="5 4"/><text x="640" y="62.5" text-anchor="middle" font-weight="700" font-size="12" fill="#5f6670">이유는 듣지 않음</text>
+<circle cx="230" cy="92" r="6" fill="#c0392b"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="230;230;430;430" keyTimes="0;0.1;0.35;1"/></circle>
+<text x="20" y="150" font-weight="700" font-size="12.5" fill="#2e8b57">이유가 먼저</text>
+<rect x="150" y="126" width="160" height="40" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="230" y="150.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">이유를 듣는다</text>
+<line x1="314" y1="146" x2="346" y2="146" stroke="#2e8b57" stroke-width="2"/><polygon points="346,146 337.9,142.1 337.9,149.9" fill="#2e8b57"/>
+<rect x="350" y="126" width="160" height="40" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="430" y="150.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">따져 본다</text>
+<line x1="514" y1="146" x2="546" y2="146" stroke="#2e8b57" stroke-width="2"/><polygon points="546,146 537.9,142.1 537.9,149.9" fill="#2e8b57"/>
+<rect x="550" y="126" width="180" height="40" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="640" y="150.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">그 뒤에 마음을 쓴다</text>
+<circle cx="230" cy="180" r="6" fill="#2e8b57"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="230;230;430;640;640" keyTimes="0;0.1;0.35;0.6;1"/></circle>
+<text x="380" y="220" text-anchor="middle" font-size="11.5" fill="#5f6670">감정을 없애라는 말이 아닙니다. 감정이 가장 셀 때를 추론 뒤로 옮기라는 말입니다 (p.9)</text>
+</svg>
+<figcaption>움직이는 그림: 위의 점은 둘째 칸에서 멈추고, 아래의 점은 셋째 칸까지 갑니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>최근에 어떤 주장을 듣자마자 "말도 안 된다"고 느낀 적이 있습니까? 그때 상대의 이유를 끝까지 들었습니까?</li>
+  <li>내가 가진 의견 가운데 "남에게서 받아서 정이 든 것"을 하나만 꼽는다면 무엇입니까?</li>
+</ul>
+<p class="basis"><b>근거</b>: 짐을 들고 온다는 말은 <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=22">p.8</a>, 선반, 남에게서 받은 의견, 감정의 자리, 생각을 바꿀 뜻, 기계가 아니라는 말은 <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=23">p.9</a>에 있습니다. 감정이 문지기를 선다는 표현과 이 책에도 같은 태도를 쓰자는 되물음은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🚗 일상 비유 — 첫눈에 반한 빨간 차</span>
+<p>매장에 들어서자마자 빨간 차가 눈에 들어옵니다. "이거다." 그 순간부터 판매자의 말 가운데 좋은 말만 들립니다. 주행 거리가 많다는 말은 "그만큼 잘 달린다는 뜻"으로 들립니다. 묻는 손님은 반한 마음을 버리지 않습니다. <b>하루만 선반에 올려 둡니다.</b> 점검표를 다 본 뒤에도 좋은 차라면 그때 마음껏 좋아합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 150" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="40" y="30" width="200" height="52" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="140" y="52" text-anchor="middle" font-weight="700" font-size="12" fill="#c0392b">첫눈에 반한 빨간 차</text><text x="140" y="69" text-anchor="middle" font-size="12" fill="#23272e">"이거다"</text>
+<line x1="244" y1="56" x2="276" y2="56" stroke="#5f6670" stroke-width="2"/><polygon points="276,56 267.9,52.1 267.9,59.9" fill="#5f6670"/>
+<rect x="280" y="30" width="180" height="52" rx="8" fill="#f4f6f9" stroke="#5f6670" stroke-dasharray="5 4"/><text x="370" y="52" text-anchor="middle" font-weight="700" font-size="12" fill="#5f6670">마음은 선반에</text><text x="370" y="69" text-anchor="middle" font-size="12" fill="#23272e">하루만</text>
+<line x1="464" y1="56" x2="496" y2="56" stroke="#2f6fb3" stroke-width="2"/><polygon points="496,56 487.9,52.1 487.9,59.9" fill="#2f6fb3"/>
+<rect x="500" y="30" width="220" height="52" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="610" y="52" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">점검표를 끝까지 본다</text><text x="610" y="69" text-anchor="middle" font-size="12" fill="#23272e">그러고 나서 정한다</text>
+<text x="380" y="122" text-anchor="middle" font-size="12" fill="#5f6670">선반에 올려 둔 마음은 점검이 끝나면 다시 내립니다</text>
+</svg>
+<figcaption>마음을 버리는 것이 아니라 잠시 올려 둡니다.</figcaption>
+</figure>
+</div>
+<div class="block ref"><span class="tag">📚 엔지니어의 일에서는</span>
+<ul>
+  <li><b>내가 만든 것에는 정이 듭니다.</b> 내 설계, 내 코드, 내가 먼저 낸 가설을 향한 지적은 나를 향한 공격처럼 들리기 쉽습니다. 검토 자리에서 "지적의 대상은 사람이 아니라 산출물"이라고 미리 정해 두는 까닭입니다.</li>
+  <li>순서를 일에 옮기면: 측정 결과를 <b>먼저</b> 보고, 그다음에 어느 안이 좋은지 정합니다. 좋아하는 안을 먼저 정하고 그것을 받칠 측정을 고르면 1.7절의 weak-sense가 됩니다.</li>
+  <li>오래 써 온 방식이라는 이유로 지키고 있는 규칙이 있다면, 그것이 "남에게서 받아서 정이 든 의견"인지 물어볼 만합니다.</li>
+</ul>
+<p class="src">이 블록은 책에 없습니다. 책의 질문을 기술 문서, 측정, 설계 검토에 옮겨 본 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+
+<!-- ============================ 1.6 ============================ -->
+<h2 id="s1-6"><span class="num">1.6</span>"Who Cares?" — 어디에 힘을 쓸 것인가</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=23">p.9</a></span>
+<p><b>The Efficiency of Asking the Question, "Who Cares?"</b> 좋은 질문을 던지는 일은 어렵지만 보람 있는 일입니다. 그런데 쟁점마다 내게 중요한 정도가 다릅니다. 어떤 쟁점이 나와 내 공동체에 미치는 <b>결과가 작다면</b>, 더 중요한 쟁점보다 <b>시간과 힘을 덜</b> 쓰는 것이 맞습니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=23">p.9</a>).</p>
+<table>
+  <tr><th>책의 예</th><th>따질 만한가</th><th>까닭</th></tr>
+  <tr><td>멸종 위기종을 보호해야 하는가</td><td>그렇다</td><td>어느 입장을 고르느냐에 따라 사회에 중요한 결과가 따름</td></tr>
+  <tr><td>기업 임원 대부분이 가장 좋아하는 색이 파랑인가</td><td>덜 그렇다</td><td>어느 쪽이든 달라지는 것이 거의 없음</td></tr>
+</table>
+<p>책의 결론은 한 줄입니다. <b>내 시간은 귀합니다.</b> 쟁점을 따지는 데 시간을 들이기 전에 먼저 "Who cares?"(누가 신경 쓰나)를 묻습니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=23">p.9</a>).</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 그럴까, 정말 그럴까 — 모든 것을 따지는 것이 더 비판적이지 않나</span>
+<p class="q">Q. critical thinking을 배우는 책이 "어떤 것은 따지지 말라"고 합니다. 가리지 않고 모든 주장을 꼼꼼히 따지는 사람이 더 훌륭한 critical thinker가 아닐까?</p>
+<p>따지는 일에는 값이 듭니다. 1.2절에서 책은 사금 채취가 어렵고 때로 지루하다고 적었습니다. 값이 드는 일을 모든 곳에 똑같이 하면 <b>정작 중요한 곳에 쓸 것이 남지 않습니다</b>. 하루에 읽는 글과 듣는 말은 수백 가지이고, 열한 질문을 다 던질 수 있는 것은 그 가운데 몇 개뿐입니다. 그러니 "무엇을 따질까"를 고르는 일이 따지는 일보다 먼저 옵니다.</p>
+<p>"Who cares?"는 그 고르는 일을 하는 <b>열두 번째 질문</b>인 셈입니다(이 표현은 이 노트의 것). 묻는 것은 주장이 맞느냐가 아니라, 맞든 틀리든 <b>무엇이 달라지느냐</b>입니다. 틀려도 잃을 것이 없는 주장은 스펀지로 지나가도 됩니다. 1.4절의 응급실 예도 같은 계산입니다. 거기서는 따지느라 늦는 값이 너무 큽니다.</p>
+<p>되물어 볼 것: "누가 신경 쓰나"의 답은 누가 정할까요? 임원이 좋아하는 색은 대부분에게 하찮지만 그 임원들에게 제품을 파는 사람에게는 아닙니다. 그리고 지금 하찮아 보이는 주장이 여러 번 쌓여 큰 믿음의 바탕이 되기도 합니다. 책은 기준을 "나와 내 공동체에 미치는 결과"라고만 적고, 그 크기를 재는 법은 읽는 사람에게 남깁니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 230" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">따지는 데 들이는 시간을 결과의 크기에 맞춥니다</text>
+<rect x="420" y="14" width="22" height="10" rx="3" fill="#9aa3ad" opacity="1"></rect>
+<text x="448" y="23" font-size="11.5" fill="#23272e">결과의 크기</text>
+<rect x="560" y="14" width="22" height="10" rx="3" fill="#2f6fb3" opacity="1"></rect>
+<text x="588" y="23" font-size="11.5" fill="#23272e">들이는 시간</text>
+<text x="20" y="76" font-weight="700" font-size="12.5" fill="#23272e">멸종 위기종을 보호할까</text>
+<rect x="300" y="56" width="400" height="12" rx="3" fill="#9aa3ad" opacity="1"></rect>
+<rect x="300" y="74" width="200" height="12" rx="3" fill="#2f6fb3" opacity="1"><animate attributeName="width" dur="8s" repeatCount="indefinite" values="200;200;380;380" keyTimes="0;0.25;0.6;1"/></rect>
+<text x="20" y="146" font-weight="700" font-size="12.5" fill="#23272e">임원들이 좋아하는 색은 파랑인가</text>
+<rect x="300" y="126" width="36" height="12" rx="3" fill="#9aa3ad" opacity="1"></rect>
+<rect x="300" y="144" width="200" height="12" rx="3" fill="#2f6fb3" opacity="1"><animate attributeName="width" dur="8s" repeatCount="indefinite" values="200;200;30;30" keyTimes="0;0.25;0.6;1"/></rect>
+<text x="380" y="190" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">처음에는 두 쟁점에 같은 시간을 들이다가, "Who cares?"를 묻고 나서 나눕니다</text>
+<text x="380" y="214" text-anchor="middle" font-size="11.5" fill="#5f6670">두 쟁점은 책의 예입니다 (p.9). 막대의 길이는 예시입니다</text>
+</svg>
+<figcaption>움직이는 그림: 파란 막대가 위에서는 길어지고 아래에서는 짧아집니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>이번 주에 내가 가장 오래 따진 것은 무엇입니까? 그것이 틀렸다면 무엇이 달라졌을까요?</li>
+  <li>반대로, 결과가 큰데도 묻지 않고 지나간 결정이 있습니까?</li>
+</ul>
+<p class="basis"><b>근거</b>: 두 예와 "내 시간은 귀하다"는 말은 <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=23">p.9</a>에 있습니다. "열두 번째 질문"이라는 표현, 응급실 예와 이은 것, 되물음은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 빠짐없이 따지기를 내주고, 중요한 곳에 깊이를 얻는다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>시간과 주의</b>. 책의 말로 "내 시간은 귀하다"</div>
+  <div class="spare"><b>남는 것</b>따질 거리. 주장은 끝없이 옵니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>결과가 큰 쟁점부터 시간을 줍니다. 모자란 자원이 어디에 쓰일지를 먼저 정합니다. <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-3">🧭 6.3절 Bottleneck</a></div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b><b>지나친 것 가운데 틀린 것</b>이 남습니다. 무엇이 하찮은지 잘못 고를 위험도 있습니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>중요한 쟁점에 쓰는 시간</span><div class="g"><i style="--from:25%;--to:80%"></i></div></div>
+  <div class="spare"><span>따지지 않고 지나가는 주장</span><div class="g"><i style="--from:10%;--to:70%"></i></div></div>
+  <div class="paid"><span>지나친 것에 섞인 잘못</span><div class="g"><i style="--from:5%;--to:30%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 모두 똑같이 따지기 → 골라서 따지기. 길이는 예시입니다.</p>
+<p>네트워크 공학 6.3절은 설계의 성패가 가장 모자란 자원(bottleneck)을 어떻게 쓰느냐에 달려 있다고 봅니다. 생각에서 그 자원은 시간과 주의입니다. "Who cares?"는 그것을 나눠 주는 규칙입니다.</p>
+<p class="basis"><b>근거</b>: 시간이 귀하다는 말과 결과가 작으면 덜 쓴다는 기준은 <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=23">p.9</a>에 있습니다. bottleneck에 견준 것은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🚗 일상 비유 — 껌 한 통과 차 한 대</span>
+<p>편의점에서 껌을 살 때 성분표와 제조사의 재무 상태를 따지는 사람은 없습니다. 잘못 사도 천 원입니다. 차는 다릅니다. 잘못 사면 몇 해를 고생합니다. 그래서 차 앞에서는 점검표를 끝까지 봅니다. 묻는 손님은 <b>언제나</b> 묻는 사람이 아니라 <b>어디에서 물을지</b>를 아는 사람입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 150" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="60" y="30" width="260" height="52" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="190" y="52" text-anchor="middle" font-weight="700" font-size="12" fill="#5f6670">껌 한 통 · 1,000원</text><text x="190" y="69" text-anchor="middle" font-size="12" fill="#23272e">묻지 않고 집는다</text>
+<rect x="440" y="30" width="260" height="52" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="570" y="52" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">차 한 대 · 1,500만 원</text><text x="570" y="69" text-anchor="middle" font-size="12" fill="#23272e">점검표를 끝까지 본다</text>
+<text x="380" y="118" text-anchor="middle" font-weight="700" font-size="12" fill="#23272e">점검에 쓰는 시간은 잘못 샀을 때 잃는 것에 맞춥니다</text>
+<text x="380" y="138" text-anchor="middle" font-size="11" fill="#5f6670">값은 예시입니다</text>
+</svg>
+<figcaption>잃을 것이 작으면 묻지 않고, 크면 끝까지 묻습니다.</figcaption>
+</figure>
+</div>
+<div class="block ref"><span class="tag">📚 엔지니어의 일에서는</span>
+<ul>
+  <li><b>검토의 깊이를 위험에 맞춥니다.</b> 되돌리기 쉬운 변경과 되돌릴 수 없는 변경에 같은 검토 시간을 쓰지 않습니다. 틀렸을 때 잃는 것이 큰 쪽에 질문을 모읍니다.</li>
+  <li>모자란 자원이 설계를 정한다는 원리는 <a class="xlink to-neteng" href="../neteng/ch06-system-design.html#s6-3">🧭 6.3절 Bottleneck</a>에 있습니다. 검토하는 사람의 시간도 그런 자원입니다.</li>
+  <li>spec을 읽을 때도 같습니다. 모든 문장을 같은 무게로 읽을 수 없습니다. 지금 풀려는 문제에 닿는 절부터 원문으로 확인합니다.</li>
+</ul>
+<p class="src">이 블록은 책에 없습니다. 책의 질문을 기술 문서, 측정, 설계 검토에 옮겨 본 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+
+<!-- ============================ 1.7 ============================ -->
+<h2 id="s1-7"><span class="num">1.7</span>Weak-Sense와 Strong-Sense — 같은 질문을 나에게도</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=24">p.10–11</a></span>
+<p><b>Weak-Sense and Strong-Sense Critical Thinking.</b> 나는 이미 많은 쟁점에 의견을 갖고 있고, 듣고 읽을 때 그 의견을 들고 갑니다. critical thinking은 그 처음 믿음을 <b>(1) 지키는 데</b>에도, <b>(2) 평가하고 고치는 데</b>에도 쓸 수 있습니다. 책은 Richard Paul 교수의 구분을 빌려 이 둘에 이름을 붙입니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=24">p.10</a>).</p>
+<blockquote class="spec-quote">Weak-sense critical thinking is the use of critical thinking to defend your current beliefs. Strong-sense critical thinking is the use of the same skills to evaluate all claims and beliefs, especially your own.
+<span class="cite">— Browne · Keeley, <i>Asking the Right Questions</i> 8판 · <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=24">p.10</a></span></blockquote>
+<table>
+  <tr><th></th><th>Weak-sense</th><th>Strong-sense</th></tr>
+  <tr><td>질문을 대는 곳</td><td>나와 다른 의견</td><td><b>모든</b> 주장, 특히 <b>내 것</b></td></tr>
+  <tr><td>목적</td><td>내 믿음(또는 돈을 받고 갖는 믿음)을 지키기. 다른 의견을 막고 없애기</td><td>진실과 덕 쪽으로 나아가기</td></tr>
+  <tr><td>얻는 것</td><td>이김</td><td>자기기만과 휩쓸림(conformity)에서 지켜 줌</td></tr>
+</table>
+<p>왜 "weak"일까요. 책의 답: 이렇게 쓰는 것은 <b>진실이나 덕으로 나아가는 데 관심이 없는</b> 것이기 때문입니다. 나와 다른 사람을 누르고 이기는 것을 목표로 삼으면 critical thinking의 인간적이고 진보적인 면을 망칩니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=24">p.10</a>).</p>
+<p>strong-sense는 처음 믿음을 <b>버리라고 강요하지 않습니다</b>. 따져 본 결과 처음 믿음이 더 단단해지기도 합니다. 책은 여기에서 John Stuart Mill의 말을 싣습니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=24">p.10</a>).</p>
+<blockquote class="spec-quote">He who knows only his side of the case knows little of that. His reasons may have been good, and no one may have been able to refute them. But if he is equally unable to refute the reasons on the opposite side he has no ground for preferring either opinion.
+<span class="cite">— Browne · Keeley, <i>Asking the Right Questions</i> 8판 · <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=24">p.10</a></span></blockquote>
+<p>어떤 의견을 자랑스럽게 여기려면 그것은 내가 <b>고른</b> 의견이어야 합니다. 이해하고 평가한 여러 의견 가운데에서 고른 것이어야 합니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=25">p.11</a>).</p>
+<p class="src"><b>이 노트의 풀이</b>: Mill의 문장에 책은 출처를 달지 않았습니다. Mill의 <i>On Liberty</i>(1859) 2장에 나오는 문장으로 알려져 있으나, 이 노트는 그 원문을 따로 열어 확인하지 않았습니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 그럴까, 정말 그럴까 — 내 믿음을 지키는 것이 왜 "약한" 것인가</span>
+<p class="q">Q. 토론 대회에서는 맡은 쪽을 끝까지 지키는 사람이 이깁니다. 변호사도 의뢰인의 편을 듭니다. 내 믿음을 잘 지키는 것은 솜씨인데, 책은 왜 그것을 "약하다"고 부를까?</p>
+<p>책이 "약하다"고 한 것은 솜씨가 아니라 <b>쓰임새</b>입니다. 두 방식은 같은 기술을 씁니다. 다른 것은 질문이 향하는 곳입니다. weak-sense에서는 질문이 밖으로만 나갑니다. 그러면 내 믿음은 한 번도 검사를 받지 않습니다. 남의 주장에서 찾아낸 바로 그 약점이 내 주장에도 있는지 알 길이 없습니다.</p>
+<p>Mill의 문장이 까닭을 가장 짧게 말합니다. 반대쪽의 이유를 꺾을 수 없다면 <b>내 쪽을 고를 근거가 없습니다</b>. 내 이유가 좋았더라도 그렇습니다. 견줘 보지 않은 것은 고른 것이 아니기 때문입니다. 그래서 strong-sense는 겸손의 문제이기 전에 <b>앎의 문제</b>입니다. 내 믿음이 믿을 만한지를 아는 방법이 그것뿐입니다.</p>
+<p>토론자와 변호사의 경우를 되물어 봅니다. 그들은 한쪽을 맡지만, 그 자리에는 <b>반대쪽을 맡은 사람과 판정하는 사람</b>이 함께 있습니다. 검사가 제도 안에 들어 있는 것입니다. 혼자 생각할 때에는 반대쪽 변호사가 없습니다. 내가 그 역할까지 해야 합니다(이 문단은 이 노트의 풀이).</p>
+<figure class="illu">
+<svg viewBox="0 0 760 266" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">기술은 같고, 질문이 향하는 곳이 다릅니다</text>
+<rect x="30" y="104" width="150" height="56" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="105" y="128" text-anchor="middle" font-weight="700" font-size="12" fill="#7a4bb5">같은 질문</text><text x="105" y="145" text-anchor="middle" font-size="12" fill="#23272e">열한 개</text>
+<text x="250" y="46" font-weight="700" font-size="12.5" fill="#c0392b">Weak-sense</text>
+<rect x="250" y="54" width="160" height="36" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="330" y="76.5" text-anchor="middle" font-weight="700" font-size="12" fill="#c0392b">남의 주장에만</text>
+<line x1="414" y1="72" x2="446" y2="72" stroke="#c0392b" stroke-width="2"/><polygon points="446,72 437.9,68.1 437.9,75.9" fill="#c0392b"/>
+<rect x="450" y="54" width="280" height="36" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="590" y="76.5" text-anchor="middle" font-weight="700" font-size="12" fill="#c0392b">목적: 내 믿음을 지키고 이기기</text>
+<text x="250" y="138" font-weight="700" font-size="12.5" fill="#2e8b57">Strong-sense</text>
+<rect x="250" y="146" width="160" height="36" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="330" y="168.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">모든 주장에</text>
+<rect x="250" y="190" width="160" height="36" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="330" y="212.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">특히 내 믿음에</text>
+<line x1="414" y1="186" x2="446" y2="186" stroke="#2e8b57" stroke-width="2"/><polygon points="446,186 437.9,182.1 437.9,189.9" fill="#2e8b57"/>
+<rect x="450" y="166" width="280" height="40" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="590" y="190.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">목적: 더 나은 믿음으로 가기</text>
+<circle cx="180" cy="132" r="6" fill="#c0392b"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="180;180;246;246" keyTimes="0;0.1;0.4;1"/><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="132;132;72;72" keyTimes="0;0.1;0.4;1"/></circle>
+<circle cx="180" cy="132" r="6" fill="#2e8b57"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="180;180;246;246" keyTimes="0;0.3;0.6;1"/><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="132;132;164;164" keyTimes="0;0.3;0.6;1"/></circle>
+<circle cx="180" cy="132" r="6" fill="#2e8b57"><animate attributeName="cx" dur="8s" repeatCount="indefinite" values="180;180;246;246" keyTimes="0;0.5;0.8;1"/><animate attributeName="cy" dur="8s" repeatCount="indefinite" values="132;132;208;208" keyTimes="0;0.5;0.8;1"/></circle>
+<text x="380" y="250" text-anchor="middle" font-size="11.5" fill="#5f6670">weak-sense에서 내 믿음은 한 번도 검사를 받지 않습니다 (p.10)</text>
+</svg>
+<figcaption>움직이는 그림: 붉은 점은 남의 주장으로만 가고, 초록 점은 내 믿음으로도 갑니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>내가 최근에 남의 주장에서 찾아낸 약점 하나를 떠올려 보세요. 같은 약점이 내 주장에도 있습니까?</li>
+  <li>내가 "돈을 받고 갖는 믿음"(회사의 입장, 팀의 방침)은 무엇입니까? 그것을 strong-sense로 따져 본 적이 있습니까?</li>
+</ul>
+<p class="basis"><b>근거</b>: 두 정의, Paul의 이름, "왜 약한가"의 답, Mill의 인용은 <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=24">p.10</a>, 고른 의견이어야 한다는 말은 <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=25">p.11</a>에 있습니다. 기술이 아니라 쓰임새가 약하다는 정리, 토론자와 변호사에 대한 되물음은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block trade"><span class="tag">⚖️ 무엇이 모자라서 무엇을 내줬나 — 이기는 편안함을 내주고, 검사받은 믿음을 얻는다</span>
+<div class="swap">
+  <div class="lack"><b>모자란 것 (bottleneck)</b><b>내 믿음이 믿을 만한지에 대한 앎</b>. 검사해 보지 않은 믿음은 얼마나 단단한지 알 수 없습니다</div>
+  <div class="spare"><b>남는 것</b>반대 의견. 찾지 않아도 옵니다. 내 믿음을 공짜로 검사해 주는 재료입니다</div>
+  <div class="tech"><b>맞바꾼 방법</b>남에게 던진 질문을 그대로 내 믿음에도 던집니다.</div>
+  <div class="paid"><b>치른 값 → 새 bottleneck</b><b>틀렸음을 알게 되는 불편</b>과 고치는 수고. 책은 뒤에서 이것에 "용기"가 든다고 적습니다</div>
+</div>
+<div class="gauge">
+  <div class="lack"><span>검사받은 믿음</span><div class="g"><i style="--from:15%;--to:75%"></i></div></div>
+  <div class="spare"><span>검사에 쓴 반대 의견</span><div class="g"><i style="--from:10%;--to:80%"></i></div></div>
+  <div class="paid"><span>고치는 불편</span><div class="g"><i style="--from:5%;--to:45%"></i></div></div>
+</div>
+<p class="gauge-note">움직이는 막대: 내 믿음을 지키기 → 내 믿음도 검사하기. 길이는 예시입니다.</p>
+<p>이 맞바꿈도 네트워크 공학 6장의 한 기법에 꼭 맞지는 않아 링크하지 않았습니다. 엔지니어의 일에서 가장 가까운 것은 시험입니다. 통과시키려는 시험과 깨뜨리려는 시험은 같은 도구를 쓰지만 얻는 것이 다릅니다.</p>
+<p class="basis"><b>근거</b>: 두 방식의 정의는 <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=24">p.10</a>, 용기가 든다는 말은 <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=26">p.12</a>에 있습니다. 반대 의견을 검사의 재료로 본 것과 시험에 견준 것은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🚗 일상 비유 — 점검표를 어느 차에 대는가</span>
+<p>손님이 이미 마음에 둔 차가 있습니다. 옆에 값이 비슷한 다른 차가 서 있습니다. 한 손님은 점검표를 <b>다른 차에만</b> 댑니다. 흠을 샅샅이 찾아내고 "역시 내 차가 낫다"고 합니다. 다른 손님은 <b>두 차 모두에</b> 같은 점검표를 댑니다. 그러고도 처음 마음에 둔 차를 살 수 있습니다. 다만 이번에는 알고 삽니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 196" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="320" y="46" text-anchor="middle" font-weight="700" font-size="12.5" fill="#23272e">마음에 둔 차</text>
+<text x="580" y="46" text-anchor="middle" font-weight="700" font-size="12.5" fill="#23272e">다른 차</text>
+<text x="20" y="86" font-weight="700" font-size="12.5" fill="#c0392b">한쪽에만 댄다</text>
+<rect x="220" y="64" width="200" height="34" rx="8" fill="#f4f6f9" stroke="#5f6670" stroke-dasharray="5 4"/><text x="320" y="85.5" text-anchor="middle" font-weight="700" font-size="12" fill="#5f6670">점검하지 않음</text>
+<rect x="480" y="64" width="200" height="34" rx="8" fill="#fde8e4" stroke="#c0392b"/><text x="580" y="85.5" text-anchor="middle" font-weight="700" font-size="12" fill="#c0392b">흠을 샅샅이 찾음</text>
+<text x="20" y="136" font-weight="700" font-size="12.5" fill="#2e8b57">둘 다에 댄다</text>
+<rect x="220" y="114" width="200" height="34" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="320" y="135.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">같은 점검표</text>
+<rect x="480" y="114" width="200" height="34" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="580" y="135.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">같은 점검표</text>
+<text x="380" y="180" text-anchor="middle" font-size="12" fill="#5f6670">둘 다 점검하고도 마음에 둔 차를 살 수 있습니다. 이번에는 알고 삽니다</text>
+</svg>
+<figcaption>윗줄이 weak-sense, 아랫줄이 strong-sense입니다.</figcaption>
+</figure>
+</div>
+<div class="block ref"><span class="tag">📚 엔지니어의 일에서는</span>
+<ul>
+  <li><b>가설이 맞다는 증거만 모으지 않습니다.</b> 좋은 실험은 가설이 틀렸다면 어떤 결과가 나올지를 먼저 적고, 그 결과가 나오는지를 봅니다. 방법이 통한 사례를 셀 때에는 통하지 않은 사례도 같은 기준으로 셉니다.</li>
+  <li><b>기준을 정한 자료로 기준을 확인하지 않습니다.</b> 어떤 날의 자료를 보고 기준선을 그었다면, 같은 날의 자료가 그 기준에 잘 맞는 것은 당연합니다. 다른 날의 자료로 다시 봐야 검사가 됩니다.</li>
+  <li>이 사이트의 📜 spec 확인 블록은 교재로 삼은 책에 strong-sense를 쓴 것입니다. 고른 책이라고 편들지 않고, 원문과 다르면 "책과 다름"이라고 적습니다. 예: <a class="xlink to-radio" href="../radio/ch16-mtc.html#s16-1">📡 무선 16.1절</a>.</li>
+  <li>검토를 받는 쪽에서는: 내 설계의 가장 약한 곳을 내가 먼저 적어 가면, 검토가 지키기에서 고치기로 바뀝니다.</li>
+</ul>
+<p class="src">이 블록은 책에 없습니다. 책의 질문을 기술 문서, 측정, 설계 검토에 옮겨 본 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+
+<!-- ============================ 1.8 ============================ -->
+<h2 id="s1-8"><span class="num">1.8</span>새 답을 입어 보기, 그리고 연습</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=25">p.11–12</a></span>
+<p>1장의 뒤쪽 네 절은 짧습니다. 한데 묶어 읽습니다.</p>
+<p><b>The Satisfaction of Using the Panning-for-Gold Approach.</b> 보는 것보다 하는 것이 재미있고, 그냥 하는 것보다 잘하는 것이 더 재미있습니다. critical thinker는 어떤 생각에 <b>"아니오"라고 말할 때를 알고, 왜 그런지를 아는 것</b>에서 만족을 얻습니다. 사금 채취로 읽으면 머릿속에 들어오는 것은 모두 먼저 검사를 거친 것이 됩니다. 검사를 통과한 생각에는 동의하는 것이 맞습니다. 다만 <b>새 증거가 나올 때까지</b>입니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=25">p.11</a>).</p>
+<p>나와 다른 의견을 만난 사람은 흔히 "그건 당신 의견일 뿐"이라고 답합니다. 책은 물어야 할 것이 <b>누구의</b> 의견이냐가 아니라 <b>좋은</b> 의견이냐라고 바로잡습니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=25">p.11</a>).</p>
+<p><b>Trying Out New Answers.</b> 절대적인 정답은 흔히 없지만 <b>더 나은 답</b>은 있습니다. 어떤 답은 다른 답보다 더 정확하고, 알맞고, 쓸모 있고, 도덕적입니다. 더 나은 답을 찾는 힘든 일을 하고 싶으려면 <b>호기심</b>이, 그리고 <b>용기</b>가 있어야 합니다. 용기가 드는 까닭은, 더 나은 답을 찾으려면 지금의 믿음을 <b>내려놓을 뜻</b>이 있어야 하기 때문입니다. 오래 가져온 의견을 남의 말을 듣고 내려놓는 데에는 큰 용기가 듭니다. 책은 옛 답과 새 답이 서로 부딪치는 자리가 <b>자람의 바탕</b>이라고 적습니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=25">p.11</a>–<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=26">12</a>).</p>
+<p><b>Effective Communication and Critical Thinking.</b> 이 기술은 내 <b>글과 말</b>도 낫게 합니다. 꼼꼼한 사람이 내 글에 던질 질문이 곧 내가 글을 쓸 때의 길잡이가 되기 때문입니다. 책은 이 연결을 책 전체의 주제로 삼겠다고 합니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=26">p.12</a>).</p>
+<p><b>The Importance of Practice.</b> 새 critical-thinking 기술을 익히는 것은 <b>몸으로 하는 기술</b>을 익히는 것과 같습니다. 듣거나 보는 것만으로는 익힐 수 없고 해 봐야 합니다. 장마다 끝에 연습 문제와 답의 예가 있습니다. 책의 당부: 먼저 풀고, <b>그다음에</b> 책의 답과 견줍니다. 책의 답이 유일한 정답은 아닙니다. 셋째 지문에는 일부러 답을 싣지 않았습니다. 책의 도움 없이 해내는 경험을 주려는 것입니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=26">p.12</a>).</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 그럴까, 정말 그럴까 — 읽는 법을 책으로 배울 수 있나</span>
+<p class="q">Q. 이 책은 수동적으로 읽지 말라고 가르칩니다. 그런데 그 가르침을 책으로 읽고 있습니다. 읽어서 얻은 "묻는 법"이 정말 묻는 솜씨가 될까?</p>
+<p>책 스스로 "안 된다"고 답합니다. 듣거나 보는 것만으로는 익힐 수 없다고 적고, 그래서 장마다 연습 문제를 달았습니다. 이 책을 스펀지로만 읽으면 열한 질문의 <b>이름</b>을 외우게 됩니다. 1.1절의 세 차원으로 말하면 awareness만 얻고 ability와 desire는 얻지 못합니다.</p>
+<p>연습이 꼭 필요한 까닭을 이 노트는 이렇게 읽습니다. 질문은 <b>읽는 도중에</b> 떠올라야 쓸모가 있습니다. 다 읽고 나서 점검표를 펴는 것으로는 늦습니다. 이미 설득된 뒤이기 때문입니다. 읽는 도중에 떠오르려면 질문이 애써 떠올리는 것이 아니라 버릇이 되어야 하고, 버릇은 되풀이로만 생깁니다.</p>
+<p>답을 보기 전에 먼저 풀라는 당부도 같은 뿌리입니다. 답을 먼저 보면 "나도 그렇게 생각했을 것"이라고 느끼기 쉽습니다. 그 느낌은 솜씨가 아닙니다. 셋째 지문에 답이 없는 것은 책이 독자에게 주는 시험이자, 책의 답에 기대지 말라는 strong-sense의 연습입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 240" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">질문 하나를 쓰는 데 드는 수고</text>
+<line x1="100" y1="180" x2="680" y2="180" stroke="#9aa3ad" stroke-width="1.5"/>
+<g><animate attributeName="opacity" dur="7s" repeatCount="indefinite" values="0.2;1;1" keyTimes="0;0.1;1"/><rect x="150" y="60" width="60" height="120" rx="3" fill="#c27a12" opacity="1"></rect></g>
+<g><animate attributeName="opacity" dur="7s" repeatCount="indefinite" values="0.2;1;1" keyTimes="0;0.25;1"/><rect x="260" y="88" width="60" height="92" rx="3" fill="#c27a12" opacity="1"></rect></g>
+<g><animate attributeName="opacity" dur="7s" repeatCount="indefinite" values="0.2;1;1" keyTimes="0;0.4;1"/><rect x="370" y="114" width="60" height="66" rx="3" fill="#2f6fb3" opacity="1"></rect></g>
+<g><animate attributeName="opacity" dur="7s" repeatCount="indefinite" values="0.2;1;1" keyTimes="0;0.55;1"/><rect x="480" y="134" width="60" height="46" rx="3" fill="#2f6fb3" opacity="1"></rect></g>
+<g><animate attributeName="opacity" dur="7s" repeatCount="indefinite" values="0.2;1;1" keyTimes="0;0.7;1"/><rect x="590" y="148" width="60" height="32" rx="3" fill="#2e8b57" opacity="1"></rect></g>
+<text x="180" y="200" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">처음</text>
+<text x="620" y="200" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">버릇이 된 뒤</text>
+<line x1="250" y1="196" x2="540" y2="196" stroke="#5f6670" stroke-width="2"/><polygon points="540,196 531.9,192.1 531.9,199.9" fill="#5f6670"/>
+<text x="396" y="216" text-anchor="middle" font-size="11.5" fill="#5f6670">되풀이해서 쓸수록</text>
+<text x="380" y="234" text-anchor="middle" font-size="11" fill="#5f6670">처음에는 연습이 많이 든다는 것은 책의 말입니다 (p.12). 막대의 높이는 예시입니다</text>
+</svg>
+<figcaption>움직이는 그림: 막대가 왼쪽부터 차례로 나타나며 낮아집니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>이 노트의 셀프 퀴즈를 풀 때, 답을 펴기 전에 내 답을 먼저 적어 보겠습니까?</li>
+  <li>내가 오래 가져온 의견을 남의 말을 듣고 내려놓은 마지막 때는 언제입니까?</li>
+</ul>
+<p class="basis"><b>근거</b>: 만족, "당신 의견일 뿐", 더 나은 답은 <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=25">p.11</a>, 용기, 글과 말, 연습과 셋째 지문은 <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=26">p.12</a>에 있습니다. 질문이 읽는 도중에 떠올라야 한다는 설명과 답을 먼저 보면 안 되는 까닭은 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🚗 일상 비유 — 시운전</span>
+<p>지금 타는 차에 익숙합니다. 불편한 곳도 몸에 배어 불편한 줄 모릅니다. 새 차를 <b>시운전</b>해 본다고 해서 꼭 바꿔야 하는 것은 아닙니다. 타 보고 나서 타던 차가 낫다고 정할 수도 있습니다. 그러나 타 보지 않으면 타던 차가 나은지도 알 수 없습니다. 새 답을 "입어 본다"는 책의 말이 이것입니다. 그리고 운전은 책으로 배우지 않습니다. 운전석에 앉아 봐야 합니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 150" font-family="Malgun Gothic, sans-serif" font-size="13">
+<rect x="40" y="30" width="190" height="52" rx="8" fill="#f4f6f9" stroke="#5f6670"/><text x="135" y="52" text-anchor="middle" font-weight="700" font-size="12" fill="#5f6670">타던 차</text><text x="135" y="69" text-anchor="middle" font-size="12" fill="#23272e">익숙하다</text>
+<line x1="234" y1="56" x2="266" y2="56" stroke="#2f6fb3" stroke-width="2"/><polygon points="266,56 257.9,52.1 257.9,59.9" fill="#2f6fb3"/>
+<rect x="270" y="30" width="190" height="52" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="365" y="52" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">시운전</text><text x="365" y="69" text-anchor="middle" font-size="12" fill="#23272e">새 차를 타 본다</text>
+<line x1="464" y1="56" x2="496" y2="56" stroke="#2e8b57" stroke-width="2"/><polygon points="496,56 487.9,52.1 487.9,59.9" fill="#2e8b57"/>
+<rect x="500" y="30" width="220" height="52" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="610" y="52" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">견줘 보고 고른다</text><text x="610" y="69" text-anchor="middle" font-size="12" fill="#23272e">타던 차로 돌아가도 된다</text>
+<text x="380" y="122" text-anchor="middle" font-size="12" fill="#5f6670">타 보지 않으면 타던 차가 더 나은지도 알 수 없습니다</text>
+</svg>
+<figcaption>시운전은 바꾸겠다는 약속이 아닙니다.</figcaption>
+</figure>
+</div>
+<div class="block ref"><span class="tag">📚 엔지니어의 일에서는</span>
+<ul>
+  <li><b>"그건 네 의견일 뿐"을 일의 말로 바꾸면 "누가 한 말인가"입니다.</b> 직급이 높은 사람의 안인지가 아니라 근거가 좋은 안인지를 물어야 한다는 것이 책의 바로잡음입니다.</li>
+  <li>글 쓰는 쪽에서 쓰기: 보고서를 내기 전에 읽을 사람이 던질 질문을 내가 먼저 던져 봅니다. "대부분"이라고 쓴 곳에 숫자를 넣고, 빠진 비교를 채웁니다.</li>
+  <li>연습: 이 사이트의 다른 노트 한 절을 골라 📖 블록만 읽고 "spec과 다를 만한 곳"을 먼저 적은 뒤 📜 블록을 펴 보세요. 책의 "먼저 풀고 나서 답을 본다"와 같은 연습입니다.</li>
+</ul>
+<p class="src">이 블록은 책에 없습니다. 책의 질문을 기술 문서, 측정, 설계 검토에 옮겨 본 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+
+<!-- ============================ 1.9 ============================ -->
+<h2 id="s1-9"><span class="num">1.9</span>열한 가지 질문 — 책의 지도</h2>
+
+<div class="block book"><span class="tag">📖 책 내용 · <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=27">p.13</a></span>
+<p><b>The Right Questions.</b> 1장은 책이 가르칠 critical question 열한 개를 한 번에 늘어놓으며 끝납니다. 책을 다 읽으면 이 질문들을 <b>언제, 어떻게</b> 던지는지 알게 된다고 합니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=27">p.13</a>).</p>
+<table>
+  <tr><th>#</th><th>질문 (책의 원문)</th><th>우리말로</th><th>다루는 장</th></tr>
+  <tr><td>1</td><td>What are the issues and the conclusions?</td><td>쟁점과 결론은 무엇인가</td><td>2장</td></tr>
+  <tr><td>2</td><td>What are the reasons?</td><td>이유는 무엇인가</td><td>3장</td></tr>
+  <tr><td>3</td><td>Which words or phrases are ambiguous?</td><td>어느 말이 여러 뜻으로 읽히나</td><td>4장</td></tr>
+  <tr><td>4</td><td>What are the value conflicts and assumptions?</td><td>가치가 부딪치는 곳과 가치에 대한 전제는</td><td>5장</td></tr>
+  <tr><td>5</td><td>What are the descriptive assumptions?</td><td>세상이 어떠하다는 전제는</td><td>6장</td></tr>
+  <tr><td>6</td><td>Are there any fallacies in the reasoning?</td><td>추론에 오류가 있나</td><td>7장</td></tr>
+  <tr><td>7</td><td>How good is the evidence?</td><td>증거는 얼마나 좋은가</td><td>8장, 9장</td></tr>
+  <tr><td>8</td><td>Are there rival causes?</td><td>다른 원인이 있지 않나</td><td>10장</td></tr>
+  <tr><td>9</td><td>Are the statistics deceptive?</td><td>통계가 속이고 있지 않나</td><td>11장</td></tr>
+  <tr><td>10</td><td>What significant information is omitted?</td><td>빠진 중요한 정보는</td><td>12장</td></tr>
+  <tr><td>11</td><td>What reasonable conclusions are possible?</td><td>어떤 결론들이 합리적으로 가능한가</td><td>13장</td></tr>
+</table>
+<p class="src"><b>이 노트의 풀이</b>: "다루는 장" 칸은 책의 차례에서 읽어 붙였습니다. 질문은 열한 개인데 장은 열넷입니다. 1장이 머리말이고, 일곱째 질문이 두 장(8장, 9장)에 걸치고, 14장이 복습이기 때문입니다. 우리말 옮김은 이 노트의 것이고 각 장에서 다듬습니다.</p>
+</div>
+<div class="block why"><span class="tag">🤔 왜 그럴까, 정말 그럴까 — 왜 이 순서인가</span>
+<p class="q">Q. 열한 질문은 아무 순서로나 던져도 될까? 통계가 눈에 띄면 아홉째 질문부터 던지면 안 될까?</p>
+<p>책은 1장에서 순서의 까닭을 설명하지 않습니다. 다만 질문들이 "서로 이어져 있다"고 하고 "하나씩 배우되 함께 쓰는 것이 목표"라고 적습니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=16">p.2</a>). 아래는 순서에 대한 <b>이 노트의 풀이</b>입니다. 각 장을 읽으며 맞는지 확인합니다.</p>
+<p>질문은 네 걸음으로 묶입니다. 첫째, <b>무엇을 말하고 있나</b>(1–3). 결론과 이유를 찾고 낱말의 뜻을 가립니다. 평가하기 전에 평가할 것을 정확히 잡는 일입니다. 둘째, <b>말하지 않은 것</b>(4–5). 이유에서 결론으로 건너가는 데 깔려 있는 전제를 찾습니다. 셋째, <b>얼마나 믿을 만한가</b>(6–9). 추론과 증거의 질을 잽니다. 넷째, <b>그래서 무엇을 받아들일까</b>(10–11). 빠진 것을 찾고, 같은 이유에서 나올 수 있는 다른 결론을 살핍니다.</p>
+<p>앞의 걸음이 뒤의 걸음을 받칩니다. 결론이 무엇인지 모르는 채로 증거가 좋은지를 따지면 <b>엉뚱한 주장을 평가</b>하게 됩니다. 통계가 눈에 띄어도 먼저 "이 숫자가 받치려는 결론이 무엇인가"를 물어야 숫자가 그 일을 하는지 볼 수 있습니다. 순서는 법이 아니라, 헛수고를 줄이는 길입니다.</p>
+<figure class="illu">
+<svg viewBox="0 0 760 276" font-family="Malgun Gothic, sans-serif" font-size="13">
+<text x="20" y="22" font-weight="700" font-size="12.5" fill="#23272e">열한 질문의 네 걸음</text>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.3;0.3;1;1" keyTimes="0;0.05;0.15;1"/><text x="20" y="64" font-weight="700" font-size="12.5" fill="#2f6fb3">무엇을 말하나</text><rect x="180" y="40" width="130" height="40" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="245" y="64.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">① 쟁점과 결론</text><rect x="320" y="40" width="130" height="40" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="385" y="64.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">② 이유</text><rect x="460" y="40" width="130" height="40" rx="8" fill="#eef4fb" stroke="#2f6fb3"/><text x="525" y="64.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2f6fb3">③ 흐릿한 말</text></g>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.3;0.3;1;1" keyTimes="0;0.25;0.35;1"/><text x="20" y="118" font-weight="700" font-size="12.5" fill="#7a4bb5">말하지 않은 것</text><rect x="180" y="94" width="130" height="40" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="245" y="118.5" text-anchor="middle" font-weight="700" font-size="12" fill="#7a4bb5">④ 가치 전제</text><rect x="320" y="94" width="130" height="40" rx="8" fill="#f4effb" stroke="#7a4bb5"/><text x="385" y="118.5" text-anchor="middle" font-weight="700" font-size="12" fill="#7a4bb5">⑤ 사실 전제</text></g>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.3;0.3;1;1" keyTimes="0;0.45;0.55;1"/><text x="20" y="172" font-weight="700" font-size="12.5" fill="#c27a12">얼마나 믿을 만한가</text><rect x="180" y="148" width="130" height="40" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="245" y="172.5" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">⑥ 추론의 오류</text><rect x="320" y="148" width="130" height="40" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="385" y="172.5" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">⑦ 증거의 질</text><rect x="460" y="148" width="130" height="40" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="525" y="172.5" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">⑧ 다른 원인</text><rect x="600" y="148" width="130" height="40" rx="8" fill="#fdf5e7" stroke="#c27a12"/><text x="665" y="172.5" text-anchor="middle" font-weight="700" font-size="12" fill="#c27a12">⑨ 통계</text></g>
+<g><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0.3;0.3;1;1" keyTimes="0;0.65;0.75;1"/><text x="20" y="226" font-weight="700" font-size="12.5" fill="#2e8b57">무엇을 받아들일까</text><rect x="180" y="202" width="130" height="40" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="245" y="226.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">⑩ 빠진 정보</text><rect x="320" y="202" width="130" height="40" rx="8" fill="#edf7f1" stroke="#2e8b57"/><text x="385" y="226.5" text-anchor="middle" font-weight="700" font-size="12" fill="#2e8b57">⑪ 가능한 결론</text></g>
+<text x="380" y="264" text-anchor="middle" font-size="11" fill="#5f6670">네 걸음으로 묶은 것은 책에 없고 이 노트가 나눈 것입니다</text>
+</svg>
+<figcaption>움직이는 그림: 위에서 아래로 한 걸음씩 밝아집니다.</figcaption>
+</figure>
+<ul class="think">
+  <li>네 걸음 가운데 내가 평소에 건너뛰는 걸음은 어느 것입니까?</li>
+  <li>이 묶음에 동의합니까? 열째 질문(빠진 정보)을 셋째 걸음에 넣는 것이 더 맞다고 볼 수도 있습니다. 어떻게 생각합니까?</li>
+</ul>
+<p class="basis"><b>근거</b>: 열한 질문의 목록은 <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=27">p.13</a>, 질문들이 서로 이어져 있다는 말은 <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=16">p.2</a>에 있습니다. 네 걸음으로 묶은 것과 순서의 까닭은 모두 <b>이 노트의 풀이</b>이고, 책이 뒤 장에서 달리 설명하면 고칩니다.</p>
+</div>
+<div class="block analogy"><span class="tag">🚗 일상 비유 — 중고차 점검표 열한 칸</span>
+<p>열한 질문을 매장에서 쓰는 말로 옮기면 아래와 같습니다. 이 표가 트랙 전체의 대응표입니다. 장마다 이 가운데 한 칸을 깊이 봅니다.</p>
+<table>
+  <tr><th>#</th><th>책의 질문</th><th>매장에서 묻는 말</th></tr>
+  <tr><td>1</td><td>쟁점과 결론</td><td>그래서 이 차를 사라는 말인가, 얼마에?</td></tr>
+  <tr><td>2</td><td>이유</td><td>왜 좋은 차라고 하나?</td></tr>
+  <tr><td>3</td><td>여러 뜻으로 읽히는 말</td><td>"무사고"는 무슨 뜻인가? "A급"은 누가 매긴 등급인가?</td></tr>
+  <tr><td>4</td><td>가치에 대한 전제</td><td>판매자는 무엇을 더 중요하게 치나? 멋인가, 안전인가, 값인가?</td></tr>
+  <tr><td>5</td><td>세상에 대한 전제</td><td>말하지 않고 깔아 둔 것은? "앞 주인이 얌전히 탔다"는 확인된 것인가?</td></tr>
+  <tr><td>6</td><td>추론의 오류</td><td>"요즘 다들 이 차를 삽니다"가 이 차가 좋다는 이유가 되나?</td></tr>
+  <tr><td>7</td><td>증거의 질</td><td>정비 기록부가 있나? 그 말은 누가 한 말인가?</td></tr>
+  <tr><td>8</td><td>다른 원인</td><td>싼 까닭이 정말 "급히 팔아서"인가? 다른 까닭은 없나?</td></tr>
+  <tr><td>9</td><td>통계</td><td>"평균 연비"는 어떤 길에서 어떻게 잰 것인가?</td></tr>
+  <tr><td>10</td><td>빠진 정보</td><td>말하지 않은 것은? 침수, 사고, 주인이 바뀐 횟수는?</td></tr>
+  <tr><td>11</td><td>가능한 결론</td><td>"산다, 안 산다" 말고 다른 길은? 값을 깎기, 다른 차, 기다리기.</td></tr>
+</table>
+<p class="src">매장의 말은 모두 이 노트가 지은 것입니다. 책의 뒤 장을 읽으면서 맞지 않는 대응은 고칩니다.</p>
+</div>
+<div class="block ref"><span class="tag">📚 엔지니어의 일에서는</span>
+<p>같은 열한 칸을 기술 문서(제안서, 측정 보고서, 설계 검토 자료)에 대면 이렇게 됩니다.</p>
+<table>
+  <tr><th>#</th><th>기술 문서에 묻는 말</th></tr>
+  <tr><td>1</td><td>이 문서가 승인받으려는 것은 무엇인가? 풀려는 문제는 무엇인가?</td></tr>
+  <tr><td>2</td><td>그 결론을 받치는 근거는 몇 가지이고 무엇인가?</td></tr>
+  <tr><td>3</td><td>"개선", "대부분", "안정적"은 숫자로 무엇인가?</td></tr>
+  <tr><td>4</td><td>무엇을 더 중요하게 쳤나? 성능인가, 전력인가, 일정인가?</td></tr>
+  <tr><td>5</td><td>어떤 환경과 부하를 당연하게 깔았나?</td></tr>
+  <tr><td>6</td><td>근거에서 결론으로 가는 길에 건너뛴 곳은 없나?</td></tr>
+  <tr><td>7</td><td>측정은 몇 번, 어떤 조건에서 했나? 다시 하면 같은 값이 나오나?</td></tr>
+  <tr><td>8</td><td>좋아진 까닭이 이 변경 때문인가? 같은 때에 바뀐 다른 것은 없나?</td></tr>
+  <tr><td>9</td><td>평균인가 중앙값인가? 가장 나쁜 경우는 얼마인가?</td></tr>
+  <tr><td>10</td><td>나빠진 항목, 해 보지 않은 시험, 견주지 않은 다른 안은?</td></tr>
+  <tr><td>11</td><td>이 자료에서 나올 수 있는 다른 결론은? 일부만 받아들이는 길은?</td></tr>
+</table>
+<ul>
+  <li>둘째 걸음(말하지 않은 것)의 실례: 위성 통신의 규격은 "단말이 자기 위치를 안다"는 것을 전제로 깔고 있습니다. 전제가 드러나야 그 위의 설계를 따질 수 있습니다. <a class="xlink to-ntn" href="../ntn/u01-overview.html#s7">🛰️ NTN 1.7절</a>.</li>
+  <li>넷째 걸음의 실례: 연구 보고서의 후보 가운데 무엇이 규격이 되었고 무엇이 빠졌는지. <a class="xlink to-ntn" href="../ntn/index.html">🛰️ NTN 노트</a>의 단원마다 있는 "후보 → 결과" 표.</li>
+</ul>
+<p class="src">이 블록은 책에 없습니다. 책의 질문을 기술 문서에 옮겨 본 <b>이 노트의 풀이</b>입니다.</p>
+</div>
+
+<h2 id="summary"><span class="num">✔</span>핵심 정리 · 셀프 퀴즈</h2>
+<div class="key">
+  <b class="t">1장을 한 문단으로</b>
+  전문가의 판단도 서로 같지 않으므로, 어느 의견을 내 것으로 할지는 읽는 사람이 정해야 합니다. 책이 말하는 <b>critical thinking</b>은 서로 이어진 질문 한 벌을 <b>알고</b>, 알맞은 때에 <b>묻고 답할 수 있고</b>, 그렇게 <b>하고 싶어 하는</b> 것입니다. 읽는 방식은 둘입니다. <b>sponge</b>는 받아들여 지식의 바탕을 쌓지만 무엇을 믿을지 가릴 방법이 없고, <b>panning for gold</b>는 물으며 읽어 내 결론을 세웁니다. 둘은 서로를 채웁니다. 사람의 행동에 대한 질문에는 <b>정답이 드물고</b> 가장 좋은 답도 확률적이지만, 그래도 정하고 움직여야 하며 더 나은 답은 있습니다. 감정은 없애는 것이 아니라 <b>추론 뒤로</b> 옮깁니다. 시간이 귀하므로 따지기 전에 <b>"Who cares?"</b>를 묻습니다. 같은 기술을 내 믿음을 지키는 데만 쓰면 <b>weak-sense</b>, 내 믿음을 포함한 모든 주장에 쓰면 <b>strong-sense</b>입니다. 이 기술은 읽어서가 아니라 <b>연습</b>으로 익히고, 책은 그것을 질문 <b>열한 개</b>로 가르칩니다.
+</div>
+
+<details class="quiz"><summary>Q1. 책이 말하는 critical thinking의 세 차원은?</summary>
+서로 이어진 critical question 한 벌에 대한 <b>awareness</b>(앎), 알맞은 때에 그것을 묻고 답하는 <b>ability</b>(솜씨), 그것을 적극적으로 쓰려는 <b>desire</b>(마음)입니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=16">p.2</a>, Attention 상자는 <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=17">p.3</a>).</details>
+<details class="quiz"><summary>Q2. sponge 방식의 장점 둘과 약점 하나는?</summary>
+장점: 많이 받아들일수록 복잡한 것을 이해할 바탕이 생깁니다. 비교적 수동적이어서 빠르고 쉽습니다. 약점: 무엇을 믿고 무엇을 버릴지 정할 방법이 없어, 늘 이 방식으로만 읽으면 마지막에 읽은 것을 믿게 됩니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=17">p.3</a>).</details>
+<details class="quiz"><summary>Q3. "나는 지금 panning for gold로 읽고 있나"를 점검하는 네 질문은?</summary>
+누군가 내게 무엇을 믿게 하려는 까닭을 물었나. 문제가 될 만한 곳을 생각하며 적었나. 들은 말을 평가했나. 그 주제에 대해 내 결론을 세웠나(Exhibit 1.1, <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=18">p.4</a>).</details>
+<details class="quiz"><summary>Q4. 책이 총기 규제 글에 던진 여덟 질문은 범죄학 지식이 있어야 던질 수 있나?</summary>
+아닙니다. 책은 critical question의 큰 장점이 주제를 잘 몰라도 물을 수 있는 것이라고 적습니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=21">p.7</a>). 여덟 질문은 낱말의 뜻, 연구의 표본, 숫자의 근거, 빠진 정보, 유명인의 전문성을 묻습니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=20">p.6</a>). 이 질문들이 주제가 아니라 주장의 짜임을 묻는다는 설명은 이 노트의 풀이입니다.</details>
+<details class="quiz"><summary>Q5. 사람의 행동에 대한 질문에서 "정답"에 닿기 어려운 까닭 둘은?</summary>
+원인이 너무 얽혀 있어 똑똑한 짐작을 넘기 어렵습니다. 그리고 우리가 그 답에 마음을 쓰기 때문에 믿고 싶은 것과 맞는 설명을 반기고 맞지 않는 주장에는 버팁니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=21">p.7</a>–<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=22">8</a>). 그래서 가장 좋은 답도 확률적입니다.</details>
+<details class="quiz"><summary>Q6. 책은 감정을 어떻게 하라고 하나?</summary>
+없애라고 하지 않습니다. 알아차리고, 할 수 있는 만큼, 잠시 선반에 올려 두라고 합니다. 감정은 입장을 받아들이거나 물리치는 첫째 근거가 되어서는 안 되고, 추론이 이루어진 뒤에 가장 세야 합니다. critical thinker는 기계가 아니며 많은 쟁점에 깊이 마음을 씁니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=23">p.9</a>).</details>
+<details class="quiz"><summary>Q7. "Who cares?"는 언제, 왜 묻나?</summary>
+쟁점을 따지는 데 시간을 들이기 <b>전에</b> 묻습니다. 시간이 귀하기 때문입니다. 나와 내 공동체에 미치는 결과가 작은 쟁점에는 시간과 힘을 덜 씁니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=23">p.9</a>).</details>
+<details class="quiz"><summary>Q8. weak-sense와 strong-sense의 차이는? strong-sense는 처음 믿음을 버리게 하나?</summary>
+weak-sense는 critical thinking을 지금의 내 믿음을 지키는 데 쓰는 것이고, strong-sense는 같은 기술을 모든 주장과 믿음, 특히 내 것을 평가하는 데 쓰는 것입니다. strong-sense가 처음 믿음을 꼭 버리게 하는 것은 아닙니다. 따져 본 결과 처음 믿음이 더 단단해지기도 합니다(<a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=24">p.10</a>).</details>
+<details class="quiz"><summary>Q9. 질문은 열한 개인데 책은 왜 14장인가?</summary>
+1장은 머리말이고, 일곱째 질문(증거는 얼마나 좋은가)이 8장과 9장 두 장에 걸치고, 14장은 복습이기 때문입니다. 열한 질문의 목록은 <a href="../../Asking%20the%20Right%20Questions%208th%20ed%20(Browne,%20Keeley).pdf#page=27">p.13</a>에 있고, 장과의 대응은 책의 차례에서 읽은 것입니다.</details>
+<details class="quiz"><summary>Q10. (써 보기) "새 안테나를 단 기지국 대부분에서 속도가 크게 올랐다. 그러니 모든 기지국에 달아야 한다." 이 주장에 질문 셋을 던져 보세요.</summary>
+답은 하나가 아닙니다. 예를 들면: "대부분"은 몇 곳 가운데 몇 곳인가, "크게"는 몇 %인가(셋째 질문). 속도는 언제, 어떤 부하에서, 몇 번 쟀나(일곱째 질문). 같은 때에 바뀐 다른 것은 없었나(여덟째 질문). 오르지 않은 곳은 어떤 곳이었나, 드는 값은 얼마인가(열째 질문). 전부 달기와 안 달기 말고 일부에만 다는 길은 없나(열한째 질문). 이 문제와 답의 예는 책이 아니라 이 노트가 지은 것입니다.</details>
+
+<div class="pager">
+  <a href="index.html">← Critical Thinking 목차</a>
+  <span class="src">다음: 2장 What Are the Issue and the Conclusion? (예정)</span>
+</div>
+</main>
+</div>
+</body>
+</html>
