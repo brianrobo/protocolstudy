@@ -68,7 +68,7 @@ ${q('Q10. (써 보기) "새 안테나를 단 기지국 대부분에서 속도가
 
 <div class="pager">
   <a href="index.html">← Critical Thinking 목차</a>
-  <span class="src">다음: 2장 What Are the Issue and the Conclusion? (예정)</span>
+  <a href="ch02-issue-conclusion.html">2장 What Are the Issue and the Conclusion? →</a>
 </div>
 </main>
 </div>
